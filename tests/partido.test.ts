@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
+import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
@@ -150,17 +151,16 @@ describe('los momentos clave cuentan el partido (nov 2026)', () => {
   });
 });
 
-describe('la figura es la mejor nota de la planilla (nov 2026)', () => {
-  it('nadie del plantel tiene más nota que la figura, y la figura casi nunca necesita el piso', () => {
-    let conPiso = 0;
+describe('la figura es el que más aportó en la planilla (nov 2026)', () => {
+  it('nadie del plantel aportó más que la figura (puntos, rebotes y asistencias por puesto)', () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      const pos = (id: string) => s.players.find((p) => p.id === id)!.position;
+      const aporte = (b: (typeof m.box)[number]) => Math.round(aporteEnPlanilla(pos(b.playerId), b.points, b.rebounds, b.assists));
       const figura = m.box.find((b) => b.mvp)!;
       expect(figura).toBeDefined();
-      expect(Math.max(...m.box.map((b) => b.rating))).toBe(figura.rating);
-      if (/^Lo mejor de /.test(figura.comment ?? '')) conPiso++;
+      expect(Math.max(...m.box.map(aporte))).toBe(aporte(figura));
     }
-    // Antes: el 13-11-6 de 40' con 8 al lado de una figura subida de 7 a 8 por el piso.
-    expect(conPiso).toBeLessThan(20);
   });
 });

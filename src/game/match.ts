@@ -7,7 +7,7 @@ import { fragilityOf, MATCH_INJURY_NOTES, rollInjuryWeeks } from './injuries';
 import { leagueNewsForWeek, refereeOfWeek, rivalryWith, settleRivalryAfterMatch, type OtherResult } from './leagueLife';
 import { bumpGrievance, sootheGrievance } from './mood';
 import { fallbackNote, quarterFlavor, rollRefIncident } from './narrative';
-import { computeRating, ratingSinPiso, type PlayerRating } from './rating';
+import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
@@ -2048,25 +2048,18 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     .filter((p) => live.squad.includes(p.id) && minutesOf(p.id) > 0)
     .map((p) => ({ p, perf: live.perfs[p.id] ?? playerEffective(p), mins: minutesOf(p.id) }));
   played.sort((a, b) => b.perf - a.perf);
-  // La figura es la mejor nota de la planilla (sin el piso que le da serlo); a igual
-  // nota, el que mejor jugó por minutos, como antes.
-  const notaDe = (x: (typeof played)[number]) => {
-    const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
-    return ratingSinPiso({
-      position: x.p.position,
-      minutes: x.mins,
-      points: st.pts,
-      rebounds: st.reb,
-      assists: st.ast,
-      perf: x.perf,
-      effective: playerEffective(x.p),
-      won,
-      margin,
-    });
-  };
+  // La figura es el que más aportó en la planilla (puntos, rebotes y asistencias con el
+  // peso de su puesto); a igual aporte, el que mejor jugó por minutos, como antes.
   const mvpCandidates = played
-    .map((x) => ({ p: x.p, nota: Math.round(notaDe(x) * 10) / 10, score: x.perf * Math.sqrt(x.mins / totalMinutes) }))
-    .sort((a, b) => b.nota - a.nota || b.score - a.score);
+    .map((x) => {
+      const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
+      return {
+        p: x.p,
+        aporte: Math.round(aporteEnPlanilla(x.p.position, st.pts, st.reb, st.ast)),
+        score: x.perf * Math.sqrt(x.mins / totalMinutes),
+      };
+    })
+    .sort((a, b) => b.aporte - a.aporte || b.score - a.score);
   const mvp = mvpCandidates.length > 0 ? mvpCandidates[0].p : starters[0];
   const mvpFromBench = !starters.some((st) => st.id === mvp.id);
 

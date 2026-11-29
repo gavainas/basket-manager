@@ -34,15 +34,21 @@ const ROLE_WEIGHTS: Record<Position, { ast: number; reb: number }> = {
 };
 
 /**
- * La nota sin redondear y sin el piso de la figura: con ella se elige la figura del
- * partido (nov 2026). Antes la figura salía del día oculto por minutos, y la planilla
- * podía mostrar a un base con 13 puntos, 11 rebotes y 6 asistencias en 40' con la
- * misma nota que la figura, a la que el piso había subido de 7 a 8.
+ * Lo que un jugador le dio al equipo en la planilla, pesado por su puesto (el mismo
+ * peso que la nota). La figura del partido sale de acá (nov 2026): la nota mide
+ * producción por minuto, y por eso un pívot con 9 puntos en 20' puede sacar un 9;
+ * la figura es el que más aportó al partido entero. Antes salía del día oculto por
+ * minutos, y un base con 13 puntos, 11 rebotes y 6 asistencias en 40' quedaba sin
+ * figura al lado de un alero con 14, 3 y 3.
  */
-export function ratingSinPiso(input: Omit<RatingInput, 'mvp'>): number {
+export function aporteEnPlanilla(position: Position, points: number, rebounds: number, assists: number): number {
+  const w = ROLE_WEIGHTS[position];
+  return points + assists * w.ast + rebounds * w.reb;
+}
+
+function ratingSinPiso(input: Omit<RatingInput, 'mvp'>): number {
   const R = BALANCE.rating;
-  const w = ROLE_WEIGHTS[input.position];
-  const value = input.points + input.assists * w.ast + input.rebounds * w.reb;
+  const value = aporteEnPlanilla(input.position, input.points, input.rebounds, input.assists);
   // Tope a la producción por minuto: un cameo caliente no vale un 10.
   const perMin = Math.min(R.perMinCap, value / Math.max(1, input.minutes));
 
