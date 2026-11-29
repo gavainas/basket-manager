@@ -291,6 +291,9 @@ export function momentosDelCuarto(state: GameState, live: LiveMatchState, qIndex
   return elegidas;
 }
 
+/** Reconoce, en los momentos clave del informe, la línea de la canasta decisiva. */
+export const ES_CANASTA_DECISIVA = /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/;
+
 /**
  * La canasta que definió un partido parejo: la última que puso adelante, para
  * siempre, al que terminó ganando. Recorre todas las jugadas del partido en orden

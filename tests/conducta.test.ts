@@ -264,3 +264,15 @@ describe('el que diste vuelta entra al banco (nov 2026)', () => {
     }
   });
 });
+
+describe('el aviso del fundido es para antes de pasar lista (nov 2026)', () => {
+  it('en la planificación avisa; con la lista pasada o el partido jugado, no', () => {
+    const s = partidaNueva(15);
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado')!;
+    const fundido: GameState = { ...s, players: s.players.map((x) => (x.id === p.id ? { ...x, physical: 10 } : x)) };
+    const avisa = (st: GameState) => watchItems(st).some((i) => i.text.includes('fundido') && i.text.includes('al pasar lista'));
+    expect(avisa({ ...fundido, phase: 'planning' })).toBe(true);
+    expect(avisa({ ...fundido, phase: 'callUp' })).toBe(false);
+    expect(avisa({ ...fundido, phase: 'matchResult' })).toBe(false);
+  });
+});

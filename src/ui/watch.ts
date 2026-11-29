@@ -230,8 +230,11 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
+  // "Al pasar lista vas a tener que decidir" es un aviso para antes de pasar lista: con
+  // la lista ya pasada (o el partido jugado) el Tablero lo seguía mostrando, con el
+  // partido terminado y el fundido ya decidido.
   const exhausted = active.filter((x) => x.status !== 'lesionado' && x.physical <= BALANCE.callUp.exhaustedThreshold);
-  if (exhausted.length > 0) {
+  if (exhausted.length > 0 && state.phase === 'planning') {
     items.push({
       kind: 'fisico',
       cls: 'warn',

@@ -22,6 +22,7 @@ import { clubGamesPlayed, clubPosition, clubRecord } from '../../game/match';
 import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
 import { lecturaDelCruce } from '../../game/playoffs';
 import { cortoEnPlantel } from '../../game/nombres';
+import { ES_CANASTA_DECISIVA } from '../../game/relato';
 import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
@@ -137,7 +138,15 @@ export function MatchResultPanel({ state, dispatch }: Props) {
   const peso = (x: (typeof moods)[number]) => (x.playerId === m.mvpId ? 9 : PESO[x.emotion]);
   const voces = [...moods].sort((a, b) => peso(a) - peso(b));
   const vocesVisibles = todasLasVoces ? voces : voces.slice(0, VOCES_A_LA_VISTA);
-  const momentos = todosLosMomentos ? m.highlights : m.highlights.slice(0, MOMENTOS_A_LA_VISTA);
+  // La canasta que definió un partido parejo (nov 2026) es del 4to cuarto y caía detrás
+  // de "+ N momentos más": plegado, se ve igual, en el último lugar con su número.
+  const conNumero = m.highlights.map((h, i) => ({ h, n: i + 1 }));
+  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(x.h));
+  const momentos = todosLosMomentos
+    ? conNumero
+    : decisiva && decisiva.n > MOMENTOS_A_LA_VISTA
+      ? [...conNumero.slice(0, MOMENTOS_A_LA_VISTA - 1), decisiva]
+      : conNumero.slice(0, MOMENTOS_A_LA_VISTA);
 
   return (
     <div className="informe-pantalla informe-v1">
@@ -323,9 +332,9 @@ export function MatchResultPanel({ state, dispatch }: Props) {
             <div className="inf-bloque">
               <div className="inf-k">Momentos clave</div>
               <ol className="inf-momentos">
-                {momentos.map((h, i) => (
-                  <li key={i}>
-                    <span className="inf-nro">{i + 1}</span>
+                {momentos.map(({ h, n }) => (
+                  <li key={n}>
+                    <span className="inf-nro">{n}</span>
                     <span>{h}</span>
                   </li>
                 ))}
