@@ -28,6 +28,8 @@ export interface EmotionContext {
   grievanceWeeks?: number;
   /** Alguien del plantel salió lesionado del partido: nadie dice "salimos todos enteros". */
   huboLesion?: boolean;
+  /** Salió del partido antes de tiempo (resentido, lesionado, expulsado): sus pocos minutos no son una decisión del DT. */
+  salioAntes?: boolean;
 }
 
 const LABELS: Record<PlayerEmotion, string> = {
@@ -99,9 +101,11 @@ function pickEmotion(p: Player, ctx: EmotionContext): PlayerEmotion {
   const wantsMinutes =
     p.personality === 'protagonista' || p.expectedRole === 'titular' || ctx.promisedMinutes;
 
-  // Jugó poco (o nada) y esperaba más: el resultado no lo tapa.
-  if (ctx.inSquad && ctx.minutes === 0 && wantsMinutes) return 'molesto_minutos';
-  if (ctx.inSquad && ctx.minutes > 0 && ctx.minutes < 15 && wantsMinutes) return 'molesto_minutos';
+  // Jugó poco (o nada) y esperaba más: el resultado no lo tapa. Salvo que haya salido
+  // por el cuerpo o por los jueces: Viera se resintió en el 1er cuarto, lo sacaste, y
+  // después "masticaba bronca por sus minutos: no me banco perder mirando".
+  if (ctx.inSquad && !ctx.salioAntes && ctx.minutes === 0 && wantsMinutes) return 'molesto_minutos';
+  if (ctx.inSquad && !ctx.salioAntes && ctx.minutes > 0 && ctx.minutes < 15 && wantsMinutes) return 'molesto_minutos';
   if (!ctx.inSquad && wantsMinutes) return 'frustrado';
 
   if (ctx.mvp && ctx.won) return 'orgulloso';

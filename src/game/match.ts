@@ -2495,7 +2495,11 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     bigGame,
     grievanceLevel: p.grievance?.cause === 'minutos' ? p.grievance.level : 0,
     grievanceWeeks: p.grievance ? Math.max(1, Math.min(s.week, s.seasonLength) - p.grievance.sinceWeek + 1) : 0,
-    huboLesion: (live.injuries ?? []).length > 0,
+    // Lesionado o resentido (no los expulsados): cualquiera de los dos y nadie sale "entero".
+    huboLesion:
+      (live.injuries ?? []).length > 0 ||
+      (live.fueraDelPartido ?? []).some((id) => !(live.expulsados ?? []).some((e) => e.playerId === id)),
+    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || (live.injuries ?? []).some((i) => i.playerId === p.id),
   });
 
   // Lo que sintió hoy deja rastro: alimenta su queja activa (o la apaga si le

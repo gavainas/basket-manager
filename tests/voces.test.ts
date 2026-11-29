@@ -162,3 +162,17 @@ describe('la bronca por minutos del que jugó poco (nov 2026)', () => {
     expect(conCero).toBeGreaterThan(0);
   });
 });
+
+describe('el que salió por el cuerpo o por los jueces no mastica bronca por minutos (nov 2026)', () => {
+  it('con salioAntes, el titular que jugó 10 minutos no tiene bronca por minutos', () => {
+    const base = partidaNueva(3).players[0];
+    for (const personality of ARQUETIPOS) {
+      for (const won of [true, false]) {
+        const p: Player = { ...base, personality, expectedRole: 'titular' };
+        const ctx: EmotionContext = { won, margin: 5, minutes: 10, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false, salioAntes: true };
+        const [m] = buildMoods([p], () => ctx, 4);
+        expect(m.label).not.toMatch(/bronca por sus minutos/i);
+      }
+    }
+  });
+});
