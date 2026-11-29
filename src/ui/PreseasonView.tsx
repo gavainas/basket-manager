@@ -403,7 +403,7 @@ function PreseasonRecursos({ state, dispatch }: Props) {
           <div className={`v ${ps.gestionesLeft > 0 ? '' : 'warn'}`}>
             {ps.gestionesLeft} / {BALANCE.preseason.gestionesPerWeek}
           </div>
-          <div className="s">charlas de esta semana</div>
+          <div className="s">le quedan a esta semana</div>
         </div>
         <div className="recurso">
           <span className="k">

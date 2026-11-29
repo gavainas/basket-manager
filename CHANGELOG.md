@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La lista de buena fe, por puesto (29/11/2026)**: el cierre de la pretemporada armaba la fila en el orden en que cada uno se confirmó, así que Batista (escolta, confirmado tarde) y el fichaje nuevo quedaban parados después de los pívots. Ahora va ordenada por puesto como la planilla de la pretemporada, con el "Nuevo" en su lugar; los que no siguieron siguen aparte a la derecha. De paso, la gestión de la pretemporada decía "3 / 3 charlas de esta semana" aunque también se gastan en negociar y contactar: ahora "le quedan a esta semana"; y la figura que pide beca decía "Became o lo pienso". Visto en el navegador a 1366×768.
+
 - **El DT se nombra por el apellido en el Cuerpo técnico (28/11/2026)**: con Bruno Da Silva de DT y Bruno Acosta en el plantel, la ficha decía "En los partidos, Bruno maneja los cambios". Ahora "Da Silva maneja los cambios", como en la pizarra y el relato. Visto en el navegador.
 
 - **La ficha de un jugador del mundo no lo ofrece en la Liga +35 si tiene 22 (28/11/2026)**: "Libre en" listaba todas las ligas donde no tenía ficha, incluida la +35 para un escolta de 22 años. Ahora sólo las que admiten su edad. Visto en el navegador.
