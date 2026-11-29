@@ -10,7 +10,7 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { listaY } from './nombres';
+import { listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
 import { dayLabel, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
@@ -1330,7 +1330,7 @@ export const EVENTS: EventDef[] = [
       !s.clubTimeline.some((e) => e.season === s.seasonNumber && /cena show/i.test(e.text)),
     pickTargets: (s) => ({ playerId: organizadorNatural(s).id }),
     text: (s) =>
-      `${PERSONAJES.tesoreraLarga}, trae la idea a la sede con el cuaderno abierto: una cena show en el club, la parrilla de la cantina, el hijo de Don Aldo cantando tangos y la tarjeta a $${CENA.precio}. "Se junta plata y se junta gente", dice, y mira la caja: $${s.club.money}. Alguien tiene que llevarla.`,
+      `${PERSONAJES.tesoreraLarga}, trae la idea a la sede con el cuaderno abierto: una cena show en el club, la parrilla de la cantina, el hijo de Don Aldo cantando tangos y la tarjeta a $${CENA.precio}. "Se junta plata y se junta gente", dice, y mira la caja: ${pesos(s.club.money)}. Alguien tiene que llevarla.`,
     options: (s, ev) => [
       { label: 'Llevarla vos: la parrilla, las tarjetas, el sonido', hint: `$${CENA.gasto} de la caja ahora; el club te ve en todo y se ordena` },
       { label: `Que la organice ${byId(s, ev.playerId).name}`, hint: `$${CENA.gasto} de la caja ahora; el grupo se prende, y si la noche sale mal es su papelón` },

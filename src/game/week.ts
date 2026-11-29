@@ -1,5 +1,5 @@
 import { BALANCE, clamp } from './balance';
-import { apellido } from './nombres';
+import { apellido, pesos } from './nombres';
 import { createInitialRoster } from '../data/players';
 import { RIVALS, SCHEDULE_ORDER } from '../data/rivals';
 import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../data/worldData';
@@ -524,16 +524,16 @@ export function advanceWeek(state: GameState): GameState {
     } else {
       s.news.unshift({
         week: semanaCerrada,
-        text: `La caja cerró la semana en rojo ($${s.club.money}) y la comisión te citó a la sede: "una vez pasa; dos seguidas, no". Con otra semana así, el club se retira de la liga. Una rifa, un sponsor o pasar la gorra: algo hay que hacer ya.`,
+        text: `La caja cerró la semana en rojo (${pesos(s.club.money)}) y la comisión te citó a la sede: "una vez pasa; dos seguidas, no". Con otra semana así, el club se retira de la liga. Una rifa, un sponsor o pasar la gorra: algo hay que hacer ya.`,
         tone: 'bad',
       });
-      logClubEvent(s, 'hito', `La comisión avisó: la caja cerró en rojo ($${s.club.money}). Con otra semana así, el club se retira de la liga.`, semanaCerrada);
+      logClubEvent(s, 'hito', `La comisión avisó: la caja cerró en rojo (${pesos(s.club.money)}). Con otra semana así, el club se retira de la liga.`, semanaCerrada);
     }
   } else if ((s.semanasEnRojo ?? 0) > 0) {
     s.semanasEnRojo = 0;
     s.news.unshift({
       week: semanaCerrada,
-      text: `La caja volvió al positivo ($${s.club.money}). En la comisión respiran: el aviso queda en el olvido, mientras no se repita.`,
+      text: `La caja volvió al positivo (${pesos(s.club.money)}). En la comisión respiran: el aviso queda en el olvido, mientras no se repita.`,
       tone: 'good',
     });
   }

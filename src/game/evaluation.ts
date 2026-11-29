@@ -1,4 +1,5 @@
 import { activePlayers, clubPosition } from './match';
+import { pesos } from './nombres';
 import { objectiveStatus } from './objectives';
 import { userSeasonFate } from './pyramid';
 import type { GameState } from './types';
@@ -93,7 +94,7 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
       label: 'Salud financiera',
       score: financeScore,
       grade: grade(financeScore),
-      detail: `Caja final: $${state.club.money} (arrancaste con $${state.startingMoney}).`,
+      detail: `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}).`,
     },
     {
       key: 'retention',
