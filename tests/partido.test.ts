@@ -135,6 +135,8 @@ describe('los momentos clave cuentan el partido (nov 2026)', () => {
       const m = s.lastMatch!;
       // "1er cuarto: ↺ Plan de cambios: …" pasa todos los partidos: no es un momento clave.
       expect(m.highlights.some((h) => /: ↺/.test(h))).toBe(false);
+      // El puesto sin cubrir, una vez por partido.
+      expect(m.highlights.filter((h) => /natural y se nota|de oficio en cancha/.test(h)).length).toBeLessThanOrEqual(1);
       const decisivas = m.highlights.filter((h) => /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/.test(h));
       if (Math.abs(m.scoreFor - m.scoreAgainst) <= 3) {
         parejos++;

@@ -199,13 +199,14 @@ function moodText(
         : // Con minutos, "conforme" sólo sale en la derrota (ganando es
           // "contento"): decía "Bien. Sin mucho más para decir: bien." o
           // "Contento por el grupo" después de perder una final por 18.
+          // Con un 8 o más (la figura de una derrota) no dice "ni lo mejor ni lo peor de mí".
           pick([
             '"Se perdió. Yo hice lo mío; lo demás, a revisarlo el martes."',
             '"Hoy no alcanzó. Me voy tranquilo con lo que di, no con el resultado."',
             '"Uno de esos días. Semana que viene, más."',
             '"Ni para enmarcar ni para quemar. Se perdió y hay que seguir."',
             '"Lo mío, correcto. Lo del equipo, a mejorar."',
-            '"Ni lo mejor ni lo peor de mí. Y el resultado tampoco ayudó."',
+            ...((ctx.rating ?? 0) >= 8 ? [] : ['"Ni lo mejor ni lo peor de mí. Y el resultado tampoco ayudó."']),
             ...(ctx.huboLesion ? [] : ['"Lo importante es que no se lesionó nadie. Lo otro se arregla entrenando."']),
           ]);
     case 'indiferente':
@@ -239,12 +240,13 @@ function moodText(
       // el que quedó afuera ("de saco y corbata", "miré perder"). Si pisó la
       // cancha, la bronca es por el partido, no por los minutos.
       if (!ctx.won && ctx.minutes > 0) {
+        // "El camión que nos pasó por arriba" es para la paliza, no para una de tres puntos.
         return pick([
           '"Así no. Algo tenemos que cambiar, y rápido."',
           '"Perder se pierde, pero así duele el doble."',
           '"Me voy caliente. Mejor no me hablen hasta el jueves."',
           '"Hoy no me consuela nadie. Mañana sí, hoy no."',
-          '"¿Alguien anotó la patente del camión que nos pasó por arriba?"',
+          ...(ctx.margin >= 12 ? ['"¿Alguien anotó la patente del camión que nos pasó por arriba?"'] : []),
           '"Esto no se arregla hablando, se arregla entrenando."',
           '"No me molesta perder. Me molesta perder así."',
         ]);

@@ -2418,11 +2418,19 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // Tampoco los cambios de rutina del plan o del DT ("↺ Plan de cambios: entra la unidad
   // 'Piernas frescas'"): pasan todos los partidos, siguen en el relato, y en un 61-60 se
   // comían los lugares de los momentos clave mientras la canasta del final no aparecía.
+  // Y el puesto sin cubrir se dice una vez: "falta un ala-pívot natural y se nota" y
+  // "seguimos sin ala-pívot de oficio" ocupaban dos o tres de los cinco lugares.
   const decisiva = clutch ? canastaDecisiva(s, live) : null;
+  let sinPuestoDicho = false;
+  const sinPuesto = (n: string) => {
+    if (!/natural y se nota\.$|de oficio en cancha, y el rival lo huele\.$/.test(n)) return false;
+    if (!sinPuestoDicho) return (sinPuestoDicho = true), false;
+    return true;
+  };
   const highlights = live.quarters.flatMap((q, i) => {
     const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
     const notas = q.notes
-      .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺'))
+      .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
       .map((n) => `${etiqueta}: ${n}`);
     if (decisiva && decisiva.qIndex === i) {

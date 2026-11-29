@@ -176,3 +176,21 @@ describe('el que salió por el cuerpo o por los jueces no mastica bronca por min
     }
   });
 });
+
+describe('la derrota se dice según cómo fue (nov 2026)', () => {
+  it('perder por 3 no es "el camión que nos pasó por arriba", y con un 8 no es "ni lo mejor ni lo peor de mí"', () => {
+    const base = partidaNueva(3).players[0];
+    let camion = 0;
+    for (let week = 0; week < 120; week++) {
+      const competitivo: Player = { ...base, personality: 'competitivo', expectedRole: 'suplente' };
+      const ajustada: EmotionContext = { won: false, margin: 3, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false };
+      expect(buildMoods([competitivo], () => ajustada, week)[0].text).not.toMatch(/camión/);
+      if (/camión/.test(buildMoods([competitivo], () => ({ ...ajustada, margin: 20 }), week)[0].text)) camion++;
+      const cumplidor: Player = { ...base, personality: 'cumplidor', expectedRole: 'suplente' };
+      const figura: EmotionContext = { won: false, margin: 8, minutes: 40, rating: 8, mvp: true, inSquad: true, promisedMinutes: false, bigGame: false };
+      const m = buildMoods([cumplidor], () => figura, week)[0];
+      expect(m.text).not.toMatch(/Ni lo mejor ni lo peor de mí/);
+    }
+    expect(camion).toBeGreaterThan(0);
+  });
+});
