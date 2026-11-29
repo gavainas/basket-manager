@@ -37,7 +37,9 @@ const CUP_NAME: Record<CupTier, string> = { oro: 'Copa de Oro', plata: 'Copa de 
 export function SeasonEndScreen({ state, dispatch }: Props) {
   const ev = computeSeasonEvaluation(state);
   // Sube, baja o se queda: con las copas jugadas ya está decidido.
-  const fate = userSeasonFate(state);
+  // Con la partida terminada (el club se retiró) no hay temporada siguiente a la que
+  // bajar: el sello "Descendemos a la Divisional C" salía debajo de "Fracaso financiero".
+  const fate = ev.isGameOver ? null : userSeasonFate(state);
   const canContinue = !ev.isGameOver;
   const shortOnMoney = state.club.money < BALANCE.economy.inscriptionFee;
   /* "Empezar de cero" pisaba la partida con un click: el club, el plantel y

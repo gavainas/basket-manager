@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El club que se retiró no "desciende" (29/11/2026)**: dejando la caja en rojo dos semanas seguidas en la T4, el cierre decía "Fracaso financiero · la temporada se termina acá" y, debajo, el sello "Descendemos a la Divisional C.", como si hubiera una temporada siguiente. Con la partida terminada el sello ya no sale. Visto en el navegador.
+
 - **La caja en rojo se escribe "−$55" (29/11/2026)**: con la caja en rojo, la barra de abajo decía "$-55", y los avisos de la comisión "La caja cerró la semana en rojo ($-55)". `formatMoney` (la UI) y un `pesos` nuevo para los textos del motor (`src/game/nombres.ts`) ponen el signo antes del peso, como ya hacía el libro de caja; pasa en la barra, el Tablero, la pretemporada, la evaluación de la temporada y los avisos de la comisión. El fuzz vigila el "$-" desde ahora. Visto en el navegador.
 
 - **Las voces no dan por hecho que se juega los sábados (29/11/2026)**: en la final de la Copa de Plata (Liga Universitaria, los lunes), el Chino decía "A mi edad los sábados se cuentan distinto". Cinco textos suponían el partido en sábado: ahora "A mi edad los partidos se cuentan distinto", "Entreno toda la semana para quedar afuera de la lista", "Esto no me lo perdono hasta el partido que viene", la charla con el molesto "te va a mirar la pizarra en el próximo partido" y la excusa del cumplidor "Avisó con una semana de anticipación: el día del partido es el cumpleaños de mi hija". El de la figura que no juega en la Liga de la Plaza ("yo los sábados a la tarde juego campeonatos") queda, porque la Plaza es los sábados.
