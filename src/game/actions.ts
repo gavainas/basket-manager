@@ -239,7 +239,7 @@ export const ACTIONS: ActionDef[] = [
       if (g) {
         sootheGrievance(s, target, 'charla');
         return target.grievance
-          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero te va a mirar la pizarra el sábado.`
+          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero te va a mirar la pizarra en el próximo partido.`
           : `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Quedaron a mano.`;
       }
       return `Larga charla con ${target.name}. Se fue más tranquilo y con ganas de volver a jugar.`;

@@ -382,7 +382,7 @@ const MOLESTO_GANANDO: VoicePools = {
   ],
   veterano: [
     '"Yo ya jugué mil partidos, tranquilo. Pero si no me vas a usar, decímelo de frente."',
-    '"A mi edad los sábados se cuentan distinto. No me los hagas perder."',
+    '"A mi edad los partidos se cuentan distinto. No me los hagas perder."',
   ],
   talentoso_informal: [
     '"¿Jugué? Ah, sí, esos minutos. Casi que era más cómodo no venir."',
@@ -431,7 +431,7 @@ const FRUSTRADO_GANANDO: VoicePools = {
   protagonista: ['"Ganaron sin mí. Bueno: que se acostumbren, entonces."'],
   leal: ['"Aplaudo de verdad. Pero me hubiera gustado estar en la foto."'],
   mercenario: ['"Ni citado. ¿Y la ficha la pago igual? Pregunto, nomás."'],
-  cumplidor: ['"Entreno toda la semana para quedar afuera de la lista del sábado."'],
+  cumplidor: ['"Entreno toda la semana para quedar afuera de la lista."'],
   veterano: ['"Cuando ganan sin vos, empezás a entender el mensaje."'],
   talentoso_informal: ['"Ah, ¿era hoy? Buenísimo, ganamos igual."'],
 };
@@ -511,7 +511,7 @@ const ORGULLOSO: VoicePools = {
    qué hace con la culpa — el competitivo la guarda, el mercenario la suelta. */
 const DECEPCIONADO: VoicePools = {
   competitivo: [
-    '"Esto no me lo perdono hasta el sábado que viene."',
+    '"Esto no me lo perdono hasta el partido que viene."',
     '"No quiero hablar. Quiero el video y la llave del gimnasio."',
   ],
   social: [

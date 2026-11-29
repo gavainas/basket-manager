@@ -80,7 +80,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
     voices: {
       social: ['Cumpleaños familiar con asado propio. Mandó foto de la mesa y la leyenda: "el próximo lo hago para el plantel".'],
       leal: ['Compromiso familiar sin escapatoria. Pidió disculpas dos veces y preguntó el resultado antes de que terminara el partido.'],
-      cumplidor: ['Avisó el lunes: "el sábado tengo el cumpleaños de mi hija, no voy a estar". Puntual hasta para faltar.'],
+      cumplidor: ['Avisó con una semana de anticipación: "el día del partido es el cumpleaños de mi hija, no voy a estar". Puntual hasta para faltar.'],
       protagonista: ['Evento familiar impostergable. "Sin mí van a sufrir", avisó, medio en broma.'],
     },
     actions: ['segundo_tiempo', 'convencer', 'importancia'],
