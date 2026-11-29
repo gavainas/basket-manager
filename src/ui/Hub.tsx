@@ -132,7 +132,12 @@ const POS_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot
  */
 function partirAviso(text: string): [string, string] {
   const dos = text.indexOf(': ');
-  if (dos > 12 && dos < 90) return [text.slice(0, dos), text.slice(dos + 2)];
+  // Cortada en los dos puntos, la bajada arranca renglón propio: va con mayúscula
+  // ("Pasar la gorra cuesta caro después.", no "pasar la gorra…").
+  if (dos > 12 && dos < 90) {
+    const resto = text.slice(dos + 2);
+    return [text.slice(0, dos), resto.charAt(0).toUpperCase() + resto.slice(1)];
+  }
   const punto = text.indexOf('. ');
   if (punto > 12 && punto < 90) return [text.slice(0, punto), text.slice(punto + 2)];
   return [text, ''];

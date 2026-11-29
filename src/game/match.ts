@@ -774,6 +774,26 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
   }
   const five = presetFive(s, live, preset);
   if (five.length < 5) return;
+  // El que llegó para el segundo tiempo entra con los titulares del 3° cuarto, por el
+  // de su puesto con menos piernas. Antes el plan nunca lo miraba: no podía ser de la
+  // unidad fresca del 2° (no había llegado), el 3° es de los titulares que elegiste y
+  // el 4° de los cerradores, y casi la mitad de las veces se volvía sin jugar ("Ganamos,
+  // sí. Yo no gané nada: no jugué") después de haber cambiado el trabajo por venir.
+  const recienLlegados: string[] = [];
+  if (preset === 'titulares' && qIndex === 2) {
+    const late = live.lateIds ?? [];
+    const byId = (id: string) => s.players.find((p) => p.id === id);
+    for (const id of late) {
+      const p = byId(id);
+      if (!p || !isSelectable(p) || five.includes(id) || (live.minutes[id] ?? 0) > 0 || !canAutoEnter(live, id)) continue;
+      const sale = five
+        .filter((x) => byId(x)?.position === p.position && !late.includes(x) && !recienLlegados.includes(x))
+        .sort((a, b) => (live.playerFresh[a] ?? 70) - (live.playerFresh[b] ?? 70))[0];
+      if (!sale) continue;
+      five[five.indexOf(sale)] = id;
+      recienLlegados.push(id);
+    }
+  }
   const changed = five.some((id) => !live.onCourt.includes(id));
   if (!changed) return;
   live.onCourt = five;
@@ -784,7 +804,11 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       : preset === 'titulares'
         ? 'vuelven los titulares para el 3° cuarto'
         : 'salen los cerradores para el último cuarto';
-  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}.`);
+  const conLlegados =
+    recienLlegados.length > 0
+      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
+      : '';
+  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
