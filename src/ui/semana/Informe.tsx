@@ -332,7 +332,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
               </ol>
               {m.highlights.length > MOMENTOS_A_LA_VISTA && (
                 <button className="inf-mas" onClick={() => setTodosLosMomentos(!todosLosMomentos)}>
-                  {todosLosMomentos ? 'Ver menos' : `+ ${m.highlights.length - MOMENTOS_A_LA_VISTA} momentos más`}
+                  {todosLosMomentos ? 'Ver menos' : m.highlights.length - MOMENTOS_A_LA_VISTA === 1 ? '+ 1 momento más' : `+ ${m.highlights.length - MOMENTOS_A_LA_VISTA} momentos más`}
                 </button>
               )}
             </div>

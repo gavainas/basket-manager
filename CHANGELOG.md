@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"+ 1 momento más" (29/11/2026)**: con seis momentos clave, el informe ofrecía "+ 1 momentos más". Ahora en singular, como el "+ 1 aviso más" del Tablero; lo mismo en el Calendario si la fecha tiene un solo partido de los otros. Visto en el navegador.
+
 - **La derrota se dice según cómo fue, y el puesto sin cubrir una sola vez (29/11/2026)**: en la fecha 4 de la T2 (derrota por 3), Viera decía "¿Alguien anotó la patente del camión que nos pasó por arriba?": esa frase ahora es sólo para perder por 12 o más. La figura de dos derrotas (8/10, "Partidazo completo") decía "Ni lo mejor ni lo peor de mí": con 8 o más esa frase no sale. Y los momentos clave repetían el puesto sin cubrir en cada cuarto ("Con este quinteto falta un ala-pívot natural y se nota", "Seguimos sin ala-pívot de oficio en cancha…"), dos o tres de los cinco lugares: ahora va una vez por partido (en el relato siguen todas). Tests en `tests/voces.test.ts` y `tests/partido.test.ts`.
 
 - **El ascenso es una historia (29/11/2026)**: jugando la T1 entera por la interfaz, el club perdió la final de la Copa de Oro y subió (los dos finalistas ascienden). El cierre decía "¡Ascendemos a la Divisional A!" y, en la nota de la comisión, "Momentos memorables: Una temporada sin grandes historias para contar · Mala". El título de campeón ya quedaba como momento memorable; el ascenso sin título, no. Ahora perder la final de Oro y subir deja "El ascenso a la Divisional A de la temporada 1: la final se escapó, pero el club sube." (cuenta en la nota como un momento más). Test en `tests/pretemporada.test.ts`.
