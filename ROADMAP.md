@@ -92,7 +92,29 @@ encadenados, plurales, artículos, decimales con coma, el "conforme" que decía 
 perder una final). El fuzz encontró una negociación sin salida en el motor, arreglada.
 Detalle en el changelog.
 
+**Bloque autónomo del 29/11/2026** (PR #44, apilado sobre #43, para revisar): una temporada
+entera de "Armá el plantel" por la interfaz, con playoffs y la pretemporada de la T2. El
+informe cuenta el partido (los momentos clave ya no son los cambios de rutina del plan y
+traen la canasta que definió un partido parejo; la figura es la que más aportó en la
+planilla); el que llega para el segundo tiempo juega; el que diste vuelta en la
+convocatoria entra al banco; el vestuario no dice "no jugué" al que jugó diez minutos, ni
+pone a masticar bronca al que salió resentido, ni hace organizar las pizzas al que faltó;
+el ascenso sin título es un momento memorable; y una tanda de textos (sponsor en
+minúscula, bajas contadas una vez, la lista de buena fe por puesto). Detalle en el changelog.
+
 ## Decisiones que están en la cancha de Gabi
+
+- **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
+  al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.
+  Jugando la T1, a Ferrari se le prometió ser titular en la pretemporada; Techera (≈73) le
+  gana el puesto de escolta (≈70), así que cada semana la Convocatoria lo deja en el banco
+  y el Quinteto avisa "Le prometiste titularidad a Nico Ferrari y hoy no arranca". Si no lo
+  cambiás a mano todas las semanas, la promesa se rompe sola ("sigue con la promesa
+  incumplida atragantada"), y lo que armaste la semana anterior no se guarda. Dos salidas:
+  (a) la sugerencia pone de titular al prometido si está disponible y puede arrancar (romper
+  la promesa pasa a ser algo que hacés a propósito); (b) se deja como está y la decisión
+  sigue siendo semanal. Recomiendo (a): la tensión de la promesa sigue (el prometido puede
+  ser peor que el otro), pero deja de ser un trámite que se olvida.
 
 - **¿Tantos "se ven titulares"?** (28/11/2026) Con el plantel de arranque, 6 a 8 de 12 se
   ven titulares, en cancha entran 5, y en cada temporada jugada en el navegador hubo 2 o 3
