@@ -362,7 +362,9 @@ function lockerRoomNotes(
     if (comps.length > 0 && rng.chance(0.5)) notes.push(`${rng.pick(comps).name} pateó un bolso: no tolera perder.`);
   }
   if (result.won && rng.chance(0.4)) {
-    const socials = state.players.filter((p) => isSelectable(p) && p.personality === 'social');
+    // Las pizzas las organiza uno que estuvo: "Rodri Batista organizó unas pizzas" salía
+    // con Batista en la cama con gripe.
+    const socials = state.players.filter((p) => isSelectable(p) && !matchAbsent.has(p.id) && p.personality === 'social');
     if (socials.length > 0) {
       const host = rng.pick(socials);
       notes.push(`${host.name} organizó unas pizzas post partido. Sumó al ambiente.`);

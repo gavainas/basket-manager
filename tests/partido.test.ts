@@ -164,3 +164,23 @@ describe('la figura es el que más aportó en la planilla (nov 2026)', () => {
     }
   });
 });
+
+describe('el vestuario habla de los que estuvieron (nov 2026)', () => {
+  it('las pizzas post partido no las organiza uno que faltó', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const social = s.players.find((p) => !p.leftClub && p.personality === 'social');
+      if (!social) continue;
+      // El social del plantel avisa que no viene.
+      s = {
+        ...s,
+        callUp: s.callUp.map((c) => (c.playerId === social.id ? { ...c, status: 'ausente' as const, note: 'Gripe.', reasonId: undefined } : c)),
+      };
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+      expect(m.lockerRoom.some((n) => n.startsWith(`${social.name} organizó unas pizzas`))).toBe(false);
+    }
+  });
+});

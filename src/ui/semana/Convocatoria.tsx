@@ -108,7 +108,14 @@ export function CallUpPanel({ state, dispatch }: Props) {
      antes decía "2 bajas y 2 cosas para resolver" con dos renglones en la planilla. Las
      otras cosas (el fundido que vino igual) sí se suman. */
   const bajasPorResolver = outs.filter(
-    (e) => e.status === 'ausente' && !e.resolved && !tarde && e.reasonId && !(e.exhausted && !e.resolved)
+    // Sólo las que tienen algo para intentar: la gripe de cama no se "resuelve", se acepta.
+    (e) =>
+      e.status === 'ausente' &&
+      !e.resolved &&
+      !tarde &&
+      !!e.reasonId &&
+      (reasonById(e.reasonId)?.actions.length ?? 0) > 0 &&
+      !(e.exhausted && !e.resolved)
   ).length;
   const otrasPorResolver = outs.filter((e) => e.exhausted && !e.resolved).length;
 

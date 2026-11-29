@@ -356,7 +356,9 @@ export const ACTIONS: ActionDef[] = [
                 : ` ${grumbled} siguen debiendo y quedaron masticando bronca.`
               : ''
           }`
-        : 'Nadie pagó. Puras excusas, y encima algunos quedaron molestos por el apriete.';
+        : debtors.length === 1
+          ? `${debtors[0].name} no pagó: puras excusas, y encima quedó molesto por el apriete.`
+          : 'Nadie pagó. Puras excusas, y encima algunos quedaron molestos por el apriete.';
     },
   },
   {
