@@ -21,6 +21,8 @@ export interface RatingInput {
 export interface PlayerRating {
   rating: number; // 1-10
   comment: string;
+  /** La nota sin el piso de la figura (1-10): lo que de verdad jugó. */
+  sinPiso?: number;
 }
 
 /** Qué vale cada estadística según el puesto: al base se le piden asistencias,
@@ -72,7 +74,7 @@ export function computeRating(input: RatingInput): PlayerRating {
   const sinPiso = Math.max(1, Math.min(10, Math.round(rating)));
   if (input.mvp) rating = Math.max(rating, R.mvpFloor);
   const final = Math.max(1, Math.min(10, Math.round(rating)));
-  return { rating: final, comment: buildComment(input, final, sinPiso) };
+  return { rating: final, comment: buildComment(input, final, sinPiso), sinPiso };
 }
 
 function buildComment(i: RatingInput, rating: number, sinPiso: number = rating): string {

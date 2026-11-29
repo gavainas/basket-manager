@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El aplauso a la figura no dice "partidazo" si no lo fue (29/11/2026)**: en una Partida directa, el informe de un 64-55 tenía a la figura con "Lo mejor de un partido sin brillos: 17 puntos, 5 rebotes y 3 asistencias" y, en el vestuario, "El grupo despidió a Tato Fernández con aplausos: partidazo." Ahora, si la nota real de la figura (sin el piso que le da serlo) no llega a 8, el vestuario dice "El grupo despidió a … con un aplauso: fue lo mejor de la noche." Test en `tests/partido.test.ts`.
+
 - **El club que se retiró no "desciende" (29/11/2026)**: dejando la caja en rojo dos semanas seguidas en la T4, el cierre decía "Fracaso financiero · la temporada se termina acá" y, debajo, el sello "Descendemos a la Divisional C.", como si hubiera una temporada siguiente. Con la partida terminada el sello ya no sale. Visto en el navegador.
 
 - **La caja en rojo se escribe "−$55" (29/11/2026)**: con la caja en rojo, la barra de abajo decía "$-55", y los avisos de la comisión "La caja cerró la semana en rojo ($-55)". `formatMoney` (la UI) y un `pesos` nuevo para los textos del motor (`src/game/nombres.ts`) ponen el signo antes del peso, como ya hacía el libro de caja; pasa en la barra, el Tablero, la pretemporada, la evaluación de la temporada y los avisos de la comisión. El fuzz vigila el "$-" desde ahora. Visto en el navegador.

@@ -186,3 +186,17 @@ describe('el vestuario habla de los que estuvieron (nov 2026)', () => {
     }
   });
 });
+
+describe('el aplauso a la figura no contradice su comentario (nov 2026)', () => {
+  it('si la figura fue "lo mejor de un partido sin brillos", el vestuario no dice "partidazo"', () => {
+    let sinBrillo = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const figura = m.box.find((b) => b.mvp);
+      if (!m.won || !figura || !/^Lo mejor de /.test(figura.comment ?? '')) continue;
+      sinBrillo++;
+      expect(m.lockerRoom.some((n) => /partidazo/.test(n))).toBe(false);
+    }
+    expect(sinBrillo).toBeGreaterThan(0);
+  });
+});

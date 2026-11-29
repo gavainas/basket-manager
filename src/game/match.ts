@@ -301,7 +301,7 @@ function buildReasons(
 
 function lockerRoomNotes(
   state: GameState,
-  result: { won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number },
+  result: { won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number; mvpPartidazo?: boolean },
   starters: Player[],
   mvp: Player | null,
   rng: Rng
@@ -350,7 +350,14 @@ function lockerRoomNotes(
     notes.push(`${b.name} se fue del vestuario sin saludar: quería ser titular.`);
   }
   if (result.won && mvp && rng.chance(0.6)) {
-    notes.push(`El grupo despidió a ${mvp.name} con aplausos: partidazo.`);
+    // "Partidazo" sólo si lo fue: la figura de un partido sin brillos (subida al piso de la
+    // figura) también se lleva el aplauso, pero el informe ya dice "lo mejor de un partido
+    // sin brillos" y no puede decir las dos cosas (nov 2026).
+    notes.push(
+      result.mvpPartidazo === false
+        ? `El grupo despidió a ${mvp.name} con un aplauso: fue lo mejor de la noche.`
+        : `El grupo despidió a ${mvp.name} con aplausos: partidazo.`
+    );
   }
   if (!result.won && result.margin > 15) {
     const vets = starters.filter((p) => p.personality === 'veterano');
@@ -2464,7 +2471,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   const lockerRoom = lockerRoomNotes(
     s,
-    { won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length },
+    { won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length, mvpPartidazo: (ratings[mvp.id]?.sinPiso ?? 8) >= 8 },
     starters,
     won ? mvp : null,
     rng
