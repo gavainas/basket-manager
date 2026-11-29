@@ -355,7 +355,14 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     }
     expect(ascensos).toBeGreaterThan(0);
     // Sin movimiento, la de siempre sigue siendo la de siempre.
-    const quieto = paso({ ...fin, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
+    // A mitad de tabla y sin playoffs: ni sube ni baja. (Antes usaba la tabla de `fin` tal
+    // cual, y si la semilla dejaba al club entre los dos últimos, el "quieto" descendía.)
+    const rivalesOrdenados = fin.standings
+      .filter((r) => r.teamId !== 'club')
+      .sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
+    const medio = rivalesOrdenados[4];
+    const mitad = fin.standings.map((r) => (r.teamId === 'club' ? { ...medio, teamId: 'club' } : r));
+    const quieto = paso({ ...fin, standings: mitad, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
     expect(quieto.preseason!.movido).toBeUndefined();
     expect(inscriptionOffer(quieto).find((o) => o.isCurrent)!.note).toMatch(/de siempre/);
     expect(quieto.pastSeasons[quieto.pastSeasons.length - 1].moved).toBeUndefined();

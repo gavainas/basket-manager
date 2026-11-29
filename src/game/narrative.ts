@@ -397,7 +397,9 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     if (!live.onCourt.includes(p.id)) return `${p.name} ya no estaba en cancha.`;
     const sub = reemplazar(s, live, p.id);
     live.heldOut = [...new Set([...(live.heldOut ?? []), p.id])];
-    live.manualBreak = true;
+    // Sin manualBreak (nov 2026): sacar al resentido o al de la técnica no es "armar el
+    // quinteto a mano". El plan sigue rotando en el próximo cuarto (y respeta al que
+    // guardaste: heldOut); antes se frenaba y el banco se quedaba sin entrar.
     return `${porQue} ${sub ? `Entró ${sub.name}.` : 'No quedaba recambio: seguimos con cuatro.'}`;
   };
 
@@ -437,7 +439,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       if (live.onCourt.includes(jugador.id)) {
         const sub = reemplazar(s, live, jugador.id);
         live.heldOut = [...new Set([...(live.heldOut ?? []), jugador.id])];
-        live.manualBreak = true;
+        // Tampoco frena el plan (ver `sacar`).
         note(sub ? `Sacaste a ${jugador.name} antes de la segunda técnica: entró ${sub.name}.` : `${jugador.name} sale. No queda recambio: seguimos con cuatro.`);
         if (sub) live.refTension = Math.max(0, (live.refTension ?? 0) - 1);
       }

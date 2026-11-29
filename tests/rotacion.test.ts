@@ -416,3 +416,27 @@ describe('el que llega para el segundo tiempo juega (nov 2026)', () => {
     expect(jugaron).toBe(conColega);
   });
 });
+
+describe('una incidencia no frena el plan de cambios (nov 2026)', () => {
+  it('sacar al resentido o al de la técnica no es "un cambio a mano": el plan sigue rotando', () => {
+    let incidencias = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      s = paso(s, { type: 'START_MATCH' });
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          incidencias++;
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        } else s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+      if ((s.live!.plan ?? 'manual') !== 'rotar') continue;
+      const notas = s.live!.quarters.flatMap((q) => q.notes);
+      expect(notas.some((n) => /El plan respeta los cambios que hiciste a mano/.test(n))).toBe(false);
+    }
+    expect(incidencias).toBeGreaterThan(5);
+  });
+});
