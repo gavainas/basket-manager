@@ -92,15 +92,19 @@ encadenados, plurales, artículos, decimales con coma, el "conforme" que decía 
 perder una final). El fuzz encontró una negociación sin salida en el motor, arreglada.
 Detalle en el changelog.
 
-**Bloque autónomo del 29/11/2026** (PR #44, apilado sobre #43, para revisar): una temporada
-entera de "Armá el plantel" por la interfaz, con playoffs y la pretemporada de la T2. El
-informe cuenta el partido (los momentos clave ya no son los cambios de rutina del plan y
-traen la canasta que definió un partido parejo; la figura es la que más aportó en la
-planilla); el que llega para el segundo tiempo juega; el que diste vuelta en la
-convocatoria entra al banco; el vestuario no dice "no jugué" al que jugó diez minutos, ni
-pone a masticar bronca al que salió resentido, ni hace organizar las pizzas al que faltó;
-el ascenso sin título es un momento memorable; y una tanda de textos (sponsor en
-minúscula, bajas contadas una vez, la lista de buena fe por puesto). Detalle en el changelog.
+**Bloque autónomo del 29/11/2026** (PR #44, apilado sobre #43, para revisar): cuatro
+temporadas de "Armá el plantel" (subcampeón y ascenso, descenso desde la A, campeón de
+Plata, quiebra en la T4) y dos de Partida directa, jugadas por la interfaz. El partido: el
+que llega para el segundo tiempo juega, sacar al resentido no frena el plan de cambios y el
+que diste vuelta en la convocatoria entra al banco. El informe: momentos clave sin los
+cambios de rutina y con la canasta que definió un partido parejo (visible aunque esté
+plegado), la figura es la que más aportó en la planilla, "parejo" y "demoledor" según el
+margen. El vestuario no le hace decir "no jugué" al que jugó diez minutos, ni masticar
+bronca al que salió resentido, ni organizar las pizzas al que faltó, ni chicanear al que
+estaba enfermo. La espina clavada recuerda al club (los ids de rival se reasignan cada
+verano), el ascenso sin título es un momento memorable y el club que quebró no "desciende".
+Y textos: "−$55" en vez de "$-55", sponsor en minúscula, ningún sábado de más, plurales.
+Detalle en el changelog.
 
 ## Decisiones que están en la cancha de Gabi
 
