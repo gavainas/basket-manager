@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Perder por 12 no es "parejo" (29/11/2026)**: cuando ninguna clave explicaba el resultado, el "Por qué" del informe decía "Partido parejo que se escapó por detalles" aunque se hubiera perdido por 12 (o "se definió por detalles" ganando por 15). Ahora eso es para 6 puntos o menos; con más, "Sin una clave sola: el rival fue más de punta a punta" (o "el equipo", ganando). Test en `tests/partido.test.ts`.
+
 - **El aplauso a la figura no dice "partidazo" si no lo fue (29/11/2026)**: en una Partida directa, el informe de un 64-55 tenía a la figura con "Lo mejor de un partido sin brillos: 17 puntos, 5 rebotes y 3 asistencias" y, en el vestuario, "El grupo despidió a Tato Fernández con aplausos: partidazo." Ahora, si la nota real de la figura (sin el piso que le da serlo) no llega a 8, el vestuario dice "El grupo despidió a … con un aplauso: fue lo mejor de la noche." Test en `tests/partido.test.ts`.
 
 - **El club que se retiró no "desciende" (29/11/2026)**: dejando la caja en rojo dos semanas seguidas en la T4, el cierre decía "Fracaso financiero · la temporada se termina acá" y, debajo, el sello "Descendemos a la Divisional C.", como si hubiera una temporada siguiente. Con la partida terminada el sello ya no sale. Visto en el navegador.

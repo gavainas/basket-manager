@@ -252,7 +252,8 @@ function buildReasons(
   rivalStrength: number,
   luck: number,
   won: boolean,
-  extra: Reason[] = []
+  extra: Reason[] = [],
+  margin = 0
 ): string[] {
   const reasons: Reason[] = [...extra];
   const gap = evalTeam.baseSkill - rivalStrength;
@@ -295,7 +296,16 @@ function buildReasons(
   fits.sort((a, b) => b.weight - a.weight);
   const top = fits.slice(0, 3).map((r) => r.text);
   if (top.length === 0)
-    top.push(won ? 'Fue un partido parejo que se definió por detalles.' : 'Partido parejo que se escapó por detalles.');
+    // "Parejo" sólo si lo fue: perder por 12 no es un partido que "se escapó por detalles".
+    top.push(
+      margin <= 6
+        ? won
+          ? 'Fue un partido parejo que se definió por detalles.'
+          : 'Partido parejo que se escapó por detalles.'
+        : won
+          ? 'Sin una clave sola: el equipo fue más de punta a punta.'
+          : 'Sin una clave sola: el rival fue más de punta a punta.'
+    );
   return top;
 }
 
@@ -2541,7 +2551,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     mvpId: mvp.id,
     mvpName: mvp.name,
     summary,
-    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons),
+    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin),
     lockerRoom,
     effects,
     box,

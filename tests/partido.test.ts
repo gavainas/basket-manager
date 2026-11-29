@@ -200,3 +200,12 @@ describe('el aplauso a la figura no contradice su comentario (nov 2026)', () => 
     expect(sinBrillo).toBeGreaterThan(0);
   });
 });
+
+describe('el "por qué" no llama parejo a una paliza (nov 2026)', () => {
+  it('"se escapó por detalles" / "se definió por detalles" sólo con 6 puntos o menos', () => {
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      if (Math.abs(m.scoreFor - m.scoreAgainst) > 6) expect(m.reasons.join(' ')).not.toMatch(/por detalles/);
+    }
+  });
+});
