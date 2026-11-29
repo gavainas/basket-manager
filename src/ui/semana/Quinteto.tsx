@@ -419,6 +419,18 @@ export function LineupPanel({ state, dispatch }: Props) {
                 corto y entra{available.filter((p) => lateIds.has(p.id)).length > 1 ? 'n' : ''} en el 3er cuarto.
               </p>
             )}
+            {/* El que llega tarde y está en el banco: el plan lo mete en el 3er cuarto (nov
+                2026). Antes no se decía, y casi la mitad de las veces se volvía sin jugar. */}
+            {!shortStart && available.some((p) => lateIds.has(p.id) && state.rotation.includes(p.id)) && (
+              <p className="v1-frase">
+                <b className="warn">
+                  {listaY(available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).map((p) => p.name))}{' '}
+                  llega{available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).length > 1 ? 'n' : ''} para
+                  el segundo tiempo.
+                </b>{' '}
+                Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos.
+              </p>
+            )}
             {count === 5 && missing.length > 0 && (
               <p className="v1-frase">
                 <b className="warn">Sin {listaY(missing.map((m) => m.toLowerCase()))} natural</b> en el quinteto: alguien juega fuera de puesto.
