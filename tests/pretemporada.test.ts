@@ -3,6 +3,7 @@ import { BALANCE } from '../src/game/balance';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
+import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
@@ -458,6 +459,29 @@ describe('el ascenso es una historia (nov 2026)', () => {
       expect(userSeasonFate(s)?.kind).toBe('ascenso');
       expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
       expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
+describe('la espina clavada cruza el verano con el club correcto (nov 2026)', () => {
+  it('al año siguiente la previa "Espina clavada" sale sólo contra el club que ganó la final', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      const final = fin.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      const campeon = fin.rivals.find((r) => r.id === final.winnerId)!.name;
+      expect(fin.nemesis?.rivalName).toBe(campeon);
+      const t2 = paso(fin, { type: 'NEW_SEASON' });
+      expect(t2.nemesis?.rivalName).toBe(campeon);
+      // Los ids se reasignan por fuerza: la espina no puede caer en otro club por tener su id viejo.
+      for (const r of t2.rivals) {
+        const riv = rivalryWith(t2, r.id);
+        if (r.name === campeon) expect(riv?.text).toMatch(/Espina clavada/);
+        else expect(riv?.text ?? '').not.toMatch(/Espina clavada/);
+      }
     }
     expect(vistas).toBe(1);
   });

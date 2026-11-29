@@ -2081,7 +2081,7 @@ export const EVENTS: EventDef[] = [
         return 'Lo preparaste como un partido más y el grupo lo entendió, menos los que querían salir en la foto. En la liga lo notaron: "serios, estos".';
       }
       for (const p of actives(s)) p.motivation = clamp(p.motivation + 4);
-      if (!s.nemesis) s.nemesis = { rivalId: r.rival.id, reason: `el clásico del barrio contra ${r.rival.name} se puso personal en la página del barrio` };
+      if (!s.nemesis) s.nemesis = { rivalId: r.rival.id, rivalName: r.rival.name, reason: `el clásico del barrio contra ${r.rival.name} se puso personal en la página del barrio` };
       if (rng.chance(0.5)) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
         s.news.unshift({ week: s.week, text: `El manager, en la página del barrio: "El barrio ya sabe quién es quién". ${r.rival.name} contestó con un meme. Se viene caliente.`, tone: 'neutral' });

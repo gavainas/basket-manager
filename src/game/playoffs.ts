@@ -170,6 +170,7 @@ function closeCups(s: GameState): void {
       // La espina queda clavada: este rival se recuerda hasta la revancha.
       s.nemesis = {
         rivalId: final.winnerId,
+        rivalName: champName,
         reason: `nos ganó la final de la ${CUP_LABELS[cup]} de la temporada ${s.seasonNumber}`,
       };
     } else {

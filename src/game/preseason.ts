@@ -859,7 +859,10 @@ export function startPreseason(state: GameState): GameState {
     // Lo vivido entre compañeros (asados, sociedades, peleas) no se resetea.
     affinityBonus: state.affinityBonus ?? {},
     // La espina clavada tampoco: la revancha puede esperar un año entero.
-    nemesis: state.nemesis ?? null,
+    // Con el nombre del club: el id es un lugar de la divisional y el verano lo reasigna.
+    nemesis: state.nemesis
+      ? { ...state.nemesis, rivalName: state.nemesis.rivalName ?? state.rivals.find((r) => r.id === state.nemesis!.rivalId)?.name }
+      : null,
   };
   if (promo.userMoved) {
     const fromName = divisionById(state.divisionId)?.name ?? 'su divisional';

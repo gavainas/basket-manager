@@ -66,12 +66,23 @@ export interface Rivalry {
   text: string;
 }
 
+/**
+ * ¿Es este rival la espina clavada? Por el nombre del club cuando lo sabemos: el id
+ * es un lugar de la divisional y cambia de dueño cada temporada. Las espinas de antes
+ * de guardar el nombre se comparan por id (en su temporada, el id es el bueno).
+ */
+export function esLaEspina(s: GameState, rivalId: string): boolean {
+  if (!s.nemesis) return false;
+  if (s.nemesis.rivalName) return s.rivals.find((r) => r.id === rivalId)?.name === s.nemesis.rivalName;
+  return s.nemesis.rivalId === rivalId;
+}
+
 /** ¿Este rival se ganó una previa caliente? Se arma solo con la historia. */
 export function rivalryWith(s: GameState, rivalId: string): Rivalry | null {
   const meetings = s.history.filter((m) => m.rivalId === rivalId);
   const losses = meetings.filter((m) => !m.won);
   const paliza = losses.some((m) => m.scoreAgainst - m.scoreFor >= 15);
-  const nemesis = s.nemesis && s.nemesis.rivalId === rivalId;
+  const nemesis = esLaEspina(s, rivalId);
 
   if (nemesis && losses.length === 0) {
     return { rivalId, heat: 2, text: `Espina clavada: ${s.nemesis!.reason}. El grupo no se olvidó.` };
@@ -100,7 +111,7 @@ export function settleRivalryAfterMatch(s: GameState): string | null {
   const m = s.lastMatch;
   if (!m || m.forfeit) return null;
   const riv = rivalryWith(s, m.rivalId);
-  const wasNemesis = s.nemesis?.rivalId === m.rivalId;
+  const wasNemesis = esLaEspina(s, m.rivalId);
   if (!riv && !wasNemesis) return null;
 
   if (m.won) {
