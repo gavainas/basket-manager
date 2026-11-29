@@ -444,3 +444,21 @@ describe('negociar con el plantel (nov 2026)', () => {
     }
   });
 });
+
+describe('el ascenso es una historia (nov 2026)', () => {
+  it('perder la final de Oro y subir deja el ascenso entre los momentos memorables', () => {
+    // Se busca la primera semilla en la que el club pierde la final de Oro (con el motor de
+    // nov 2026, la 17); en todas las que pasa, el ascenso queda.
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      const final = s.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      expect(userSeasonFate(s)?.kind).toBe('ascenso');
+      expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
+      expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
