@@ -2,7 +2,7 @@
 // probabilidad de éxito, costo, efecto en la relación y consecuencias sociales.
 // Estructura de datos reutilizable: agregar un motivo es agregar una entrada.
 
-import { clamp } from './balance';
+import { BALANCE, clamp } from './balance';
 import { recordTurnaround } from './conduct';
 import { bumpGrievance } from './mood';
 import { affinity, coachAffinity, FRIEND_THRESHOLD } from './relations';
@@ -288,6 +288,16 @@ export function attemptAbsenceAction(
       entry.resolution = 'Funcionó: viene al partido. Excusa archivada hasta la próxima.';
     }
     player.motivation = clamp(player.motivation + 2);
+    // El que diste vuelta entra al banco si hay lugar. El banco se armó sin él (estaba de
+    // baja) y quedaba "sin lugar" con un hueco libre: la pizarra después decía "Techera se
+    // va a calentar mirando desde afuera" del que habías ido a buscar.
+    if (
+      !s.starters.includes(player.id) &&
+      !s.rotation.includes(player.id) &&
+      s.rotation.length < BALANCE.rotation.maxPlayers
+    ) {
+      s.rotation = [...s.rotation, player.id];
+    }
     logPlayerEvent(player, s.seasonNumber, s.week, 'animo', `Iba a faltar y lo diste vuelta (${action.label.toLowerCase()}).`);
     // La ficha de conducta lo anota: vino, pero porque alguien fue a buscarlo.
     if (actionId !== 'segundo_tiempo') recordTurnaround(player, actionId === 'companero' && friend ? 'companero' : 'charla');
