@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El pie del cierre de temporada no parte los botones (29/11/2026)**: con el aviso "Ojo: no alcanza para la inscripción ($300)…", a 1366×768 los tres botones del pie se partían en dos renglones ("EMPEZAR DE / CERO", "…PRETEMPORADA DE LA / T3 →"). Ahora los botones no se parten y es la frase la que baja de renglón. Visto en el navegador a 1366×768 y 1280×720.
+
 - **La pizarra dice cuándo entra el que llega tarde (29/11/2026)**: con alguien en el banco que llega para el segundo tiempo, el Quinteto ahora lo avisa: "Chino Rodríguez llega para el segundo tiempo. Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos." Visto en el navegador (forzando la llegada tarde en el guardado) y jugado: entró y metió 8.
 
 - **Resolver una incidencia no frena el plan de cambios (29/11/2026)**: en la fecha 5 de una Partida directa, Viera se resintió en el 1er cuarto y lo sacaste (la incidencia lo ofrece). Eso contaba como "un cambio a mano en el descanso", y con "Rota solo" el plan se saltaba la unidad fresca del 2do cuarto ("El plan respeta los cambios que hiciste a mano en este descanso"): tres del banco se fueron sin jugar ("Nacho Pereyra, Flaco Morales y Agustín Lemos no entraron") y uno masticó bronca por sus minutos. Ahora sacar al resentido o al de la técnica no frena el plan; el que sacaste sigue guardado (no vuelve solo), como antes. `npm run sim -- 20`: victorias y minutos del banco iguales. Test en `tests/rotacion.test.ts` (falla con el código anterior). De paso, un test de la pretemporada que suponía al club a mitad de tabla con la semilla 9 ahora lo pone ahí a mano.
