@@ -2486,7 +2486,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     won ? mvp : null,
     rng
   );
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente');
+  // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
+  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
   if (!won && absentOnes.length > 0 && lockerRoom.length < 2) {
     lockerRoom.push(`"Para el picado nunca falta", tiró uno del grupo cuando se habló de la ausencia de ${absentOnes[0].playerName}.`);
   }

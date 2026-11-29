@@ -209,3 +209,23 @@ describe('el "por qué" no llama parejo a una paliza (nov 2026)', () => {
     }
   });
 });
+
+describe('la chicana del vestuario es para el que faltó por flojo (nov 2026)', () => {
+  it('"para el picado nunca falta" no se dice del que estaba enfermo', () => {
+    for (const [reasonId, puede] of [['enfermo', false], ['vago', true]] as const) {
+      let dicho = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = resolverEventos(partidaNueva(seed));
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        const p = s.players.find((x) => !x.leftClub && !s.starters.includes(x.id) && x.status !== 'lesionado')!;
+        s = { ...s, callUp: s.callUp.map((c) => (c.playerId === p.id ? { ...c, status: 'ausente' as const, note: 'x', reasonId } : c)) };
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+        if (m.lockerRoom.some((n) => n.includes(`la ausencia de ${p.name}`))) dicho++;
+      }
+      if (puede) expect(dicho).toBeGreaterThan(0);
+      else expect(dicho).toBe(0);
+    }
+  });
+});

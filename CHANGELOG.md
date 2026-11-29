@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Para el picado nunca falta" sólo del que faltó por flojo (29/11/2026)**: después de cada derrota con una ausencia, el vestuario chicaneaba al ausente ("Para el picado nunca falta, tiró uno del grupo cuando se habló de la ausencia de Bruno Acosta"), aunque hubiera faltado con gripe de cama, de guardia o con el nene enfermo. Ahora la chicana es sólo para el que faltó porque "se le complicó" o se sumó al plan de la semana. Test en `tests/partido.test.ts`.
+
 - **El pie del cierre de temporada no parte los botones (29/11/2026)**: con el aviso "Ojo: no alcanza para la inscripción ($300)…", a 1366×768 los tres botones del pie se partían en dos renglones ("EMPEZAR DE / CERO", "…PRETEMPORADA DE LA / T3 →"). Ahora los botones no se parten y es la frase la que baja de renglón. Visto en el navegador a 1366×768 y 1280×720.
 
 - **La pizarra dice cuándo entra el que llega tarde (29/11/2026)**: con alguien en el banco que llega para el segundo tiempo, el Quinteto ahora lo avisa: "Chino Rodríguez llega para el segundo tiempo. Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos." Visto en el navegador (forzando la llegada tarde en el guardado) y jugado: entró y metió 8.
