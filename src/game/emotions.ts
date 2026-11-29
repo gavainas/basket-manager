@@ -273,23 +273,21 @@ function moodText(
           '"Me estás usando de bulto para llenar la planilla. Bárbaro."',
         ]);
       }
+      // El que jugó poco no puede decir que no jugó: con minutos, fuera las frases
+      // de cero ("Ganamos, sí. Yo no gané nada: no jugué." después de 10 minutos).
+      if (ctx.minutes > 0) {
+        const pools = ctx.won ? MOLESTO_GANANDO : MOLESTO_PERDIENDO;
+        const conMinutos: VoicePools = Object.fromEntries(
+          Object.entries(pools).map(([k, v]) => [k, (v ?? []).filter((t) => !SOLO_SIN_MINUTOS.has(t))])
+        );
+        return voiced(
+          conMinutos,
+          (ctx.won ? MOLESTO_GANANDO_GENERICO : MOLESTO_PERDIENDO_GENERICO)(ctx.minutes).filter((t) => !SOLO_SIN_MINUTOS.has(t))
+        );
+      }
       return ctx.won
-        ? voiced(MOLESTO_GANANDO, [
-            `"Ganamos, pero para jugar ${ctx.minutes || 'cero'} minutos no sé para qué vengo."`,
-            '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
-            '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
-            '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
-            '"El banco cómodo, eso sí. Ya me hice amigo de los de la tribuna."',
-            '"Me alegro, de verdad. Igual me voy con un gustito raro."',
-          ])
-        : voiced(MOLESTO_PERDIENDO, [
-            '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
-            '"Ni cuando va perdiendo el equipo me miran al banco. Tomo nota."',
-            '"Para mirar desde afuera me quedo en casa, que la silla es más cómoda."',
-            '"Perdimos por poco. Capaz con alguien fresco desde el banco… no sé, digo."',
-            '"Yo vine a jugar. Para mirar tengo el sillón de casa, y con mate."',
-            '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
-          ]);
+        ? voiced(MOLESTO_GANANDO, MOLESTO_GANANDO_GENERICO(ctx.minutes))
+        : voiced(MOLESTO_PERDIENDO, MOLESTO_PERDIENDO_GENERICO(ctx.minutes));
     case 'decepcionado':
       return voiced(DECEPCIONADO, [
         '"Hoy no estuve. El equipo merecía más de mí."',
@@ -309,6 +307,47 @@ function moodText(
 // protagonista del partido: la figura y el que se comió la noche. Misma
 // emoción, ocho registros: si tapás el nombre, tenés que poder decir quién
 // habló. Lo que no está acá cae en el genérico.
+
+const MOLESTO_GANANDO_GENERICO = (minutes: number): string[] => [
+  `"Ganamos, pero para jugar ${minutes || 'cero'} minutos no sé para qué vengo."`,
+  '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
+  '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
+  '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
+  '"El banco cómodo, eso sí. Ya me hice amigo de los de la tribuna."',
+  '"Me alegro, de verdad. Igual me voy con un gustito raro."',
+];
+
+const MOLESTO_PERDIENDO_GENERICO = (_minutes: number): string[] => [
+  '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
+  '"Ni cuando va perdiendo el equipo me miran al banco. Tomo nota."',
+  '"Para mirar desde afuera me quedo en casa, que la silla es más cómoda."',
+  '"Perdimos por poco. Capaz con alguien fresco desde el banco… no sé, digo."',
+  '"Yo vine a jugar. Para mirar tengo el sillón de casa, y con mate."',
+  '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
+];
+
+/**
+ * Frases de la bronca por minutos que sólo dice el que no pisó la cancha. La bronca
+ * también le llega al que jugó diez minutos, y ése no puede decir "no jugué" (nov 2026).
+ */
+const SOLO_SIN_MINUTOS = new Set<string>([
+  '"Ganamos, sí. Yo no gané nada: no jugué."',
+  '"Me alegro por ellos. Yo vine a competir, no a aplaudir."',
+  '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
+  '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
+  '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
+  '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
+  '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
+  '"Perdimos y encima no jugué. Menos mal que después hay birra."',
+  '"Vine, alenté, perdimos. Linda tarde, eh."',
+  '"Duele doble: perder y no haber podido dar una mano."',
+  '"Yo estoy para cuando se complica. Hoy ni eso me dejaste."',
+  '"Perdimos, no jugué y la ficha la pagué igual. Buen negocio."',
+  '"Llegué primero al gimnasio para mirar el partido entero. Bien ahí."',
+  '"Hice todo lo que había que hacer menos jugar, que era lo único que no dependía de mí."',
+  '"Perder sin despeinarme ya no lo aguanto. Estoy grande para esto."',
+  '"Perdimos. Yo miré. Podría haber mirado desde casa, con mate."',
+]);
 
 const MOLESTO_GANANDO: VoicePools = {
   competitivo: [

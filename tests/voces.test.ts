@@ -140,3 +140,25 @@ describe('con un lesionado nadie dice que salieron todos enteros (nov 2026)', ()
     expect(sinLesion).toBeGreaterThan(0);
   });
 });
+
+describe('la bronca por minutos del que jugó poco (nov 2026)', () => {
+  it('con 10 minutos nadie dice "no jugué"; sin minutos, sí puede', () => {
+    const base = partidaNueva(3).players[0];
+    const deCero = /no jugué|Yo miré|ni siquiera me dieron la chance|sin siquiera despeinarme|Perder sin despeinarme|menos jugar|mirar el partido entero|Vine, alenté|dar una mano|ni eso me dejaste|de espectador|hidratarme|precalentamiento más largo|no a aplaudir/;
+    let conCero = 0;
+    for (const personality of ARQUETIPOS) {
+      for (const won of [true, false]) {
+        for (let week = 0; week < 30; week++) {
+          const p: Player = { ...base, personality, expectedRole: 'titular' };
+          const ctx: EmotionContext = { won, margin: 5, minutes: 10, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false };
+          const [diez] = buildMoods([p], () => ctx, week);
+          expect(diez.label).toMatch(/bronca por sus minutos/i);
+          expect(diez.text).not.toMatch(deCero);
+          const [cero] = buildMoods([p], () => ({ ...ctx, minutes: 0 }), week);
+          if (deCero.test(cero.text)) conCero++;
+        }
+      }
+    }
+    expect(conCero).toBeGreaterThan(0);
+  });
+});
