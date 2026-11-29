@@ -1,11 +1,13 @@
 import { useContext } from 'react';
-import type { GameState, PreseasonSummaryEntry } from '../game/types';
+import type { GameState, Position, PreseasonSummaryEntry } from '../game/types';
 import { apodoOApellido, cortoEnPlantel } from '../game/nombres';
 import type { GameAction } from '../state/gameReducer';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { formatMoney } from './helpers';
 import './cierre.css';
+
+const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
 
 interface Props {
   state: GameState;
@@ -74,7 +76,16 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
     };
   };
   // La lista de buena fe incluye a los de emergencia; si alguno no estuviera, se suma.
-  const enLista = [...summary.roster, ...summary.emergency.filter((e) => !summary.roster.some((r) => r.id === e.id))];
+  // Ordenada por puesto, como la planilla de la pretemporada: si no, el que se confirmó o se
+  // fichó tarde queda al final y la fila mezcla un escolta entre los pívots.
+  const puesto = (e: PreseasonSummaryEntry) => {
+    const p = e.id ? byId.get(e.id) : undefined;
+    return p ? POSITION_ORDER.indexOf(p.position) : POSITION_ORDER.length;
+  };
+  const enLista = [...summary.roster, ...summary.emergency.filter((e) => !summary.roster.some((r) => r.id === e.id))]
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => puesto(a.e) - puesto(b.e) || a.i - b.i)
+    .map(({ e }) => e);
   const personas: PersonaDePie[] = [...enLista.map((e) => persona(e, false)), ...summary.lost.map((e) => persona(e, true))];
 
   const perdida = state.phase === 'gameOver';

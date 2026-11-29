@@ -95,7 +95,8 @@ export function rivalDifficulty(rival: Rival): { label: string; cls: string } {
 }
 
 export function formatMoney(amount: number): string {
-  return `$${amount.toLocaleString('es-AR')}`;
+  // En rojo la caja decía "$-55": el signo va antes del peso, como en el libro de caja.
+  return amount < 0 ? `−$${(-amount).toLocaleString('es-AR')}` : `$${amount.toLocaleString('es-AR')}`;
 }
 
 /** Un número con decimales a la rioplatense: "12,0", "1,81". `toFixed` daba "12.0". */

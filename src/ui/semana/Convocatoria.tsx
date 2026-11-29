@@ -104,9 +104,20 @@ export function CallUpPanel({ state, dispatch }: Props) {
   const enElPlantel = state.players.filter((p) => !p.leftClub).length;
   const tarde = state.callUpTiming === 'tarde';
   const nadaQueVer = outs.length === 0 && stillInjured.length === 0 && suspended.length === 0;
-  const pendientes = outs.filter(
-    (e) => (e.exhausted && !e.resolved) || (e.status === 'ausente' && !e.resolved && !tarde && e.reasonId)
+  /* Las bajas que todavía se pueden gestionar son las mismas bajas, no "cosas" aparte:
+     antes decía "2 bajas y 2 cosas para resolver" con dos renglones en la planilla. Las
+     otras cosas (el fundido que vino igual) sí se suman. */
+  const bajasPorResolver = outs.filter(
+    // Sólo las que tienen algo para intentar: la gripe de cama no se "resuelve", se acepta.
+    (e) =>
+      e.status === 'ausente' &&
+      !e.resolved &&
+      !tarde &&
+      !!e.reasonId &&
+      (reasonById(e.reasonId)?.actions.length ?? 0) > 0 &&
+      !(e.exhausted && !e.resolved)
   ).length;
+  const otrasPorResolver = outs.filter((e) => e.exhausted && !e.resolved).length;
 
   // El plantel de pie: por puesto, los que no vienen al final y en gris.
   const personas: PersonaDePie[] = state.players
@@ -174,10 +185,25 @@ export function CallUpPanel({ state, dispatch }: Props) {
                   <b className={bajas > 0 ? 'bad' : 'good'}>
                     {bajas === 0 ? 'Ninguna baja' : bajas === 1 ? '1 baja' : `${bajas} bajas`}
                   </b>
-                  {pendientes > 0 && (
+                  {bajasPorResolver > 0 && (
+                    <>
+                      ,{' '}
+                      <b className="warn">
+                        {bajasPorResolver === bajas
+                          ? bajas === 1
+                            ? 'por resolver'
+                            : bajas === 2
+                              ? 'las dos por resolver'
+                              : `las ${bajas} por resolver`
+                          : `${bajasPorResolver} por resolver`}
+                      </b>
+                    </>
+                  )}
+                  {otrasPorResolver > 0 && (
                     <>
                       {' '}
-                      y <b className="warn">{pendientes === 1 ? '1 cosa' : `${pendientes} cosas`}</b> para resolver
+                      y <b className="warn">{otrasPorResolver === 1 ? '1 cosa' : `${otrasPorResolver} cosas`}</b>{' '}
+                      {bajasPorResolver > 0 ? 'más ' : ''}para resolver
                     </>
                   )}
                   .{' '}

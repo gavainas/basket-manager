@@ -64,3 +64,8 @@ export function apellidoEnEquipo(
   const inicial = p.firstName.replace(/"/g, '').trim().charAt(0);
   return inicial ? `${inicial}. ${p.lastName}` : p.lastName;
 }
+
+/** Plata para los textos: "$1.015", y en rojo "−$55" (no "$-55"). La UI usa `formatMoney`, que hace lo mismo. */
+export function pesos(n: number): string {
+  return n < 0 ? `−$${(-n).toLocaleString('es-AR')}` : `$${n.toLocaleString('es-AR')}`;
+}

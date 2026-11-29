@@ -1269,7 +1269,12 @@ export interface GameState {
   /** Ajustes vivos de afinidad entre pares (clave: ids ordenados "a|b"). Persiste entre temporadas. */
   affinityBonus?: Record<string, number>;
   /** La espina clavada: el rival que nos eliminó o nos ganó la final. Persiste hasta la revancha. */
-  nemesis?: { rivalId: string; reason: string } | null;
+  /**
+   * La espina clavada. `rivalName` (nov 2026) es lo que lo identifica entre temporadas:
+   * los ids de rival son lugares de la divisional (r1…r9 por fuerza) y se reasignan
+   * cada verano, así que el id solo apuntaba a otro club en la temporada siguiente.
+   */
+  nemesis?: { rivalId: string; reason: string; rivalName?: string } | null;
   /**
    * Momento del mundo de esta semana: algo que pasa en la ciudad (juega la
    * Selección, paro de ómnibus, finde largo) y golpea la convocatoria de LOS

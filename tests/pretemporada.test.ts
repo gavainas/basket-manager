@@ -3,6 +3,7 @@ import { BALANCE } from '../src/game/balance';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
+import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
@@ -354,7 +355,14 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     }
     expect(ascensos).toBeGreaterThan(0);
     // Sin movimiento, la de siempre sigue siendo la de siempre.
-    const quieto = paso({ ...fin, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
+    // A mitad de tabla y sin playoffs: ni sube ni baja. (Antes usaba la tabla de `fin` tal
+    // cual, y si la semilla dejaba al club entre los dos últimos, el "quieto" descendía.)
+    const rivalesOrdenados = fin.standings
+      .filter((r) => r.teamId !== 'club')
+      .sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
+    const medio = rivalesOrdenados[4];
+    const mitad = fin.standings.map((r) => (r.teamId === 'club' ? { ...medio, teamId: 'club' } : r));
+    const quieto = paso({ ...fin, standings: mitad, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
     expect(quieto.preseason!.movido).toBeUndefined();
     expect(inscriptionOffer(quieto).find((o) => o.isCurrent)!.note).toMatch(/de siempre/);
     expect(quieto.pastSeasons[quieto.pastSeasons.length - 1].moved).toBeUndefined();
@@ -442,5 +450,46 @@ describe('negociar con el plantel (nov 2026)', () => {
       expect(abierta.preseason!.negotiation?.targetId).toBe(conPedido);
       expect(abierta.preseason!.gestionesLeft).toBe(ps.gestionesLeft - 1);
     }
+  });
+});
+
+describe('el ascenso es una historia (nov 2026)', () => {
+  it('perder la final de Oro y subir deja el ascenso entre los momentos memorables', () => {
+    // Se busca la primera semilla en la que el club pierde la final de Oro (con el motor de
+    // nov 2026, la 17); en todas las que pasa, el ascenso queda.
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      const final = s.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      expect(userSeasonFate(s)?.kind).toBe('ascenso');
+      expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
+      expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
+describe('la espina clavada cruza el verano con el club correcto (nov 2026)', () => {
+  it('al año siguiente la previa "Espina clavada" sale sólo contra el club que ganó la final', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      const final = fin.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      const campeon = fin.rivals.find((r) => r.id === final.winnerId)!.name;
+      expect(fin.nemesis?.rivalName).toBe(campeon);
+      const t2 = paso(fin, { type: 'NEW_SEASON' });
+      expect(t2.nemesis?.rivalName).toBe(campeon);
+      // Los ids se reasignan por fuerza: la espina no puede caer en otro club por tener su id viejo.
+      for (const r of t2.rivals) {
+        const riv = rivalryWith(t2, r.id);
+        if (r.name === campeon) expect(riv?.text).toMatch(/Espina clavada/);
+        else expect(riv?.text ?? '').not.toMatch(/Espina clavada/);
+      }
+    }
+    expect(vistas).toBe(1);
   });
 });

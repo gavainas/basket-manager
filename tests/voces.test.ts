@@ -117,3 +117,80 @@ describe('el conforme de la derrota no habla como si se hubiera ganado (nov 2026
     }
   });
 });
+
+describe('con un lesionado nadie dice que salieron todos enteros (nov 2026)', () => {
+  it('ni ganando ("salimos todos enteros") ni perdiendo ("no se lesionó nadie")', () => {
+    const base = partidaNueva(3).players[0];
+    const ctxs: EmotionContext[] = [
+      { won: true, margin: 7, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false },
+      { won: false, margin: 4, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false },
+    ];
+    let conLesion = 0;
+    let sinLesion = 0;
+    for (const ctx of ctxs) {
+      for (let week = 0; week < 80; week++) {
+        const [con] = buildMoods([base], () => ({ ...ctx, huboLesion: true }), week);
+        if (/todos enteros|no se lesionó nadie/.test(con.text)) conLesion++;
+        const [sin] = buildMoods([base], () => ctx, week);
+        if (/todos enteros|no se lesionó nadie/.test(sin.text)) sinLesion++;
+      }
+    }
+    expect(conLesion).toBe(0);
+    // Sin lesionados las frases siguen saliendo.
+    expect(sinLesion).toBeGreaterThan(0);
+  });
+});
+
+describe('la bronca por minutos del que jugó poco (nov 2026)', () => {
+  it('con 10 minutos nadie dice "no jugué"; sin minutos, sí puede', () => {
+    const base = partidaNueva(3).players[0];
+    const deCero = /no jugué|Yo miré|ni siquiera me dieron la chance|sin siquiera despeinarme|Perder sin despeinarme|menos jugar|mirar el partido entero|Vine, alenté|dar una mano|ni eso me dejaste|de espectador|hidratarme|precalentamiento más largo|no a aplaudir/;
+    let conCero = 0;
+    for (const personality of ARQUETIPOS) {
+      for (const won of [true, false]) {
+        for (let week = 0; week < 30; week++) {
+          const p: Player = { ...base, personality, expectedRole: 'titular' };
+          const ctx: EmotionContext = { won, margin: 5, minutes: 10, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false };
+          const [diez] = buildMoods([p], () => ctx, week);
+          expect(diez.label).toMatch(/bronca por sus minutos/i);
+          expect(diez.text).not.toMatch(deCero);
+          const [cero] = buildMoods([p], () => ({ ...ctx, minutes: 0 }), week);
+          if (deCero.test(cero.text)) conCero++;
+        }
+      }
+    }
+    expect(conCero).toBeGreaterThan(0);
+  });
+});
+
+describe('el que salió por el cuerpo o por los jueces no mastica bronca por minutos (nov 2026)', () => {
+  it('con salioAntes, el titular que jugó 10 minutos no tiene bronca por minutos', () => {
+    const base = partidaNueva(3).players[0];
+    for (const personality of ARQUETIPOS) {
+      for (const won of [true, false]) {
+        const p: Player = { ...base, personality, expectedRole: 'titular' };
+        const ctx: EmotionContext = { won, margin: 5, minutes: 10, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false, salioAntes: true };
+        const [m] = buildMoods([p], () => ctx, 4);
+        expect(m.label).not.toMatch(/bronca por sus minutos/i);
+      }
+    }
+  });
+});
+
+describe('la derrota se dice según cómo fue (nov 2026)', () => {
+  it('perder por 3 no es "el camión que nos pasó por arriba", y con un 8 no es "ni lo mejor ni lo peor de mí"', () => {
+    const base = partidaNueva(3).players[0];
+    let camion = 0;
+    for (let week = 0; week < 120; week++) {
+      const competitivo: Player = { ...base, personality: 'competitivo', expectedRole: 'suplente' };
+      const ajustada: EmotionContext = { won: false, margin: 3, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false };
+      expect(buildMoods([competitivo], () => ajustada, week)[0].text).not.toMatch(/camión/);
+      if (/camión/.test(buildMoods([competitivo], () => ({ ...ajustada, margin: 20 }), week)[0].text)) camion++;
+      const cumplidor: Player = { ...base, personality: 'cumplidor', expectedRole: 'suplente' };
+      const figura: EmotionContext = { won: false, margin: 8, minutes: 40, rating: 8, mvp: true, inSquad: true, promisedMinutes: false, bigGame: false };
+      const m = buildMoods([cumplidor], () => figura, week)[0];
+      expect(m.text).not.toMatch(/Ni lo mejor ni lo peor de mí/);
+    }
+    expect(camion).toBeGreaterThan(0);
+  });
+});

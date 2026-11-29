@@ -342,6 +342,8 @@ const patrones = [
   // "Ir a saludar a La Colo Ramírez": el apodo con artículo a mitad de frase va en minúscula (nov 2026).
   // "…contra la zona: y la meten": dos puntos seguidos de "y" (nov 2026).
   ['dos puntos antes de "y"', /: y /],
+  // "La caja cerró la semana en rojo ($-55)": el signo va antes del peso (nov 2026).
+  ['plata con el signo después del peso', /\$-\d/],
   ['"a La"/"con El" a mitad de frase', /[a-záéíóúñ] (a|con|de|por) (La|El) (Colo|Flaco|Negro|Tano|Gordo|Ruso|Pato|Chino)\b/],
   ['frase que empieza en minúscula con artículo', /^(el|la|los|las) [A-Z]/],
   ['punto sin espacio antes de mayúscula', /[a-záéíóúñ]\.[A-ZÁÉÍÓÚÑ]/],
@@ -357,7 +359,9 @@ for (const [nombre, re] of patrones) {
 
 const sorteables = EVENTS.filter((e) => !e.chained && e.weight > 0);
 const nuncaSalieron = sorteables.filter((e) => !eventosVistos.has(e.id)).map((e) => e.id);
-console.log(`\neventos distintos que salieron: ${eventosVistos.size} de ${sorteables.length} sorteables${nuncaSalieron.length ? ` (nunca: ${nuncaSalieron.join(', ')})` : ''}`);
+// Sólo los sorteables: `eventosVistos` también junta los encadenados, y el total llegaba a decir "46 de 44".
+const sorteablesVistos = sorteables.filter((e) => eventosVistos.has(e.id)).length;
+console.log(`\neventos distintos que salieron: ${sorteablesVistos} de ${sorteables.length} sorteables (más ${eventosVistos.size - sorteablesVistos} encadenados)${nuncaSalieron.length ? ` (nunca: ${nuncaSalieron.join(', ')})` : ''}`);
 console.log(`\nfechas jugadas: ${jugadas} · problemas del motor: ${problemas.length} · textos distintos: ${textos.size} · textos rotos: ${rotos}`);
 for (const p of [...new Set(problemas)].slice(0, 40)) console.log('- ' + p);
 process.exit(problemas.length + rotos > 0 ? 1 : 0);

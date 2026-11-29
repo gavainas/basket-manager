@@ -5,6 +5,7 @@
 
 import { clamp } from './balance';
 import { logClubEvent, logPlayerEvent } from './timeline';
+import { userSeasonFate } from './pyramid';
 import { addCupFixture } from './world';
 import type { CupTier, GameState, PlayoffTie } from './types';
 import type { Rng } from './rng';
@@ -159,9 +160,17 @@ function closeCups(s: GameState): void {
       // Perder la final de Plata no es ser subcampeón (mismo criterio que el cierre).
       logClubEvent(s, 'hito', cup === 'oro' ? 'Subcampeones de la Copa de Oro: la final se escapó.' : 'Finalistas de la Copa de Plata: la final se escapó.', final.week);
       s.news.unshift({ week: final.week, text: `Perdimos la final de la ${CUP_LABELS[cup]}. Dolió.`, tone: 'bad' });
+      // Perder la final de Oro igual es subir (los dos finalistas ascienden): el cierre
+      // decía "¡Ascendemos a la Divisional A!" al lado de "una temporada sin grandes
+      // historias para contar" (nov 2026). El ascenso es una historia.
+      const destino = cup === 'oro' ? userSeasonFate(s) : null;
+      if (destino?.kind === 'ascenso') {
+        s.memorableMoments.push(`El ascenso a la ${destino.division.name} de la temporada ${s.seasonNumber}: la final se escapó, pero el club sube.`);
+      }
       // La espina queda clavada: este rival se recuerda hasta la revancha.
       s.nemesis = {
         rivalId: final.winnerId,
+        rivalName: champName,
         reason: `nos ganó la final de la ${CUP_LABELS[cup]} de la temporada ${s.seasonNumber}`,
       };
     } else {

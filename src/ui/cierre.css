@@ -225,9 +225,12 @@
   align-items: center;
   gap: 1rem 1.4rem;
 }
-.cierre .cierre-pie-frase { margin: 0 auto 0 0; font-size: 0.92rem; color: var(--text-dim); }
+.cierre .cierre-pie-frase { margin: 0 auto 0 0; font-size: 0.92rem; color: var(--text-dim); flex: 1 1 14rem; min-width: 0; }
 .cierre .cierre-pie-frase.warn { color: var(--warn); }
 .cierre .cierre-pie-otros { display: flex; gap: 0.5rem; }
+/* Con el aviso de la caja, a 1366 los botones se partían en dos renglones ("EMPEZAR DE /
+   CERO", "…PRETEMPORADA DE LA / T3 →"): los botones no se parten, la frase cede. */
+.cierre .cierre-pie button { white-space: nowrap; flex: 0 0 auto; }
 .cierre .cierre-pie .v1-cta { font-size: 1.15rem; padding: 0.8rem 1.6rem; }
 .cierre button.cierre-ghost {
   background: transparent;

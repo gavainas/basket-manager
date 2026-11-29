@@ -2,7 +2,7 @@ import { BALANCE } from '../game/balance';
 import { marketReference } from '../game/conduct';
 import { weeklyFee } from '../game/economy';
 import { CAUSE_SHORT } from '../game/mood';
-import { cortoEnPlantel, listaY } from '../game/nombres';
+import { cortoEnPlantel, listaY, pesos } from '../game/nombres';
 import {
   CONTINUITY_LABELS,
   COUNTER_OFFERS,
@@ -191,7 +191,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
   if (state.club.money < 0)
     risks.push({
       short: `Caja en rojo (${formatMoney(state.club.money)})`,
-      long: `La caja está en rojo ($${state.club.money}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
+      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
     });
   if (confirmed.length < min) {
     const faltan = min - confirmed.length;
@@ -403,7 +403,7 @@ function PreseasonRecursos({ state, dispatch }: Props) {
           <div className={`v ${ps.gestionesLeft > 0 ? '' : 'warn'}`}>
             {ps.gestionesLeft} / {BALANCE.preseason.gestionesPerWeek}
           </div>
-          <div className="s">charlas de esta semana</div>
+          <div className="s">le quedan a esta semana</div>
         </div>
         <div className="recurso">
           <span className="k">

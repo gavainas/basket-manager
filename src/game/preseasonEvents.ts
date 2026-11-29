@@ -1,4 +1,5 @@
 import { BALANCE, clamp } from './balance';
+import { pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer } from '../data/market';
 import { inscriptionOffer } from './preseason';
@@ -229,8 +230,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const resto = upkeepHastaElCierre(s);
       const planilla =
         s.club.money < fee
-          ? `hay $${s.club.money} y la inscripción cuesta $${fee}`
-          : `hay $${s.club.money}, la inscripción cuesta $${fee} y de acá al cierre se van otros $${resto} de mantenimiento: no llega`;
+          ? `hay ${pesos(s.club.money)} y la inscripción cuesta $${fee}`
+          : `hay ${pesos(s.club.money)}, la inscripción cuesta $${fee} y de acá al cierre se van otros $${resto} de mantenimiento: no llega`;
       return `La tesorera te muestra la planilla: ${planilla}. "Podemos armar una rifa relámpago este fin de semana, pero hay que ponerse ya".`;
     },
     options: () => [

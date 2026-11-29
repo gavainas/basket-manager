@@ -21,6 +21,8 @@ export interface RatingInput {
 export interface PlayerRating {
   rating: number; // 1-10
   comment: string;
+  /** La nota sin el piso de la figura (1-10): lo que de verdad jugó. */
+  sinPiso?: number;
 }
 
 /** Qué vale cada estadística según el puesto: al base se le piden asistencias,
@@ -33,10 +35,22 @@ const ROLE_WEIGHTS: Record<Position, { ast: number; reb: number }> = {
   Pívot: { ast: 0.8, reb: 1.7 },
 };
 
-export function computeRating(input: RatingInput): PlayerRating {
+/**
+ * Lo que un jugador le dio al equipo en la planilla, pesado por su puesto (el mismo
+ * peso que la nota). La figura del partido sale de acá (nov 2026): la nota mide
+ * producción por minuto, y por eso un pívot con 9 puntos en 20' puede sacar un 9;
+ * la figura es el que más aportó al partido entero. Antes salía del día oculto por
+ * minutos, y un base con 13 puntos, 11 rebotes y 6 asistencias en 40' quedaba sin
+ * figura al lado de un alero con 14, 3 y 3.
+ */
+export function aporteEnPlanilla(position: Position, points: number, rebounds: number, assists: number): number {
+  const w = ROLE_WEIGHTS[position];
+  return points + assists * w.ast + rebounds * w.reb;
+}
+
+function ratingSinPiso(input: Omit<RatingInput, 'mvp'>): number {
   const R = BALANCE.rating;
-  const w = ROLE_WEIGHTS[input.position];
-  const value = input.points + input.assists * w.ast + input.rebounds * w.reb;
+  const value = aporteEnPlanilla(input.position, input.points, input.rebounds, input.assists);
   // Tope a la producción por minuto: un cameo caliente no vale un 10.
   const perMin = Math.min(R.perMinCap, value / Math.max(1, input.minutes));
 
@@ -48,15 +62,19 @@ export function computeRating(input: RatingInput): PlayerRating {
 
   // Con pocos minutos la muestra es chica: la nota se acerca al "cumplió".
   const sample = Math.min(1, input.minutes / R.sampleMinutes);
-  rating = R.cameoAnchor * (1 - sample) + rating * sample;
+  return R.cameoAnchor * (1 - sample) + rating * sample;
+}
 
+export function computeRating(input: RatingInput): PlayerRating {
+  const R = BALANCE.rating;
+  let rating = ratingSinPiso(input);
   // La nota sin el piso de la figura: el comentario cuenta lo que pasó (nov
   // 2026: "Partidazo completo: 6 puntos, 1 rebote y 1 asistencia" era la
   // figura de una derrota, subida a 8 por serlo).
   const sinPiso = Math.max(1, Math.min(10, Math.round(rating)));
   if (input.mvp) rating = Math.max(rating, R.mvpFloor);
   const final = Math.max(1, Math.min(10, Math.round(rating)));
-  return { rating: final, comment: buildComment(input, final, sinPiso) };
+  return { rating: final, comment: buildComment(input, final, sinPiso), sinPiso };
 }
 
 function buildComment(i: RatingInput, rating: number, sinPiso: number = rating): string {

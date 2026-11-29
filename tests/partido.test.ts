@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
+import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
@@ -123,5 +124,108 @@ describe('los momentos clave son del partido (nov 2026)', () => {
     s = paso(s, { type: 'FINISH_MATCH' });
     const m = s.history[s.history.length - 1];
     expect(m.highlights.some((h) => /: Dirige /.test(h))).toBe(false);
+  });
+});
+
+describe('los momentos clave cuentan el partido (nov 2026)', () => {
+  it('sin cambios de rutina del plan, y en un partido parejo con la canasta que lo definió', () => {
+    let parejos = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      // "1er cuarto: ↺ Plan de cambios: …" pasa todos los partidos: no es un momento clave.
+      expect(m.highlights.some((h) => /: ↺/.test(h))).toBe(false);
+      // El puesto sin cubrir, una vez por partido.
+      expect(m.highlights.filter((h) => /natural y se nota|de oficio en cancha/.test(h)).length).toBeLessThanOrEqual(1);
+      const decisivas = m.highlights.filter((h) => /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/.test(h));
+      if (Math.abs(m.scoreFor - m.scoreAgainst) <= 3) {
+        parejos++;
+        expect(decisivas).toHaveLength(1);
+        expect(decisivas[0]).toMatch(m.won ? /lo ganó|nos alcanzaron/ : /nos ganó|los alcanzamos/);
+        // El marcador de esa canasta deja adelante al ganador.
+        const [, f, a] = decisivas[0].match(/, (\d+)-(\d+)\./)!.map(Number);
+        expect(m.won ? f > a : a > f).toBe(true);
+      } else {
+        expect(decisivas).toHaveLength(0);
+      }
+    }
+    expect(parejos).toBeGreaterThan(0);
+  });
+});
+
+describe('la figura es el que más aportó en la planilla (nov 2026)', () => {
+  it('nadie del plantel aportó más que la figura (puntos, rebotes y asistencias por puesto)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      const pos = (id: string) => s.players.find((p) => p.id === id)!.position;
+      const aporte = (b: (typeof m.box)[number]) => Math.round(aporteEnPlanilla(pos(b.playerId), b.points, b.rebounds, b.assists));
+      const figura = m.box.find((b) => b.mvp)!;
+      expect(figura).toBeDefined();
+      expect(Math.max(...m.box.map(aporte))).toBe(aporte(figura));
+    }
+  });
+});
+
+describe('el vestuario habla de los que estuvieron (nov 2026)', () => {
+  it('las pizzas post partido no las organiza uno que faltó', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const social = s.players.find((p) => !p.leftClub && p.personality === 'social');
+      if (!social) continue;
+      // El social del plantel avisa que no viene.
+      s = {
+        ...s,
+        callUp: s.callUp.map((c) => (c.playerId === social.id ? { ...c, status: 'ausente' as const, note: 'Gripe.', reasonId: undefined } : c)),
+      };
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+      expect(m.lockerRoom.some((n) => n.startsWith(`${social.name} organizó unas pizzas`))).toBe(false);
+    }
+  });
+});
+
+describe('el aplauso a la figura no contradice su comentario (nov 2026)', () => {
+  it('si la figura fue "lo mejor de un partido sin brillos", el vestuario no dice "partidazo"', () => {
+    let sinBrillo = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const figura = m.box.find((b) => b.mvp);
+      if (!m.won || !figura || !/^Lo mejor de /.test(figura.comment ?? '')) continue;
+      sinBrillo++;
+      expect(m.lockerRoom.some((n) => /partidazo/.test(n))).toBe(false);
+    }
+    expect(sinBrillo).toBeGreaterThan(0);
+  });
+});
+
+describe('el "por qué" no llama parejo a una paliza (nov 2026)', () => {
+  it('"se escapó por detalles" / "se definió por detalles" sólo con 6 puntos o menos', () => {
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      if (Math.abs(m.scoreFor - m.scoreAgainst) > 6) expect(m.reasons.join(' ')).not.toMatch(/por detalles/);
+    }
+  });
+});
+
+describe('la chicana del vestuario es para el que faltó por flojo (nov 2026)', () => {
+  it('"para el picado nunca falta" no se dice del que estaba enfermo', () => {
+    for (const [reasonId, puede] of [['enfermo', false], ['vago', true]] as const) {
+      let dicho = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = resolverEventos(partidaNueva(seed));
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        const p = s.players.find((x) => !x.leftClub && !s.starters.includes(x.id) && x.status !== 'lesionado')!;
+        s = { ...s, callUp: s.callUp.map((c) => (c.playerId === p.id ? { ...c, status: 'ausente' as const, note: 'x', reasonId } : c)) };
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+        if (m.lockerRoom.some((n) => n.includes(`la ausencia de ${p.name}`))) dicho++;
+      }
+      if (puede) expect(dicho).toBeGreaterThan(0);
+      else expect(dicho).toBe(0);
+    }
   });
 });

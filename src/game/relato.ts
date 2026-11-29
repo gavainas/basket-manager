@@ -290,3 +290,37 @@ export function momentosDelCuarto(state: GameState, live: LiveMatchState, qIndex
   }
   return elegidas;
 }
+
+/** Reconoce, en los momentos clave del informe, la línea de la canasta decisiva. */
+export const ES_CANASTA_DECISIVA = /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/;
+
+/**
+ * La canasta que definió un partido parejo: la última que puso adelante, para
+ * siempre, al que terminó ganando. Recorre todas las jugadas del partido en orden
+ * y se queda con la última que dio vuelta (o rompió) el empate a favor del
+ * ganador. null si el partido no tiene planilla por canastas (saves viejos).
+ */
+export function canastaDecisiva(
+  state: GameState,
+  live: LiveMatchState
+): { qIndex: number; jugada: Jugada; sobreElFinal: boolean } | null {
+  const f = live.quarters.reduce((t, q) => t + q.for, 0);
+  const a = live.quarters.reduce((t, q) => t + q.against, 0);
+  if (f === a) return null;
+  const ganador: Jugada['lado'] = f > a ? 'nosotros' : 'rival';
+  let decisiva: { qIndex: number; jugada: Jugada } | null = null;
+  live.quarters.forEach((_, qIndex) => {
+    for (const j of jugadasDelCuarto(state, live, qIndex)) {
+      if (j.tipo || j.lado !== ganador) continue;
+      const [nuestro, suyo] = ganador === 'nosotros' ? [j.f, j.a] : [j.a, j.f];
+      // Antes de esta canasta no iba ganando; después, sí.
+      if (nuestro > suyo && nuestro - j.pts <= suyo) decisiva = { qIndex, jugada: j };
+    }
+  });
+  if (!decisiva) return null;
+  const { qIndex, jugada } = decisiva as { qIndex: number; jugada: Jugada };
+  const fin = arranqueDelCuarto(live, live.quarters.length);
+  // "La que lo ganó" sólo si cayó en los últimos tres minutos; antes, lo que dice es
+  // que desde ahí el ganador ya no estuvo abajo.
+  return { qIndex, jugada, sobreElFinal: fin - jugada.t <= 3 };
+}

@@ -6,7 +6,7 @@ import { refereeOfWeek } from '../game/leagueLife';
 import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
-import { listaY } from '../game/nombres';
+import { listaY, pesos } from '../game/nombres';
 import { objectiveStatus } from '../game/objectives';
 import { buildSocialMap } from '../game/socialMap';
 
@@ -79,14 +79,14 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez ($${state.club.money} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga: esta semana va una rifa, un sponsor o pasar la gorra, sí o sí.`,
+      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga: esta semana va una rifa, un sponsor o pasar la gorra, sí o sí.`,
       tile: 'lista',
     });
   } else if (avisada) {
     items.push({
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
-      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con $${caja.close}${
+      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
         caja.close < BALANCE.economy.mishapMax ? ', y un imprevisto la deja otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
       }. Una rifa o un sponsor la despejan.`,
       tile: 'lista',
@@ -95,14 +95,14 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `Así la semana cierra en rojo ($${state.club.money} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga. Esta semana va una rifa, un sponsor o pasar la gorra.`,
+      text: `Así la semana cierra en rojo (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga. Esta semana va una rifa, un sponsor o pasar la gorra.`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
     items.push({
       kind: 'plata',
       cls: 'warn',
-      text: `La caja cierra la semana justa ($${caja.close} después de cuotas y gastos): un imprevisto la deja en rojo. Una rifa o un sponsor la despejan.`,
+      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): un imprevisto la deja en rojo. Una rifa o un sponsor la despejan.`,
       tile: 'lista',
     });
   }
@@ -230,8 +230,11 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
+  // "Al pasar lista vas a tener que decidir" es un aviso para antes de pasar lista: con
+  // la lista ya pasada (o el partido jugado) el Tablero lo seguía mostrando, con el
+  // partido terminado y el fundido ya decidido.
   const exhausted = active.filter((x) => x.status !== 'lesionado' && x.physical <= BALANCE.callUp.exhaustedThreshold);
-  if (exhausted.length > 0) {
+  if (exhausted.length > 0 && state.phase === 'planning') {
     items.push({
       kind: 'fisico',
       cls: 'warn',

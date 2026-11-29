@@ -92,7 +92,33 @@ encadenados, plurales, artículos, decimales con coma, el "conforme" que decía 
 perder una final). El fuzz encontró una negociación sin salida en el motor, arreglada.
 Detalle en el changelog.
 
+**Bloque autónomo del 29/11/2026** (PR #44, apilado sobre #43, para revisar): cuatro
+temporadas de "Armá el plantel" (subcampeón y ascenso, descenso desde la A, campeón de
+Plata, quiebra en la T4) y dos de Partida directa, jugadas por la interfaz. El partido: el
+que llega para el segundo tiempo juega, sacar al resentido no frena el plan de cambios y el
+que diste vuelta en la convocatoria entra al banco. El informe: momentos clave sin los
+cambios de rutina y con la canasta que definió un partido parejo (visible aunque esté
+plegado), la figura es la que más aportó en la planilla, "parejo" y "demoledor" según el
+margen. El vestuario no le hace decir "no jugué" al que jugó diez minutos, ni masticar
+bronca al que salió resentido, ni organizar las pizzas al que faltó, ni chicanear al que
+estaba enfermo. La espina clavada recuerda al club (los ids de rival se reasignan cada
+verano), el ascenso sin título es un momento memorable y el club que quebró no "desciende".
+Y textos: "−$55" en vez de "$-55", sponsor en minúscula, ningún sábado de más, plurales.
+Detalle en el changelog.
+
 ## Decisiones que están en la cancha de Gabi
+
+- **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
+  al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.
+  Jugando la T1, a Ferrari se le prometió ser titular en la pretemporada; Techera (≈73) le
+  gana el puesto de escolta (≈70), así que cada semana la Convocatoria lo deja en el banco
+  y el Quinteto avisa "Le prometiste titularidad a Nico Ferrari y hoy no arranca". Si no lo
+  cambiás a mano todas las semanas, la promesa se rompe sola ("sigue con la promesa
+  incumplida atragantada"), y lo que armaste la semana anterior no se guarda. Dos salidas:
+  (a) la sugerencia pone de titular al prometido si está disponible y puede arrancar (romper
+  la promesa pasa a ser algo que hacés a propósito); (b) se deja como está y la decisión
+  sigue siendo semanal. Recomiendo (a): la tensión de la promesa sigue (el prometido puede
+  ser peor que el otro), pero deja de ser un trámite que se olvida.
 
 - **¿Tantos "se ven titulares"?** (28/11/2026) Con el plantel de arranque, 6 a 8 de 12 se
   ven titulares, en cancha entran 5, y en cada temporada jugada en el navegador hubo 2 o 3

@@ -234,3 +234,45 @@ describe('las referencias al fichar son interesadas', () => {
     expect(marketReference(desconocido).quote).toMatch(/apuesta/);
   });
 });
+
+describe('el que diste vuelta entra al banco (nov 2026)', () => {
+  it('si hay lugar en el banco, el que iba a faltar y viene queda en la rotación, no "sin lugar"', () => {
+    let s = partidaNueva(15);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado' && !s.starters.includes(x.id))!;
+    const base: GameState = {
+      ...s,
+      rotation: s.rotation.filter((id) => id !== p.id).slice(0, 3),
+      callUp: [{ playerId: p.id, playerName: p.name, status: 'ausente', note: 'Se colgó.', reasonId: 'vago' }],
+    };
+    let vino: GameState | undefined;
+    for (let seed = 1; seed < 200 && !vino; seed++) {
+      const next = attemptAbsenceAction(base, p.id, 'convencer', new Rng(seed));
+      if (next.callUp[0].status === 'confirmado') vino = next;
+    }
+    expect(vino).toBeDefined();
+    expect(vino!.rotation).toContain(p.id);
+    expect(vino!.rotation.length).toBe(4);
+    // Con el banco lleno no saca a nadie de los que elegiste.
+    const lleno: GameState = { ...base, rotation: s.players.filter((x) => !x.leftClub && x.id !== p.id && !s.starters.includes(x.id)).slice(0, 5).map((x) => x.id) };
+    for (let seed = 1; seed < 200; seed++) {
+      const next = attemptAbsenceAction(lleno, p.id, 'convencer', new Rng(seed));
+      if (next.callUp[0].status === 'confirmado') {
+        expect(next.rotation).toEqual(lleno.rotation);
+        break;
+      }
+    }
+  });
+});
+
+describe('el aviso del fundido es para antes de pasar lista (nov 2026)', () => {
+  it('en la planificación avisa; con la lista pasada o el partido jugado, no', () => {
+    const s = partidaNueva(15);
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado')!;
+    const fundido: GameState = { ...s, players: s.players.map((x) => (x.id === p.id ? { ...x, physical: 10 } : x)) };
+    const avisa = (st: GameState) => watchItems(st).some((i) => i.text.includes('fundido') && i.text.includes('al pasar lista'));
+    expect(avisa({ ...fundido, phase: 'planning' })).toBe(true);
+    expect(avisa({ ...fundido, phase: 'callUp' })).toBe(false);
+    expect(avisa({ ...fundido, phase: 'matchResult' })).toBe(false);
+  });
+});
