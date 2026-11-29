@@ -125,3 +125,42 @@ describe('los momentos clave son del partido (nov 2026)', () => {
     expect(m.highlights.some((h) => /: Dirige /.test(h))).toBe(false);
   });
 });
+
+describe('los momentos clave cuentan el partido (nov 2026)', () => {
+  it('sin cambios de rutina del plan, y en un partido parejo con la canasta que lo definió', () => {
+    let parejos = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      // "1er cuarto: ↺ Plan de cambios: …" pasa todos los partidos: no es un momento clave.
+      expect(m.highlights.some((h) => /: ↺/.test(h))).toBe(false);
+      const decisivas = m.highlights.filter((h) => /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/.test(h));
+      if (Math.abs(m.scoreFor - m.scoreAgainst) <= 3) {
+        parejos++;
+        expect(decisivas).toHaveLength(1);
+        expect(decisivas[0]).toMatch(m.won ? /lo ganó|nos alcanzaron/ : /nos ganó|los alcanzamos/);
+        // El marcador de esa canasta deja adelante al ganador.
+        const [, f, a] = decisivas[0].match(/, (\d+)-(\d+)\./)!.map(Number);
+        expect(m.won ? f > a : a > f).toBe(true);
+      } else {
+        expect(decisivas).toHaveLength(0);
+      }
+    }
+    expect(parejos).toBeGreaterThan(0);
+  });
+});
+
+describe('la figura es la mejor nota de la planilla (nov 2026)', () => {
+  it('nadie del plantel tiene más nota que la figura, y la figura casi nunca necesita el piso', () => {
+    let conPiso = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const figura = m.box.find((b) => b.mvp)!;
+      expect(figura).toBeDefined();
+      expect(Math.max(...m.box.map((b) => b.rating))).toBe(figura.rating);
+      if (/^Lo mejor de /.test(figura.comment ?? '')) conPiso++;
+    }
+    // Antes: el 13-11-6 de 40' con 8 al lado de una figura subida de 7 a 8 por el piso.
+    expect(conPiso).toBeLessThan(20);
+  });
+});

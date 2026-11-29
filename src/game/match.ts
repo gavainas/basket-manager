@@ -7,7 +7,8 @@ import { fragilityOf, MATCH_INJURY_NOTES, rollInjuryWeeks } from './injuries';
 import { leagueNewsForWeek, refereeOfWeek, rivalryWith, settleRivalryAfterMatch, type OtherResult } from './leagueLife';
 import { bumpGrievance, sootheGrievance } from './mood';
 import { fallbackNote, quarterFlavor, rollRefIncident } from './narrative';
-import { computeRating, type PlayerRating } from './rating';
+import { computeRating, ratingSinPiso, type PlayerRating } from './rating';
+import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
 import { cruceDelClub } from './playoffs';
@@ -1618,8 +1619,13 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
   const qPts = q.box ?? {};
 
   const qDiff = q.for - q.against;
-  if (qDiff >= 6) notes.push(`Parcial demoledor: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
-  else if (qDiff <= -6) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  // "Demoledor" y "nos pasaron por arriba" son para diez o más: un 17-11 en un partido
+  // que se ganó por uno se leía exagerado. De seis a nueve, el cuarto se ganó (o se
+  // perdió) claro, y se dice así.
+  if (qDiff >= 10) notes.push(`Parcial demoledor: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  else if (qDiff >= 6) notes.push(`Cuarto ganado con claridad: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  else if (qDiff <= -10) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  else if (qDiff <= -6) notes.push(`Cuarto que se nos fue: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
 
   const qTop = [...onCourt].sort((a, b) => (qPts[b.id] ?? 0) - (qPts[a.id] ?? 0))[0];
   // Desde 9, no desde 7: con el reparto en canastas (sep 2026) un jugador
@@ -2018,9 +2024,25 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     .filter((p) => live.squad.includes(p.id) && minutesOf(p.id) > 0)
     .map((p) => ({ p, perf: live.perfs[p.id] ?? playerEffective(p), mins: minutesOf(p.id) }));
   played.sort((a, b) => b.perf - a.perf);
+  // La figura es la mejor nota de la planilla (sin el piso que le da serlo); a igual
+  // nota, el que mejor jugó por minutos, como antes.
+  const notaDe = (x: (typeof played)[number]) => {
+    const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
+    return ratingSinPiso({
+      position: x.p.position,
+      minutes: x.mins,
+      points: st.pts,
+      rebounds: st.reb,
+      assists: st.ast,
+      perf: x.perf,
+      effective: playerEffective(x.p),
+      won,
+      margin,
+    });
+  };
   const mvpCandidates = played
-    .map((x) => ({ p: x.p, score: x.perf * Math.sqrt(x.mins / totalMinutes) }))
-    .sort((a, b) => b.score - a.score);
+    .map((x) => ({ p: x.p, nota: Math.round(notaDe(x) * 10) / 10, score: x.perf * Math.sqrt(x.mins / totalMinutes) }))
+    .sort((a, b) => b.nota - a.nota || b.score - a.score);
   const mvp = mvpCandidates.length > 0 ? mvpCandidates[0].p : starters[0];
   const mvpFromBench = !starters.some((st) => st.id === mvp.id);
 
@@ -2374,12 +2396,32 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const seenNotes = new Set<string>();
   // La presentación del juez ("Dirige Cacho Ferreira: …") es de la previa, no
   // un momento del partido: salía primera en "Momentos clave".
-  const highlights = live.quarters.flatMap((q, i) =>
-    q.notes
-      .filter((n) => !n.startsWith('Dirige '))
+  // Tampoco los cambios de rutina del plan o del DT ("↺ Plan de cambios: entra la unidad
+  // 'Piernas frescas'"): pasan todos los partidos, siguen en el relato, y en un 61-60 se
+  // comían los lugares de los momentos clave mientras la canasta del final no aparecía.
+  const decisiva = clutch ? canastaDecisiva(s, live) : null;
+  const highlights = live.quarters.flatMap((q, i) => {
+    const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
+    const notas = q.notes
+      .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺'))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
-      .map((n) => `${q.overtime ? 'Suplementario' : Q_NAMES[i]}: ${n}`)
-  );
+      .map((n) => `${etiqueta}: ${n}`);
+    if (decisiva && decisiva.qIndex === i) {
+      const j = decisiva.jugada;
+      notas.push(
+        `${etiqueta}: a los ${j.minuto}, ${j.f}-${j.a}. ${j.texto} ${
+          decisiva.sobreElFinal
+            ? won
+              ? 'Fue la que lo ganó.'
+              : 'Fue la que nos ganó.'
+            : won
+              ? 'Desde ahí no nos alcanzaron más.'
+              : 'Desde ahí no los alcanzamos más.'
+        }`
+      );
+    }
+    return notas;
+  });
   if (mvpFromBench) highlights.push(`${mvp.name} entró desde el banco y cambió el partido: figura inesperada.`);
 
   // La planilla de ellos: el partido en vivo ya decía quién les anotaba

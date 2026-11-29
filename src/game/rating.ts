@@ -33,7 +33,13 @@ const ROLE_WEIGHTS: Record<Position, { ast: number; reb: number }> = {
   Pívot: { ast: 0.8, reb: 1.7 },
 };
 
-export function computeRating(input: RatingInput): PlayerRating {
+/**
+ * La nota sin redondear y sin el piso de la figura: con ella se elige la figura del
+ * partido (nov 2026). Antes la figura salía del día oculto por minutos, y la planilla
+ * podía mostrar a un base con 13 puntos, 11 rebotes y 6 asistencias en 40' con la
+ * misma nota que la figura, a la que el piso había subido de 7 a 8.
+ */
+export function ratingSinPiso(input: Omit<RatingInput, 'mvp'>): number {
   const R = BALANCE.rating;
   const w = ROLE_WEIGHTS[input.position];
   const value = input.points + input.assists * w.ast + input.rebounds * w.reb;
@@ -48,8 +54,12 @@ export function computeRating(input: RatingInput): PlayerRating {
 
   // Con pocos minutos la muestra es chica: la nota se acerca al "cumplió".
   const sample = Math.min(1, input.minutes / R.sampleMinutes);
-  rating = R.cameoAnchor * (1 - sample) + rating * sample;
+  return R.cameoAnchor * (1 - sample) + rating * sample;
+}
 
+export function computeRating(input: RatingInput): PlayerRating {
+  const R = BALANCE.rating;
+  let rating = ratingSinPiso(input);
   // La nota sin el piso de la figura: el comentario cuenta lo que pasó (nov
   // 2026: "Partidazo completo: 6 puntos, 1 rebote y 1 asistencia" era la
   // figura de una derrota, subida a 8 por serlo).
