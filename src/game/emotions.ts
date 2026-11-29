@@ -26,6 +26,8 @@ export interface EmotionContext {
   grievanceLevel?: number;
   /** Semanas que lleva con esa bronca, para que el reclamo tenga memoria. */
   grievanceWeeks?: number;
+  /** Alguien del plantel salió lesionado del partido: nadie dice "salimos todos enteros". */
+  huboLesion?: boolean;
 }
 
 const LABELS: Record<PlayerEmotion, string> = {
@@ -178,7 +180,7 @@ function moodText(
         '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
         '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
         '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
-        '"Salimos todos enteros y ganamos. ¿Qué más querés?"',
+        ...(ctx.huboLesion ? [] : ['"Salimos todos enteros y ganamos. ¿Qué más querés?"']),
       ]);
     case 'conforme':
       // El que no jugó no puede hablar del partido como si lo hubiera jugado.
@@ -200,7 +202,7 @@ function moodText(
             '"Ni para enmarcar ni para quemar. Se perdió y hay que seguir."',
             '"Lo mío, correcto. Lo del equipo, a mejorar."',
             '"Ni lo mejor ni lo peor de mí. Y el resultado tampoco ayudó."',
-            '"Lo importante es que no se lesionó nadie. Lo otro se arregla entrenando."',
+            ...(ctx.huboLesion ? [] : ['"Lo importante es que no se lesionó nadie. Lo otro se arregla entrenando."']),
           ]);
     case 'indiferente':
       return pick([

@@ -2500,6 +2500,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     bigGame,
     grievanceLevel: p.grievance?.cause === 'minutos' ? p.grievance.level : 0,
     grievanceWeeks: p.grievance ? Math.max(1, Math.min(s.week, s.seasonLength) - p.grievance.sinceWeek + 1) : 0,
+    huboLesion: (live.injuries ?? []).length > 0,
   });
 
   // Lo que sintió hoy deja rastro: alimenta su queja activa (o la apaga si le

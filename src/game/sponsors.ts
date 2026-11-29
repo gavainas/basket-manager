@@ -31,6 +31,21 @@ export const SPONSORS: SponsorDef[] = [
   { id: 'futbol5', name: 'La cancha de fútbol 5 del túnel', weekly: 65, weeks: 5, condicion: 'sin_papelon', meta: 18, frase: '"Somos vecinos. Hagan un papelón grande y me lo cobran a mí en el mostrador."' },
 ];
 
+/**
+ * El nombre del sponsor a mitad de frase: "La ferretería de Don Aldo" es un nombre
+ * común con artículo, no un nombre propio, así que adentro de una oración va en
+ * minúscula ("el sponsor, la ferretería de Don Aldo, pone…").
+ */
+export function sponsorEnFrase(name: string): string {
+  return /^(La|El|Los|Las) /.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+}
+
+/** "de la ferretería de Don Aldo", "del gimnasio de la avenida". */
+export function deSponsor(name: string): string {
+  const n = sponsorEnFrase(name);
+  return n.startsWith('el ') ? `del ${n.slice(3)}` : `de ${n}`;
+}
+
 /** La condición, dicha para la pantalla. */
 export function condicionTexto(c: SponsorContract): string {
   switch (c.condicion) {
@@ -84,7 +99,7 @@ export function semanaDelSponsor(s: GameState): void {
   const E = BALANCE.economy;
 
   s.club.money += c.weekly;
-  s.ledger.push({ week: s.week, concept: `Aporte de ${c.name}`, amount: c.weekly });
+  s.ledger.push({ week: s.week, concept: `Aporte ${deSponsor(c.name)}`, amount: c.weekly });
 
   // Lo que pasó en la cancha esta semana.
   const m = s.lastMatch;
@@ -114,6 +129,6 @@ export function semanaDelSponsor(s: GameState): void {
   } else {
     s.sponsor = null;
     s.sponsorWeeks = 0;
-    s.news.unshift({ week: s.week, text: `Terminó el contrato con ${c.name} y no renovó: pedía ${condicionTexto(c)}.`, tone: 'neutral' });
+    s.news.unshift({ week: s.week, text: `Terminó el contrato con ${sponsorEnFrase(c.name)} y no renovó: pedía ${condicionTexto(c)}.`, tone: 'neutral' });
   }
 }

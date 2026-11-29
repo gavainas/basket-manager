@@ -117,3 +117,26 @@ describe('el conforme de la derrota no habla como si se hubiera ganado (nov 2026
     }
   });
 });
+
+describe('con un lesionado nadie dice que salieron todos enteros (nov 2026)', () => {
+  it('ni ganando ("salimos todos enteros") ni perdiendo ("no se lesionó nadie")', () => {
+    const base = partidaNueva(3).players[0];
+    const ctxs: EmotionContext[] = [
+      { won: true, margin: 7, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false },
+      { won: false, margin: 4, minutes: 30, rating: 6, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false },
+    ];
+    let conLesion = 0;
+    let sinLesion = 0;
+    for (const ctx of ctxs) {
+      for (let week = 0; week < 80; week++) {
+        const [con] = buildMoods([base], () => ({ ...ctx, huboLesion: true }), week);
+        if (/todos enteros|no se lesionó nadie/.test(con.text)) conLesion++;
+        const [sin] = buildMoods([base], () => ctx, week);
+        if (/todos enteros|no se lesionó nadie/.test(sin.text)) sinLesion++;
+      }
+    }
+    expect(conLesion).toBe(0);
+    // Sin lesionados las frases siguen saliendo.
+    expect(sinLesion).toBeGreaterThan(0);
+  });
+});
