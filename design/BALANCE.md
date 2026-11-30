@@ -452,10 +452,12 @@ $245 de cancha y árbitros), y con un moroso o un imprevisto la semana cierra en
 seguidas y el club se retira. La rifa no salva: con organización 35 sale "un caos" el
 40% de las veces y repetida todas las semanas el barrio se cansa.
 
-Dos variantes probadas y **no aplicadas** (cambian el balance; es una decisión, ver el
+Tres variantes probadas y **no aplicadas** (cambian el balance; es una decisión, ver el
 roadmap): dejarle al club una semana de gastos en caja al fiarle la ficha corre el retiro
 de la fecha 2 a la 6 pero no lo baja (83%); sumarle cobrar la cuota del fiado sólo si
-después queda esa semana en caja lo baja a 60% sin gestión y 18% con rifa y sponsor. El
+después queda esa semana en caja lo baja a 60% sin gestión y 18% con rifa y sponsor; una
+cancha de $120 en vez de $165 (medida para todos los clubes del harness, que en la Carrera
+son todos de la T1) lo baja a 38% sin gestión, 30% con rifa y 3% con rifa y sponsor. El
 club en marcha, con gestión mínima, quiebra 0 de 60.
 
 ## El banco sugerido cubre los puestos (septiembre 2026, 10ª pasada)

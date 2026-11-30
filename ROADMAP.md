@@ -118,12 +118,15 @@ Detalle en el changelog.
   la fecha 2 por dos pesos", pero el motivo de fondo sigue: la entrega a cuenta del fiado deja
   la caja en $0 y diez fichas a $30 con becas y medias cuotas apenas tocan los $245 de cancha
   y árbitros. ¿Cuánto tiene que apretar la caja en la Carrera? Si la respuesta es "que se
-  pueda sobrevivir haciendo algo", las perillas son, de menor a mayor: (a) que la liga deje
-  una semana de gastos en caja al fiar y cobre la cuota del fiado sólo si después queda esa
-  semana (medido: 60% sin gestión, 18% con rifa y sponsor); (b) una cancha más barata para el
-  club recién fundado en su primera temporada (el "galpón del barrio"); (c) más plata de
-  arranque. Recomiendo (a) más (b): (a) sola sigue dejando a la Carrera mucho más dura que el
-  club en marcha (0 de 60 quiebras con gestión mínima).
+  pueda sobrevivir haciendo algo", las perillas medidas (40 clubes, sin gestión / rifa
+  semanal / rifa y sponsor) son: (a) que la liga deje una semana de gastos en caja al fiar y
+  cobre la cuota del fiado sólo si después queda esa semana: 60% / 60% / 18%; (b) una cancha
+  más barata para el club recién fundado en su primera temporada (el "galpón del barrio",
+  $120 en vez de $165): 38% / 30% / 3%; (c) más plata de arranque (no medida: el fiado se la
+  lleva). Recomiendo (b): sin hacer nada todavía se pierde más de un tercio de las veces,
+  pero el que busca sponsor y hace la rifa se salva, como en el club en marcha (0 de 60
+  quiebras con gestión mínima). Es una perilla nueva en `BALANCE.carrera` y una línea en la
+  economía semanal.
 
 - **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
   diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
