@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La libreta nombra con mayúscula al que te pasa el contacto (30/11/2026)**: jugando la Carrera, el registro de la pretemporada decía "Sebastián Acosta abrió su agenda: te pasó a Alejo Morales (primo de sebastián)…": la relación se pasaba entera a minúscula, nombre incluido. Ahora sólo baja la primera letra ("primo de Sebastián"); lo mismo en el aviso de la temporada cuando vuelve un contacto de la libreta. Y en la oferta de ligas, con un solo confirmado ya no dice "Todos los confirmados pueden los lunes" sino "Sebastián Acosta puede los lunes" ("Los 3 confirmados…" con más), y los que no pueden o llegan tarde van con "y" ("Pérez y Gómez"). Test en `tests/carrera.test.ts`; visto en el navegador.
+
 - **"Para el picado nunca falta" sólo del que faltó por flojo (29/11/2026)**: después de cada derrota con una ausencia, el vestuario chicaneaba al ausente ("Para el picado nunca falta, tiró uno del grupo cuando se habló de la ausencia de Bruno Acosta"), aunque hubiera faltado con gripe de cama, de guardia o con el nene enfermo. Ahora la chicana es sólo para el que faltó porque "se le complicó" o se sumó al plan de la semana. Test en `tests/partido.test.ts`.
 
 - **El pie del cierre de temporada no parte los botones (29/11/2026)**: con el aviso "Ojo: no alcanza para la inscripción ($300)…", a 1366×768 los tres botones del pie se partían en dos renglones ("EMPEZAR DE / CERO", "…PRETEMPORADA DE LA / T3 →"). Ahora los botones no se parten y es la frase la que baja de renglón. Visto en el navegador a 1366×768 y 1280×720.

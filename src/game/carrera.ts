@@ -175,6 +175,12 @@ const AGENDA: { relacion: (via: string) => string; porQue: (via: string) => stri
   { relacion: (v) => `El cuñado de ${v}`, porQue: (v) => `Lo trae ${v} medio a la fuerza: "le hace falta salir de casa".` },
 ];
 
+/**
+ * La relación a mitad de frase: "primo de Sebastián", no "Primo de Sebastián"
+ * ni "primo de sebastián" (sólo baja la primera letra; el nombre queda).
+ */
+export const relacionEnFrase = (relacion: string): string => relacion.charAt(0).toLowerCase() + relacion.slice(1);
+
 export const shortName = (name: string): string => {
   const nick = name.match(/"([^"]+)"/);
   if (nick) return nick[1];
@@ -383,7 +389,7 @@ export function contactoQueVuelve(s: GameState, rng: Rng): MarketPlayer | null {
 /** Cómo vuelve, según cómo quedó la cosa en el verano. */
 export function vueltaDeLaLibreta(s: GameState, mp: MarketPlayer): string {
   const v = shortName(mp.name);
-  const quien = `${mp.name} (${(mp.relacion ?? 'de la libreta').toLowerCase()})`;
+  const quien = `${mp.name} (${relacionEnFrase(mp.relacion ?? 'de la libreta')})`;
   const record = s.standings.find((r) => r.teamId === 'club');
   const comoViene =
     record && record.wins + record.losses > 0

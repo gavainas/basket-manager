@@ -24,7 +24,7 @@ import {
   scheduleFor,
 } from './pyramid';
 import { rollWeekBanter } from './banter';
-import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar } from './carrera';
+import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar, relacionEnFrase } from './carrera';
 import { rollWeekMoment } from './moments';
 import { weeklyFee } from './economy';
 import { CAUSE_SHORT } from './mood';
@@ -1055,7 +1055,7 @@ export function signMarketPlayer(
     const nuevos = abrirAgenda(mp, rng, taken, propios);
     if (nuevos.length > 0) {
       p.market.push(...nuevos);
-      const lista = listaY(nuevos.map((n) => `${n.name} (${(n.relacion ?? '').toLowerCase()})`));
+      const lista = listaY(nuevos.map((n) => `${n.name} (${relacionEnFrase(n.relacion ?? '')})`));
       psLog(s, `${mp.name} abrió su agenda: te pasó a ${lista}.`);
       extra += ` Y abrió su agenda: ${nuevos.length === 1 ? 'un contacto nuevo' : `${nuevos.length} contactos nuevos`} en la libreta.`;
     }

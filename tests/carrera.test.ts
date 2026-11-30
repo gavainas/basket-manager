@@ -143,6 +143,11 @@ describe('pedir favores', () => {
       expect(n.relacion).toContain(intimo.name.split(' ')[0]);
       expect(n.knowledge).toBe('referencias');
     }
+    // El registro lo nombra con mayúscula: "primo de Sebastián", no "primo de sebastián" (nov 2026).
+    const pila = intimo.name.split(' ')[0];
+    const agenda = s.preseason!.log.find((l) => l.includes('abrió su agenda'))!;
+    expect(agenda).toContain(`de ${pila})`);
+    expect(agenda).not.toContain(`de ${pila.toLowerCase()})`);
   });
 
   it('el que lo trae lo recomienda como amigo: la referencia miente por lealtad', () => {
