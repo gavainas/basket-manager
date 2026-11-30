@@ -539,3 +539,18 @@ describe('el cierre avisa si las cuotas no llegan a los gastos (nov 2026)', () =
     expect(cortas).toBeGreaterThan(0);
   });
 });
+
+describe('el Griego vuelve una sola vez, y sólo a un club con historia (nov 2026)', () => {
+  it('no sale en la Carrera ni con el Griego ya en el plantel', () => {
+    const evento = PRESEASON_EVENTS.find((e) => e.id === 'ps_veterano_vuelve')!;
+    const enMarcha = createPreseasonNewGame(5);
+    expect(evento.canFire(enMarcha)).toBe(true);
+    // La Carrera: el club tiene semanas, no "históricos".
+    expect(evento.canFire({ ...enMarcha, mode: 'carrera' })).toBe(false);
+    // Ya volvió (o volvió y se fue): no hay un segundo Griego.
+    const conGriego = structuredClone(enMarcha);
+    conGriego.players[0].name = '"Griego" Kalitis';
+    conGriego.players[0].leftClub = true;
+    expect(evento.canFire(conGriego)).toBe(false);
+  });
+});

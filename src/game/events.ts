@@ -816,7 +816,7 @@ export const EVENTS: EventDef[] = [
     weight: 4,
     canFire: (s) => actives(s).length < 14,
     text: () =>
-      'Un vecino histórico del club pide un favor: que su sobrino de 19 años entrene con ustedes. "No es Jordan, pero tiene ganas", admite.',
+      'Un vecino de toda la vida del barrio pide un favor: que su sobrino de 19 años entrene con ustedes. "No es Jordan, pero tiene ganas", admite.',
     options: () => [
       { label: 'Darle una oportunidad', hint: 'Suma un cuerpo al plantel y buena onda en el barrio' },
       { label: 'Decir que no hay lugar', hint: 'El vecino no lo va a olvidar' },
