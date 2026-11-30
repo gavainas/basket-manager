@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"$2.459", no "$2459", al inscribir un segundo equipo (30/11/2026)**: la confirmación de inscribir un equipo en otra liga decía "la caja queda en $2459" con la barra de abajo en "$2.709". Ahora usa el mismo formato que el resto (y el signo antes del peso si quedara en rojo). Visto en el navegador.
+
 - **Los amigos de afuera miran la tabla y el calendario (30/11/2026)**: en la semana 4 de una temporada, un jugador de La Cachimba —rival de la misma liga, en plena fecha— le escribía a Techera "desde la costa: acá ni me acuerdo del básquet. Foto de reposera incluida"; y otro mensaje le decía al club "los miro de afuera y están para pelear arriba, eh" aunque fuera último. Ahora el de la una de la mañana es "¿vos también te quedás pensando en la que erraste?", y el de cómo viene el equipo depende de la tabla: arriba (o sin partidos jugados), "están para pelear arriba"; de la mitad para abajo, "la tabla no dice todo, eh. Un par de victorias y se dan vuelta". Test en `tests/voces.test.ts`.
 
 - **El vestuario no dice dos cosas del mismo jugador (30/11/2026)**: en la T2 de una Partida directa, la pestaña Vestuario tenía a Chino y a Silva en "Los que hacen de puente" ("Se sienta en cualquier mesa: tiene buena onda con 2 grupos") y otra vez en "Sin mesa fija" ("Saluda a todos y no se queda con nadie"). El que tiende puente sin tener mesa propia ahora aparece una sola vez, entre los puentes, y lo dice: "No tiene mesa fija: se sienta en cualquiera y tiene buena onda con 2 grupos." La pestaña Relaciones de su ficha usa esa misma frase. Test en `tests/vestuario.test.ts` (falla con el código anterior); visto en el navegador.
