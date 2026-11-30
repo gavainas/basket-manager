@@ -106,6 +106,18 @@ verano), el ascenso sin título es un momento memorable y el club que quebró no
 Y textos: "−$55" en vez de "$-55", sponsor en minúscula, ningún sábado de más, plurales.
 Detalle en el changelog.
 
+**Bloque autónomo del 30/11/2026** (PR #45, apilado sobre #44, para revisar): la Carrera
+jugada más allá de la intro (libreta, inscripción, la T1 y la T2), una T2 de Partida directa
+con segundo equipo y una temporada en la Liga de la Plaza, por la interfaz. Lo más grande es
+una **medición**: la primera temporada de la Carrera se pierde por caja el 83% de las veces
+sin gestión (decisión arriba de todo, con perillas medidas). Lo arreglado: la Convocatoria
+muestra la fila entera a 1280×720 (el pie tapaba nombres y "2° tiempo"), el banco del
+partido dice quién todavía no llegó, el que "no falla" casi no se cae a último momento, el
+mercado de la T2 no inventa historias con el mundo ni repite frases, el vestuario no dice
+dos cosas del mismo jugador y lleva caras en sus frases, nadie dice "semana que viene"
+después del último partido, el cierre nombra al segundo equipo, lo de la previa no es del
+1er cuarto, y la Carrera no tiene "históricos" ni "exjugadores". Detalle en el changelog.
+
 ## Decisiones que están en la cancha de Gabi
 
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
