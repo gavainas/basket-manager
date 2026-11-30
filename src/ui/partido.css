@@ -129,6 +129,7 @@
 .vivo .vivo-j.entra { background: rgba(84, 210, 154, 0.12); box-shadow: inset 3px 0 0 var(--good); }
 .vivo .vivo-j.banco { opacity: 0.75; }
 .vivo .vivo-j.fuera { opacity: 0.45; }
+.vivo .vivo-j.no-llego { opacity: 0.6; }
 .vivo .vivo-j.fuera .vivo-j-nom .plink { text-decoration: line-through; }
 .vivo .vivo-j-pos { font: 700 0.72rem var(--font-display); letter-spacing: 0.08em; color: var(--text-faint); }
 .vivo .vivo-j-nom { display: flex; align-items: center; gap: 0.3rem; min-width: 0; font-size: 0.92rem; font-weight: 500; }
