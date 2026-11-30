@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMoods, type EmotionContext } from '../src/game/emotions';
+import { maybeFriendMessage } from '../src/game/friendsAbroad';
+import { Rng } from '../src/game/rng';
 import type { Personality, Player } from '../src/game/types';
 import { partidaNueva } from './jugar';
 
@@ -192,5 +194,27 @@ describe('la derrota se dice según cómo fue (nov 2026)', () => {
       expect(m.text).not.toMatch(/Ni lo mejor ni lo peor de mí/);
     }
     expect(camion).toBeGreaterThan(0);
+  });
+});
+
+describe('los amigos de afuera miran la tabla (nov 2026)', () => {
+  it('al último no le dicen que está para pelear arriba, y nadie escribe "desde la costa" en plena temporada', () => {
+    const base = partidaNueva(3);
+    // Último de la tabla con tres fechas jugadas.
+    base.week = 4;
+    base.standings = base.standings.map((r) =>
+      r.teamId === 'club' ? { ...r, wins: 0, losses: 3, pointsFor: 150, pointsAgainst: 220 } : { ...r, wins: 2, losses: 1, pointsFor: 200, pointsAgainst: 190 }
+    );
+    const textos: string[] = [];
+    for (let seed = 1; seed <= 400; seed++) {
+      const s = structuredClone(base);
+      const antes = s.news.length;
+      maybeFriendMessage(s, new Rng(seed));
+      if (s.news.length > antes) textos.push(s.news[0].text);
+    }
+    expect(textos.length).toBeGreaterThan(0);
+    expect(textos.some((t) => t.includes('la tabla no dice todo'))).toBe(true);
+    expect(textos.some((t) => t.includes('están para pelear arriba'))).toBe(false);
+    expect(textos.some((t) => t.includes('desde la costa'))).toBe(false);
   });
 });
