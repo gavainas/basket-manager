@@ -458,3 +458,15 @@ describe('las opciones que cuestan plata lo dicen antes de elegir (nov 2026)', (
     expect(conCosto).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe('la donación en un club recién fundado (nov 2026)', () => {
+  it('en la primera temporada de la Carrera no la trae "un exjugador del club"', () => {
+    const ev = getEvent('donacion')!;
+    const activo = { id: 'donacion' } as Parameters<typeof ev.text>[1];
+    const enMarcha = partidaNueva(2);
+    expect(ev.text(enMarcha, activo)).toContain('exjugador del club');
+    const carrera: GameState = { ...enMarcha, mode: 'carrera', seasonNumber: 1 };
+    expect(ev.text(carrera, activo)).not.toContain('exjugador');
+    expect(ev.text({ ...carrera, seasonNumber: 2 }, activo)).toContain('exjugador del club');
+  });
+});
