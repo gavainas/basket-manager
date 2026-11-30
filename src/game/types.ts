@@ -446,6 +446,12 @@ export interface LiveMatchState {
   stats: Record<string, { pts: number; reb: number; ast: number }>;
   /** Cambios hechos en el descanso, para el relato del próximo cuarto. */
   pendingSubNotes: string[];
+  /**
+   * Las notas de la previa (quién no llega del rival, la revancha, el que
+   * arranca corto). Caen en el relato del 1er cuarto; el informe las nombra
+   * "La previa", no "1er cuarto" (nov 2026). Opcional: partidos guardados antes.
+   */
+  previa?: string[];
   rivalFreshness: number;
   /** Mejor jugador en cancha: el destinatario del ataque 'estrella'. */
   starId: string;

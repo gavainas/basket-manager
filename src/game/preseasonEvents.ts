@@ -158,7 +158,10 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     id: 'ps_veterano_vuelve',
     title: 'Un viejo conocido quiere volver',
     weight: 7,
-    canFire: () => true,
+    // "Histórico del club" no existe en un club que se fundó hace un año (la
+    // Carrera), y el Griego vuelve una sola vez: si ya está (o estuvo) en el
+    // plantel, una segunda vuelta armaba dos "Griego" Kalitis (nov 2026).
+    canFire: (s) => s.mode !== 'carrera' && !s.players.some((p) => p.name === '"Griego" Kalitis'),
     text: () =>
       '"El Griego" Kalitis, histórico del club, apareció por la cancha: "Me pica el bichito, ¿me anotás? Cuota completa, la pago sin drama. Eso sí: mis rodillas ya no son las de antes".',
     options: () => [
@@ -255,8 +258,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     canFire: () => true,
     text: () =>
       'El dueño de la ferretería ofrece $140 para la pretemporada, pero quiere su logo bien grande en el pecho de la camiseta. "Grande, eh. Que se vea desde la tribuna".',
-    options: () => [
-      { label: 'Aceptar la plata', hint: '+$140 ahora; a los socios tradicionales no les gusta' },
+    options: (s) => [
+      {
+        label: 'Aceptar la plata',
+        // El club de la Carrera tiene semanas: todavía no hay "socios tradicionales".
+        hint: s.mode === 'carrera' ? '+$140 ahora; al grupo no le gusta la camiseta tapada' : '+$140 ahora; a los socios tradicionales no les gusta',
+      },
       { label: 'La camiseta no se toca', hint: 'Los socios lo valoran' },
     ],
     resolve: (s, _ids, opt) => {

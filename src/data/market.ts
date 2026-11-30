@@ -306,13 +306,67 @@ function flexibilityFor(personality: Personality, rng: Rng): number {
  */
 export function buildMarket(
   rng: Rng,
-  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[] } = {}
+  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; sinHistoriaPrevia?: boolean } = {}
 ): MarketPlayer[] {
   const taken = new Set(opts.takenNames ?? []);
   const fromWorld = (opts.fromWorld ?? []).filter((m) => !taken.has(m.name));
   const seedCount = Math.max(0, BALANCE.preseason.marketSize - fromWorld.length);
   const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name))).slice(0, seedCount);
-  return [...fromWorld, ...buildFromSeeds(chosen, rng)];
+  const usadas = new Set<string>();
+  const delMundo = sinFrasesRepetidas(fromWorld, usadas);
+  return [...delMundo, ...buildFromSeeds(opts.sinHistoriaPrevia ? chosen.map((s) => seedSinHistoria(s, usadas)) : chosen, rng)];
+}
+
+/**
+ * Las historias del pool hablan de un pasado que el jugador no vio: "fue
+ * figura del subcampeón", "te clavó 24 puntos el año pasado", "compartió
+ * equipo con el Chino Rodríguez". En la primera temporada de un club en
+ * marcha son la prehistoria y valen. Desde la segunda (y en la Carrera, que
+ * llega al mercado recién en la T2) el mundo es de verdad: el subcampeón tiene
+ * nombre, al club de origen se le puede mirar el plantel y el club del
+ * jugador tiene un año. Ahí el del pool no viene de un club del mundo (no
+ * estuvo en su plantel) sino de otra liga, y lo que se sabe de él no inventa
+ * un cruce con el tuyo (nov 2026, jugando la T2 de una Carrera).
+ */
+const ORIGENES_NEUTROS = ['Liga Montevideo', 'Liga del Centro', 'Liga del Comercio', 'Sin club este año'] as const;
+// Varias por nivel: en un mercado de 16 salían tres "Lo viste jugar un montón
+// de veces…" iguales. La frase de origen ya dice de dónde viene; ésta, cuánto
+// lo conocés.
+const FUENTE_NEUTRA: Record<KnowledgeLevel, string[]> = {
+  muy_conocido: [
+    'Lo viste jugar un montón de veces: sabés exactamente lo que da.',
+    'Lo tenés visto de memoria: con él no hay sorpresas.',
+    'Medio barrio lo vio jugar, vos incluido: se sabe lo que rinde.',
+    'Hace años que anda por las canchas de la zona: se sabe bien lo que da.',
+  ],
+  conocido: [
+    'Lo viste jugar unas cuantas veces: te hiciste una idea bastante clara.',
+    'Lo cruzaste en algún torneo: sabés más o menos lo que da.',
+    'Tenés buenas referencias de cancha: se sabe lo que rinde.',
+  ],
+  referencias: [
+    'Te pasaron referencias de gente que lo vio jugar: dicen que rinde.',
+    'Un conocido lo recomienda: "cumple", dice. Nadie lo vio de cerca.',
+  ],
+  poco_conocido: ['Apenas un par de datos sueltos de los que lo cruzaron alguna vez.'],
+  desconocido: ['No tenés referencias confiables: nadie de por acá lo vio jugar.'],
+};
+/** Las historias que dan por hecho un cruce con tu club, tu plantel o esta liga. */
+const CON_HISTORIA = /tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|de la liga|enfrentaste|cruces|marcándote|lo ves jugar|campeón/i;
+
+function seedSinHistoria(seed: MarketSeed, usadas: Set<string>): MarketSeed {
+  const deUnClub = !(seed.previousTeam in ORIGIN_SITUATIONS) && !seed.previousTeam.startsWith('Juveniles');
+  if (!deUnClub && !CON_HISTORIA.test(seed.source)) return seed;
+  const previousTeam = deUnClub
+    ? ORIGENES_NEUTROS[seedFromString(seed.name) % ORIGENES_NEUTROS.length]
+    : seed.previousTeam;
+  // Arranca en una por nombre y, si ya salió en este mercado, pasa a la siguiente.
+  const fuentes = FUENTE_NEUTRA[seed.knowledge];
+  const desde = seedFromString(`${seed.name}·fuente`) % fuentes.length;
+  const libres = [...fuentes.slice(desde), ...fuentes.slice(0, desde)];
+  const source = libres.find((f) => !usadas.has(f)) ?? libres[0];
+  usadas.add(source);
+  return { ...seed, previousTeam, source };
 }
 
 function buildFromSeeds(chosen: MarketSeed[], rng: Rng): MarketPlayer[] {
@@ -353,6 +407,36 @@ function buildFromSeeds(chosen: MarketSeed[], rng: Rng): MarketPlayer[] {
   });
 }
 
+const FAMA_DEL_MUNDO = [
+  'Nombre conocido de la liga: hizo su fama ahí.',
+  'En la liga lo nombran seguido: tiene cartel.',
+  'De los que suenan en la liga: el nombre llega antes que él.',
+  'En la liga lo conocen en todas las canchas: tiene chapa.',
+];
+const LIBRE_DEL_MUNDO = [
+  'Quedó libre. Poco se sabe: habría que verlo.',
+  'Quedó libre y casi nadie habla de él: habría que verlo.',
+  'Libre desde el cierre. De su juego, poco y nada: habría que verlo.',
+  'Se quedó sin equipo en el verano. Nadie te supo decir cómo juega.',
+  'Anda buscando club. Lo que se sabe de él entra en una servilleta.',
+  'Libre y sin mucha prensa: para saber qué da, hay que verlo entrenar.',
+];
+
+/** Si dos del mundo salieron con la misma frase, el segundo pasa a otra de su lista. */
+function sinFrasesRepetidas(fromWorld: MarketPlayer[], usadas: Set<string>): MarketPlayer[] {
+  return fromWorld.map((m) => {
+    const lista = [FAMA_DEL_MUNDO, LIBRE_DEL_MUNDO].find((l) => l.includes(m.knowledgeSource ?? ''));
+    if (!lista || !usadas.has(m.knowledgeSource!)) {
+      if (m.knowledgeSource) usadas.add(m.knowledgeSource);
+      return m;
+    }
+    const otra = lista.find((f) => !usadas.has(f));
+    if (!otra) return m;
+    usadas.add(otra);
+    return { ...m, knowledgeSource: otra };
+  });
+}
+
 /**
  * Convierte un agente libre real del mundo en fichable del mercado (Sprint 5).
  * Su historia es verdadera: el club del que viene existe, y si lo enfrentaste
@@ -367,12 +451,14 @@ export function worldToMarket(wp: WorldPlayer, fromClub: string, rng: Rng): Mark
     faced >= 3 ? 'muy_conocido' : faced >= 1 ? 'conocido' : wp.prestige >= 65 ? 'referencias' : 'poco_conocido';
   // Siempre va después de "Viene de <club>." (originSentence): repetir el club
   // armaba "Viene de Estrella del Sur. … hizo su fama en Estrella del Sur."
+  // Varias frases (nov 2026): en un mercado de la T2 salían cuatro "Nombre
+  // conocido de la liga: hizo su fama ahí." seguidas. La elige el id, con un
+  // hash aparte para no mover el resto de la ficha.
+  const unaDe = (frases: string[]) => frases[seedFromString(`fuente_${wp.id}`) % frases.length];
   const knowledgeSource =
     faced >= 1
       ? `Lo enfrentaste ${faced === 1 ? 'una vez' : `${faced} veces`} con esa camiseta: lo conocés de la cancha.`
-      : wp.prestige >= 65
-        ? 'Nombre conocido de la liga: hizo su fama ahí.'
-        : 'Quedó libre. Poco se sabe: habría que verlo.';
+      : unaDe(wp.prestige >= 65 ? FAMA_DEL_MUNDO : LIBRE_DEL_MUNDO);
   const noise = KNOWLEDGE_NOISE[knowledge];
   const physical = Math.max(30, Math.min(90, 78 - Math.max(0, wp.age - 28) * 2 + idRng.int(-6, 6)));
   const social = Math.max(25, Math.min(90, Math.round(wp.reliability * 0.4 + idRng.int(20, 55))));

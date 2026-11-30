@@ -147,6 +147,8 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
       repetidas += m.length - new Set(m.map((t) => t.replace(/^[^:]+: /, ''))).size;
       gestas += m.filter((t) => /con lo justo|ganamos siendo/.test(t)).length;
       expect(m.filter((t) => /ganamos siendo \d/.test(t)).length).toBeLessThanOrEqual(1);
+      // Desde la tercera se cuenta ("la tercera ganada con lo justo"): un solo "otra vez".
+      expect(m.filter((t) => /otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);

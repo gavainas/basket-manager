@@ -362,15 +362,27 @@
 .semana-v1 .sem-baja .tarjeta-roja { display: inline-block; vertical-align: -1px; }
 
 /* El plantel de pie: quién viene, literalmente. */
-.semana-v1 .sem-convoca-fila { padding: 0 0.5rem; margin-top: auto; }
-/* Todos entran a lo ancho, sean 10 o 15: el busto se achica con la cantidad
-   (--n la pone Convocatoria.tsx) y nunca pasa del tamaño del Tablero. */
-.semana-v1 .sem-convoca-fila .fila-depie {
+.semana-v1 .sem-convoca-fila { padding: 0 0.5rem; }
+/* La fila se apoya sobre el pie, como el plantel del Tablero sobre la barra, y
+   viaja con él (nov 2026): a 1280×720, con tres bajas, el pie fijo tapaba los
+   nombres y el "2° tiempo" de la fila y sólo se veían las cabezas. El fondo
+   del pie sube detrás de las caras (una banda oscura, como un banco), para
+   que lo que scrollea por detrás no se lea entre ellas. Todos entran a lo ancho, sean 10
+   o 15: el busto se achica con la cantidad (--n la pone Convocatoria.tsx) y
+   nunca pasa del tamaño del Tablero. */
+.semana-v1 .sem-convoca-base {
   --busto-ancho: min(100px, calc((min(100vw, var(--ancho-app)) - 8rem) / var(--n, 12)));
   --busto-alto: min(122px, 13.5vh, calc(var(--busto-ancho) * 1.22));
+  padding-top: 2.2rem;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--chrome) 75%, transparent) 1.4rem,
+    var(--chrome) 2.6rem
+  );
 }
-/* La fila se apoya sobre el pie, como el plantel del Tablero sobre la barra. */
-.semana-v1 .sem-convoca > .sem-convoca-fila + .pie-fijo { margin-top: 0; }
+.semana-v1 .sem-convoca-base .sem-convoca-fila .fila-depie { --busto-ancho: inherit; --busto-alto: inherit; }
+.semana-v1 .sem-convoca-base .sem-pie { padding-left: 1.5rem; padding-top: 0.2rem; }
 
 /* ================= 3 · Quinteto ================= */
 .semana-v1 .sem-q-cuerpo {

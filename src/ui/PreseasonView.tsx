@@ -644,20 +644,22 @@ function InscriptionSection({ state, dispatch }: Props) {
         <div className="ps-liga-gente">
           {blocked.length > 0 && (
             <p className="bad">
-              No podrían los {dayLabel(opt.gameDay)}: {blocked.map((p) => p.name).join(', ')}
+              No podrían los {dayLabel(opt.gameDay)}: {listaY(blocked.map((p) => p.name))}
             </p>
           )}
           {late.length > 0 && (
             <p className="warn">
               Llegarían tarde a los de{' '}
               {opt.gameTimes.filter((t) => late.some((p) => !p.agenda!.onlyTimes.includes(t))).join(' y ')}:{' '}
-              {late.map((p) => p.name).join(', ')}
+              {listaY(late.map((p) => p.name))}
             </p>
           )}
           {blocked.length === 0 && late.length === 0 && (
             <p className={confirmed.length > 0 ? 'good' : 'dim'}>
               {confirmed.length > 0
-                ? `Todos los confirmados pueden los ${dayLabel(opt.gameDay)}`
+                ? confirmed.length === 1
+                  ? `${confirmed[0].name} puede los ${dayLabel(opt.gameDay)}`
+                  : `Los ${confirmed.length} confirmados pueden los ${dayLabel(opt.gameDay)}`
                 : `Nadie confirmado todavía: el día se cruza con cada uno que diga que sí`}
             </p>
           )}
@@ -671,7 +673,7 @@ function InscriptionSection({ state, dispatch }: Props) {
           >
             {opt.locked ? 'No nos aceptan todavía' : chosen ? '✓ Anotados acá' : 'Anotarse acá'}
           </button>
-          {chosen && <span className="ps-liga-pago">se paga al cierre</span>}
+          {chosen && opt.fee > 0 && <span className="ps-liga-pago">se paga al cierre</span>}
         </div>
       </div>
     );

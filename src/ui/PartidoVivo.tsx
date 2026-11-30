@@ -25,6 +25,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
+  canEnterCourt,
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
@@ -455,6 +456,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
     if (!dragged || dragged === target.id) return;
     const draggedOnCourt = live.onCourt.includes(dragged);
     if (draggedOnCourt === (lado === 'court')) return;
+    // Al que no puede entrar (afuera por hoy, o todavía no llegó) no se lo suelta en cancha.
+    if (!canEnterCourt(live, draggedOnCourt ? target.id : dragged)) return;
     setSaleSel(draggedOnCourt ? dragged : target.id);
     setEntraSel(draggedOnCourt ? target.id : dragged);
   };
@@ -465,18 +468,29 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const esRef = live.starId === p.id && lado === 'court';
     // Expulsado, con cinco faltas o sacado resentido: no vuelve a entrar hoy.
     const fuera = lado === 'bench' && (live.fueraDelPartido ?? []).includes(p.id);
+    // El que avisó que llega para el segundo tiempo todavía no está en el
+    // gimnasio: el motor no lo deja entrar hasta el 3er cuarto, y el banco lo
+    // tiene que decir (antes el ⇄ se podía tocar y el cambio no pasaba nunca).
+    const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
+    const bloqueado = fuera || noLlego;
     return (
       <div
         key={p.id}
-        className={`vivo-j${sel ? (lado === 'court' ? ' sale' : ' entra') : ''}${fuera ? ' fuera' : ''}`}
-        draggable={!live.finished && !fuera}
+        className={`vivo-j${sel ? (lado === 'court' ? ' sale' : ' entra') : ''}${fuera ? ' fuera' : ''}${noLlego ? ' no-llego' : ''}`}
+        draggable={!live.finished && !bloqueado}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', p.id);
           e.dataTransfer.effectAllowed = 'move';
         }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDropFila(lado, p)}
-        title={fuera ? `${p.name} · afuera por hoy: no vuelve a entrar` : `${p.name} · ${p.position} · piernas ${fresh} · ${minsOf(p.id)}' jugados`}
+        title={
+          fuera
+            ? `${p.name} · afuera por hoy: no vuelve a entrar`
+            : noLlego
+              ? `${p.name} · llega para el segundo tiempo: entra desde el 3er cuarto`
+              : `${p.name} · ${p.position} · piernas ${fresh} · ${minsOf(p.id)}' jugados`
+        }
       >
         <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
         <span className="vivo-j-nom">
@@ -494,6 +508,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </small>
           )}
           {fuera && <small className="vivo-j-nota">afuera</small>}
+          {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
         <span className="vivo-j-piernas" title={`Piernas ${fresh}`}>
@@ -502,8 +517,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
         </span>
         <button
           className={`vivo-j-swap${sel ? ' on' : ''}`}
-          disabled={live.finished || fuera}
-          title={fuera ? 'Afuera por hoy' : lado === 'court' ? 'Sale' : 'Entra'}
+          disabled={live.finished || bloqueado}
+          title={fuera ? 'Afuera por hoy' : noLlego ? 'Llega para el segundo tiempo' : lado === 'court' ? 'Sale' : 'Entra'}
           aria-label={lado === 'court' ? `Sacar a ${p.name}` : `Meter a ${p.name}`}
           onClick={() => (lado === 'court' ? setSaleSel(sel ? null : p.id) : setEntraSel(sel ? null : p.id))}
         >

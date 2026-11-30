@@ -106,7 +106,50 @@ verano), el ascenso sin título es un momento memorable y el club que quebró no
 Y textos: "−$55" en vez de "$-55", sponsor en minúscula, ningún sábado de más, plurales.
 Detalle en el changelog.
 
+**Bloque autónomo del 30/11/2026** (PR #45, apilado sobre #44, para revisar): la Carrera
+jugada más allá de la intro (libreta, inscripción, la T1 y la T2), una T2 de Partida directa
+con segundo equipo y una temporada en la Liga de la Plaza, por la interfaz. Lo más grande es
+una **medición**: la primera temporada de la Carrera se pierde por caja el 83% de las veces
+sin gestión (decisión arriba de todo, con perillas medidas). Lo arreglado: la Convocatoria
+muestra la fila entera a 1280×720 (el pie tapaba nombres y "2° tiempo"), el banco del
+partido dice quién todavía no llegó, el que "no falla" casi no se cae a último momento, el
+mercado de la T2 no inventa historias con el mundo ni repite frases, el vestuario no dice
+dos cosas del mismo jugador y lleva caras en sus frases, nadie dice "semana que viene"
+después del último partido, el cierre nombra al segundo equipo, lo de la previa no es del
+1er cuarto, y la Carrera no tiene "históricos" ni "exjugadores". Detalle en el changelog.
+
 ## Decisiones que están en la cancha de Gabi
+
+- **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
+  urgente). Medido por primera vez (`npm run sim:carrera`, ver
+  [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):
+  de 40 clubes que se inscriben bien, **33 se retiran por caja en la T1 sin gestión, 17 de
+  ellos en la fecha 2**; con una rifa por semana, igual; con rifa y sponsor todas las semanas,
+  9. Jugándolo en el navegador pasó lo mismo: inscripto con $38 y la fecha 2 fue la última.
+  La quiebra en dos pasos (22/9) se decidió justamente por "una Carrera que perdía el club en
+  la fecha 2 por dos pesos", pero el motivo de fondo sigue: la entrega a cuenta del fiado deja
+  la caja en $0 y diez fichas a $30 con becas y medias cuotas apenas tocan los $245 de cancha
+  y árbitros. ¿Cuánto tiene que apretar la caja en la Carrera? Si la respuesta es "que se
+  pueda sobrevivir haciendo algo", las perillas medidas (40 clubes, sin gestión / rifa
+  semanal / rifa y sponsor) son: (a) que la liga deje una semana de gastos en caja al fiar y
+  cobre la cuota del fiado sólo si después queda esa semana: 60% / 60% / 18%; (b) una cancha
+  más barata para el club recién fundado en su primera temporada (el "galpón del barrio",
+  $120 en vez de $165): 38% / 30% / 3%; (c) más plata de arranque (no medida: el fiado se la
+  lleva). Recomiendo (b): sin hacer nada todavía se pierde más de un tercio de las veces,
+  pero el que busca sponsor y hace la rifa se salva, como en el club en marcha (0 de 60
+  quiebras con gestión mínima). Es una perilla nueva en `BALANCE.carrera` y una línea en la
+  economía semanal.
+
+- **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
+  diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
+  plata" (`objectives.ts`, y así lo dice la noticia del arranque), pero el resto del juego
+  sigue diciendo comisión: "Lo que pide la comisión" en El club, "La nota de la comisión" en
+  el cierre, "La comisión ya avisó" en el radar de la caja (que en la Carrera sale casi
+  siempre, ver la decisión de arriba) y "La comisión ya había avisado" en la quiebra. Son una
+  docena de textos; el cambio es mecánico, lo que falta es el nombre. "Los que pusieron
+  plata" obliga a pasar los verbos a plural ("ya avisaron"); un colectivo en singular ("la
+  barra fundadora", "la mesa chica") los deja como están. ¿Cuál va? ¿Y en la T2 ya hay
+  comisión?
 
 - **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
   al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.

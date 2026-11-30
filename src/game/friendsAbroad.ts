@@ -135,10 +135,21 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
       const pos = rng.pick(['base', 'escolta', 'alero', 'ala-pívot', 'pívot']);
       text = `💬 Chisme de mercado vía ${f.player.name}: un ${pos} de ${f.team.name} está buscando equipo. "Te aviso antes que a nadie", le dijo ${friendName}.`;
     } else if (roll < 0.7) {
-      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} desde la costa: "acá ni me acuerdo del básquet". Foto de reposera incluida.`;
+      // Antes era "desde la costa: acá ni me acuerdo del básquet", con foto de
+      // reposera: en plena temporada, y con su equipo jugando esa semana.
+      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". Charla larga.`;
     } else if (roll < 0.85) {
-      text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "los miro de afuera y están para pelear arriba, eh".`;
-      tone = 'good';
+      // "Están para pelear arriba" se lo decía también al último de la tabla.
+      const tabla = [...s.standings].sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
+      const puesto = tabla.findIndex((r) => r.teamId === 'club') + 1;
+      const jugados = tabla.find((r) => r.teamId === 'club');
+      const arriba = !jugados || jugados.wins + jugados.losses === 0 || puesto <= Math.ceil(tabla.length / 2);
+      if (arriba) {
+        text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "los miro de afuera y están para pelear arriba, eh".`;
+        tone = 'good';
+      } else {
+        text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "la tabla no dice todo, eh. Un par de victorias y se dan vuelta".`;
+      }
     } else {
       text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del finde. "Aprendé", decía el mensaje.`;
     }

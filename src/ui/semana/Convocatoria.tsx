@@ -343,11 +343,14 @@ export function CallUpPanel({ state, dispatch }: Props) {
         </aside>
       </div>
 
-      <section className="sem-convoca-fila" aria-label="El plantel, de pie" style={{ '--n': personas.length } as CSSProperties}>
+      {/* La fila viaja pegada al pie: aunque arriba haya cinco bajas y no
+          entre todo, quién viene (con su "2° tiempo") se ve siempre. */}
+      <div className="sem-convoca-base pie-fijo" style={{ '--n': personas.length } as CSSProperties}>
+      <section className="sem-convoca-fila" aria-label="El plantel, de pie">
         <FilaDePie personas={personas} />
       </section>
 
-      <div className="sem-pie pie-fijo">
+      <div className="sem-pie">
         <p className="v1-frase">
           <b>{availableCount}</b> {availableCount === 1 ? 'confirmado' : 'confirmados'} para el partido.{' '}
           <span className="sem-tecla">Espacio</span> también sigue.
@@ -355,6 +358,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
         <button className="primary v1-cta" onClick={() => dispatch({ type: 'PROCEED_TO_LINEUP' })}>
           Armar el quinteto →
         </button>
+      </div>
       </div>
     </div>
   );

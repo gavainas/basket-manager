@@ -8,15 +8,21 @@ import { affinity, FRIEND_THRESHOLD, pairKey, RIVALRY_THRESHOLD } from '../src/g
 import type { GameState } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 
-/** Ids de los que el mapa nombra en las mesas, entre los sueltos y entre los aislados. */
+/**
+ * Ids de los que el mapa nombra en las mesas, entre los sueltos, entre los
+ * aislados y, si no tienen mesa, entre los puentes (nov 2026: el puente sin
+ * mesa ya no se repite entre los sueltos).
+ */
 function nombrados(s: GameState) {
   const map = buildSocialMap(s);
+  const enMesa = new Set(map.groups.flatMap((g) => g.members.map((m) => m.id)));
   return {
     map,
     ids: [
-      ...map.groups.flatMap((g) => g.members.map((m) => m.id)),
+      ...enMesa,
       ...map.sueltos.map((e) => e.p.id),
       ...map.loners.map((e) => e.p.id),
+      ...map.bridges.filter((b) => !enMesa.has(b.p.id)).map((b) => b.p.id),
     ],
   };
 }
@@ -275,5 +281,39 @@ describe('la banda lleva el artículo que corresponde (nov 2026)', () => {
       }
     }
     expect(bandas).toBeGreaterThan(0);
+  });
+});
+
+describe('el puente sin mesa no se contradice (nov 2026)', () => {
+  it('el que tiende puente entre dos mesas sin tener la suya se nombra una sola vez, como puente', () => {
+    // Visto en la T2 de una Partida directa: Chino "se sienta en cualquier mesa"
+    // entre los puentes y, abajo, "saluda a todos y no se queda con nadie".
+    // Se arma a mano: dos parejas íntimas (dos mesas) y uno con buena onda
+    // (60) con alguien de cada una; el resto, lejos.
+    const s = structuredClone(partidaNueva(1));
+    const ps = s.players.filter((p) => !p.leftClub);
+    const objetivo = (a: number, b: number, v: number) => {
+      const base = affinity(ps[a], ps[b], {});
+      s.affinityBonus[pairKey(ps[a].id, ps[b].id)] = v - base;
+    };
+    s.affinityBonus = {};
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) objetivo(i, j, 40);
+    objetivo(0, 1, 90);
+    objetivo(2, 3, 90);
+    objetivo(4, 0, 60);
+    objetivo(4, 2, 60);
+    const map = buildSocialMap(s);
+    expect(map.groups.map((g) => g.members.length)).toEqual([2, 2]);
+    const puente = map.bridges.find((b) => b.p.id === ps[4].id);
+    expect(puente?.text).toMatch(/^No tiene mesa fija/);
+    expect(map.sueltos.some((e) => e.p.id === ps[4].id)).toBe(false);
+    // Y en cualquier vestuario, nadie está a la vez entre los puentes y los sueltos.
+    for (const seed of [1, 7, 42]) {
+      let t = partidaNueva(seed);
+      for (let i = 0; i < 3; i++) t = jugarFecha(t);
+      const m = buildSocialMap(t);
+      const sueltos = new Set(m.sueltos.map((e) => e.p.id));
+      for (const b of m.bridges) expect(sueltos.has(b.p.id)).toBe(false);
+    }
   });
 });

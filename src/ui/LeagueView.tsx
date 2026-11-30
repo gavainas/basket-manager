@@ -23,7 +23,7 @@ import { NavigateTabContext } from './nav';
 import { CalendarView } from './CalendarView';
 import { RankingsView } from './RankingsView';
 import { EscudoLegacy, Planilla } from './bloqueD';
-import { formatDateLong, rivalStyleInfo, weekLabel } from './helpers';
+import { formatDateLong, formatMoney, rivalStyleInfo, weekLabel } from './helpers';
 import './liga.css';
 
 /** Nombre de un equipo por id clásico: rivales abren su ficha, el club lleva a la plantilla. */
@@ -129,7 +129,7 @@ function ExpansionPanel({
     setConfirmReq({
       title: `¿Inscribir a ${nombre} en ${league.name}?`,
       message:
-        `Se pagan $${check.fee} ahora y la caja queda en $${queda}${justa ? ' (menos de lo que se lleva una semana de cancha y árbitros)' : ''}. ` +
+        `Se pagan $${check.fee} ahora y la caja queda en ${formatMoney(queda)}${justa ? ' (menos de lo que se lleva una semana de cancha y árbitros)' : ''}. ` +
         `Después, el equipo cuesta ~$${semanal} por semana entre cancha, árbitros y cantina, y juega${dia} toda la temporada con ${selected.size} fichas. ` +
         'Una vez inscripto no se puede dar de baja hasta el verano.',
       confirmLabel: `Inscribir por $${check.fee}`,

@@ -1,5 +1,5 @@
 import { BALANCE, clamp } from './balance';
-import { apellido, listaY } from './nombres';
+import { apellido, listaY, pesos } from './nombres';
 import { buildMarket, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../data/market';
 import { createInitialRoster } from '../data/players';
 import { createRecruit } from '../data/recruits';
@@ -24,7 +24,7 @@ import {
   scheduleFor,
 } from './pyramid';
 import { rollWeekBanter } from './banter';
-import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar } from './carrera';
+import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar, relacionEnFrase } from './carrera';
 import { rollWeekMoment } from './moments';
 import { weeklyFee } from './economy';
 import { CAUSE_SHORT } from './mood';
@@ -301,7 +301,7 @@ function buildPreseasonState(
     chosenDivisionId: null,
     continuity,
     playerDemands,
-    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name) }),
+    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), sinHistoriaPrevia: !firstSeason }),
     negotiation: null,
     counterUsed: {},
     actionOutcome: null,
@@ -1055,7 +1055,7 @@ export function signMarketPlayer(
     const nuevos = abrirAgenda(mp, rng, taken, propios);
     if (nuevos.length > 0) {
       p.market.push(...nuevos);
-      const lista = listaY(nuevos.map((n) => `${n.name} (${(n.relacion ?? '').toLowerCase()})`));
+      const lista = listaY(nuevos.map((n) => `${n.name} (${relacionEnFrase(n.relacion ?? '')})`));
       psLog(s, `${mp.name} abrió su agenda: te pasó a ${lista}.`);
       extra += ` Y abrió su agenda: ${nuevos.length === 1 ? 'un contacto nuevo' : `${nuevos.length} contactos nuevos`} en la libreta.`;
     }
@@ -1346,6 +1346,9 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
   if (fees >= costs) strengths.push('Las cuotas cubren los gastos fijos semanales.');
   else if (fees < costs * 0.6) risks.push('Las cuotas no cubren ni el 60% de los gastos: la caja se achica sola.');
+  // Entre el 60% y el 100% no se decía nada: el cierre podía anotar "$240 por
+  // semana contra $245 de gastos" sin un solo aviso (nov 2026).
+  else risks.push(`Las cuotas no llegan a los gastos fijos: cada semana sale ${pesos(costs - fees)} más de lo que entra.`);
 
   const unknowns = roster.filter((p) => p.description.includes('No tenés referencias') || p.description.includes('datos sueltos')).length;
   if (unknowns >= 2) risks.push(`Fichaste ${unknowns} jugadores casi sin referencias: pueden ser cualquier cosa.`);

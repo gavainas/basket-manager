@@ -164,6 +164,11 @@ function makeLeave(s: GameState, p: Player, reason: string): void {
   s.news.unshift({ week: s.week, text: `${p.name} dejó el club. ${reason}`, tone: 'bad' });
 }
 
+/** La primera temporada de la Carrera: el club tiene semanas y nadie pasó por él antes. */
+function sinExjugadores(s: GameState): boolean {
+  return s.mode === 'carrera' && s.seasonNumber === 1;
+}
+
 export const EVENTS: EventDef[] = [
   {
     id: 'minutos',
@@ -541,14 +546,18 @@ export const EVENTS: EventDef[] = [
     title: 'Donación inesperada',
     weight: 4,
     canFire: () => true,
-    text: () => 'Un exjugador del club, hoy comerciante, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.',
+    // El club recién fundado de la Carrera no tiene exjugadores todavía.
+    text: (s) =>
+      sinExjugadores(s)
+        ? 'Un comerciante del barrio, que te vio jugar antes de la rodilla, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.'
+        : 'Un exjugador del club, hoy comerciante, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.',
     options: () => [
       { label: 'Agradecerle públicamente', hint: '+$80 y algo de prestigio social' },
       { label: 'Aceptar con perfil bajo', hint: '+$80 sin ruido' },
     ],
     resolve: (s, _ev, opt) => {
       s.club.money += 80;
-      s.ledger.push({ week: s.week, concept: 'Donación de un exjugador', amount: 80 });
+      s.ledger.push({ week: s.week, concept: sinExjugadores(s) ? 'Donación de un comerciante del barrio' : 'Donación de un exjugador', amount: 80 });
       if (opt === 0) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         return 'Se le agradeció con aplausos en el entrenamiento. La gente valora un club agradecido.';
@@ -816,7 +825,7 @@ export const EVENTS: EventDef[] = [
     weight: 4,
     canFire: (s) => actives(s).length < 14,
     text: () =>
-      'Un vecino histórico del club pide un favor: que su sobrino de 19 años entrene con ustedes. "No es Jordan, pero tiene ganas", admite.',
+      'Un vecino de toda la vida del barrio pide un favor: que su sobrino de 19 años entrene con ustedes. "No es Jordan, pero tiene ganas", admite.',
     options: () => [
       { label: 'Darle una oportunidad', hint: 'Suma un cuerpo al plantel y buena onda en el barrio' },
       { label: 'Decir que no hay lugar', hint: 'El vecino no lo va a olvidar' },

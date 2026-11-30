@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/game/balance';
+import { weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
@@ -7,7 +8,7 @@ import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { marketToPlayer, worldToMarket } from '../src/data/market';
+import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -491,5 +492,65 @@ describe('la espina clavada cruza el verano con el club correcto (nov 2026)', ()
       }
     }
     expect(vistas).toBe(1);
+  });
+});
+
+describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () => {
+  it('los del pool no vienen de un club del mundo ni dicen haberte cruzado; en la T1 sí pueden', () => {
+    const t1 = createPreseasonNewGame(4);
+    // En la primera temporada de un club en marcha, la prehistoria vale.
+    expect(t1.preseason!.market.some((m) => MARKET_SEED_NAMES.includes(m.name) && /Viene de|tu club|el año pasado|liga|campeón|enfrentaste/i.test(`${m.previousTeam} ${m.knowledgeSource}`))).toBe(true);
+
+    for (const seed of [9, 11, 21]) {
+      const arranque = partidaNueva(seed);
+      const fin = jugarTemporada({ ...arranque, club: { ...arranque.club, money: 3000 } });
+      const ps = paso(fin, { type: 'NEW_SEASON' });
+      const clubesDelMundo = new Set(ps.world.clubs.map((c) => c.name));
+      const delPool = ps.preseason!.market.filter((m) => MARKET_SEED_NAMES.includes(m.name));
+      expect(delPool.length).toBeGreaterThan(0);
+      // Y no hay dos con la misma frase (salvo "Lo enfrentaste…", que es un dato).
+      const frases = ps.preseason!.market.map((m) => m.knowledgeSource ?? '').filter((f) => !f.startsWith('Lo enfrentaste'));
+      expect(frases.filter((f, i) => frases.indexOf(f) !== i)).toEqual([]);
+      for (const m of delPool) {
+        expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
+        expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
+      }
+    }
+  });
+});
+
+describe('el cierre avisa si las cuotas no llegan a los gastos (nov 2026)', () => {
+  it('con cuotas entre el 60% y el 100% de los gastos, "Ojo con" lo dice; si cubren, "A favor"', () => {
+    const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+    let cortas = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      // Uno becado por semilla par: las cuotas quedan un poco por debajo de los gastos.
+      if (seed % 2 === 0) s.players.filter((p) => !p.leftClub).slice(0, 2).forEach((p) => { p.feeStatus = 'beca_total'; });
+      s = paso(s, { type: 'PS_CLOSE' });
+      const sum = s.preseason!.summary!;
+      const fees = s.players.filter((p) => !p.leftClub).reduce((t, p) => t + weeklyFee(p), 0);
+      if (fees >= costs) expect(sum.strengths).toContain('Las cuotas cubren los gastos fijos semanales.');
+      else {
+        expect(sum.risks.some((r) => /cuotas/i.test(r))).toBe(true);
+        if (fees >= costs * 0.6) cortas++;
+      }
+    }
+    expect(cortas).toBeGreaterThan(0);
+  });
+});
+
+describe('el Griego vuelve una sola vez, y sólo a un club con historia (nov 2026)', () => {
+  it('no sale en la Carrera ni con el Griego ya en el plantel', () => {
+    const evento = PRESEASON_EVENTS.find((e) => e.id === 'ps_veterano_vuelve')!;
+    const enMarcha = createPreseasonNewGame(5);
+    expect(evento.canFire(enMarcha)).toBe(true);
+    // La Carrera: el club tiene semanas, no "históricos".
+    expect(evento.canFire({ ...enMarcha, mode: 'carrera' })).toBe(false);
+    // Ya volvió (o volvió y se fue): no hay un segundo Griego.
+    const conGriego = structuredClone(enMarcha);
+    conGriego.players[0].name = '"Griego" Kalitis';
+    conGriego.players[0].leftClub = true;
+    expect(evento.canFire(conGriego)).toBe(false);
   });
 });
