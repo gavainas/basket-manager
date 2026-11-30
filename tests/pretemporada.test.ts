@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/game/balance';
+import { weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
@@ -512,5 +513,26 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
         expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
       }
     }
+  });
+});
+
+describe('el cierre avisa si las cuotas no llegan a los gastos (nov 2026)', () => {
+  it('con cuotas entre el 60% y el 100% de los gastos, "Ojo con" lo dice; si cubren, "A favor"', () => {
+    const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+    let cortas = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      // Uno becado por semilla par: las cuotas quedan un poco por debajo de los gastos.
+      if (seed % 2 === 0) s.players.filter((p) => !p.leftClub).slice(0, 2).forEach((p) => { p.feeStatus = 'beca_total'; });
+      s = paso(s, { type: 'PS_CLOSE' });
+      const sum = s.preseason!.summary!;
+      const fees = s.players.filter((p) => !p.leftClub).reduce((t, p) => t + weeklyFee(p), 0);
+      if (fees >= costs) expect(sum.strengths).toContain('Las cuotas cubren los gastos fijos semanales.');
+      else {
+        expect(sum.risks.some((r) => /cuotas/i.test(r))).toBe(true);
+        if (fees >= costs * 0.6) cortas++;
+      }
+    }
+    expect(cortas).toBeGreaterThan(0);
   });
 });
