@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Las gestas con lo justo se cuentan (30/11/2026)**: una temporada en la Plaza con el plantel corto cerró con cinco momentos para el recuerdo de "lo justo", cuatro de ellos "otra vez con lo justo, N contra X, y otra vez se ganó". Ahora la primera es "ganamos siendo N", la segunda "otra vez con lo justo", y desde la tercera "la tercera ganada con lo justo (N contra X). En el barrio ya es costumbre." Test en `tests/temporada.test.ts`.
+
 - **La Liga de la Plaza, sin cobros ni divisionales que no tiene (30/11/2026)**: jugando una temporada en la Plaza, la inscripción elegida decía "✓ Anotados acá — se paga al cierre" aunque la Plaza es gratis, y el cierre titulaba "Los playoffs de la divisional" en una liga de una sola ("Única"). Ahora "se paga al cierre" sale sólo con ficha que pagar, y en las ligas de una divisional el cierre dice "Los playoffs de la liga". Visto en el navegador.
 
 - **Lo de la previa no es del 1er cuarto (30/11/2026)**: en "Momentos clave", lo que se sabía antes del salto (el rival que llega corto o reforzado, "🔥 Nos ganaron en el cruce anterior", "Arrancamos con 4: … llega para el segundo tiempo") aparecía como "1er cuarto: …", porque cae en las notas del primer cuarto del relato. Ahora se nombra "La previa: …". El partido en vivo guarda sus notas de la previa (`LiveMatchState.previa`, opcional: un partido guardado antes sigue como estaba). Test en `tests/partido.test.ts` (falla con el código anterior).

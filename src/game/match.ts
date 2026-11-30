@@ -2283,12 +2283,18 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     if (won) {
       // Con el rival, y distinta si ya pasó: el cierre listaba tres veces
       // "ganamos siendo 7. Los que estuvieron, estuvieron." (nov 2026).
-      const otraVez = s.memorableMoments.some((t) => /ganamos siendo \d|con lo justo/.test(t));
+      // Y desde la tercera se cuenta: en una temporada en la Plaza el cierre tuvo
+      // cuatro "otra vez con lo justo… y otra vez se ganó" seguidos (nov 2026).
+      const antes = s.memorableMoments.filter((t) => /ganamos siendo \d|con lo justo/.test(t)).length;
+      const ORDINALES = ['tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena'];
       momentos.push({
         peso: 3,
-        texto: otraVez
-          ? `${fechaLabel(s)}: otra vez con lo justo, ${n} contra ${rival.name}, y otra vez se ganó.`
-          : `${fechaLabel(s)}: ganamos siendo ${n} contra ${rival.name}. Los que estuvieron, estuvieron.`,
+        texto:
+          antes === 0
+            ? `${fechaLabel(s)}: ganamos siendo ${n} contra ${rival.name}. Los que estuvieron, estuvieron.`
+            : antes === 1
+              ? `${fechaLabel(s)}: otra vez con lo justo, ${n} contra ${rival.name}, y otra vez se ganó.`
+              : `${fechaLabel(s)}: la ${ORDINALES[antes - 2] ?? `número ${antes + 1}`} ganada con lo justo (${n} contra ${rival.name}). En el barrio ya es costumbre.`,
       });
       s.news.unshift({ week: s.week, text: `Gesta con lo justo: le ganamos a ${rival.name} siendo ${n}. El barrio todavía lo comenta.`, tone: 'good' });
       logClubEvent(s, 'partido', `Gesta: victoria ante ${rival.name} con solo ${n} jugadores.`, Math.min(s.week, s.seasonLength));
