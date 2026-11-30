@@ -431,6 +431,33 @@ De paso: en las tres políticas que llegan, la inscripción sale de fiado (50 de
 57 de 60) porque los $200 del arranque no alcanzan para la ficha, que es lo que se
 buscaba en T3.
 
+### La primera temporada de la Carrera (nov 2026, medida por primera vez)
+
+Desde el 30/11 `sim:carrera` también juega **la T1 que sigue** a la pretemporada, por el
+reducer, con los clubes que se inscribieron "con cabeza" y tres políticas de caja
+(sin gestión, una rifa por semana, rifa y sponsor por semana). Hasta ahora nadie la
+medía: la quiebra en dos pasos (sep 2026) se midió en el club en marcha, y el changelog
+de entonces ya decía que `sim:carrera` "no cambia (mide la pretemporada, no la
+temporada)".
+
+| 40 clubes inscriptos (dificultad medio) | Se retiran por caja en la T1 | Cuándo |
+| --- | --- | --- |
+| Sin gestión | 83% | 17 de 33 en la fecha 2 |
+| Una rifa por semana | 83% | ídem |
+| Rifa y sponsor todas las semanas | 23% | repartido |
+
+Por qué: la entrega a cuenta del fiado se lleva toda la caja (arranca en $0), el margen
+semanal es finito (diez fichas a $30, con becas y medias cuotas de la libreta, contra
+$245 de cancha y árbitros), y con un moroso o un imprevisto la semana cierra en rojo; dos
+seguidas y el club se retira. La rifa no salva: con organización 35 sale "un caos" el
+40% de las veces y repetida todas las semanas el barrio se cansa.
+
+Dos variantes probadas y **no aplicadas** (cambian el balance; es una decisión, ver el
+roadmap): dejarle al club una semana de gastos en caja al fiarle la ficha corre el retiro
+de la fecha 2 a la 6 pero no lo baja (83%); sumarle cobrar la cuota del fiado sólo si
+después queda esa semana en caja lo baja a 60% sin gestión y 18% con rifa y sponsor. El
+club en marcha, con gestión mínima, quiebra 0 de 60.
+
 ## El banco sugerido cubre los puestos (septiembre 2026, 10ª pasada)
 
 De jugarlo: con once confirmados y diez lugares, "Sugerir" armaba el banco con los cinco

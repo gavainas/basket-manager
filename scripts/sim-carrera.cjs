@@ -43,6 +43,7 @@ const {
 const { resolvePreseasonEvent } = require(path.join(OUT, 'game', 'preseasonEvents.js'));
 const { BALANCE } = require(path.join(OUT, 'game', 'balance.js'));
 const { Rng } = require(path.join(OUT, 'game', 'rng.js'));
+const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
 
 const MIN = BALANCE.preseason.minPlayers;
 
@@ -130,7 +131,51 @@ function jugarPretemporada(seed, politica, dificultad) {
     noes,
     caja: s.club.money,
     fiado: !!(s.inscriptionDebt && s.inscriptionDebt.remaining > 0),
+    final: s,
   };
+}
+
+// ---------- La primera temporada (nov 2026) ----------
+// La pretemporada era todo lo que se medía, y la temporada que sigue nunca:
+// el club arranca con la caja en cero (la entrega a cuenta del fiado se lleva
+// todo) y cuotas que no llegan a los gastos, y con la quiebra en dos pasos
+// eso es retirarse de la liga en la fecha 2 o 3. Se juega la T1 entera por el
+// reducer (el mismo camino que la UI) con tres políticas de caja.
+const paso = (s, a) => gameReducer(s, a);
+function resolverEventos(s) {
+  let g = 0;
+  while (s.pendingEvent && ++g < 10) {
+    s = paso(s, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    s = paso(s, { type: 'DISMISS_EVENT_OUTCOME' });
+  }
+  return s;
+}
+const POLITICAS_TEMPORADA = {
+  sinGestion: [],
+  rifa: ['raffle'],
+  rifaYSponsor: ['raffle', 'sponsor'],
+};
+function jugarTemporada(s, acciones) {
+  s = paso(s, { type: 'START_SEASON' });
+  let guard = 0;
+  while (s.phase !== 'seasonEnd' && s.phase !== 'gameOver') {
+    if (++guard > 40) break;
+    s = resolverEventos(s);
+    if (s.phase !== 'planning') break;
+    for (const id of acciones) s = paso(s, { type: 'TOGGLE_ACTION', id });
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = resolverEventos(s);
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    s = paso(s, { type: 'START_MATCH' });
+    let g = 0;
+    while (s.live && !s.live.finished && ++g < 40) {
+      s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+    }
+    if (s.phase === 'match') s = paso(s, { type: 'FINISH_MATCH' });
+    s = paso(s, { type: 'NEXT_WEEK' });
+  }
+  return { quebro: s.phase === 'gameOver' && /rojo|caja/i.test(s.gameOverReason || ''), fecha: s.week, caja: s.club.money };
 }
 
 const RUNS = Math.max(5, parseInt(process.argv[2], 10) || 60);
@@ -167,6 +212,24 @@ for (const politica of Object.keys(POLITICAS)) {
   );
   console.log(`Caja al cierre: $${Math.round(a.caja / RUNS)}  ·  Se inscribieron de fiado: ${a.fiados}/${a.llegan}\n`);
 }
+
+const inscriptas = [];
+for (let i = 0; i < RUNS; i++) {
+  const r = jugarPretemporada(1000 + i * 7919, 'conCabeza', DIFICULTAD);
+  if (r.llego) inscriptas.push(r.final);
+}
+const cajaInicial = inscriptas.reduce((t, s) => t + s.club.money, 0) / Math.max(1, inscriptas.length);
+console.log(`=== La primera temporada (${inscriptas.length} clubes inscriptos con cabeza, caja al arrancar $${Math.round(cajaInicial)}) ===`);
+for (const [nombre, acciones] of Object.entries(POLITICAS_TEMPORADA)) {
+  const rs = inscriptas.map((s) => jugarTemporada(structuredClone(s), acciones));
+  const quiebras = rs.filter((r) => r.quebro);
+  const fechas = {};
+  for (const r of quiebras) fechas[r.fecha] = (fechas[r.fecha] || 0) + 1;
+  const pctQ = rs.length ? Math.round((quiebras.length / rs.length) * 100) : 0;
+  const cuando = Object.entries(fechas).map(([f, c]) => `${f}→${c}`).join('  ');
+  console.log(`${nombre}: se retiran por caja ${quiebras.length}/${rs.length} (${pctQ}%)${cuando ? `  ·  semana del retiro: ${cuando}` : ''}`);
+}
+console.log('');
 
 // Lo que se pide del modo (ver design/BALANCE.md): que se pueda perder y que
 // se pueda ganar. Si pedir a todos llega siempre, la libreta es un paseo; si

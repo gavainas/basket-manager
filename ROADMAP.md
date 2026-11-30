@@ -108,6 +108,23 @@ Detalle en el changelog.
 
 ## Decisiones que están en la cancha de Gabi
 
+- **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
+  urgente). Medido por primera vez (`npm run sim:carrera`, ver
+  [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):
+  de 40 clubes que se inscriben bien, **33 se retiran por caja en la T1 sin gestión, 17 de
+  ellos en la fecha 2**; con una rifa por semana, igual; con rifa y sponsor todas las semanas,
+  9. Jugándolo en el navegador pasó lo mismo: inscripto con $38 y la fecha 2 fue la última.
+  La quiebra en dos pasos (22/9) se decidió justamente por "una Carrera que perdía el club en
+  la fecha 2 por dos pesos", pero el motivo de fondo sigue: la entrega a cuenta del fiado deja
+  la caja en $0 y diez fichas a $30 con becas y medias cuotas apenas tocan los $245 de cancha
+  y árbitros. ¿Cuánto tiene que apretar la caja en la Carrera? Si la respuesta es "que se
+  pueda sobrevivir haciendo algo", las perillas son, de menor a mayor: (a) que la liga deje
+  una semana de gastos en caja al fiar y cobre la cuota del fiado sólo si después queda esa
+  semana (medido: 60% sin gestión, 18% con rifa y sponsor); (b) una cancha más barata para el
+  club recién fundado en su primera temporada (el "galpón del barrio"); (c) más plata de
+  arranque. Recomiendo (a) más (b): (a) sola sigue dejando a la Carrera mucho más dura que el
+  club en marcha (0 de 60 quiebras con gestión mínima).
+
 - **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
   al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.
   Jugando la T1, a Ferrari se le prometió ser titular en la pretemporada; Techera (≈73) le
