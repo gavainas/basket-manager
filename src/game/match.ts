@@ -2510,6 +2510,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   // Cómo quedó cada uno: el resultado no tapa los minutos que no jugaste.
   const bigGame = s.week > s.seasonLength;
+  // El cruce que se perdió (o la final, se gane o no) es el último partido del año.
+  const cruce = cruceDelClub(s, s.week);
+  const finDeTemporada = !!cruce && (!won || cruce.round === 'final');
   const moodPlayers = s.players.filter((p) => !p.leftClub && isSelectable(p) && !absent.has(p.id));
   const moodCtx = (p: Player): EmotionContext => ({
     won,
@@ -2520,6 +2523,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     inSquad: live.squad.includes(p.id),
     promisedMinutes: hasMinutesPromise(s.promises, p.id, s.seasonNumber),
     bigGame,
+    finDeTemporada,
     grievanceLevel: p.grievance?.cause === 'minutos' ? p.grievance.level : 0,
     grievanceWeeks: p.grievance ? Math.max(1, Math.min(s.week, s.seasonLength) - p.grievance.sinceWeek + 1) : 0,
     // Lesionado o resentido (no los expulsados): cualquiera de los dos y nadie sale "entero".

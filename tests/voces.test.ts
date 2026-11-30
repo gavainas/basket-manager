@@ -218,3 +218,32 @@ describe('los amigos de afuera miran la tabla (nov 2026)', () => {
     expect(textos.some((t) => t.includes('desde la costa'))).toBe(false);
   });
 });
+
+describe('después del último partido nadie habla del próximo (nov 2026)', () => {
+  it('con la semifinal perdida o la final jugada, ninguna frase del vestuario promete otro partido', () => {
+    // Visto en el navegador: la figura de una semifinal perdida (temporada
+    // terminada) decía "Uno de esos días. Semana que viene, más."
+    const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo/i;
+    const base = partidaNueva(3).players[0];
+    const contextos: Omit<EmotionContext, 'finDeTemporada'>[] = [];
+    for (const won of [true, false])
+      for (const minutes of [0, 10, 30])
+        for (const rating of [3, 6, 8])
+          for (const mvp of [false, true])
+            contextos.push({ won, margin: 9, minutes, rating, mvp, inSquad: true, promisedMinutes: false, bigGame: true });
+    let conProximo = 0;
+    for (const ctx of contextos) {
+      for (const personality of ARQUETIPOS) {
+        for (let salt = 0; salt < 12; salt++) {
+          const p: Player = { ...base, id: `p${salt}`, personality };
+          const [fin] = buildMoods([p], () => ({ ...ctx, finDeTemporada: true }), salt);
+          expect(fin.text).not.toMatch(HAY_PROXIMO);
+          const [comun] = buildMoods([p], () => ({ ...ctx, finDeTemporada: false }), salt);
+          if (HAY_PROXIMO.test(comun.text)) conProximo++;
+        }
+      }
+    }
+    // Sin el último partido, esas frases siguen saliendo.
+    expect(conProximo).toBeGreaterThan(0);
+  });
+});

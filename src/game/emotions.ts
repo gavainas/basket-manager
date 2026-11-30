@@ -30,7 +30,15 @@ export interface EmotionContext {
   huboLesion?: boolean;
   /** Salió del partido antes de tiempo (resentido, lesionado, expulsado): sus pocos minutos no son una decisión del DT. */
   salioAntes?: boolean;
+  /**
+   * Fue el último partido del club en la temporada (la semifinal perdida, la
+   * final): nadie dice "semana que viene, más" ni "a revisarlo el martes".
+   */
+  finDeTemporada?: boolean;
 }
+
+/** Frases que dan por hecho que hay otro partido enseguida. */
+const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves/i;
 
 const LABELS: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico',
@@ -132,7 +140,14 @@ function moodText(
   used: Set<string> | undefined,
   personality: Personality
 ): string {
-  const pick = (options: string[]) => {
+  // Después del último partido de la temporada, fuera lo que promete otro (si queda algo).
+  const sinProximo = (options: string[]) => {
+    if (!ctx.finDeTemporada) return options;
+    const quedan = options.filter((o) => !HAY_PROXIMO.test(o));
+    return quedan.length > 0 ? quedan : options;
+  };
+  const pick = (todas: string[]) => {
+    const options = sinProximo(todas);
     const start = seed % options.length;
     for (let i = 0; i < options.length; i++) {
       const opt = options[(start + i) % options.length];
@@ -144,7 +159,13 @@ function moodText(
     return options[start]; // pool agotado: alguien va a repetir, y está bien
   };
   const voiced = (pools: VoicePools, generic: string[]) =>
-    pickVoiced(personality, pools, generic, seed, used);
+    pickVoiced(
+      personality,
+      ctx.finDeTemporada ? { ...pools, [personality]: sinProximo(pools[personality] ?? []) } : pools,
+      sinProximo(generic),
+      seed,
+      used
+    );
   const weeks = ctx.grievanceWeeks ?? 0;
   switch (e) {
     case 'euforico':
