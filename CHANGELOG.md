@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El vestuario no dice dos cosas del mismo jugador (30/11/2026)**: en la T2 de una Partida directa, la pestaña Vestuario tenía a Chino y a Silva en "Los que hacen de puente" ("Se sienta en cualquier mesa: tiene buena onda con 2 grupos") y otra vez en "Sin mesa fija" ("Saluda a todos y no se queda con nadie"). El que tiende puente sin tener mesa propia ahora aparece una sola vez, entre los puentes, y lo dice: "No tiene mesa fija: se sienta en cualquiera y tiene buena onda con 2 grupos." La pestaña Relaciones de su ficha usa esa misma frase. Test en `tests/vestuario.test.ts` (falla con el código anterior); visto en el navegador.
+
 - **El mercado no repite la misma frase cinco veces (30/11/2026)**: en la T2 de una Partida directa, cuatro agentes libres del mundo decían "Nombre conocido de la liga: hizo su fama ahí." y los del pool reescritos (ver la entrada del mercado de la T2) salían con la misma frase. Ahora hay varias por nivel de conocimiento (cuatro para el que tiene cartel, seis para el libre del que poco se sabe, cuatro para el muy conocido del pool…), las elige el nombre o el id y, si una ya salió en ese mercado, el siguiente pasa a otra. Test en `tests/pretemporada.test.ts`; visto en el navegador.
 
 - **La historia del plantel del club en marcha no habla de una fundación (30/11/2026)**: en la ficha de los que ya estaban en el club de la Partida directa, "Lo último" decía "En el plantel desde el arranque del club", como si el club naciera con la partida (y al lado, "Club anterior: Ferro del Norte"). Ahora: "Ya estaba en el plantel cuando agarraste el club." Visto en el navegador.

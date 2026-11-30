@@ -262,6 +262,8 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
   const mesa = map.groups.find((g) => g.members.some((m) => m.id === p.id));
   const suelto = map.sueltos.find((e) => e.p.id === p.id);
   const solo = map.loners.find((e) => e.p.id === p.id);
+  // El puente sin mesa propia no está entre los sueltos: lo dice su frase de puente.
+  const puente = map.bridges.find((e) => e.p.id === p.id);
 
   return (
     <>
@@ -289,7 +291,7 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
               {suelto.text.slice(suelto.text.indexOf(suelto.closest.name) + suelto.closest.name.length)}
             </>
           ) : (
-            solo?.text ?? 'Va por la suya.'
+            (puente ?? solo)?.text ?? 'Va por la suya.'
           )}
         </p>
         <div className="data-grid">
