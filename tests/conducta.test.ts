@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attemptAbsenceAction } from '../src/game/absences';
+import { rollLateDrops } from '../src/game/callup';
 import { CUANDO_QUIERE, conductLabel, conductScore, emptyRecord, marketReference, presenciaDe, recordCallUpConduct, recordOf } from '../src/game/conduct';
 import { createPreseasonNewGame } from '../src/game/preseason';
 import { Rng } from '../src/game/rng';
@@ -274,5 +275,36 @@ describe('el aviso del fundido es para antes de pasar lista (nov 2026)', () => {
     expect(avisa({ ...fundido, phase: 'planning' })).toBe(true);
     expect(avisa({ ...fundido, phase: 'callUp' })).toBe(false);
     expect(avisa({ ...fundido, phase: 'matchResult' })).toBe(false);
+  });
+});
+
+describe('la baja de último momento mira la agenda (nov 2026)', () => {
+  it('el que "confirma temprano y no falla" se cae mucho menos que el que viene cuando puede', () => {
+    let firmes = 0;
+    let flojos = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const s = structuredClone(partidaNueva(7));
+      s.callUpTiming = 'temprana';
+      s.players.forEach((p, i) => {
+        p.agenda = {
+          baseChance: i % 2 === 0 ? 0.95 : 0.65,
+          blockedDays: [],
+          onlyTimes: [],
+          lateChance: 0,
+          residence: 'Montevideo',
+          distanceKm: 0,
+          notes: [],
+        };
+      });
+      s.callUp = s.players.map((p) => ({ playerId: p.id, playerName: p.name, status: 'confirmado' }) as CallUpEntry);
+      rollLateDrops(s, new Rng(seed));
+      s.players.forEach((p, i) => {
+        if (!s.callUp.find((c) => c.playerId === p.id)?.lastMinute) return;
+        if (i % 2 === 0) firmes++;
+        else flojos++;
+      });
+    }
+    expect(flojos).toBeGreaterThan(0);
+    expect(firmes * 3).toBeLessThan(flojos);
   });
 });
