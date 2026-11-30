@@ -7,7 +7,7 @@ import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { marketToPlayer, worldToMarket } from '../src/data/market';
+import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -491,5 +491,26 @@ describe('la espina clavada cruza el verano con el club correcto (nov 2026)', ()
       }
     }
     expect(vistas).toBe(1);
+  });
+});
+
+describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () => {
+  it('los del pool no vienen de un club del mundo ni dicen haberte cruzado; en la T1 sí pueden', () => {
+    const t1 = createPreseasonNewGame(4);
+    // En la primera temporada de un club en marcha, la prehistoria vale.
+    expect(t1.preseason!.market.some((m) => MARKET_SEED_NAMES.includes(m.name) && /Viene de|tu club|el año pasado|liga|campeón|enfrentaste/i.test(`${m.previousTeam} ${m.knowledgeSource}`))).toBe(true);
+
+    for (const seed of [9, 11, 21]) {
+      const arranque = partidaNueva(seed);
+      const fin = jugarTemporada({ ...arranque, club: { ...arranque.club, money: 3000 } });
+      const ps = paso(fin, { type: 'NEW_SEASON' });
+      const clubesDelMundo = new Set(ps.world.clubs.map((c) => c.name));
+      const delPool = ps.preseason!.market.filter((m) => MARKET_SEED_NAMES.includes(m.name));
+      expect(delPool.length).toBeGreaterThan(0);
+      for (const m of delPool) {
+        expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
+        expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
+      }
+    }
   });
 });

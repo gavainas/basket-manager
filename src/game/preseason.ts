@@ -301,7 +301,7 @@ function buildPreseasonState(
     chosenDivisionId: null,
     continuity,
     playerDemands,
-    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name) }),
+    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), sinHistoriaPrevia: !firstSeason }),
     negotiation: null,
     counterUsed: {},
     actionOutcome: null,

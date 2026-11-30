@@ -306,13 +306,44 @@ function flexibilityFor(personality: Personality, rng: Rng): number {
  */
 export function buildMarket(
   rng: Rng,
-  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[] } = {}
+  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; sinHistoriaPrevia?: boolean } = {}
 ): MarketPlayer[] {
   const taken = new Set(opts.takenNames ?? []);
   const fromWorld = (opts.fromWorld ?? []).filter((m) => !taken.has(m.name));
   const seedCount = Math.max(0, BALANCE.preseason.marketSize - fromWorld.length);
   const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name))).slice(0, seedCount);
-  return [...fromWorld, ...buildFromSeeds(chosen, rng)];
+  return [...fromWorld, ...buildFromSeeds(opts.sinHistoriaPrevia ? chosen.map(seedSinHistoria) : chosen, rng)];
+}
+
+/**
+ * Las historias del pool hablan de un pasado que el jugador no vio: "fue
+ * figura del subcampeón", "te clavó 24 puntos el año pasado", "compartió
+ * equipo con el Chino Rodríguez". En la primera temporada de un club en
+ * marcha son la prehistoria y valen. Desde la segunda (y en la Carrera, que
+ * llega al mercado recién en la T2) el mundo es de verdad: el subcampeón tiene
+ * nombre, al club de origen se le puede mirar el plantel y el club del
+ * jugador tiene un año. Ahí el del pool no viene de un club del mundo (no
+ * estuvo en su plantel) sino de otra liga, y lo que se sabe de él no inventa
+ * un cruce con el tuyo (nov 2026, jugando la T2 de una Carrera).
+ */
+const ORIGENES_NEUTROS = ['Liga Montevideo', 'Liga del Centro', 'Liga del Comercio', 'Sin club este año'] as const;
+const FUENTE_NEUTRA: Record<KnowledgeLevel, string> = {
+  muy_conocido: 'Lo viste jugar un montón de veces en otras canchas: sabés exactamente lo que da.',
+  conocido: 'Lo viste jugar en otras canchas: te hiciste una idea bastante clara.',
+  referencias: 'Te pasaron referencias de gente que lo vio jugar: dicen que rinde.',
+  poco_conocido: 'Apenas un par de datos sueltos de los que lo cruzaron alguna vez.',
+  desconocido: 'No tenés referencias confiables: nadie de por acá lo vio jugar.',
+};
+/** Las historias que dan por hecho un cruce con tu club, tu plantel o esta liga. */
+const CON_HISTORIA = /tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|de la liga|enfrentaste|cruces|marcándote|lo ves jugar|campeón/i;
+
+function seedSinHistoria(seed: MarketSeed): MarketSeed {
+  const deUnClub = !(seed.previousTeam in ORIGIN_SITUATIONS) && !seed.previousTeam.startsWith('Juveniles');
+  if (!deUnClub && !CON_HISTORIA.test(seed.source)) return seed;
+  const previousTeam = deUnClub
+    ? ORIGENES_NEUTROS[seedFromString(seed.name) % ORIGENES_NEUTROS.length]
+    : seed.previousTeam;
+  return { ...seed, previousTeam, source: FUENTE_NEUTRA[seed.knowledge] };
 }
 
 function buildFromSeeds(chosen: MarketSeed[], rng: Rng): MarketPlayer[] {
