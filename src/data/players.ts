@@ -228,7 +228,7 @@ export function buildPlayer(seed: PlayerSeed, id: string, rng: Rng): Player {
     profession: seed.profession ?? bg.profession,
     joinedSeason: 1,
     matchLog: [],
-    timeline: [{ season: 1, week: 0, kind: 'llegada', text: 'En el plantel desde el arranque del club.' }],
+    timeline: [{ season: 1, week: 0, kind: 'llegada', text: 'Ya estaba en el plantel cuando agarraste el club.' }],
   };
 }
 

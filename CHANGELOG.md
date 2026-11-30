@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La historia del plantel del club en marcha no habla de una fundación (30/11/2026)**: en la ficha de los que ya estaban en el club de la Partida directa, "Lo último" decía "En el plantel desde el arranque del club", como si el club naciera con la partida (y al lado, "Club anterior: Ferro del Norte"). Ahora: "Ya estaba en el plantel cuando agarraste el club." Visto en el navegador.
+
 - **`sim:carrera` mide también la primera temporada (30/11/2026)**: el harness jugaba sólo la pretemporada de la Carrera; ahora, con los clubes que se inscribieron "con cabeza", juega la T1 entera por el reducer con tres políticas de caja y reporta cuántos se retiran por caja y en qué semana. Lo que mostró: 83% sin gestión (la mitad en la fecha 2), 83% con una rifa por semana, 23% con rifa y sponsor. No se tocó el balance: es una decisión, anotada arriba de todo en "Decisiones" del roadmap con dos variantes medidas, y los números en `design/BALANCE.md`. El criterio de salida del harness (que se pueda perder y ganar la pretemporada) no cambia.
 
 - **El cierre de la pretemporada avisa si las cuotas no llegan a los gastos (30/11/2026)**: "Plantel inscripto" decía "Las cuotas traen $240 por semana contra $245 de gastos" y en "Ojo con" sólo aparecía la caja al límite. El aviso de las cuotas existía para menos del 60% de los gastos, y entre el 60% y el 100% no se decía nada. Ahora: "Las cuotas no llegan a los gastos fijos: cada semana sale $5 más de lo que entra." Test en `tests/pretemporada.test.ts` (falla con el código anterior); visto en el navegador a 1280×720.
