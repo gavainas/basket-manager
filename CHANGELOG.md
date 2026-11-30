@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El cierre de temporada nombra al segundo equipo (30/11/2026)**: con Atlético El Parque "B" inscripto en la Liga Montevideo ($250 y los viernes de toda la temporada), el cierre no decía una palabra aunque hubiera terminado 2°, en el podio que suma prestigio: quedaba sólo en la historia del club. Ahora, debajo de la bajada: "Atlético El Parque "B" terminó 2° de 8 en la Liga Montevideo: podio, sumó prestigio." (en verde si hizo podio; "¡campeón!" si ganó; "iba 3° de 8… cuando se cerró la temporada" si se inscribió tarde y su torneo no terminó). Visto en el navegador jugando la T2 con el B.
+
 - **Después del último partido nadie dice "semana que viene" (30/11/2026)**: en una semifinal de la Copa de Oro perdida por 13 —con la temporada terminada—, la figura del partido cerraba con "Uno de esos días. Semana que viene, más." El vestuario sabe ahora cuándo fue el último partido del año (el cruce de playoffs perdido, o la final, se gane o no): ahí quedan afuera las frases que prometen otro partido ("a revisarlo el martes", "la próxima la pago con creces", "nos vemos el lunes", "así, todas las semanas"…), en los pools genéricos y en los de cada arquetipo. `EmotionContext.finDeTemporada`; test en `tests/voces.test.ts`.
 
 - **"$2.459", no "$2459", al inscribir un segundo equipo (30/11/2026)**: la confirmación de inscribir un equipo en otra liga decía "la caja queda en $2459" con la barra de abajo en "$2.709". Ahora usa el mismo formato que el resto (y el signo antes del peso si quedara en rojo). Visto en el navegador.

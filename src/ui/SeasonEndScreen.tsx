@@ -5,6 +5,7 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
+import { secondTeamPosition } from '../game/secondTeam';
 import { BALANCE } from '../game/balance';
 import { RivalLink } from './RivalLink';
 import { PlayerLink } from './PlayerLink';
@@ -62,6 +63,21 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   const figura = figuraDeLaTemporada(state);
   const figuraP = figura ? state.players.find((p) => p.id === figura.playerId) : undefined;
   const campeon = P?.champions.oro === 'club' || P?.champions.plata === 'club';
+  // El segundo equipo (nov 2026): se pagó la ficha y los viernes, y el cierre
+  // no lo nombraba aunque hubiera hecho podio. Una línea con cómo terminó.
+  const st = state.secondTeam;
+  const segundo = st
+    ? (() => {
+        const pos = secondTeamPosition(st);
+        const nombreLiga = state.world.leagues.find((l) => l.id === st.leagueId)?.name;
+        const liga = nombreLiga ? (/^Liga /.test(nombreLiga) ? `la ${nombreLiga}` : nombreLiga) : 'su liga';
+        const como = st.finished
+          ? `terminó ${pos}° de ${st.table.length} en ${liga}`
+          : `iba ${pos}° de ${st.table.length} en ${liga} cuando se cerró la temporada`;
+        const extra = st.finished && pos === 1 ? ': ¡campeón!' : st.finished && pos <= 3 ? ': podio, sumó prestigio' : '';
+        return { texto: `${st.name} ${como}${extra}.`, bueno: st.finished && pos <= 3 };
+      })()
+    : null;
 
   return (
     <div className={`cierre cierre-temporada${ev.isGameOver ? ' perdida' : ''}`}>
@@ -82,6 +98,8 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
                   : `Descendemos a la ${fate.division.name}.`}
               </p>
             )}
+
+            {segundo && <p className={`cierre-segundo${segundo.bueno ? ' good' : ''}`}>{segundo.texto}</p>}
 
             <div className="cierre-cifras">
               <div className="v1-cifra">

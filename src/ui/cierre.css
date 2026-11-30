@@ -63,6 +63,9 @@
 }
 .cierre .cierre-destino.good { color: var(--good); }
 .cierre .cierre-destino.bad { color: #ff8a7e; }
+/* El segundo equipo: una línea chica debajo de la bajada, sin competir con el destino. */
+.cierre .cierre-segundo { margin: 0.7rem 0 0; max-width: 56ch; font-size: 0.98rem; line-height: 1.45; color: var(--text-dim); }
+.cierre .cierre-segundo.good { color: var(--good); }
 .cierre .cierre-cifras { display: flex; flex-wrap: wrap; gap: 1.2rem 0; margin-top: 1.6rem; }
 .cierre .cierre-cifras .v1-cifra { padding: 0 2rem; border-left: 1px solid rgba(174, 188, 196, 0.35); }
 .cierre .cierre-cifras .v1-cifra:first-child { padding-left: 0; border-left: 0; }
