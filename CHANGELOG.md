@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El mercado no repite la misma frase cinco veces (30/11/2026)**: en la T2 de una Partida directa, cuatro agentes libres del mundo decían "Nombre conocido de la liga: hizo su fama ahí." y los del pool reescritos (ver la entrada del mercado de la T2) salían con la misma frase. Ahora hay varias por nivel de conocimiento (cuatro para el que tiene cartel, seis para el libre del que poco se sabe, cuatro para el muy conocido del pool…), las elige el nombre o el id y, si una ya salió en ese mercado, el siguiente pasa a otra. Test en `tests/pretemporada.test.ts`; visto en el navegador.
+
 - **La historia del plantel del club en marcha no habla de una fundación (30/11/2026)**: en la ficha de los que ya estaban en el club de la Partida directa, "Lo último" decía "En el plantel desde el arranque del club", como si el club naciera con la partida (y al lado, "Club anterior: Ferro del Norte"). Ahora: "Ya estaba en el plantel cuando agarraste el club." Visto en el navegador.
 
 - **`sim:carrera` mide también la primera temporada (30/11/2026)**: el harness jugaba sólo la pretemporada de la Carrera; ahora, con los clubes que se inscribieron "con cabeza", juega la T1 entera por el reducer con tres políticas de caja y reporta cuántos se retiran por caja y en qué semana. Lo que mostró: 83% sin gestión (la mitad en la fecha 2), 83% con una rifa por semana, 23% con rifa y sponsor. No se tocó el balance: es una decisión, anotada arriba de todo en "Decisiones" del roadmap con dos variantes medidas, y los números en `design/BALANCE.md`. El criterio de salida del harness (que se pueda perder y ganar la pretemporada) no cambia.

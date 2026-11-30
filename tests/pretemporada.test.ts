@@ -508,6 +508,9 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
       const clubesDelMundo = new Set(ps.world.clubs.map((c) => c.name));
       const delPool = ps.preseason!.market.filter((m) => MARKET_SEED_NAMES.includes(m.name));
       expect(delPool.length).toBeGreaterThan(0);
+      // Y no hay dos con la misma frase (salvo "Lo enfrentaste…", que es un dato).
+      const frases = ps.preseason!.market.map((m) => m.knowledgeSource ?? '').filter((f) => !f.startsWith('Lo enfrentaste'));
+      expect(frases.filter((f, i) => frases.indexOf(f) !== i)).toEqual([]);
       for (const m of delPool) {
         expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
         expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
