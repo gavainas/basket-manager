@@ -673,7 +673,7 @@ function InscriptionSection({ state, dispatch }: Props) {
           >
             {opt.locked ? 'No nos aceptan todavía' : chosen ? '✓ Anotados acá' : 'Anotarse acá'}
           </button>
-          {chosen && <span className="ps-liga-pago">se paga al cierre</span>}
+          {chosen && opt.fee > 0 && <span className="ps-liga-pago">se paga al cierre</span>}
         </div>
       </div>
     );

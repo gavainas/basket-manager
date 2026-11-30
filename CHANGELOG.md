@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La Liga de la Plaza, sin cobros ni divisionales que no tiene (30/11/2026)**: jugando una temporada en la Plaza, la inscripción elegida decía "✓ Anotados acá — se paga al cierre" aunque la Plaza es gratis, y el cierre titulaba "Los playoffs de la divisional" en una liga de una sola ("Única"). Ahora "se paga al cierre" sale sólo con ficha que pagar, y en las ligas de una divisional el cierre dice "Los playoffs de la liga". Visto en el navegador.
+
 - **Lo de la previa no es del 1er cuarto (30/11/2026)**: en "Momentos clave", lo que se sabía antes del salto (el rival que llega corto o reforzado, "🔥 Nos ganaron en el cruce anterior", "Arrancamos con 4: … llega para el segundo tiempo") aparecía como "1er cuarto: …", porque cae en las notas del primer cuarto del relato. Ahora se nombra "La previa: …". El partido en vivo guarda sus notas de la previa (`LiveMatchState.previa`, opcional: un partido guardado antes sigue como estaba). Test en `tests/partido.test.ts` (falla con el código anterior).
 
 - **En la primera temporada de la Carrera la donación no la trae "un exjugador del club" (30/11/2026)**: el club tiene semanas y nadie jugó en él antes. Ahora, en esa temporada, es "un comerciante del barrio, que te vio jugar antes de la rodilla" (y así figura en el libro de caja); desde la segunda vuelve el exjugador. Test en `tests/eventos.test.ts`.

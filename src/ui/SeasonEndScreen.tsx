@@ -6,6 +6,8 @@ import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
 import { secondTeamPosition } from '../game/secondTeam';
+import { userLeagueId } from '../game/world';
+import { DIVISIONS } from '../data/worldData';
 import { BALANCE } from '../game/balance';
 import { RivalLink } from './RivalLink';
 import { PlayerLink } from './PlayerLink';
@@ -208,7 +210,10 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
 
             {P && (
               <div className="cierre-copas v1-planilla">
-                <h2 className="cierre-copas-t">Los playoffs de la divisional</h2>
+                <h2 className="cierre-copas-t">
+                  {/* La Plaza y el Comercio tienen una sola divisional ("Única"). */}
+                  {DIVISIONS.filter((d) => d.leagueId === userLeagueId(state)).length > 1 ? 'Los playoffs de la divisional' : 'Los playoffs de la liga'}
+                </h2>
                 <div className="cierre-copas-grid">
                   {(['oro', 'plata'] as CupTier[]).map((cup) => {
                     const ties = P.ties.filter((t) => t.cup === cup);
