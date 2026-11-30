@@ -125,6 +125,17 @@ Detalle en el changelog.
   arranque. Recomiendo (a) más (b): (a) sola sigue dejando a la Carrera mucho más dura que el
   club en marcha (0 de 60 quiebras con gestión mínima).
 
+- **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
+  diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
+  plata" (`objectives.ts`, y así lo dice la noticia del arranque), pero el resto del juego
+  sigue diciendo comisión: "Lo que pide la comisión" en El club, "La nota de la comisión" en
+  el cierre, "La comisión ya avisó" en el radar de la caja (que en la Carrera sale casi
+  siempre, ver la decisión de arriba) y "La comisión ya había avisado" en la quiebra. Son una
+  docena de textos; el cambio es mecánico, lo que falta es el nombre. "Los que pusieron
+  plata" obliga a pasar los verbos a plural ("ya avisaron"); un colectivo en singular ("la
+  barra fundadora", "la mesa chica") los deja como están. ¿Cuál va? ¿Y en la T2 ya hay
+  comisión?
+
 - **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
   al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.
   Jugando la T1, a Ferrari se le prometió ser titular en la pretemporada; Techera (≈73) le

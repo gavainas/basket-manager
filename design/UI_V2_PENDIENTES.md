@@ -43,7 +43,7 @@ Las escenas de la V1 son **arte que ya existía, reusado provisionalmente** (`ES
 - La fila de pie con un solo MVP (Historia) se ve rala; con 14+ jugadores (playoffs, lista de
   buena fe) los bustos se angostan y se recortan por los hombros: entra, pero apretado.
 - El anillo del color rival en la cancha del partido casi no se ve con colores claros. *(27/11/2026: el caso que rompía era el rival con nuestro mismo color; ahora pasa a su segundo color con filo oscuro. Los colores principales de `CLUB_COLORS` no son claros.)*
-- Los nombres dentro de las frases del Vestuario podrían llevar su cara.
+- ~~Los nombres dentro de las frases del Vestuario podrían llevar su cara.~~ (hecho el 30/11/2026: parejas, puentes, sueltos y los que van por la suya llevan la cara chica.)
 - La barra de secciones de arriba sigue siendo la de antes (con íconos y teclas): la maqueta
   la simplificaba a texto con subrayado naranja.
 - ~~«Inscribir equipo…» aparece también en la otra liga cuando ya hay segundo equipo~~

@@ -287,6 +287,9 @@
 .plantel-pantalla .vs-margen .v1-frase .plink:hover { color: var(--accent); }
 .plantel-pantalla .vs-margen .v1-frase > .plink,
 .plantel-pantalla .vs-margen .v1-frase span > .plink { border-bottom: 1px dotted rgba(174, 188, 196, 0.6); }
+/* El nombre con su cara, dentro de la frase: la cara chica no empuja el renglón. */
+.plantel-pantalla .vs-quien { display: inline-flex; align-items: center; gap: 0.35rem; vertical-align: middle; }
+.plantel-pantalla .vs-quien .pl-cara.chica { width: 26px; height: 26px; }
 .plantel-pantalla .vs-pareja .ico { vertical-align: -2px; }
 .plantel-pantalla .vs-pareja.intimos .ico { color: var(--good); }
 .plantel-pantalla .vs-pareja.chocan .ico,
