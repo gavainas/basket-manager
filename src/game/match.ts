@@ -688,6 +688,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     minutes,
     stats,
     pendingSubNotes: prematchNotes,
+    previa: [...prematchNotes],
     rivalSquad: {
       presentIds: rivalSquad.presentIds,
       presentCount: rivalSquad.presentCount,
@@ -2444,12 +2445,14 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     if (!sinPuestoDicho) return (sinPuestoDicho = true), false;
     return true;
   };
+  // Lo de la previa cae en las notas del 1er cuarto, pero pasó antes del salto.
+  const previa = new Set(live.previa ?? []);
   const highlights = live.quarters.flatMap((q, i) => {
     const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
     const notas = q.notes
       .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
-      .map((n) => `${etiqueta}: ${n}`);
+      .map((n) => `${i === 0 && previa.has(n) ? 'La previa' : etiqueta}: ${n}`);
     if (decisiva && decisiva.qIndex === i) {
       const j = decisiva.jugada;
       notas.push(
