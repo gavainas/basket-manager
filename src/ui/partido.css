@@ -436,6 +436,11 @@
   .vivo .vivo-pizarra { gap: 1rem; }
   .vivo .vivo-pz { gap: 0.4rem; }
 }
+/* A 1280 de ancho la planilla mide 307 px y "Cerradores" se salía del borde. */
+@media (max-width: 1340px) {
+  .vivo .vivo-unidades { gap: 0.15rem; }
+  .vivo .vivo-unidades button { padding: 0.22rem 0.12rem; font-size: 0.7rem; letter-spacing: 0; }
+}
 
 /* ---------- Pantalla chica (el celular de Gabi): una columna ---------- */
 @media (max-width: 900px) {

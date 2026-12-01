@@ -22,7 +22,7 @@
 // personas del mundo que vinieron hoy, con sus puntos repartidos cuarto a
 // cuarto (rivalBoxScore, de lectura).
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
   canEnterCourt,
@@ -151,6 +151,8 @@ function reducedMotion(): boolean {
 }
 
 /** Segundos reales que tarda un cuarto de diez minutos en el reloj en vivo. */
+/** Lo mínimo del relato: la cabecera y dos jugadas. */
+const RELATO_MIN_PX = 120;
 const SEGUNDOS_POR_CUARTO = 15;
 const TICK_MS = 100;
 
@@ -172,6 +174,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const { reloj, setReloj } = useContext(MatchClockContext);
   const [simulando, setSimulando] = useState(false);
   const ultimaFilaRef = useRef<HTMLDivElement | null>(null);
+  const relatoRef = useRef<HTMLDivElement | null>(null);
   const tramoPedidoRef = useRef<string>('');
 
   const live = state.live;
@@ -235,6 +238,35 @@ export function PartidoVivo({ state, dispatch }: Props) {
   useEffect(() => {
     if (incidenciaTxt) incidenciaRef.current?.scrollIntoView({ block: 'nearest' });
   }, [incidenciaTxt]);
+
+  // El relato termina donde empieza la consola del DT (dic 2026). En la
+  // notebook la planilla de nuestro equipo es más alta que la pantalla y el
+  // relato se estiraba con ella hasta quedar debajo del pie fijo: a 1280x720
+  // el marcador iba 7-6 y lo último que se leía era el 4-3. Se mide con la
+  // página arriba de todo (donde se mira el partido); si el jugador baja a
+  // los mandos, el relato sigue entero a la vista.
+  const ajustarRelato = () => {
+    const el = relatoRef.current;
+    if (!el) return;
+    const pie = el.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+    if (!pie || window.matchMedia('(max-width: 900px)').matches) {
+      el.style.maxHeight = '';
+      el.style.minHeight = '';
+      return;
+    }
+    const scroller = el.closest('.app-shell');
+    const top = el.getBoundingClientRect().top + (scroller?.scrollTop ?? 0);
+    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - top);
+    // El mínimo del CSS (230 px) le gana a un tope: acá manda el lugar que hay.
+    el.style.minHeight = `${RELATO_MIN_PX}px`;
+    el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
+  };
+  useLayoutEffect(ajustarRelato);
+  useEffect(() => {
+    window.addEventListener('resize', ajustarRelato);
+    return () => window.removeEventListener('resize', ajustarRelato);
+    // ajustarRelato sólo lee refs y el DOM: alcanza con la primera.
+  }, []);
 
   // La última canasta que cayó queda a la vista.
   // Se desplaza sólo el panel del relato, nunca la página: en el celular la
@@ -794,7 +826,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : played.length > 0 ? (
-            <div className="vivo-relato v1-planilla" style={colores}>
+            <div className="vivo-relato v1-planilla" style={colores} ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">El relato</h3>
                 <span className="segmented vivo-filtro">
@@ -869,7 +901,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : (
-            <div className="vivo-relato vivo-previa v1-planilla">
+            <div className="vivo-relato vivo-previa v1-planilla" ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">La previa</h3>
               </div>
