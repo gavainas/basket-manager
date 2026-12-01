@@ -131,9 +131,10 @@ verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, F
 club e Historia en una columna, el marcador y el relato del partido. Detalle en el changelog.
 
 **Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el resultado en
-el fixture del Calendario (20 px), y la pretemporada y la Carrera (no barridas a 412). La lista del
-Plantel se desliza de costado dentro de su planilla, y la oferta de ligas de la pretemporada
-se pasa unos 30 px.
+el fixture del Calendario se pasa unos 20 px; en la pretemporada y la Carrera, la oferta de
+ligas y la libreta se pasan unos 30-40 px (botones y filtros). La lista del Plantel se
+desliza de costado dentro de su planilla (tiene diez columnas): anda, pero se podría pensar
+una versión en tarjetas.
 
 ## Decisiones que están en la cancha de Gabi
 
