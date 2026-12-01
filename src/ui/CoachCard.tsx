@@ -68,7 +68,10 @@ export function CoachCard({ state, dispatch }: Props) {
   // Con el partido en juego el reducer no cambia el DT (dic 2026: los botones
   // se veían activos y "Contratar" no hacía nada, sin decir por qué).
   const enPartido = state.phase === 'match';
-  const motivoPartido = 'Con el partido en juego no se cambia el DT: después del pitazo final.';
+  const terminado = enPartido && !!state.live?.finished;
+  const motivoPartido = terminado
+    ? 'Primero el informe del partido: después se cambia el DT.'
+    : 'Con el partido en juego no se cambia el DT: después del pitazo final.';
 
   /* Despedir al DT es irreversible: no vuelve a la lista de candidatos, el
      clima se resiente y, si era un jugador, le cae mal. Pregunta antes, como
@@ -193,7 +196,9 @@ export function CoachCard({ state, dispatch }: Props) {
             <h2 className="v1-titulo">No hay DT: dirigís vos desde el banco</h2>
             <p className="v1-frase">
               Sin sueldo que pagar, pero los cambios y las charlas corren por tu cuenta.
-              {enPartido && <> <b className="warn">Con el partido en juego no se contrata: después del pitazo final.</b></>}
+              {enPartido && (
+                <> <b className="warn">{terminado ? 'Primero el informe del partido: después se contrata.' : 'Con el partido en juego no se contrata: después del pitazo final.'}</b></>
+              )}
               {!enPartido && candidates.length > 0 && (
                 <>
                   {' '}
