@@ -450,6 +450,13 @@
   .vivo .vivo-pizarra { gap: 1rem; }
   .vivo .vivo-pz { gap: 0.4rem; }
 }
+/* El nombre de la fila con marca (estrella, "reservado", "afuera"): el
+   completo en pantalla ancha, el corto en la notebook (ver filaNuestra). */
+.vivo .vivo-nom-corto { display: none; }
+@media (max-width: 1500px) {
+  .vivo .vivo-nom-largo { display: none; }
+  .vivo .vivo-nom-corto { display: inline; }
+}
 /* A 1280 de ancho la planilla mide 307 px y "Cerradores" se salía del borde. */
 @media (max-width: 1340px) {
   .vivo .vivo-unidades { gap: 0.15rem; }

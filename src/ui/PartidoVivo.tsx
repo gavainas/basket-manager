@@ -38,7 +38,7 @@ import {
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
-import { apellido, apellidoEnEquipo } from '../game/nombres';
+import { apellido, apellidoEnEquipo, cortoEnPlantel } from '../game/nombres';
 import type { DefenseTactic, GameState, Player, Position, WorldPlayer } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
@@ -523,6 +523,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     // tiene que decir (antes el ⇄ se podía tocar y el cambio no pasaba nunca).
     const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
     const bloqueado = fuera || noLlego;
+    const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
+    const conMarca = esRef || fuera || noLlego || reservado;
+    const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
         key={p.id}
@@ -544,7 +547,21 @@ export function PartidoVivo({ state, dispatch }: Props) {
       >
         <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
         <span className="vivo-j-nom">
-          <PlayerLink id={p.id}>{p.name}</PlayerLink>
+          {/* Con una marca al lado (la estrella, "reservado", "afuera", "llega
+              al 3°") el nombre completo no entra en la notebook y quedaba en
+              '"Tato" Fernán…' o 'Gonzal…': ahí va el corto, el de la fila de
+              pie (partido.css); en pantalla ancha, el completo.
+              El completo sigue en el título de la fila. */}
+          <PlayerLink id={p.id}>
+            {conMarca ? (
+              <>
+                <span className="vivo-nom-largo">{p.name}</span>
+                <span className="vivo-nom-corto">{cortoEnPlantel(p.name, nombresPlantel)}</span>
+              </>
+            ) : (
+              p.name
+            )}
+          </PlayerLink>
           {esRef && <span className="vivo-j-ref" title="La referencia del ataque"><Icon name="estrella" size={11} /></span>}
           {/* El que salió por tu decisión y puede volver (el que guardaste con
               cuatro faltas, el que sacaste hasta que se enfríe) lleva
