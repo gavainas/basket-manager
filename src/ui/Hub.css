@@ -195,3 +195,15 @@ button.tablero-mas:hover { color: var(--text); }
   color: var(--good);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
 }
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   El Tablero no tenía reglas para angosto: a 412 px la columna de "Esta
+   semana" (mínimo 360 px) dejaba al partido en una tira finita y la nota se
+   encimaba con el encabezado. Acá scrollea como el resto: el partido, la
+   semana y el plantel, uno abajo del otro. El escritorio no cambia. */
+@media (max-width: 900px) {
+  .tablero.pantalla { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 1rem; }
+  .tablero-hero { padding-left: 0; }
+  .tablero-semana { grid-column: 1; grid-row: 2; max-height: none; overflow: visible; }
+  .tablero-plantel { grid-column: 1; grid-row: 3; overflow-x: auto; }
+}
