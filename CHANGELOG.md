@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La pretemporada y la libreta se leen en el celular (01/12/2026)**: a 412 px la oferta de ligas (cuatro columnas, la última de 170 px), los filtros de la libreta y el botón "Pedirle que venga" se salían de la pantalla. Ahora cada liga va en un renglón, los filtros bajan de línea y cada contacto ocupa dos renglones (quién y sus cifras; lo que se sabe y el botón). El escritorio no cambia. Visto a 412×900 y 1280×720.
+
 - **El marcador del partido late cuando cambia (01/12/2026, de `UI_V2_PENDIENTES.md` §3)**: con el reloj corriendo, el tanto que sube hace un pulso corto en naranja (la animación `score-pop` que ya existía y el marcador en vivo no usaba). Con "reducir movimiento", no. Visto en el navegador.
 
 - **El que pasa a titular o al banco entra con un paso (01/12/2026, de `UI_V2_PENDIENTES.md` §3)**: en el Quinteto, tocar T o R movía al jugador sin ninguna respuesta visual. Ahora la cara del que entra a la pizarra o al banco hace un paso corto (240 ms); con "reducir movimiento" del sistema, no. La ficha de la pizarra se reconoce por jugador y no sólo por puesto, así que el cambio de uno por otro en el mismo puesto también se ve. Visto en el navegador.

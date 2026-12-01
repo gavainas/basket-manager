@@ -323,3 +323,17 @@
   .pretemporada .ps-fila-mercado { grid-template-columns: 46px minmax(0, 1.2fr) 52px 52px minmax(0, 1.3fr) 170px; }
   .pretemporada .ps-liga { grid-template-columns: minmax(160px, 0.9fr) minmax(0, 2fr) minmax(0, 1.2fr) 170px; }
 }
+
+/* ---------- Pantalla chica (el celular de Gabi) (dic 2026) ----------
+   La oferta de ligas (cuatro columnas, la última de 170 px) y la cabecera de
+   la libreta con sus filtros se pasaban de la pantalla a 412 px. */
+@media (max-width: 900px) {
+  .pretemporada .ps-liga { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .pretemporada .ps-plan-cab-fila,
+  .pretemporada .ps-filtros-v1 { flex-wrap: wrap; }
+  .pretemporada .ps-seccion { min-width: 0; }
+  /* Cada fichable en dos renglones: quién y sus cifras arriba; lo que se sabe
+     y el botón abajo, a todo lo ancho. */
+  .pretemporada .ps-fila-mercado { grid-template-columns: 46px minmax(0, 1fr) 52px 52px; row-gap: 0.5rem; }
+  .pretemporada .ps-fila-mercado > :nth-child(n + 5) { grid-column: 2 / -1; }
+}
