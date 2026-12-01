@@ -307,7 +307,9 @@ export function LineupPanel({ state, dispatch }: Props) {
               const oop = pl ? pl.position !== pos : false;
               return (
                 <div
-                  key={pos}
+                  // Por jugador, no sólo por puesto: el que entra se monta de
+                  // nuevo y su cara hace la entrada (UI_V2_PENDIENTES §3).
+                  key={`${pos}-${pl?.id ?? 'libre'}`}
                   className={`sem-slot${pl ? ' lleno' : ' libre'}${oop ? ' oop' : ''}`}
                   style={{ left: SLOT_POS[i].x, top: SLOT_POS[i].y }}
                   onClick={pl ? () => dispatch({ type: 'TOGGLE_STARTER', id: pl.id }) : undefined}
@@ -479,8 +481,15 @@ export function LineupPanel({ state, dispatch }: Props) {
                 <b className="warn">
                   Vas con {count + rotationIds.length} de {available.length}:
                 </b>{' '}
+                {/* Los que se calientan primero, y los demás también con nombre:
+                    "Vas con 10 de 12: Pereyra se va a calentar…" dejaba afuera
+                    de la frase al otro que también miraba (dic 2026). */}
                 {leftOutHot.length > 0
-                  ? `${listaY(leftOutHot.map((p) => shortName(p.name)))} ${leftOutHot.length > 1 ? 'se van' : 'se va'} a calentar mirando desde afuera.`
+                  ? `${listaY(leftOutHot.map((p) => shortName(p.name)))} ${leftOutHot.length > 1 ? 'se van' : 'se va'} a calentar mirando desde afuera${
+                      leftOut.length > leftOutHot.length
+                        ? `; ${listaY(leftOut.filter((p) => !leftOutHot.includes(p)).map((p) => shortName(p.name)))} ${leftOut.length - leftOutHot.length > 1 ? 'miran' : 'mira'} sin drama.`
+                        : '.'
+                    }`
                   : `${listaY(leftOut.map((p) => shortName(p.name)))} ${leftOut.length > 1 ? 'miran' : 'mira'} desde afuera.`}
               </p>
             )}

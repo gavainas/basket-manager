@@ -272,6 +272,21 @@ function moodText(
           '"No me molesta perder. Me molesta perder así."',
         ]);
       }
+      // Citado y sin entrar (el competitivo que perdió mirando desde el banco,
+      // dic 2026): las voces de abajo son del que quedó afuera de la lista ("de
+      // saco y corbata", "ni figuré en la planilla") y él figuraba y estaba cambiado.
+      if (ctx.inSquad && ctx.minutes === 0) {
+        return ctx.won
+          ? pick([
+              '"Ganamos y yo con la pechera puesta los cuatro cuartos. Bárbaro."',
+              '"Me alegro por el grupo. Igual calentar todo el partido para nada cansa."',
+            ])
+          : pick([
+              '"Perdimos y yo con la pechera puesta los cuatro cuartos. Doble bronca."',
+              '"Ver perder al equipo desde el banco, cambiado y sin entrar: lo peor que hay."',
+              '"Ni un minuto para cambiar el aire. Y así se nos fue."',
+            ]);
+      }
       return ctx.won
         ? voiced(FRUSTRADO_GANANDO, [
             '"Ganamos, bárbaro. Pero yo mirando de afuera no sumo nada."',

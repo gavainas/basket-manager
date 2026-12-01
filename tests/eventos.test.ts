@@ -470,3 +470,60 @@ describe('la donación en un club recién fundado (nov 2026)', () => {
     expect(ev.text({ ...carrera, seasonNumber: 2 }, activo)).toContain('exjugador del club');
   });
 });
+
+describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', () => {
+  it('ni "una marca mal hecha", ni "en pleno entrenamiento", ni el reclamo de minutos le tocan a un lesionado', () => {
+    for (const id of ['discusion', 'bronca_fuerte', 'minutos']) {
+      const ev = getEvent(id)!;
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = structuredClone(partidaNueva(seed));
+        s.club.socialClimate = 40;
+        // Media plantilla lesionada, incluida la pareja con peor roce.
+        const plantel = s.players.filter((p) => !p.leftClub);
+        plantel.forEach((p, i) => {
+          // Todos con semanas de banco y ganas de jugar: el reclamo puede tocarle a cualquiera.
+          p.weeksBenched = 2;
+          p.personality = i % 4 < 2 ? 'competitivo' : p.personality;
+          if (i % 2 === 0) {
+            p.status = 'lesionado';
+            p.injuryWeeks = 1;
+          }
+        });
+        const t = ev.pickTargets!(s, new Rng(seed));
+        if (!t) continue;
+        for (const pid of [t.playerId, t.playerId2].filter(Boolean)) {
+          expect(s.players.find((p) => p.id === pid)!.status, `${id}, semilla ${seed}`).not.toBe('lesionado');
+        }
+      }
+    }
+  });
+});
+
+describe('lo que se encadena no queda colgado al cierre (dic 2026)', () => {
+  it('la prueba de un jugador y el préstamo de la moto no salen si su desenlace cae después de la fase regular', () => {
+    const s = structuredClone(partidaNueva(8));
+    s.club.money = 500;
+    for (const id of ['prueba_jugador', 'prestamo_club']) {
+      const ev = getEvent(id)!;
+      s.week = 2;
+      expect(ev.canFire(s), `${id} en la fecha 2`).toBe(true);
+      s.week = s.seasonLength;
+      expect(ev.canFire(s), `${id} en la última fecha`).toBe(false);
+    }
+  });
+});
+
+describe('"la cara nueva" es nueva de verdad (dic 2026)', () => {
+  it('en la T1 el protagonista del choque de galones no es "la cara nueva"; en la T2, el que llegó ese año sí', () => {
+    const ev = getEvent('veterano_protagonista')!;
+    const s = structuredClone(partidaNueva(6));
+    const [vet, star] = s.players.filter((p) => !p.leftClub);
+    vet.personality = 'veterano';
+    star.personality = 'protagonista';
+    const activo = { defId: 'veterano_protagonista', playerId: vet.id, playerId2: star.id };
+    expect(ev.text(s, activo)).not.toMatch(/cara nueva/);
+    s.seasonNumber = 2;
+    star.joinedSeason = 2;
+    expect(ev.text(s, activo)).toMatch(/cara nueva/);
+  });
+});

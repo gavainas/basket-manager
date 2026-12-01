@@ -22,13 +22,14 @@
 // personas del mundo que vinieron hoy, con sus puntos repartidos cuarto a
 // cuarto (rivalBoxScore, de lectura).
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
   canEnterCourt,
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  posicionesSinCubrir,
   RIVAL_DEFENSE_LABELS,
   rivalBoxScore,
   rivalDefenseDe,
@@ -37,7 +38,7 @@ import {
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
-import { apellido, apellidoEnEquipo } from '../game/nombres';
+import { apellido, apellidoEnEquipo, cortoEnPlantel } from '../game/nombres';
 import type { DefenseTactic, GameState, Player, Position, WorldPlayer } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
@@ -151,6 +152,8 @@ function reducedMotion(): boolean {
 }
 
 /** Segundos reales que tarda un cuarto de diez minutos en el reloj en vivo. */
+/** Lo mínimo del relato: la cabecera y dos jugadas. */
+const RELATO_MIN_PX = 120;
 const SEGUNDOS_POR_CUARTO = 15;
 const TICK_MS = 100;
 
@@ -172,6 +175,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const { reloj, setReloj } = useContext(MatchClockContext);
   const [simulando, setSimulando] = useState(false);
   const ultimaFilaRef = useRef<HTMLDivElement | null>(null);
+  const relatoRef = useRef<HTMLDivElement | null>(null);
   const tramoPedidoRef = useRef<string>('');
 
   const live = state.live;
@@ -235,6 +239,39 @@ export function PartidoVivo({ state, dispatch }: Props) {
   useEffect(() => {
     if (incidenciaTxt) incidenciaRef.current?.scrollIntoView({ block: 'nearest' });
   }, [incidenciaTxt]);
+
+  // El relato termina donde empieza la consola del DT (dic 2026). En la
+  // notebook la planilla de nuestro equipo es más alta que la pantalla y el
+  // relato se estiraba con ella hasta quedar debajo del pie fijo: a 1280x720
+  // el marcador iba 7-6 y lo último que se leía era el 4-3. Se mide contra
+  // donde está el pie ahora: con la página arriba el relato es corto y la
+  // última jugada queda a la vista; si el jugador baja a los mandos, crece
+  // con la página (hasta el largo de la fila, nunca debajo del pie).
+  const ajustarRelato = () => {
+    const el = relatoRef.current;
+    if (!el) return;
+    const pie = el.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+    if (!pie || window.matchMedia('(max-width: 900px)').matches) {
+      el.style.maxHeight = '';
+      el.style.minHeight = '';
+      return;
+    }
+    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
+    // El mínimo del CSS (230 px) le gana a un tope: acá manda el lugar que hay.
+    el.style.minHeight = `${RELATO_MIN_PX}px`;
+    el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
+  };
+  useLayoutEffect(ajustarRelato);
+  useEffect(() => {
+    // El scroll de la página (el de `.app-shell`) no burbujea: se escucha en captura.
+    window.addEventListener('resize', ajustarRelato);
+    window.addEventListener('scroll', ajustarRelato, true);
+    return () => {
+      window.removeEventListener('resize', ajustarRelato);
+      window.removeEventListener('scroll', ajustarRelato, true);
+    };
+    // ajustarRelato sólo lee refs y el DOM: alcanza con la primera.
+  }, []);
 
   // La última canasta que cayó queda a la vista.
   // Se desplaza sólo el panel del relato, nunca la página: en el celular la
@@ -399,6 +436,19 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
   const cansado = onCourt.find((p) => freshOf(p.id) < 45);
   const recambio = cansado ? bench.find((p) => freshOf(p.id) > freshOf(cansado.id) + 12) : undefined;
+  // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
+  // relato lo dice después ("falta un base natural y se nota"); antes del
+  // cuarto, con el cambio recién hecho, la pantalla no decía nada.
+  // Sólo cuando estos cinco son los que salen: con el DT o con "Rota solo" la
+  // unidad del próximo cuarto la elige el plan (y el plan no deja huecos si
+  // tiene con qué), salvo en el salto inicial.
+  const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
+  const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
+  const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && canEnterCourt(live, p.id));
+  const sinPuestoTxt =
+    sinPuesto.length <= 1
+      ? (sinPuesto[0] ?? '').toLowerCase()
+      : `${sinPuesto.slice(0, -1).map((x) => x.toLowerCase()).join(', ')} ni ${sinPuesto[sinPuesto.length - 1].toLowerCase()}`;
 
   // El cambio preparado: tocás el ⇄ de uno en cancha (sale) y el de uno del
   // banco (entra); se confirma en un solo lugar. El arrastre sigue valiendo.
@@ -473,6 +523,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     // tiene que decir (antes el ⇄ se podía tocar y el cambio no pasaba nunca).
     const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
     const bloqueado = fuera || noLlego;
+    const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
+    const conMarca = esRef || fuera || noLlego || reservado;
+    const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
         key={p.id}
@@ -494,7 +547,21 @@ export function PartidoVivo({ state, dispatch }: Props) {
       >
         <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
         <span className="vivo-j-nom">
-          <PlayerLink id={p.id}>{p.name}</PlayerLink>
+          {/* Con una marca al lado (la estrella, "reservado", "afuera", "llega
+              al 3°") el nombre completo no entra en la notebook y quedaba en
+              '"Tato" Fernán…' o 'Gonzal…': ahí va el corto, el de la fila de
+              pie (partido.css); en pantalla ancha, el completo.
+              El completo sigue en el título de la fila. */}
+          <PlayerLink id={p.id}>
+            {conMarca ? (
+              <>
+                <span className="vivo-nom-largo">{p.name}</span>
+                <span className="vivo-nom-corto">{cortoEnPlantel(p.name, nombresPlantel)}</span>
+              </>
+            ) : (
+              p.name
+            )}
+          </PlayerLink>
           {esRef && <span className="vivo-j-ref" title="La referencia del ataque"><Icon name="estrella" size={11} /></span>}
           {/* El que salió por tu decisión y puede volver (el que guardaste con
               cuatro faltas, el que sacaste hasta que se enfríe) lleva
@@ -591,6 +658,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {recambio ? <>Tenés recambio en el banco: <b>{shortName(recambio.name)}</b> ({freshOf(recambio.id)}). </> : 'No queda nadie con más piernas en el banco. '}
         </>
       )}
+      {sinPuesto.length > 0 && (
+        <>
+          <b className="warn">Sin {sinPuestoTxt} de oficio en cancha</b>: se paga en el juego.{' '}
+          {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
+        </>
+      )}
       Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}
       {live.enCurso ? 'La táctica entra en la próxima pelota muerta.' : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
       <b>Espacio</b> juega.
@@ -616,7 +689,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </div>
           </div>
           <div className="vivo-tanto" data-lado="nuestro">
-            <span className={diff < 0 ? 'abajo' : ''}>{totalFor}</span>
+            {/* Con el reloj corriendo, el tanto que cambia late (UI_V2 §3): la
+                clave por valor lo vuelve a montar y la animación corre una vez. */}
+            <span key={reloj ? totalFor : 'quieto'} className={`${diff < 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalFor}</span>
           </div>
           <div className="vivo-reloj">
             <span className="vivo-momento">
@@ -637,7 +712,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </span>
           </div>
           <div className="vivo-tanto" data-lado="rival">
-            <span className={diff > 0 ? 'abajo' : ''}>{totalAgainst}</span>
+            <span key={reloj ? totalAgainst : 'quieto'} className={`${diff > 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalAgainst}</span>
           </div>
           <div className="vivo-equipo rival">
             <div>
@@ -794,7 +869,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : played.length > 0 ? (
-            <div className="vivo-relato v1-planilla" style={colores}>
+            <div className="vivo-relato v1-planilla" style={colores} ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">El relato</h3>
                 <span className="segmented vivo-filtro">
@@ -869,7 +944,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : (
-            <div className="vivo-relato vivo-previa v1-planilla">
+            <div className="vivo-relato vivo-previa v1-planilla" ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">La previa</h3>
               </div>

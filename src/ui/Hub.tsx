@@ -12,6 +12,7 @@ import { Busto, FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { NavigateTabContext, type AppFocus, type AppTab } from './nav';
+import { useEspacio } from './teclas';
 import { watchItems, type TileId, type WatchItem } from './watch';
 import { formatDateLong, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
@@ -191,6 +192,10 @@ export function Hub({ state }: { state: GameState }) {
   const open = useContext(OpenProfileContext);
   const { reloj } = useContext(MatchClockContext);
   const [todos, setTodos] = useState(false);
+  // Espacio hace lo del botón naranja, como en el resto del camino de la semana
+  // (dic 2026): del informe al Tablero y del Tablero a la semana sin ir al
+  // mouse. Es sólo ir a la semana: lo que se decide ahí sigue pidiendo click.
+  useEspacio(() => navigate('semana'));
   const readiness = hubReadiness(state);
   const warnings = watchItems(state);
   const upcomingWeek = state.phase === 'matchResult' ? state.week + 1 : state.week;
@@ -330,7 +335,7 @@ export function Hub({ state }: { state: GameState }) {
         )}
 
         <div className="tablero-cta">
-          <button className="primary v1-cta" onClick={() => navigate('semana')}>{action[0]} →</button>
+          <button className="primary v1-cta" title="Tecla Espacio" onClick={() => navigate('semana')}>{action[0]} →</button>
         </div>
 
         <p className="v1-frase tablero-contexto">

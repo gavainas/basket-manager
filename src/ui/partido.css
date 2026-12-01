@@ -38,6 +38,11 @@
   text-align: center;
 }
 .vivo .vivo-tanto .abajo { color: rgba(243, 240, 232, 0.66); }
+/* El tanto que cambia con el reloj corriendo late una vez (dic 2026, UI_V2 §3). */
+.vivo .vivo-tanto .late { display: inline-block; animation: score-pop 0.45s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .vivo .vivo-tanto .late { animation: none; }
+}
 .vivo .vivo-reloj { display: grid; justify-items: center; gap: 0.4rem; }
 .vivo .vivo-momento {
   display: inline-flex;
@@ -156,6 +161,9 @@
 }
 .vivo button.vivo-j-swap:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
 .vivo button.vivo-j-swap.on { background: var(--tiza); border-color: var(--tiza); color: var(--bm-bg-deep); }
+/* El hover (más específico) pintaba el ícono claro sobre la tiza: el elegido
+   quedaba en blanco bajo el mouse. */
+.vivo button.vivo-j-swap.on:hover:not(:disabled) { color: var(--bm-bg-deep); }
 .vivo .vivo-vacio { margin: 0.35rem 0; font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
 
 /* Cómo se cambia: renglones con la etiqueta a la izquierda. */
@@ -427,25 +435,55 @@
   .vivo .vivo-tanto { font-size: 3.4rem; }
   .vivo .vivo-momento { font-size: 0.92rem; padding: 0.2rem 0.6rem; }
   .vivo .vivo-cancha { height: clamp(180px, 27vh, 230px); }
-  .vivo .vivo-j { min-height: 1.8rem; }
+  /* Filas un poco más bajas: la planilla nuestra es la que estira la fila del
+     cuerpo, y cada píxel que se ahorra acá es relato a la vista. */
+  .vivo .vivo-j { min-height: 1.6rem; }
+  .vivo button.vivo-j-swap { height: 1.4rem; }
+  .vivo .vivo-mandos { margin-top: 0.5rem; padding-top: 0.4rem; gap: 0.3rem; }
   .vivo .vivo-pie .v1-cta { padding: 0.65rem 1.2rem; font-size: 1.05rem; }
   .vivo .vivo-botones > button:not(.v1-cta) { padding: 0.55rem 0.8rem; font-size: 0.9rem; }
   .vivo .vivo-pz .segmented button { padding: 0.4rem 0.65rem; font-size: 0.84rem; }
+}
+/* A 720 de alto (la notebook más chica) la cancha cede 20 px al relato y
+   el relato muestra una jugada más. Las caras bajan a 34 px para que el
+   ala-pívot y el pívot (al 34% y al 66% del alto) no se pisen el nombre. */
+@media (max-height: 740px) {
+  .vivo .vivo-cancha { height: 172px; }
+  .vivo .vivo-ficha-cara { width: 34px; height: 34px; }
 }
 @media (max-width: 1400px) {
   .vivo .vivo-pizarra { gap: 1rem; }
   .vivo .vivo-pz { gap: 0.4rem; }
 }
+/* El nombre de la fila con marca (estrella, "reservado", "afuera"): el
+   completo en pantalla ancha, el corto en la notebook (ver filaNuestra). */
+.vivo .vivo-nom-corto { display: none; }
+@media (max-width: 1500px) {
+  .vivo .vivo-nom-largo { display: none; }
+  .vivo .vivo-nom-corto { display: inline; }
+}
+/* A 1280 de ancho la planilla mide 307 px y "Cerradores" se salía del borde. */
+@media (max-width: 1340px) {
+  .vivo .vivo-unidades { gap: 0.15rem; }
+  .vivo .vivo-unidades button { padding: 0.22rem 0.12rem; font-size: 0.7rem; letter-spacing: 0; }
+}
 
 /* ---------- Pantalla chica (el celular de Gabi): una columna ---------- */
 @media (max-width: 900px) {
-  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); gap: 0.5rem; }
+  /* El reloj ("1er cuarto · 8' · pelota muerta") va en su propia línea: en el
+     medio dejaba ~40 px a cada nombre, que se encimaba con el tanto. */
+  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0.3rem 0.6rem; }
+  .vivo .vivo-reloj { grid-column: 1 / -1; grid-row: 2; }
+  .vivo .vivo-nombre { overflow-wrap: anywhere; }
   .vivo .vivo-equipo .crest, .vivo .vivo-cuartos { display: none; }
   .vivo .vivo-tanto { font-size: 2.4rem; }
   .vivo .vivo-nombre { font-size: 1rem; }
   .vivo .vivo-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .vivo .vivo-relato { contain: none; min-height: 0; }
-  .vivo .vivo-relato-cuerpo { overflow: visible; }
+  /* Sin el tope del escritorio el relato mide lo que tiene: con `flex: 1 1 0`
+     el cuerpo quedaba en cero y las jugadas se encimaban con el panel del
+     rival (dic 2026). */
+  .vivo .vivo-relato-cuerpo { overflow: visible; flex: none; }
 }
 
 /* La tecla de cada opción de la incidencia (nov 2026): como en los eventos. */

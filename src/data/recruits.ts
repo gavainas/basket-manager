@@ -2,6 +2,7 @@ import type { Personality, Player, Position } from '../game/types';
 import type { Rng } from '../game/rng';
 import { appearanceFromSeed } from '../game/appearance';
 import { rollBackground } from './backgrounds';
+import { apellido } from '../game/nombres';
 
 // Pool de nombres para reclutas y amigos invitados. Exportado para que el
 // mundo no le ponga el mismo nombre a un rival (world.ts, nombresReservados).
@@ -29,6 +30,30 @@ const RECRUIT_PERSONALITIES: Personality[] = [
   'talentoso_informal',
 ];
 
+/** Dos apellidos que se confunden: iguales o a una letra (agregada, sacada o cambiada). */
+function casiIgual(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let diferencias = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++diferencias > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return diferencias + (a.length - i) + (b.length - j) <= 1;
+}
+
 /**
  * Un recluta nuevo (amigo invitado, pibe del barrio, refuerzo de emergencia).
  * Todo sale del RNG y de `opts.taken` (los nombres que ya están en uso): antes
@@ -46,9 +71,13 @@ export function createRecruit(
   const bg = rollBackground(position, rng);
   const season = opts?.season ?? 1;
   // Un nombre que no esté ya en el club; si se agotaron, se repite alguno.
+  // Tampoco un apellido a una letra de uno del plantel (dic 2026: llegó
+  // "Pablo Techeira" a prueba con Martín Techera en el plantel).
   const taken = new Set(opts?.taken ?? []);
+  const apellidosTomados = [...taken].map((n) => apellido(n).toLowerCase());
   const free = RECRUIT_NAMES.filter((n) => !taken.has(n));
-  const name = rng.pick(free.length > 0 ? free : RECRUIT_NAMES);
+  const sinParecidos = free.filter((n) => !apellidosTomados.some((a) => casiIgual(a, apellido(n).toLowerCase())));
+  const name = rng.pick(sinParecidos.length > 0 ? sinParecidos : free.length > 0 ? free : RECRUIT_NAMES);
   const id = `n${rng.int(0, 0xffffff).toString(36)}${rng.int(0, 0xffffff).toString(36)}`;
   const age = rng.int(20, 33);
   return {

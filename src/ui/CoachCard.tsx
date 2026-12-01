@@ -65,6 +65,13 @@ export function CoachCard({ state, dispatch }: Props) {
   const coach = state.coach;
   const candidates = state.coachMarket;
   const actives = activePlayers(state.players);
+  // Con el partido en juego el reducer no cambia el DT (dic 2026: los botones
+  // se veían activos y "Contratar" no hacía nada, sin decir por qué).
+  const enPartido = state.phase === 'match';
+  const terminado = enPartido && !!state.live?.finished;
+  const motivoPartido = terminado
+    ? 'Primero el informe del partido: después se cambia el DT.'
+    : 'Con el partido en juego no se cambia el DT: después del pitazo final.';
 
   /* Despedir al DT es irreversible: no vuelve a la lista de candidatos, el
      clima se resiente y, si era un jugador, le cae mal. Pregunta antes, como
@@ -107,7 +114,8 @@ export function CoachCard({ state, dispatch }: Props) {
         </select>
         <button
           className="small"
-          disabled={!playerPick}
+          disabled={!playerPick || enPartido}
+          title={enPartido ? motivoPartido : undefined}
           onClick={() => {
             dispatch({ type: 'APPOINT_PLAYER_COACH', playerId: playerPick });
             setPlayerPick('');
@@ -175,7 +183,7 @@ export function CoachCard({ state, dispatch }: Props) {
                 En los partidos, {apellido(coach.name)} maneja los cambios con esta directiva. Podés pisar sus
                 decisiones a mano cuando quieras.
               </p>
-              <button className="small danger ct-despedir" onClick={despedir}>
+              <button className="small danger ct-despedir" disabled={enPartido} title={enPartido ? motivoPartido : undefined} onClick={despedir}>
                 Despedirlo
               </button>
             </div>
@@ -188,7 +196,10 @@ export function CoachCard({ state, dispatch }: Props) {
             <h2 className="v1-titulo">No hay DT: dirigís vos desde el banco</h2>
             <p className="v1-frase">
               Sin sueldo que pagar, pero los cambios y las charlas corren por tu cuenta.
-              {candidates.length > 0 && (
+              {enPartido && (
+                <> <b className="warn">{terminado ? 'Primero el informe del partido: después se contrata.' : 'Con el partido en juego no se contrata: después del pitazo final.'}</b></>
+              )}
+              {!enPartido && candidates.length > 0 && (
                 <>
                   {' '}
                   {candidates.length === 1 ? (
@@ -227,8 +238,8 @@ export function CoachCard({ state, dispatch }: Props) {
                         )}
                       </span>
                       <button
-                        disabled={noMoney}
-                        title={noMoney ? 'No alcanza la caja para su sueldo' : `Contratar a ${c.name}`}
+                        disabled={noMoney || enPartido}
+                        title={enPartido ? motivoPartido : noMoney ? 'No alcanza la caja para su sueldo' : `Contratar a ${c.name}`}
                         onClick={() => dispatch({ type: 'HIRE_COACH', coachId: c.id })}
                       >
                         Contratar

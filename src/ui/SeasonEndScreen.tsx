@@ -129,7 +129,9 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             </h2>
             <div className="cierre-notas">
               {ev.dimensions.map((d) => {
-                const cls = d.score >= 65 ? 'good' : d.score >= 40 ? 'warn' : 'bad';
+                // El color sale de la nota escrita (dic 2026: con umbrales propios,
+                // una "Buena" de 60 salía amarilla y una "Regular" de 38, roja).
+                const cls = d.grade === 'Excelente' || d.grade === 'Buena' ? 'good' : d.grade === 'Regular' ? 'warn' : 'bad';
                 return (
                   <div className="cierre-nota" key={d.key}>
                     <div className="cierre-nota-txt">
@@ -259,7 +261,8 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
           <p className={`cierre-pie-frase${canContinue && shortOnMoney ? ' warn' : ''}`}>
             {canContinue
               ? shortOnMoney
-                ? `Ojo: no alcanza para la inscripción ($${BALANCE.economy.inscriptionFee}). Habrá que recaudar en la pretemporada.`
+                ? // Donde te conocen, la ficha se fía (dic 2026: decía sólo "habrá que recaudar").
+                  `Ojo: la caja no llega a la inscripción ($${BALANCE.economy.inscriptionFee} en la liga de siempre). Donde te conocen te la fían, pero se arranca con deuda: conviene recaudar en la pretemporada.`
                 : `Lo que sigue: la pretemporada de la temporada ${state.seasonNumber + 1}.`
               : 'La partida terminó. Se puede empezar otro club de cero.'}
           </p>

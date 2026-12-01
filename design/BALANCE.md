@@ -493,6 +493,22 @@ puesto, así que la cobertura no lo ayuda. Está dentro del ruido (1.4σ en las 
 pero las dos van para el mismo lado: anotado para vigilar. Abandonos, lesiones y minutos
 por suplente no se movieron.
 
+## La lectura del quinteto al cierre de la pretemporada (dic 2026)
+
+"Cómo arrancamos" decía "El quinteto de arriba tiene nivel para pelear la liga" si el
+promedio visible de los cinco mejores llegaba a 66, sin mirar la liga. El plantel de
+arranque promedia ~73, así que la frase salía casi siempre: también al club recién
+ascendido que terminó 0-9 en la Divisional A. Medido en 40 temporadas del plantel de
+arranque en la Divisional B (rivales de 48 a 78, mediana 62): termina en promedio a mitad
+de tabla (4,7 victorias de 9), o sea que **un promedio visible de ~73 rinde como un rival
+de ~62**. Esa diferencia es `BALANCE.preseason.quintetoVsRival` (11): el cierre resta eso
+al promedio de los cinco y lo compara con la fuerza de los rivales de la divisional donde
+se anotó. En el tercio de arriba, "tiene nivel para pelear arriba en esta liga"; en el de
+abajo, "luce flojo para esta liga: la mayoría de los rivales tiene más"; en el medio, nada
+(es la mitad de la tabla). Dentro del mismo plantel el promedio no predice el puesto (es
+azar de la temporada), así que es una lectura de escala, no un pronóstico. No toca el
+motor: `npm run sim` no cambia.
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets

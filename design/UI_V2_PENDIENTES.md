@@ -52,8 +52,10 @@ Las escenas de la V1 son **arte que ya existía, reusado provisionalmente** (`ES
 
 ## 3. Personalidad y motion
 
-- Animaciones: pasar un jugador a titular/banco, el paso adelante en la fila de pie, el
-  marcador en vivo (Art Bible §15).
+- Animaciones: ~~pasar un jugador a titular/banco~~ (hecho el 01/12/2026: en la pizarra y el
+  banco del Quinteto la cara del que entra hace un paso corto; respeta "reducir
+  movimiento"), el paso adelante en la fila de pie, ~~el marcador en vivo~~ (hecho el
+  01/12/2026: con el reloj corriendo, el tanto que cambia late una vez) (Art Bible §15).
 - Atajos: ~~números para elegir opciones de eventos~~ (hecho el 27/11/2026, también en las
   incidencias del partido); ~~teclas para las secciones de la pretemporada~~ (hecho el 27/11/2026).
 - Más voz del mundo donde el contraste se lee (frases del vestuario en el Tablero ya se

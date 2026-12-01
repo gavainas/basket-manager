@@ -66,3 +66,16 @@ describe('dos del plantel con el mismo nombre corto (nov 2026)', () => {
     expect(cortoEnPlantel('"Chino" Rodríguez', [...plantel, '"Chino" Méndez'])).toBe('Chino Rodríguez');
   });
 });
+
+describe('el que llega no tiene un apellido a una letra de uno del plantel (dic 2026)', () => {
+  it('con Martín Techera en el club no llega un "Techeira"', async () => {
+    const { createRecruit, RECRUIT_NAMES } = await import('../src/data/recruits');
+    const { Rng } = await import('../src/game/rng');
+    const techeira = RECRUIT_NAMES.find((n) => /Techeira/.test(n));
+    if (!techeira) return; // el pool cambió: nada que probar
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = createRecruit(new Rng(seed), { taken: ['Martín Techera'] });
+      expect(r.name).not.toMatch(/Techeira|Techera/);
+    }
+  });
+});

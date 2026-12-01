@@ -389,3 +389,32 @@
   .liga .lg-rk { padding: 0.55rem var(--bd-pad) 0.6rem; }
   .liga .lg-rk-lista li { padding: 0.12rem 0; }
 }
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   La Liga no tenía reglas para angosto: a 412 px la tabla quedaba al lado del
+   hero, fuera de la pantalla. El escritorio no cambia. */
+@media (max-width: 900px) {
+  /* Las cinco pestañas no entran: la tira se desliza de costado (como en
+     cualquier app de teléfono) en vez de ensanchar toda la pantalla. */
+  .liga { grid-template-columns: minmax(0, 1fr); }
+  .liga .lg-tabs { overflow-x: auto; scrollbar-width: none; }
+  .liga .lg-tabs button { flex: none; }
+  /* El goleador del Rankings: la frase debajo de las cifras, no al costado. */
+  .liga .lg-rk-hero-fila { flex-wrap: wrap; gap: 0.8rem 2rem; }
+  /* El estilo del rival (está en su ficha) le dejaba sin lugar a P y DIF. */
+  .liga .lg-estilo { display: none; }
+  .liga .lg-tabla-pantalla {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'tabla' 'fix';
+    grid-template-rows: auto;
+  }
+  .liga .lg-piramide,
+  .liga .lg-ligas,
+  .liga .lg-cal,
+  .liga .lg-segundo-cuerpo,
+  .liga .lg-copas,
+  .liga .lg-cal-meses,
+  .liga .lg-liga { grid-template-columns: minmax(0, 1fr); }
+  .liga .lg-rk-grilla.c4,
+  .liga .lg-rk-grilla.c3 { grid-template-columns: minmax(0, 1fr); }
+}

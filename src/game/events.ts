@@ -43,6 +43,15 @@ function actives(s: GameState): Player[] {
   return s.players.filter((p) => !p.leftClub);
 }
 
+/**
+ * Los que entrenan esta semana: lo que pasa "por una marca mal hecha" o "en
+ * pleno entrenamiento" no le pasa al lesionado (dic 2026: Lemos, con una
+ * semana de lesión, se peleaba con el Chino por una marca).
+ */
+function enCancha(s: GameState): Player[] {
+  return actives(s).filter((p) => p.status !== 'lesionado');
+}
+
 /** Las figuras de verdad: el top 3 de técnica del plantel. Si un evento habla de "tu figura", tiene que ser una de estas. */
 function figuras(s: GameState): Player[] {
   return [...actives(s)].sort((a, b) => b.technique - a.technique).slice(0, 3);
@@ -174,9 +183,10 @@ export const EVENTS: EventDef[] = [
     id: 'minutos',
     title: 'Reclamo de minutos',
     weight: 10,
-    canFire: (s) => actives(s).some((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo')),
+    // El lesionado no reclama minutos "después del entrenamiento": no puede jugar.
+    canFire: (s) => enCancha(s).some((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo')),
     pickTargets: (s, rng) => {
-      const cands = actives(s).filter((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo'));
+      const cands = enCancha(s).filter((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo'));
       if (!cands.length) return null;
       // Si alguno ya viene masticando bronca por los minutos, es ÉL el que te
       // encara: el evento cae sobre la historia que ya venía, no sobre un
@@ -212,9 +222,9 @@ export const EVENTS: EventDef[] = [
     id: 'discusion',
     title: 'Discusión en el vestuario',
     weight: 9,
-    canFire: (s) => actives(s).length >= 2,
+    canFire: (s) => enCancha(s).length >= 2,
     pickTargets: (s, rng) => {
-      const cands = rng.shuffle(actives(s));
+      const cands = rng.shuffle(enCancha(s));
       if (cands.length < 2) return null;
       // La pelea busca el roce real: del primero sorteado, el compañero con peor afinidad.
       const first = cands[0];
@@ -910,7 +920,11 @@ export const EVENTS: EventDef[] = [
       return { playerId: rng.pick(vets).id, playerId2: rng.pick(stars).id };
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name}, el más veterano, y ${byId(s, ev.playerId2).name}, la cara nueva que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
+      // "La cara nueva" sólo si llegó esta temporada (dic 2026: se lo decía a
+      // Facundo Silva, en el club desde el primer día).
+      `${byId(s, ev.playerId).name}, el más veterano, y ${byId(s, ev.playerId2).name}, ${
+        byId(s, ev.playerId2).joinedSeason === s.seasonNumber && s.seasonNumber > 1 ? 'la cara nueva' : 'el pibe'
+      } que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
     options: () => [
       { label: 'Respaldar la experiencia del veterano', hint: 'El veterano se agranda; el pibe se resiente' },
       { label: 'Darle las llaves al protagonista', hint: 'El pibe se enchufa; el veterano se siente descartado' },
@@ -1488,7 +1502,10 @@ export const EVENTS: EventDef[] = [
     id: 'prueba_jugador',
     title: 'Un jugador quiere probarse',
     weight: 6,
-    canFire: (s) => actives(s).length < 14,
+    // El veredicto llega a las tres semanas y no cruza el verano: si no hay
+    // tres fechas por delante, el pibe se quedaba "a prueba" para siempre
+    // (dic 2026: llegó en la fecha 9 y en la T2 seguía sin veredicto).
+    canFire: (s) => actives(s).length < 14 && s.week <= s.seasonLength - 3,
     text: () =>
       'Cayó un pibe al entrenamiento: dice que se mudó al barrio y busca equipo. Se lo ve con condiciones y pide entrenar unas semanas a prueba antes de decidir.',
     options: () => [
@@ -1541,7 +1558,8 @@ export const EVENTS: EventDef[] = [
     id: 'prestamo_club',
     title: 'Un jugador pide una mano',
     weight: 5,
-    canFire: (s) => s.club.money >= 90 && actives(s).some((p) => p.commitment >= 55),
+    // La devolución llega a las cuatro semanas y no cruza el verano.
+    canFire: (s) => s.club.money >= 90 && s.week <= s.seasonLength - 4 && actives(s).some((p) => p.commitment >= 55),
     pickTargets: (s, rng) => {
       const cands = actives(s).filter((p) => p.commitment >= 55);
       return cands.length ? { playerId: rng.pick(cands).id } : null;
@@ -1640,12 +1658,13 @@ export const EVENTS: EventDef[] = [
     id: 'bronca_fuerte',
     title: 'Se fueron a las manos',
     weight: 6,
-    canFire: (s) => actives(s).length >= 4 && s.club.socialClimate < 60,
+    canFire: (s) => enCancha(s).length >= 4 && s.club.socialClimate < 60,
     pickTargets: (s, rng) => {
-      // Si hay dos que no se bancan, son ellos los que se van a las manos.
+      // Si hay dos que no se bancan, son ellos los que se van a las manos
+      // (si los dos entrenan: es en pleno entrenamiento).
       const roce = worstPair(s);
-      if (roce) return { playerId: roce[0].id, playerId2: roce[1].id };
-      const cands = rng.shuffle(actives(s));
+      if (roce && roce.every((p) => p.status !== 'lesionado')) return { playerId: roce[0].id, playerId2: roce[1].id };
+      const cands = rng.shuffle(enCancha(s));
       if (cands.length < 2) return null;
       return { playerId: cands[0].id, playerId2: cands[1].id };
     },

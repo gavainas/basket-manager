@@ -275,3 +275,14 @@
   .historia .v1-mano { font-size: 1.75rem; }
   .historia .hi-hito { padding: 0.25rem 0; }
 }
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   Finanzas, El club e Historia no tenían reglas para angosto: la segunda
+   columna quedaba fuera de la pantalla. El escritorio no cambia. */
+@media (max-width: 900px) {
+  .finanzas,
+  .elclub,
+  .historia,
+  .finanzas .fz-cuotas-grilla { grid-template-columns: minmax(0, 1fr); }
+  .elclub .ec-medidores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

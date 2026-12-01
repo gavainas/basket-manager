@@ -184,7 +184,13 @@ function closingRisks(state: GameState): ClosingRisk[] {
     ps.chosenDivisionId === undefined
       ? offer.find((o) => o.isCurrent)!
       : (offer.find((o) => o.divisionId === ps.chosenDivisionId) ?? null);
-  const fee = chosenOpt ? chosenOpt.fee : BALANCE.economy.inscriptionFee;
+  // Sin liga elegida, al cerrar la comisión te anota en la de siempre, con
+  // recargo: el aviso de la caja habla de esa (antes usaba la ficha genérica y
+  // decía "la comisión tendría que pasar la gorra" de una liga que fía).
+  const efectiva = chosenOpt ?? offer.find((o) => o.isCurrent) ?? null;
+  const recargo = chosenOpt === null && efectiva && efectiva.fee > 0 ? BALANCE.preseason.lateInscriptionFee : 0;
+  const fee = efectiva ? efectiva.fee + recargo : BALANCE.economy.inscriptionFee;
+  const conRecargo = recargo > 0 ? ' con recargo' : '';
 
   const risks: ClosingRisk[] = [];
   const carrera = state.mode === 'carrera' && !!ps.libreta;
@@ -209,10 +215,10 @@ function closingRisks(state: GameState): ClosingRisk[] {
   }
   if (fee > 0 && state.club.money < fee)
     risks.push(
-      chosenOpt?.trusts
+      efectiva?.trusts
         ? {
-            short: `La inscripción ($${fee}) va fiada`,
-            long: `La caja no cubre la inscripción ($${fee}): en tu liga te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
+            short: `La inscripción ($${fee}${conRecargo}) va fiada`,
+            long: `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,

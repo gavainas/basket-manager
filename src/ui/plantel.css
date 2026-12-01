@@ -165,6 +165,12 @@
   border-top: 1px dashed var(--linea-suave);
   white-space: nowrap;
 }
+/* En la notebook las quince columnas no entraban en la planilla (a 1280,
+   15 px de más: scrolleaba de costado y "BECA PARCIAL" quedaba en el borde). */
+@media (max-width: 1400px) {
+  .plantel-pantalla table.sheet th,
+  .plantel-pantalla table.sheet td { padding-left: 0.32rem; padding-right: 0.32rem; }
+}
 .plantel-pantalla table.sheet th:first-child,
 .plantel-pantalla table.sheet td:first-child { padding-left: 1.2rem; }
 .plantel-pantalla table.sheet th:last-child,
@@ -403,4 +409,15 @@
   .plantel-pantalla .ct-cara.medalla.grande { width: 108px; height: 108px; }
   .plantel-pantalla .ct-cara.depie.grande { --busto-ancho: 124px; --busto-alto: 150px; }
   .plantel-pantalla .ct-cand { padding: 1rem 1.2rem 0.9rem; }
+}
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   El margen escrito (250 px como mínimo) y el Vestuario en dos columnas
+   dejaban la planilla y las mesas fuera de la pantalla a 412 px. La planilla
+   del plantel sí se desliza de costado: tiene diez columnas. */
+@media (max-width: 900px) {
+  .plantel-pantalla .pl-hoja,
+  .plantel-pantalla .vs-hoja,
+  .plantel-pantalla .vs-mesa { grid-template-columns: minmax(0, 1fr); }
+  .plantel-pantalla .vs-hero-fila { flex-wrap: wrap; }
 }
