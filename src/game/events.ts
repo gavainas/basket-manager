@@ -43,6 +43,15 @@ function actives(s: GameState): Player[] {
   return s.players.filter((p) => !p.leftClub);
 }
 
+/**
+ * Los que entrenan esta semana: lo que pasa "por una marca mal hecha" o "en
+ * pleno entrenamiento" no le pasa al lesionado (dic 2026: Lemos, con una
+ * semana de lesión, se peleaba con el Chino por una marca).
+ */
+function enCancha(s: GameState): Player[] {
+  return actives(s).filter((p) => p.status !== 'lesionado');
+}
+
 /** Las figuras de verdad: el top 3 de técnica del plantel. Si un evento habla de "tu figura", tiene que ser una de estas. */
 function figuras(s: GameState): Player[] {
   return [...actives(s)].sort((a, b) => b.technique - a.technique).slice(0, 3);
@@ -212,9 +221,9 @@ export const EVENTS: EventDef[] = [
     id: 'discusion',
     title: 'Discusión en el vestuario',
     weight: 9,
-    canFire: (s) => actives(s).length >= 2,
+    canFire: (s) => enCancha(s).length >= 2,
     pickTargets: (s, rng) => {
-      const cands = rng.shuffle(actives(s));
+      const cands = rng.shuffle(enCancha(s));
       if (cands.length < 2) return null;
       // La pelea busca el roce real: del primero sorteado, el compañero con peor afinidad.
       const first = cands[0];
@@ -1640,12 +1649,13 @@ export const EVENTS: EventDef[] = [
     id: 'bronca_fuerte',
     title: 'Se fueron a las manos',
     weight: 6,
-    canFire: (s) => actives(s).length >= 4 && s.club.socialClimate < 60,
+    canFire: (s) => enCancha(s).length >= 4 && s.club.socialClimate < 60,
     pickTargets: (s, rng) => {
-      // Si hay dos que no se bancan, son ellos los que se van a las manos.
+      // Si hay dos que no se bancan, son ellos los que se van a las manos
+      // (si los dos entrenan: es en pleno entrenamiento).
       const roce = worstPair(s);
-      if (roce) return { playerId: roce[0].id, playerId2: roce[1].id };
-      const cands = rng.shuffle(actives(s));
+      if (roce && roce.every((p) => p.status !== 'lesionado')) return { playerId: roce[0].id, playerId2: roce[1].id };
+      const cands = rng.shuffle(enCancha(s));
       if (cands.length < 2) return null;
       return { playerId: cands[0].id, playerId2: cands[1].id };
     },
