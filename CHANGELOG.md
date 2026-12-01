@@ -9,7 +9,7 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
-- **La semana, la Convocatoria, el Quinteto, el Plantel y el Vestuario se leen en el celular (01/12/2026)**: tampoco tenían reglas para pantalla chica; a 412 px las columnas fijas (la planilla de acciones de 440 px, la de bajas de 400, las tres columnas del Quinteto, el margen del Plantel, las mesas del Vestuario) quedaban fuera de la pantalla. Ahora van en una columna y la tira de los cinco pasos se desliza de costado. La lista del Plantel, con sus diez columnas, se desliza dentro de su planilla. El escritorio no cambia (barrido a 1280×720 sin hallazgos).
+- **La semana, la Convocatoria, el Quinteto, el Plantel y el Vestuario se leen en el celular (01/12/2026)**: tampoco tenían reglas para pantalla chica; a 412 px las columnas fijas (la planilla de acciones de 440 px, la de bajas de 400, las tres columnas del Quinteto, el margen del Plantel, las mesas del Vestuario) quedaban fuera de la pantalla. Ahora van en una columna y la tira de los cinco pasos se desliza de costado, arrancando centrada en el paso en curso. La lista del Plantel, con sus diez columnas, se desliza dentro de su planilla. El escritorio no cambia (barrido a 1280×720 sin hallazgos).
 
 - **El Tablero se lee en el celular (01/12/2026)**: a 412 px la columna de "Esta semana" (de 360 px como mínimo) dejaba al partido en una tira finita ("14 / – / 12" en tres renglones) y la nota se encimaba con el encabezado. Debajo de 900 px el Tablero scrollea como las otras pantallas: el partido, la semana y el plantel, uno abajo del otro. El escritorio no cambia. Visto a 412×900 y 1280×720.
 

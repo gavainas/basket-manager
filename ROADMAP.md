@@ -131,9 +131,9 @@ verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, F
 club e Historia en una columna, el marcador y el relato del partido. Detalle en el changelog.
 
 **Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el héroe del
-Rankings y del Calendario, y la pretemporada y la Carrera (no barridas a 412). La tira de
-pasos de la semana y la lista del Plantel se deslizan de costado: funciona, pero la tira
-podría arrancar mostrando el paso actual.
+Rankings y del Calendario, y la pretemporada y la Carrera (no barridas a 412). La lista del
+Plantel se desliza de costado dentro de su planilla, y la oferta de ligas de la pretemporada
+se pasa unos 30 px.
 
 ## Decisiones que están en la cancha de Gabi
 

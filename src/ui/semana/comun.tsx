@@ -4,6 +4,7 @@
 // su archivo (LaSemana, Convocatoria, Quinteto, Informe) y el partido en vivo
 // en `PartidoVivo.tsx`. `WeekView.tsx` sólo elige cuál mostrar.
 
+import { useEffect, useRef } from 'react';
 import type { GameState, Player, Position, WeekDay } from '../../game/types';
 import type { GameAction } from '../../state/gameReducer';
 import { weekTimeline } from '../../game/weekTimeline';
@@ -77,8 +78,17 @@ export function Steps({ phase }: { phase: GameState['phase'] }) {
   ];
   const order = steps.map((s) => s.key);
   const current = order.indexOf(phase);
+  // En el celular la tira se desliza de costado (semana.css): que arranque
+  // mostrando el paso en curso, no "La semana" con el Informe fuera de vista.
+  const tira = useRef<HTMLOListElement | null>(null);
+  useEffect(() => {
+    const ol = tira.current;
+    const activo = ol?.querySelector<HTMLElement>('.sem-paso.active');
+    if (!ol || !activo || ol.scrollWidth <= ol.clientWidth) return;
+    ol.scrollLeft = activo.offsetLeft - (ol.clientWidth - activo.offsetWidth) / 2;
+  }, [current]);
   return (
-    <ol className="sem-pasos" aria-label="La semana, paso a paso">
+    <ol className="sem-pasos" aria-label="La semana, paso a paso" ref={tira}>
       {steps.map((s, i) => (
         <li
           key={s.key}
