@@ -495,3 +495,17 @@ describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', ()
     }
   });
 });
+
+describe('lo que se encadena no queda colgado al cierre (dic 2026)', () => {
+  it('la prueba de un jugador y el préstamo de la moto no salen si su desenlace cae después de la fase regular', () => {
+    const s = structuredClone(partidaNueva(8));
+    s.club.money = 500;
+    for (const id of ['prueba_jugador', 'prestamo_club']) {
+      const ev = getEvent(id)!;
+      s.week = 2;
+      expect(ev.canFire(s), `${id} en la fecha 2`).toBe(true);
+      s.week = s.seasonLength;
+      expect(ev.canFire(s), `${id} en la última fecha`).toBe(false);
+    }
+  });
+});

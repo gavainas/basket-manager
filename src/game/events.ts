@@ -1497,7 +1497,10 @@ export const EVENTS: EventDef[] = [
     id: 'prueba_jugador',
     title: 'Un jugador quiere probarse',
     weight: 6,
-    canFire: (s) => actives(s).length < 14,
+    // El veredicto llega a las tres semanas y no cruza el verano: si no hay
+    // tres fechas por delante, el pibe se quedaba "a prueba" para siempre
+    // (dic 2026: llegó en la fecha 9 y en la T2 seguía sin veredicto).
+    canFire: (s) => actives(s).length < 14 && s.week <= s.seasonLength - 3,
     text: () =>
       'Cayó un pibe al entrenamiento: dice que se mudó al barrio y busca equipo. Se lo ve con condiciones y pide entrenar unas semanas a prueba antes de decidir.',
     options: () => [
@@ -1550,7 +1553,8 @@ export const EVENTS: EventDef[] = [
     id: 'prestamo_club',
     title: 'Un jugador pide una mano',
     weight: 5,
-    canFire: (s) => s.club.money >= 90 && actives(s).some((p) => p.commitment >= 55),
+    // La devolución llega a las cuatro semanas y no cruza el verano.
+    canFire: (s) => s.club.money >= 90 && s.week <= s.seasonLength - 4 && actives(s).some((p) => p.commitment >= 55),
     pickTargets: (s, rng) => {
       const cands = actives(s).filter((p) => p.commitment >= 55);
       return cands.length ? { playerId: rng.pick(cands).id } : null;
