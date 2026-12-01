@@ -399,6 +399,8 @@
   .liga { grid-template-columns: minmax(0, 1fr); }
   .liga .lg-tabs { overflow-x: auto; scrollbar-width: none; }
   .liga .lg-tabs button { flex: none; }
+  /* El goleador del Rankings: la frase debajo de las cifras, no al costado. */
+  .liga .lg-rk-hero-fila { flex-wrap: wrap; gap: 0.8rem 2rem; }
   /* El estilo del rival (está en su ficha) le dejaba sin lugar a P y DIF. */
   .liga .lg-estilo { display: none; }
   .liga .lg-tabla-pantalla {

@@ -130,8 +130,8 @@ de entrenamiento sin lesionados, el veredicto del jugador a prueba que ya no se 
 verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, Finanzas, El
 club e Historia en una columna, el marcador y el relato del partido. Detalle en el changelog.
 
-**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el héroe del
-Rankings y del Calendario, y la pretemporada y la Carrera (no barridas a 412). La lista del
+**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el resultado en
+el fixture del Calendario (20 px), y la pretemporada y la Carrera (no barridas a 412). La lista del
 Plantel se desliza de costado dentro de su planilla, y la oferta de ligas de la pretemporada
 se pasa unos 30 px.
 
