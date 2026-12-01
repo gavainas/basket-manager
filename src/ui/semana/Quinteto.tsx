@@ -307,7 +307,9 @@ export function LineupPanel({ state, dispatch }: Props) {
               const oop = pl ? pl.position !== pos : false;
               return (
                 <div
-                  key={pos}
+                  // Por jugador, no sólo por puesto: el que entra se monta de
+                  // nuevo y su cara hace la entrada (UI_V2_PENDIENTES §3).
+                  key={`${pos}-${pl?.id ?? 'libre'}`}
                   className={`sem-slot${pl ? ' lleno' : ' libre'}${oop ? ' oop' : ''}`}
                   style={{ left: SLOT_POS[i].x, top: SLOT_POS[i].y }}
                   onClick={pl ? () => dispatch({ type: 'TOGGLE_STARTER', id: pl.id }) : undefined}
