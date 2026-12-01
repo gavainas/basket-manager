@@ -127,15 +127,13 @@ vista), el partido **avisa el puesto sin cubrir** antes del cuarto, Espacio tamb
 Tablero, y el cierre de la pretemporada lee al quinteto contra la liga elegida (perilla
 nueva medida). Coherencia: la figura rival que falta con su motivo real, peleas y reclamos
 de entrenamiento sin lesionados, el veredicto del jugador a prueba que ya no se pierde en el
-verano, nombres casi iguales. Y el celular: Tablero, Liga, Finanzas, El club e Historia en
-una columna, el marcador y el relato del partido. Detalle en el changelog.
+verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, Finanzas, El
+club e Historia en una columna, el marcador y el relato del partido. Detalle en el changelog.
 
-**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): los pasos de la
-semana (la tira "La semana · Convocatoria · Quinteto · Partido · Informe" se sale de la
-pantalla), la nota de la Convocatoria, la pizarra del Quinteto, la lista del Plantel (scrollea
-de costado), las mesas del Vestuario y el héroe del Rankings y del Calendario. Es una sesión
-de CSS por pantalla (`@media (max-width: 900px)`, como ya tienen el partido, la Liga y el
-Tablero).
+**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el héroe del
+Rankings y del Calendario, y la pretemporada y la Carrera (no barridas a 412). La tira de
+pasos de la semana y la lista del Plantel se deslizan de costado: funciona, pero la tira
+podría arrancar mostrando el paso actual.
 
 ## Decisiones que están en la cancha de Gabi
 

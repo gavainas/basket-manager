@@ -662,3 +662,16 @@
   .semana-v1 .sem-slot .sem-cara { width: 52px !important; height: 52px !important; }
   .semana-v1 .sem-slot-vacio { width: 52px; height: 52px; }
 }
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   La semana, la Convocatoria y el Quinteto no tenían reglas para angosto: a
+   412 px las columnas fijas (la planilla de acciones de 440 px, la de bajas de
+   400, las tres del Quinteto) quedaban fuera de la pantalla, y la tira de los
+   cinco pasos también. El Informe ya tenía la suya (informe.css). */
+@media (max-width: 900px) {
+  .semana-v1 .sem-pasos { overflow-x: auto; scrollbar-width: none; }
+  .semana-v1 .sem-pasos > * { flex: none; }
+  .semana-v1 .sem-semana,
+  .semana-v1 .sem-convoca-arriba,
+  .semana-v1 .sem-q-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}

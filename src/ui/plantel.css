@@ -410,3 +410,14 @@
   .plantel-pantalla .ct-cara.depie.grande { --busto-ancho: 124px; --busto-alto: 150px; }
   .plantel-pantalla .ct-cand { padding: 1rem 1.2rem 0.9rem; }
 }
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   El margen escrito (250 px como mínimo) y el Vestuario en dos columnas
+   dejaban la planilla y las mesas fuera de la pantalla a 412 px. La planilla
+   del plantel sí se desliza de costado: tiene diez columnas. */
+@media (max-width: 900px) {
+  .plantel-pantalla .pl-hoja,
+  .plantel-pantalla .vs-hoja,
+  .plantel-pantalla .vs-mesa { grid-template-columns: minmax(0, 1fr); }
+  .plantel-pantalla .vs-hero-fila { flex-wrap: wrap; }
+}
