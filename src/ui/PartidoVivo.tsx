@@ -29,6 +29,7 @@ import {
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  posicionesSinCubrir,
   RIVAL_DEFENSE_LABELS,
   rivalBoxScore,
   rivalDefenseDe,
@@ -435,6 +436,19 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
   const cansado = onCourt.find((p) => freshOf(p.id) < 45);
   const recambio = cansado ? bench.find((p) => freshOf(p.id) > freshOf(cansado.id) + 12) : undefined;
+  // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
+  // relato lo dice después ("falta un base natural y se nota"); antes del
+  // cuarto, con el cambio recién hecho, la pantalla no decía nada.
+  // Sólo cuando estos cinco son los que salen: con el DT o con "Rota solo" la
+  // unidad del próximo cuarto la elige el plan (y el plan no deja huecos si
+  // tiene con qué), salvo en el salto inicial.
+  const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
+  const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
+  const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && canEnterCourt(live, p.id));
+  const sinPuestoTxt =
+    sinPuesto.length <= 1
+      ? (sinPuesto[0] ?? '').toLowerCase()
+      : `${sinPuesto.slice(0, -1).map((x) => x.toLowerCase()).join(', ')} ni ${sinPuesto[sinPuesto.length - 1].toLowerCase()}`;
 
   // El cambio preparado: tocás el ⇄ de uno en cancha (sale) y el de uno del
   // banco (entra); se confirma en un solo lugar. El arrastre sigue valiendo.
@@ -625,6 +639,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
         <>
           <b className="warn">{shortName(cansado.name)} está cansado</b> ({freshOf(cansado.id)} de piernas).{' '}
           {recambio ? <>Tenés recambio en el banco: <b>{shortName(recambio.name)}</b> ({freshOf(recambio.id)}). </> : 'No queda nadie con más piernas en el banco. '}
+        </>
+      )}
+      {sinPuesto.length > 0 && (
+        <>
+          <b className="warn">Sin {sinPuestoTxt} de oficio en cancha</b>: se paga en el juego.{' '}
+          {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
         </>
       )}
       Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}

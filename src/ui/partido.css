@@ -156,6 +156,9 @@
 }
 .vivo button.vivo-j-swap:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
 .vivo button.vivo-j-swap.on { background: var(--tiza); border-color: var(--tiza); color: var(--bm-bg-deep); }
+/* El hover (más específico) pintaba el ícono claro sobre la tiza: el elegido
+   quedaba en blanco bajo el mouse. */
+.vivo button.vivo-j-swap.on:hover:not(:disabled) { color: var(--bm-bg-deep); }
 .vivo .vivo-vacio { margin: 0.35rem 0; font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
 
 /* Cómo se cambia: renglones con la etiqueta a la izquierda. */
