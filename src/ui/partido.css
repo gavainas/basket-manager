@@ -465,7 +465,11 @@
 
 /* ---------- Pantalla chica (el celular de Gabi): una columna ---------- */
 @media (max-width: 900px) {
-  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); gap: 0.5rem; }
+  /* El reloj ("1er cuarto · 8' · pelota muerta") va en su propia línea: en el
+     medio dejaba ~40 px a cada nombre, que se encimaba con el tanto. */
+  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0.3rem 0.6rem; }
+  .vivo .vivo-reloj { grid-column: 1 / -1; grid-row: 2; }
+  .vivo .vivo-nombre { overflow-wrap: anywhere; }
   .vivo .vivo-equipo .crest, .vivo .vivo-cuartos { display: none; }
   .vivo .vivo-tanto { font-size: 2.4rem; }
   .vivo .vivo-nombre { font-size: 1rem; }
