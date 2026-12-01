@@ -242,9 +242,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // El relato termina donde empieza la consola del DT (dic 2026). En la
   // notebook la planilla de nuestro equipo es más alta que la pantalla y el
   // relato se estiraba con ella hasta quedar debajo del pie fijo: a 1280x720
-  // el marcador iba 7-6 y lo último que se leía era el 4-3. Se mide con la
-  // página arriba de todo (donde se mira el partido); si el jugador baja a
-  // los mandos, el relato sigue entero a la vista.
+  // el marcador iba 7-6 y lo último que se leía era el 4-3. Se mide contra
+  // donde está el pie ahora: con la página arriba el relato es corto y la
+  // última jugada queda a la vista; si el jugador baja a los mandos, crece
+  // con la página (hasta el largo de la fila, nunca debajo del pie).
   const ajustarRelato = () => {
     const el = relatoRef.current;
     if (!el) return;
@@ -254,17 +255,20 @@ export function PartidoVivo({ state, dispatch }: Props) {
       el.style.minHeight = '';
       return;
     }
-    const scroller = el.closest('.app-shell');
-    const top = el.getBoundingClientRect().top + (scroller?.scrollTop ?? 0);
-    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - top);
+    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
     // El mínimo del CSS (230 px) le gana a un tope: acá manda el lugar que hay.
     el.style.minHeight = `${RELATO_MIN_PX}px`;
     el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
   };
   useLayoutEffect(ajustarRelato);
   useEffect(() => {
+    // El scroll de la página (el de `.app-shell`) no burbujea: se escucha en captura.
     window.addEventListener('resize', ajustarRelato);
-    return () => window.removeEventListener('resize', ajustarRelato);
+    window.addEventListener('scroll', ajustarRelato, true);
+    return () => {
+      window.removeEventListener('resize', ajustarRelato);
+      window.removeEventListener('scroll', ajustarRelato, true);
+    };
     // ajustarRelato sólo lee refs y el DOM: alcanza con la primera.
   }, []);
 

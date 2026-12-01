@@ -427,7 +427,11 @@
   .vivo .vivo-tanto { font-size: 3.4rem; }
   .vivo .vivo-momento { font-size: 0.92rem; padding: 0.2rem 0.6rem; }
   .vivo .vivo-cancha { height: clamp(180px, 27vh, 230px); }
-  .vivo .vivo-j { min-height: 1.8rem; }
+  /* Filas un poco más bajas: la planilla nuestra es la que estira la fila del
+     cuerpo, y cada píxel que se ahorra acá es relato a la vista. */
+  .vivo .vivo-j { min-height: 1.6rem; }
+  .vivo button.vivo-j-swap { height: 1.4rem; }
+  .vivo .vivo-mandos { margin-top: 0.5rem; padding-top: 0.4rem; gap: 0.3rem; }
   .vivo .vivo-pie .v1-cta { padding: 0.65rem 1.2rem; font-size: 1.05rem; }
   .vivo .vivo-botones > button:not(.v1-cta) { padding: 0.55rem 0.8rem; font-size: 0.9rem; }
   .vivo .vivo-pz .segmented button { padding: 0.4rem 0.65rem; font-size: 0.84rem; }
