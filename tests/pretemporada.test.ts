@@ -554,3 +554,27 @@ describe('el Griego vuelve una sola vez, y sólo a un club con historia (nov 202
     expect(evento.canFire(conGriego)).toBe(false);
   });
 });
+
+describe('el cierre lee al quinteto contra la liga donde se anotó (dic 2026)', () => {
+  it('el plantel de arranque en la Divisional B no "pelea arriba"; contra rivales mucho más fuertes, luce flojo', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const base = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      // Todos los de arranque siguen (sin confirmar, al cierre se van).
+      for (const p of base.players) base.preseason!.continuity[p.id] = 'confirmado';
+      // El de arranque, en su liga de siempre: rinde para la mitad de la tabla.
+      const mitad = paso(base, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(mitad.strengths.join(' ')).not.toMatch(/pelear/);
+      expect(mitad.risks.join(' ')).not.toMatch(/flojo/);
+      // Los mismos contra rivales diez puntos más fuertes (un recién ascendido).
+      const arriba = structuredClone(base);
+      arriba.rivals = arriba.rivals.map((r) => ({ ...r, strength: r.strength + 12 }));
+      const flojo = paso(arriba, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(flojo.risks.join(' ')).toMatch(/flojo para esta liga/);
+      // Y contra rivales mucho más débiles, sí pelea arriba.
+      const abajo = structuredClone(base);
+      abajo.rivals = abajo.rivals.map((r) => ({ ...r, strength: r.strength - 12 }));
+      const fuerte = paso(abajo, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(fuerte.strengths.join(' ')).toMatch(/pelear arriba en esta liga/);
+    }
+  });
+});

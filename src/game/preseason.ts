@@ -1333,8 +1333,17 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
 
   const top5 = [...roster].sort((a, b) => b.visibleRating - a.visibleRating).slice(0, 5);
   const avgTop = top5.reduce((sum, p) => sum + p.visibleRating, 0) / Math.max(1, top5.length);
-  if (avgTop >= 66) strengths.push('El quinteto de arriba tiene nivel para pelear la liga.');
-  else if (avgTop < 55) risks.push('El quinteto luce flojo frente a los rivales fuertes.');
+  // Contra los rivales de la divisional donde se anotó, no contra un número
+  // fijo (dic 2026: con 66 de umbral la frase salía casi siempre, y un club
+  // recién ascendido leía "tiene nivel para pelear la liga" y terminaba 0-9).
+  const fuerzas = s.rivals.map((r) => r.strength).sort((a, b) => a - b);
+  if (fuerzas.length >= 3) {
+    const equivalente = avgTop - BALANCE.preseason.quintetoVsRival;
+    const tercioDeArriba = fuerzas[Math.floor((fuerzas.length * 2) / 3)];
+    const tercioDeAbajo = fuerzas[Math.floor(fuerzas.length / 3)];
+    if (equivalente >= tercioDeArriba) strengths.push('El quinteto de arriba tiene nivel para pelear arriba en esta liga.');
+    else if (equivalente < tercioDeAbajo) risks.push('El quinteto luce flojo para esta liga: la mayoría de los rivales tiene más.');
+  }
 
   if (roster.length >= 11) strengths.push('Plantel largo: hay recambio para lesiones y ausencias.');
   else if (roster.length <= 9) risks.push('Plantel corto: dos lesiones y quedás al borde del forfeit.');

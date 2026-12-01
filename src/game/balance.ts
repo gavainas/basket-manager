@@ -368,6 +368,12 @@ export const BALANCE = {
     weeks: 4,
     gestionesPerWeek: 3, // contactos/charlas por semana
     minPlayers: 8, // mínimo para inscribir al equipo
+    // La lectura del cierre ("el quinteto tiene nivel para pelear arriba"): el
+    // promedio visible de los cinco mejores se lee contra la fuerza de los
+    // rivales de la divisional, que va en otra escala. Medido (dic 2026, 40
+    // temporadas): el plantel de arranque promedia ~73 y rinde como un rival
+    // de 62 (termina a mitad de tabla). Ver design/BALANCE.md.
+    quintetoVsRival: 11,
     marketSize: 16, // fichables visibles por pretemporada
     weeklyUpkeep: 40, // mantenimiento del club por semana de pretemporada
     eventChance: 0.75,
