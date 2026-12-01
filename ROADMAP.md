@@ -118,6 +118,25 @@ dos cosas del mismo jugador y lleva caras en sus frases, nadie dice "semana que 
 después del último partido, el cierre nombra al segundo equipo, lo de la previa no es del
 1er cuarto, y la Carrera no tiene "históricos" ni "exjugadores". Detalle en el changelog.
 
+**Bloque autónomo del 01/12/2026** (PR #46, apilado sobre #45, para revisar): una T1 y una
+T2 de Partida directa (subcampeón y ascenso; después 0-9 en la Divisional A), la
+pretemporada de la T2 y la T3, partidos con DT y a mano, y un barrido automático de
+desbordes por todas las pantallas a 1280×720, 1366×768 y 412×900. Lo más visible: **el
+relato del partido ya no queda tapado por la consola** en la notebook (la última jugada a la
+vista), el partido **avisa el puesto sin cubrir** antes del cuarto, Espacio también en el
+Tablero, y el cierre de la pretemporada lee al quinteto contra la liga elegida (perilla
+nueva medida). Coherencia: la figura rival que falta con su motivo real, peleas y reclamos
+de entrenamiento sin lesionados, el veredicto del jugador a prueba que ya no se pierde en el
+verano, nombres casi iguales. Y el celular: Tablero, Liga, Finanzas, El club e Historia en
+una columna, el marcador y el relato del partido. Detalle en el changelog.
+
+**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): los pasos de la
+semana (la tira "La semana · Convocatoria · Quinteto · Partido · Informe" se sale de la
+pantalla), la nota de la Convocatoria, la pizarra del Quinteto, la lista del Plantel (scrollea
+de costado), las mesas del Vestuario y el héroe del Rankings y del Calendario. Es una sesión
+de CSS por pantalla (`@media (max-width: 900px)`, como ya tienen el partido, la Liga y el
+Tablero).
+
 ## Decisiones que están en la cancha de Gabi
 
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
