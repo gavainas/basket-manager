@@ -183,9 +183,10 @@ export const EVENTS: EventDef[] = [
     id: 'minutos',
     title: 'Reclamo de minutos',
     weight: 10,
-    canFire: (s) => actives(s).some((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo')),
+    // El lesionado no reclama minutos "después del entrenamiento": no puede jugar.
+    canFire: (s) => enCancha(s).some((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo')),
     pickTargets: (s, rng) => {
-      const cands = actives(s).filter((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo'));
+      const cands = enCancha(s).filter((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo'));
       if (!cands.length) return null;
       // Si alguno ya viene masticando bronca por los minutos, es ÉL el que te
       // encara: el evento cae sobre la historia que ya venía, no sobre un

@@ -472,8 +472,8 @@ describe('la donación en un club recién fundado (nov 2026)', () => {
 });
 
 describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', () => {
-  it('ni "una marca mal hecha" ni "en pleno entrenamiento" le tocan a un lesionado', () => {
-    for (const id of ['discusion', 'bronca_fuerte']) {
+  it('ni "una marca mal hecha", ni "en pleno entrenamiento", ni el reclamo de minutos le tocan a un lesionado', () => {
+    for (const id of ['discusion', 'bronca_fuerte', 'minutos']) {
       const ev = getEvent(id)!;
       for (let seed = 1; seed <= 40; seed++) {
         const s = structuredClone(partidaNueva(seed));
@@ -481,6 +481,9 @@ describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', ()
         // Media plantilla lesionada, incluida la pareja con peor roce.
         const plantel = s.players.filter((p) => !p.leftClub);
         plantel.forEach((p, i) => {
+          // Todos con semanas de banco y ganas de jugar: el reclamo puede tocarle a cualquiera.
+          p.weeksBenched = 2;
+          p.personality = i % 4 < 2 ? 'competitivo' : p.personality;
           if (i % 2 === 0) {
             p.status = 'lesionado';
             p.injuryWeeks = 1;
@@ -488,7 +491,7 @@ describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', ()
         });
         const t = ev.pickTargets!(s, new Rng(seed));
         if (!t) continue;
-        for (const pid of [t.playerId, t.playerId2]) {
+        for (const pid of [t.playerId, t.playerId2].filter(Boolean)) {
           expect(s.players.find((p) => p.id === pid)!.status, `${id}, semilla ${seed}`).not.toBe('lesionado');
         }
       }
