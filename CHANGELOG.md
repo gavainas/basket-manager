@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El cierre de temporada pinta cada nota con su color (01/12/2026)**: en "La nota de la comisión", "Retención de jugadores: BUENA" salía en amarillo, igual que una "Regular", y una "Regular" de 35-39 salía en rojo: el color usaba umbrales propios (65/40) y la nota otros (75/55/35). Ahora el color sale de la nota escrita. Y el pie, con la caja corta, ya no dice sólo "habrá que recaudar": "la caja no llega a la inscripción ($300 en la liga de siempre). Donde te conocen te la fían, pero se arranca con deuda: conviene recaudar en la pretemporada." Visto en el navegador.
+
 - **El que llega no se apellida casi igual que uno del plantel (01/12/2026)**: jugando una T1, el pibe que cayó a prueba fue "Pablo Techeira", con Martín Techera en el plantel: en la fila de pie, TECHERA y TECHEIRA. Los reclutas (el que se prueba, el amigo invitado, el de emergencia) ya no repetían nombre completo; ahora tampoco traen un apellido a una letra de uno del club, si hay otro libre. Test en `tests/nombres.test.ts`.
 
 - **"La cara nueva" es nueva de verdad (01/12/2026)**: en las semifinales de una T1, "Choque de galones" presentaba a Facundo Silva —en el club desde el primer día— como "la cara nueva que quiere la pelota". Ahora es "la cara nueva" sólo si llegó esa temporada (y no en la primera, donde llegaron todos); si no, "el pibe", como ya lo llaman las opciones. Test en `tests/eventos.test.ts`.
