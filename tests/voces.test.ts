@@ -247,3 +247,17 @@ describe('después del último partido nadie habla del próximo (nov 2026)', () 
     expect(conProximo).toBeGreaterThan(0);
   });
 });
+
+describe('el citado que no entró no habla como el que quedó afuera (dic 2026)', () => {
+  it('el competitivo que perdió mirando desde el banco no está "de saco y corbata"', () => {
+    const base = partidaNueva(3).players[0];
+    const p: Player = { ...base, personality: 'competitivo', expectedRole: 'suplente' };
+    const afuera = /saco y corbata|afuera de la lista|planilla|citado|de afuera|ni jugué|miré|mirando/i;
+    for (let salt = 0; salt < 12; salt++) {
+      const ctx: EmotionContext = { won: false, margin: 15, minutes: 0, rating: null, mvp: false, inSquad: true, promisedMinutes: false, bigGame: false };
+      const [mood] = buildMoods([p], () => ctx, salt);
+      expect(mood.label).toBe('Frustrado');
+      expect(mood.text, mood.text).not.toMatch(afuera);
+    }
+  });
+});
