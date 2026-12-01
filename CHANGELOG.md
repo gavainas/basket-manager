@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Las Estadísticas del plantel entran en su planilla (01/12/2026)**: a 1280 de ancho las quince columnas medían 15 px más que la planilla, que scrolleaba de costado por dentro (contra la regla del scroll único) y dejaba "BECA PARCIAL" pegado al borde. En la notebook las columnas van un poco más juntas. Encontrado con un barrido automático de desbordes por todas las pantallas a 1280×720 (sin otros hallazgos).
+
 - **En la planilla del partido el nombre con marca no se corta (01/12/2026)**: a 1280 y 1366 de ancho, el que tenía la estrella de la referencia o una marca ("reservado", "afuera", "llega al 3°") quedaba en '"Tato" Fernán…' o 'Gonzal… RESERVADO'. Ahora, en pantallas de menos de 1500 px, esas filas llevan el nombre corto de la fila de pie ("Tato", "Viera"; con la inicial si hay dos iguales); en pantalla ancha, el completo. El nombre completo sigue en el título de la fila. Visto en el navegador a 1280×720 y 1920×1080.
 
 - **El Cuerpo técnico dice por qué no se contrata en pleno partido (01/12/2026)**: con el partido en curso, en Plantel → Cuerpo técnico los tres "Contratar", "Nombrarlo jugador-DT" y "Despedirlo" se veían activos y no hacían nada (el motor no cambia el DT con el partido en juego, a propósito). Ahora se apagan, el título lo explica y la pantalla lo dice: "Con el partido en juego no se contrata: después del pitazo final." Visto en el navegador.
