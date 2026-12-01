@@ -38,6 +38,11 @@
   text-align: center;
 }
 .vivo .vivo-tanto .abajo { color: rgba(243, 240, 232, 0.66); }
+/* El tanto que cambia con el reloj corriendo late una vez (dic 2026, UI_V2 §3). */
+.vivo .vivo-tanto .late { display: inline-block; animation: score-pop 0.45s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .vivo .vivo-tanto .late { animation: none; }
+}
 .vivo .vivo-reloj { display: grid; justify-items: center; gap: 0.4rem; }
 .vivo .vivo-momento {
   display: inline-flex;

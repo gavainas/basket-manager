@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El marcador del partido late cuando cambia (01/12/2026, de `UI_V2_PENDIENTES.md` §3)**: con el reloj corriendo, el tanto que sube hace un pulso corto en naranja (la animación `score-pop` que ya existía y el marcador en vivo no usaba). Con "reducir movimiento", no. Visto en el navegador.
+
 - **El que pasa a titular o al banco entra con un paso (01/12/2026, de `UI_V2_PENDIENTES.md` §3)**: en el Quinteto, tocar T o R movía al jugador sin ninguna respuesta visual. Ahora la cara del que entra a la pizarra o al banco hace un paso corto (240 ms); con "reducir movimiento" del sistema, no. La ficha de la pizarra se reconoce por jugador y no sólo por puesto, así que el cambio de uno por otro en el mismo puesto también se ve. Visto en el navegador.
 
 - **La semana, la Convocatoria, el Quinteto, el Plantel y el Vestuario se leen en el celular (01/12/2026)**: tampoco tenían reglas para pantalla chica; a 412 px las columnas fijas (la planilla de acciones de 440 px, la de bajas de 400, las tres columnas del Quinteto, el margen del Plantel, las mesas del Vestuario) quedaban fuera de la pantalla. Ahora van en una columna y la tira de los cinco pasos se desliza de costado, arrancando centrada en el paso en curso. La lista del Plantel, con sus diez columnas, se desliza dentro de su planilla. El escritorio no cambia (barrido a 1280×720 sin hallazgos).

@@ -689,7 +689,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </div>
           </div>
           <div className="vivo-tanto" data-lado="nuestro">
-            <span className={diff < 0 ? 'abajo' : ''}>{totalFor}</span>
+            {/* Con el reloj corriendo, el tanto que cambia late (UI_V2 §3): la
+                clave por valor lo vuelve a montar y la animación corre una vez. */}
+            <span key={reloj ? totalFor : 'quieto'} className={`${diff < 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalFor}</span>
           </div>
           <div className="vivo-reloj">
             <span className="vivo-momento">
@@ -710,7 +712,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </span>
           </div>
           <div className="vivo-tanto" data-lado="rival">
-            <span className={diff > 0 ? 'abajo' : ''}>{totalAgainst}</span>
+            <span key={reloj ? totalAgainst : 'quieto'} className={`${diff > 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalAgainst}</span>
           </div>
           <div className="vivo-equipo rival">
             <div>
