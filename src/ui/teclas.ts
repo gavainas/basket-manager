@@ -155,7 +155,9 @@ export function useEspacio(accion: (() => void) | null) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.code !== 'Space') return;
-      if (e.repeat || pila.length > 0 || focoEnControl()) return;
+      // hayModal y no sólo la pila: el evento de la semana se contesta, no se
+      // pasa con Espacio por debajo (dic 2026, al sumarle Espacio al Tablero).
+      if (e.repeat || hayModal() || focoEnControl()) return;
       const fn = ref.current;
       if (!fn) return;
       e.preventDefault();
