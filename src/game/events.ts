@@ -920,7 +920,11 @@ export const EVENTS: EventDef[] = [
       return { playerId: rng.pick(vets).id, playerId2: rng.pick(stars).id };
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name}, el más veterano, y ${byId(s, ev.playerId2).name}, la cara nueva que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
+      // "La cara nueva" sólo si llegó esta temporada (dic 2026: se lo decía a
+      // Facundo Silva, en el club desde el primer día).
+      `${byId(s, ev.playerId).name}, el más veterano, y ${byId(s, ev.playerId2).name}, ${
+        byId(s, ev.playerId2).joinedSeason === s.seasonNumber && s.seasonNumber > 1 ? 'la cara nueva' : 'el pibe'
+      } que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
     options: () => [
       { label: 'Respaldar la experiencia del veterano', hint: 'El veterano se agranda; el pibe se resiente' },
       { label: 'Darle las llaves al protagonista', hint: 'El pibe se enchufa; el veterano se siente descartado' },

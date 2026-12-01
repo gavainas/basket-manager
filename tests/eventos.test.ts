@@ -512,3 +512,18 @@ describe('lo que se encadena no queda colgado al cierre (dic 2026)', () => {
     }
   });
 });
+
+describe('"la cara nueva" es nueva de verdad (dic 2026)', () => {
+  it('en la T1 el protagonista del choque de galones no es "la cara nueva"; en la T2, el que llegó ese año sí', () => {
+    const ev = getEvent('veterano_protagonista')!;
+    const s = structuredClone(partidaNueva(6));
+    const [vet, star] = s.players.filter((p) => !p.leftClub);
+    vet.personality = 'veterano';
+    star.personality = 'protagonista';
+    const activo = { defId: 'veterano_protagonista', playerId: vet.id, playerId2: star.id };
+    expect(ev.text(s, activo)).not.toMatch(/cara nueva/);
+    s.seasonNumber = 2;
+    star.joinedSeason = 2;
+    expect(ev.text(s, activo)).toMatch(/cara nueva/);
+  });
+});

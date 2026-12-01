@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"La cara nueva" es nueva de verdad (01/12/2026)**: en las semifinales de una T1, "Choque de galones" presentaba a Facundo Silva —en el club desde el primer día— como "la cara nueva que quiere la pelota". Ahora es "la cara nueva" sólo si llegó esa temporada (y no en la primera, donde llegaron todos); si no, "el pibe", como ya lo llaman las opciones. Test en `tests/eventos.test.ts`.
+
 - **"Si cerramos hoy" dice lo que pasaría con la inscripción (01/12/2026)**: sin liga elegida y con la caja corta, la pretemporada avisaba "La caja no cubre la inscripción ($300)" y, en el detalle, "la comisión tendría que pasar la gorra". Pero si cerrás sin elegir, la comisión te anota en la de siempre, que te conoce y fía, con $60 de recargo. Ahora dice "La inscripción ($360 con recargo) va fiada", y en el detalle de qué liga. Visto en el navegador (club en marcha y Carrera).
 
 - **El Quinteto nombra a todos los que quedan afuera (01/12/2026)**: con 12 confirmados y diez lugares, decía "Vas con 10 de 12: Pereyra se va a calentar mirando desde afuera", y Batista, que también quedaba sin lugar, no aparecía en la frase. Ahora: "…Pereyra se va a calentar mirando desde afuera; Batista mira sin drama." Visto en el navegador.

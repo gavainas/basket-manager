@@ -140,6 +140,19 @@ después del último partido, el cierre nombra al segundo equipo, lo de la previ
   quiebras con gestión mínima). Es una perilla nueva en `BALANCE.carrera` y una línea en la
   economía semanal.
 
+- **¿Quién paga el pase de un fichaje?** (01/12/2026) En el mercado, el club paga siempre el
+  pase del que ficha ("Ficharlo ($140)"). Algunos piden como condición "que el club pague su
+  pase" (`fichaje_pagado`), que entonces no pide nada nuevo; y al revés: si le decís "vení
+  igual, sin condiciones" y acepta, el pase lo paga él y el club no pone un peso. O sea, el
+  que pone esa condición sale **más barato** que el que no pone ninguna. Visto jugando la
+  pretemporada de la T3 (Walter Giménez, base, pase de $110). Dos salidas: (a) el pase lo
+  paga el jugador salvo que pida lo contrario: sin condición el fichaje no le cuesta pase al
+  club, y "que el club pague su pase" pasa a ser una condición de verdad (abarata el mercado:
+  hay que medirlo con `npm run sim` y en la pretemporada); (b) la condición pasa a ser otra
+  cosa que sí cueste (por ejemplo, el pase y además la cuota becada) y el "sin condiciones"
+  sigue pagando el club. Recomiendo (a), que es lo que dice la palabra, midiendo la caja de
+  la pretemporada antes y después.
+
 - **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
   diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
   plata" (`objectives.ts`, y así lo dice la noticia del arranque), pero el resto del juego
