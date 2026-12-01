@@ -1035,27 +1035,35 @@ export function timeMattersOn(day: WeekDay): boolean {
   return day !== 'sábado' && day !== 'domingo';
 }
 
+/**
+ * Si el horario del partido le pisa el turno: sólo cuenta en día de semana y
+ * cuando el partido no es a la hora a la que llega. Al de "solo llega a los de
+ * 22:00" un partido de las 22:00 no le pisa nada.
+ */
+export function timeClashes(p: WorldPlayer, day: WeekDay, time: string): boolean {
+  return timeMattersOn(day) && p.availability.onlyTimes.length > 0 && !p.availability.onlyTimes.includes(time);
+}
+
 /** Probabilidad de que un jugador del mundo esté para un partido dado. */
 export function attendChance(p: WorldPlayer, division: Division, time: string): number {
   if (p.injuryWeeks > 0) return 0;
   let c = p.availability.baseChance;
   if (p.availability.blockedDays.includes(division.gameDay)) c *= 0.15;
-  if (
-    timeMattersOn(division.gameDay) &&
-    p.availability.onlyTimes.length > 0 &&
-    !p.availability.onlyTimes.includes(time)
-  )
-    c *= 0.35;
+  if (timeClashes(p, division.gameDay, time)) c *= 0.35;
   if (p.availability.distanceKm > 50) c *= 0.5;
   return Math.max(0.02, Math.min(0.98, c));
 }
 
-/** Motivo legible por el que un jugador puede faltar. */
-function absenceReason(p: WorldPlayer, division: Division): string {
+/**
+ * Motivo legible por el que un jugador puede faltar. Mira el partido de verdad:
+ * el horario sólo es motivo si se lo pisa (antes la previa decía "solo llega a
+ * los de 22:00" de la figura que faltaba a un partido de las 22:00).
+ */
+function absenceReason(p: WorldPlayer, division: Division, time: string): string {
   if (p.injuryWeeks > 0) return 'lesionado';
   if (p.availability.distanceKm > 50) return `vive en ${p.availability.residence}`;
   if (p.availability.blockedDays.includes(division.gameDay)) return `los ${dayLabel(division.gameDay)} no puede`;
-  if (p.availability.onlyTimes.length > 0) return 'solo llega a los de 22:00';
+  if (timeClashes(p, division.gameDay, time)) return `solo llega a los de ${p.availability.onlyTimes.join(' o ')}`;
   if (p.availability.baseChance < 0.6) return 'poco confiable';
   return 'compromiso de último momento';
 }
@@ -1086,12 +1094,14 @@ export function rollRivalMatchday(state: GameState, rivalLegacyId: string, rng: 
   // rival también se le baja gente — mismo motivo, misma semana, otra camiseta.
   const notes: string[] = [];
   const moment = momentById(state.weekMoment?.id);
+  const momentOutIds = new Set<string>();
   if (moment) {
     let momentOut = 0;
     present = present.filter((p) => {
       if (momentOut >= BALANCE.moments.rivalMaxExtraOut) return true;
       if (rng.chance(moment.rivalChance(p) * BALANCE.moments.rivalChanceFactor)) {
         momentOut += 1;
+        momentOutIds.add(p.id);
         return false;
       }
       return true;
@@ -1118,7 +1128,12 @@ export function rollRivalMatchday(state: GameState, rivalLegacyId: string, rng: 
 
   const star = roster[0];
   if (!present.some((p) => p.id === star.id)) {
-    notes.unshift(`No vino su figura, ${worldPlayerName(star)} (${absenceReason(star, division)}).`);
+    // Si se lo llevó el momento de la semana, el motivo es ése y no el de siempre.
+    const reason =
+      moment && momentOutIds.has(star.id)
+        ? `${moment.title.charAt(0).toLowerCase()}${moment.title.slice(1)}: también le tocó a él`
+        : absenceReason(star, division, time);
+    notes.unshift(`No vino su figura, ${worldPlayerName(star)} (${reason}).`);
   }
   // Es el rival el que llega corto: sin el sujeto, la nota se leía como nuestra.
   if (present.length <= 6) {

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La figura rival que falta, con el motivo de verdad (01/12/2026)**: en la previa de un partido de las 22:00 el rival decía "No vino su figura, Adrián Viera (solo llega a los de 22:00)", y en la semana de la Selección la figura que se fue a verla figuraba como "compromiso de último momento". Ahora el horario es motivo sólo si el partido le pisa el turno (día de semana y otra hora), y si se lo llevó el momento de la semana lo dice: "(juega la Selección: también le tocó a él)". Lo mismo en el scouting ("solo llega a los partidos de 22:00" ya no sale para un partido a esa hora). Test en `tests/mundo.test.ts` (falla con el código anterior).
+
 - **Las gestas con lo justo se cuentan (30/11/2026)**: una temporada en la Plaza con el plantel corto cerró con cinco momentos para el recuerdo de "lo justo", cuatro de ellos "otra vez con lo justo, N contra X, y otra vez se ganó". Ahora la primera es "ganamos siendo N", la segunda "otra vez con lo justo", y desde la tercera "la tercera ganada con lo justo (N contra X). En el barrio ya es costumbre." Test en `tests/temporada.test.ts`.
 
 - **La Liga de la Plaza, sin cobros ni divisionales que no tiene (30/11/2026)**: jugando una temporada en la Plaza, la inscripción elegida decía "✓ Anotados acá — se paga al cierre" aunque la Plaza es gratis, y el cierre titulaba "Los playoffs de la divisional" en una liga de una sola ("Única"). Ahora "se paga al cierre" sale sólo con ficha que pagar, y en las ligas de una divisional el cierre dice "Los playoffs de la liga". Visto en el navegador.
