@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Si cerramos hoy" dice lo que pasaría con la inscripción (01/12/2026)**: sin liga elegida y con la caja corta, la pretemporada avisaba "La caja no cubre la inscripción ($300)" y, en el detalle, "la comisión tendría que pasar la gorra". Pero si cerrás sin elegir, la comisión te anota en la de siempre, que te conoce y fía, con $60 de recargo. Ahora dice "La inscripción ($360 con recargo) va fiada", y en el detalle de qué liga. Visto en el navegador (club en marcha y Carrera).
+
 - **El Quinteto nombra a todos los que quedan afuera (01/12/2026)**: con 12 confirmados y diez lugares, decía "Vas con 10 de 12: Pereyra se va a calentar mirando desde afuera", y Batista, que también quedaba sin lugar, no aparecía en la frase. Ahora: "…Pereyra se va a calentar mirando desde afuera; Batista mira sin drama." Visto en el navegador.
 
 - **Las Estadísticas del plantel entran en su planilla (01/12/2026)**: a 1280 de ancho las quince columnas medían 15 px más que la planilla, que scrolleaba de costado por dentro (contra la regla del scroll único) y dejaba "BECA PARCIAL" pegado al borde. En la notebook las columnas van un poco más juntas. Encontrado con un barrido automático de desbordes por todas las pantallas a 1280×720 (sin otros hallazgos).
