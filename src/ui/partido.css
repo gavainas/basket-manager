@@ -471,7 +471,10 @@
   .vivo .vivo-nombre { font-size: 1rem; }
   .vivo .vivo-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .vivo .vivo-relato { contain: none; min-height: 0; }
-  .vivo .vivo-relato-cuerpo { overflow: visible; }
+  /* Sin el tope del escritorio el relato mide lo que tiene: con `flex: 1 1 0`
+     el cuerpo quedaba en cero y las jugadas se encimaban con el panel del
+     rival (dic 2026). */
+  .vivo .vivo-relato-cuerpo { overflow: visible; flex: none; }
 }
 
 /* La tecla de cada opción de la incidencia (nov 2026): como en los eventos. */
