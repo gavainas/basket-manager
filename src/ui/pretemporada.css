@@ -279,7 +279,7 @@
   white-space: normal;
   line-height: 1.2;
 }
-.pretemporada .ps-accion button small { font: 500 0.72rem var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-dim); white-space: nowrap; display: inline-block; }
+.pretemporada .ps-accion button small { font: 500 0.72rem var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-dim); white-space: nowrap; display: inline-block; margin-left: 0.3em; }
 
 /* --- Filtros del mercado: texto, no botonera --- */
 .pretemporada .ps-filtros-v1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.3rem; margin-top: 0.2rem; }
