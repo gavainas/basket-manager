@@ -131,10 +131,21 @@ verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, F
 club, Historia y la pretemporada en una columna, el marcador y el relato del partido. Del
 §3 de la UI V2: el que pasa a titular entra con un paso y el marcador late. Detalle en el changelog.
 
-**Pendiente del celular** (encontrado con el barrido a 412×900, sin hacer): el resultado en
-el fixture del Calendario y el botón naranja de la pretemporada se pasan unos 10-20 px. La
-lista del Plantel se desliza de costado dentro de su planilla (tiene diez columnas): anda,
-pero se podría pensar una versión en tarjetas.
+**Bloque autónomo del 02/12/2026** (PR #47, apilado sobre #46, para revisar): una T1 y una
+T2 de "Armá el plantel" en difícil (pretemporadas de la T1, T2 y T3 incluidas), una T1 de
+Partida directa y la fundación de la Carrera, por la interfaz, más una lectura de los
+textos del fuzz. Lo más visible: **negociar con uno del plantel** ya no se come la gestión
+al dejarla pendiente ni le hace pedir la media beca que ya tiene; **cerrar la lista avisa a
+quién se deja afuera**; **El club dice cómo va cada encargo** ("3 de 5"); el lesionado del
+partido queda marcado en el banco; firmarle el cambio de día al delegado **mueve el partido**;
+"Sentar a los dos que no se bancan" sienta a los que mostró La semana aunque también haya
+asado; el vestuario del informe nunca queda mudo y los momentos clave llevan su cuándo como
+rótulo; el cierre no dice "caja sana" si la caja bajó. Y el celular: lo que quedaba
+pendiente (cabecera de la pretemporada, fixture del Calendario, "Pasarla sobre la hora").
+Detalle en el changelog.
+
+**Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
+(tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
 ## Decisiones que están en la cancha de Gabi
 
