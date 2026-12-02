@@ -9,7 +9,7 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
-- **El que se rompe en el partido no "sigue" en la enfermería (02/12/2026)**: después del partido, el Tablero decía "Agustín Lemos sigue en la enfermería" con la lesión de esa misma noche. Ahora dice "Agustín Lemos salió lesionado del partido: 2 semanas afuera"; el que ya venía lesionado sigue con su texto. Test en `tests/hub.test.ts`; visto en el navegador.
+- **El que se rompe en el partido no "sigue" en la enfermería (02/12/2026)**: después del partido, el Tablero decía "Agustín Lemos sigue en la enfermería" con la lesión de esa misma noche. Ahora dice "Agustín Lemos salió lesionado del partido: 2 semanas afuera"; el que ya venía lesionado sigue con su texto. Y si uno recibía el alta la semana siguiente, el que seguía roto no se nombraba: ahora salen los dos avisos. Test en `tests/hub.test.ts`; visto en el navegador.
 
 - **"¿Cerrar la lista así?" con un riesgo por renglón (02/12/2026)**: en la última semana de la Carrera, el diálogo de cierre juntaba cuatro riesgos (falta uno para los 8, la inscripción fiada, uno sin confirmar, sin liga elegida) en un solo párrafo de nueve renglones. Ahora, con más de uno, van en lista con un punto cada uno y "Después del cierre no se vuelve atrás" abajo. Visto en el navegador.
 

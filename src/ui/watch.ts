@@ -162,7 +162,9 @@ export function watchItems(state: GameState): WatchItem[] {
   // "Lesionado" junta dos historias distintas: el que está roto de verdad y el
   // que no viene porque el laburo no lo deja. Cada una con su texto.
   const returning = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks === 1);
-  const injured = active.filter((x) => x.status === 'lesionado');
+  // Los que no vuelven la semana que viene, aparte (antes, con uno volviendo,
+  // el que seguía roto no se nombraba).
+  const injured = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks !== 1);
   if (returning.length > 0) {
     const backPhys = returning.filter((p) => p.injuryReason !== 'laboral');
     const backWork = returning.filter((p) => p.injuryReason === 'laboral');
@@ -184,7 +186,8 @@ export function watchItems(state: GameState): WatchItem[] {
         who: backWork.map((p) => p.id),
       });
     }
-  } else if (injured.length > 0) {
+  }
+  if (injured.length > 0) {
     const phys = injured.filter((p) => p.injuryReason !== 'laboral');
     const work = injured.filter((p) => p.injuryReason === 'laboral');
     // El que se rompió en el partido de hoy no "sigue" en la enfermería: recién
