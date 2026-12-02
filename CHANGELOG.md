@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Inscribir equipo…" lleva al panel (02/12/2026)**: en Liga → Las ligas, el panel para anotar un segundo equipo abría debajo de la lista, fuera de la vista a 1280×720: tocar el botón parecía no hacer nada. Ahora la pantalla baja hasta el panel. Visto en el navegador.
+
 - **"Una protesta y se va" dice adónde (02/12/2026)**: el aviso del Tablero para el que acumula dos técnicas con un juez estricto terminaba en "Una protesta y se va", que se leía como una expulsión en el partido. Lo que pasa es la suspensión: "Una protesta y se pierde la fecha siguiente" (como ya decía la versión con juez permisivo).
 
 - **La cabecera de la pretemporada y el fixture del Calendario entran en el celular (02/12/2026)**: lo que había quedado anotado del barrido a 412×900. En la pretemporada, "Lo que pasó" tenía una columna de 330 px como mínimo y al héroe le quedaban 40: "¿DÓNDE / JUGAMOS" y los datos de la cabecera letra por letra; el botón naranja del pie se pasaba 16 px. En el Calendario, el resultado del fixture ("G 74-60", "ESTA SEMANA") se salía unos 20 px. Ahora la cabecera va en una columna (los tres datos en fila, "Lo que pasó" abajo), el pie no reserva el ancho de escritorio, y el fixture junta las columnas y pasa la fecha a dos renglones. En La semana, "Pasarla sobre la hora" (que se salía 35 px) va abajo de "Largar la lista". El escritorio no cambia. Visto a 412×900 (club en marcha y Carrera): el barrido de desbordes queda limpio en la pretemporada y la Liga.
