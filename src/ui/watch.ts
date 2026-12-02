@@ -224,7 +224,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'alerta',
       cls: strictRef ? 'bad' : 'warn',
       text: strictRef
-        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se va.`
+        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se pierde la fecha siguiente.`
         : `${p.name} acumula 2 técnicas en el año: una más y se pierde una fecha.`,
       tile: 'partido',
       who: [p.id],
