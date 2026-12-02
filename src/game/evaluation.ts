@@ -175,7 +175,10 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
     outcomeText = 'Dominaron la temporada… hasta los playoffs. La tabla dice campeones morales; la copa dice otra cosa.';
   } else if (desciende && financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Ordenados, pero un escalón más abajo';
-    outcomeText = 'La caja está sana y el plantel no se desarmó, pero la tabla no perdonó: el año que viene se juega una divisional más abajo. Hay base para volver.';
+    outcomeText =
+      state.club.money < state.startingMoney
+        ? 'La caja sigue en positivo y el plantel no se desarmó, pero la tabla no perdonó: el año que viene se juega una divisional más abajo. Hay base para volver.'
+        : 'La caja está sana y el plantel no se desarmó, pero la tabla no perdonó: el año que viene se juega una divisional más abajo. Hay base para volver.';
   } else if (desciende) {
     outcomeTitle = 'Temporada de descenso';
     outcomeText = 'Terminaron en el fondo de la tabla y se baja de categoría. A rearmar en el verano para volver a subir.';
