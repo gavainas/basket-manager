@@ -1,6 +1,6 @@
 import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
-import { objectiveStatus, type ObjectiveStatus } from '../game/objectives';
+import { objectiveProgress, objectiveStatus, type ObjectiveStatus } from '../game/objectives';
 import { promiseHealth, type PromiseHealth } from '../game/promises';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
@@ -103,11 +103,17 @@ export function ClubView({ state }: { state: GameState }) {
           <p className="bd-vacio">La comisión no pidió nada esta temporada.</p>
         ) : (
           state.objectives.map((obj, i) => {
-            const m = OBJECTIVE_MARK[objectiveStatus(state, obj, false)];
+            const st = objectiveStatus(state, obj, false);
+            const m = OBJECTIVE_MARK[st];
+            const prog = st === 'cumplido' ? null : objectiveProgress(state, obj);
             return (
               <div className={`ec-encargo v1-renglon ${m.cls}`} key={obj.id}>
                 <span className="ec-encargo-nro">{i + 1}</span>
-                <span className="ec-encargo-txt">{obj.label}</span>
+                <span className="ec-encargo-txt">
+                  {obj.label}
+                  {/* Cómo va, contra qué número: "en curso" solo no decía si faltaba mucho. */}
+                  {prog && <small className="ec-encargo-prog"> · {prog}</small>}
+                </span>
                 {m.label ? <span className={`v1-est ${m.cls}`}>{m.label}</span> : <span className="ec-encargo-va">en curso</span>}
               </div>
             );

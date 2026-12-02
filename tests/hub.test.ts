@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Hub, hubReadiness } from '../src/ui/Hub';
 import { partidaNueva, paso, resolverEventos } from './jugar';
+import { objectiveProgress } from '../src/game/objectives';
 
 describe('tablero A', () => {
   it('no confunde sanos con confirmados ni arrastra la convocatoria anterior', () => {
@@ -69,5 +70,18 @@ describe('tablero A', () => {
     expect(viejo).toContain('Temporada 1</span>');
     expect(viejo).not.toContain('Subimos');
     expect(viejo).not.toContain('Bajamos');
+  });
+});
+
+describe('lo que pide la comisión dice cómo va (dic 2026)', () => {
+  it('cada encargo tiene su número al lado, sin NaN ni undefined', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = partidaNueva(seed);
+      for (const obj of s.objectives) {
+        const p = objectiveProgress(s, obj);
+        expect(p, obj.id).toBeTruthy();
+        expect(p).not.toMatch(/NaN|undefined|\$-/);
+      }
+    }
   });
 });

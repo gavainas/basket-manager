@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Lo que pide la comisión dice cómo va (02/12/2026)**: en El club los tres encargos decían "en curso" y nada más: "Ganar al menos 5 partidos — EN CURSO" no decía si ibas 1 de 5 o 4 de 5. Ahora cada uno lleva su número al lado: "· 3 de 5", "· 0 de 1" (asados), "· vamos 4°", "· hoy $306", "· no se fue nadie". Al cumplirse queda sólo la marca. Test en `tests/hub.test.ts`; visto en el navegador.
+
 - **"Se peleó con su DT" dice que es el DT (02/12/2026)**: el evento "La figura de ellos anda buscando" decía "Joaquín Torres (Ferro del Norte) se peleó con Damián Batista", y con Rodri Batista en el plantel se leía como una pelea con uno de los nuestros. Ahora: "se peleó con su DT, Damián Batista, y hace dos semanas que no entrena". Visto jugando una T1.
 
 - **El que se lesiona en el partido queda marcado en el banco (02/12/2026)**: en la fecha 1 de una T1, Seba Cardozo "chocó en la lucha por un rebote y quedó sentido el hombro" y salió; en el banco seguía como cualquier suplente, con 95 de piernas y el ⇄ activo, que no hacía nada (el motor no deja volver a un lesionado). Y el aviso de cansancio podía ofrecerlo de recambio por tener las piernas frescas. Ahora la fila va tachada con "lesionado", el ⇄ apagado con su título, y ni el aviso de cansancio ni el del puesto sin cubrir lo proponen. Visto en el navegador.

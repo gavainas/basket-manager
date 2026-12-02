@@ -1,6 +1,6 @@
 import { clamp } from './balance';
 import { activePlayers, clubPosition } from './match';
-import { listaY } from './nombres';
+import { listaY, pesos } from './nombres';
 import { logClubEvent, semanaDeCierre } from './timeline';
 import type { GameState, Objective } from './types';
 import type { Rng } from './rng';
@@ -16,6 +16,8 @@ interface ObjectiveDef {
   status: (state: GameState, target: number, seasonOver: boolean) => ObjectiveStatus;
   /** El target no puede pasarse de las fechas que tiene la liga. */
   fitToSeason?: boolean;
+  /** Cómo va, dicho corto ("3 de 5", "vamos 4°"): el número contra el que se mide. */
+  progress: (state: GameState, target: number) => string;
 }
 
 const DEFS: ObjectiveDef[] = [
@@ -23,6 +25,7 @@ const DEFS: ObjectiveDef[] = [
     id: 'position',
     label: (t) => (t === 1 ? 'Salir campeones' : `Terminar entre los ${t} primeros`),
     makeTarget: (ambition, rng) => Math.max(1, 6 - ambition - rng.int(0, 1)),
+    progress: (s) => `vamos ${clubPosition(s)}°`,
     status: (s, t, over) => {
       const pos = clubPosition(s);
       if (over) return pos <= t ? 'cumplido' : 'fallado';
@@ -34,6 +37,7 @@ const DEFS: ObjectiveDef[] = [
     label: (t) => `Ganar al menos ${t} partidos`,
     makeTarget: (ambition, rng) => Math.min(8, 3 + ambition + rng.int(0, 1)),
     fitToSeason: true,
+    progress: (s, t) => `${s.standings.find((r) => r.teamId === 'club')?.wins ?? 0} de ${t}`,
     status: (s, t, over) => {
       const row = s.standings.find((r) => r.teamId === 'club')!;
       if (row.wins >= t) return 'cumplido';
@@ -46,6 +50,7 @@ const DEFS: ObjectiveDef[] = [
     id: 'money',
     label: (t) => `Cerrar la temporada con al menos $${t} en caja`,
     makeTarget: (ambition, rng) => 300 + ambition * 100 + rng.int(0, 2) * 50,
+    progress: (s) => `hoy ${pesos(Math.round(s.club.money))}`,
     status: (s, t, over) => {
       if (over) return s.club.money >= t ? 'cumplido' : 'fallado';
       return s.club.money >= t ? 'en_curso' : 'en_riesgo';
@@ -60,6 +65,8 @@ const DEFS: ObjectiveDef[] = [
           ? 'Que no se vaya más de 1 jugador'
           : `Que no se vayan más de ${t} jugadores`,
     makeTarget: (ambition, rng) => Math.max(0, 2 - Math.floor(ambition / 2) + rng.int(0, 1)),
+    progress: (s) =>
+      s.playersLeftCount === 0 ? 'no se fue nadie' : s.playersLeftCount === 1 ? 'se fue 1' : `se fueron ${s.playersLeftCount}`,
     status: (s, t, over) => {
       if (s.playersLeftCount > t) return 'fallado';
       return over ? 'cumplido' : 'en_curso';
@@ -69,6 +76,7 @@ const DEFS: ObjectiveDef[] = [
     id: 'climate',
     label: (t) => `Mantener el ambiente social en ${t} o más`,
     makeTarget: (ambition, rng) => 55 + ambition * 3 + rng.int(0, 5),
+    progress: (s) => `hoy ${Math.round(s.club.socialClimate)}`,
     status: (s, t, over) => {
       if (over) return s.club.socialClimate >= t ? 'cumplido' : 'fallado';
       return s.club.socialClimate >= t ? 'en_curso' : 'en_riesgo';
@@ -78,6 +86,7 @@ const DEFS: ObjectiveDef[] = [
     id: 'roster',
     label: (t) => `Terminar con un plantel de ${t}+ jugadores`,
     makeTarget: (ambition, rng) => 10 + Math.min(2, Math.floor(ambition / 2)) + rng.int(0, 1),
+    progress: (s) => `hoy ${activePlayers(s.players).length}`,
     status: (s, t, over) => {
       const count = activePlayers(s.players).length;
       if (over) return count >= t ? 'cumplido' : 'fallado';
@@ -91,6 +100,7 @@ const DEFS: ObjectiveDef[] = [
         ? 'Juntar al plantel: 1 asado con más de la mitad del grupo'
         : `Juntar al plantel: ${t} asados con más de la mitad del grupo`,
     makeTarget: (ambition, rng) => Math.min(3, 1 + Math.floor(ambition / 2) + rng.int(0, 1)),
+    progress: (s, t) => `${(s.asadoHistory ?? []).filter((a) => a.good).length} de ${t}`,
     status: (s, t, over) => {
       const good = (s.asadoHistory ?? []).filter((a) => a.good).length;
       if (good >= t) return 'cumplido';
@@ -134,6 +144,12 @@ export function objectiveStatus(state: GameState, obj: Objective, seasonOver: bo
   const def = DEFS.find((d) => d.id === obj.id);
   if (!def) return 'en_curso';
   return def.status(state, obj.target, seasonOver);
+}
+
+/** Cómo va el encargo, dicho corto, para leerlo al lado del estado. */
+export function objectiveProgress(state: GameState, obj: Objective): string | null {
+  const def = DEFS.find((d) => d.id === obj.id);
+  return def ? def.progress(state, obj.target) : null;
 }
 
 /**
