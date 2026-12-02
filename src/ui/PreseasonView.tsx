@@ -230,6 +230,21 @@ function closingRisks(state: GameState): ClosingRisk[] {
       short: `Las cuotas ($${fees}) no cubren los gastos ($${costs})`,
       long: `Las cuotas proyectadas ($${fees}/sem) no cubren los gastos fijos ($${costs}/sem).`,
     });
+  // Los del plantel que todavía no dijeron que sí: al cierre no juegan. Con un
+  // evento de la última semana (la figura que pide beca y queda dudando) se
+  // perdía a un titular con un click y sin aviso (dic 2026).
+  const sinConfirmar = state.players.filter((p) => {
+    const st = ps.continuity[p.id];
+    return !p.leftClub && st && st !== 'confirmado' && st !== 'retirado';
+  });
+  if (sinConfirmar.length > 0) {
+    const nombres = listaY(sinConfirmar.map((p) => p.name));
+    const uno = sinConfirmar.length === 1;
+    risks.push({
+      short: uno ? `${sinConfirmar[0].name} sin confirmar` : `${sinConfirmar.length} del plantel sin confirmar`,
+      long: `${nombres} ${uno ? 'todavía no confirmó' : 'todavía no confirmaron'}: si cerrás la lista así, ${uno ? 'no juega' : 'no juegan'} la temporada.${ps.gestionesLeft > 0 ? ` Te ${ps.gestionesLeft === 1 ? 'queda una gestión' : `quedan ${ps.gestionesLeft} gestiones`} para hablar.` : ''}`,
+    });
+  }
   if (chosenOpt === null)
     risks.push({
       short: 'Sin liga elegida',
