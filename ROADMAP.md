@@ -140,7 +140,8 @@ quién se deja afuera**; **El club dice cómo va cada encargo** ("3 de 5"); el l
 partido queda marcado en el banco; firmarle el cambio de día al delegado **mueve el partido**;
 "Sentar a los dos que no se bancan" sienta a los que mostró La semana aunque también haya
 asado; el vestuario del informe nunca queda mudo y los momentos clave llevan su cuándo como
-rótulo; el cierre no dice "caja sana" si la caja bajó. Y el celular: lo que quedaba
+rótulo; el cierre no dice "caja sana" si la caja bajó; el diálogo de cierre de la
+pretemporada lista un riesgo por renglón. Y el celular: lo que quedaba
 pendiente (cabecera de la pretemporada, fixture del Calendario, "Pasarla sobre la hora").
 Detalle en el changelog.
 
