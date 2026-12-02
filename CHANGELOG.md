@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Se peleó con su DT" dice que es el DT (02/12/2026)**: el evento "La figura de ellos anda buscando" decía "Joaquín Torres (Ferro del Norte) se peleó con Damián Batista", y con Rodri Batista en el plantel se leía como una pelea con uno de los nuestros. Ahora: "se peleó con su DT, Damián Batista, y hace dos semanas que no entrena". Visto jugando una T1.
+
 - **El que se lesiona en el partido queda marcado en el banco (02/12/2026)**: en la fecha 1 de una T1, Seba Cardozo "chocó en la lucha por un rebote y quedó sentido el hombro" y salió; en el banco seguía como cualquier suplente, con 95 de piernas y el ⇄ activo, que no hacía nada (el motor no deja volver a un lesionado). Y el aviso de cansancio podía ofrecerlo de recambio por tener las piernas frescas. Ahora la fila va tachada con "lesionado", el ⇄ apagado con su título, y ni el aviso de cansancio ni el del puesto sin cubrir lo proponen. Visto en el navegador.
 
 - **La tecla de cada sección ya no pisa su nombre (02/12/2026)**: en la barra de arriba de la temporada, el recuadrito con el número (1 a 7) iba arriba a la derecha y a 1280 de ancho tapaba la última letra de "PARTIDOS", "PLANTEL", "FINANZAS" y "EL CLUB". Ahora va abajo, al lado del ícono, como ya estaba en la pretemporada. Visto en el navegador a 1280×720 (temporada y pretemporada).
