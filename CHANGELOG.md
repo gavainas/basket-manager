@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El vestuario nunca queda mudo (02/12/2026)**: en una derrota por 5 de la T2 el informe mostraba el título "El vestuario" y nada abajo. Pasaba en cualquier partido sin historia aparte (sin épica, sin un protagonista en el banco, sin un competitivo que patee un bolso, sin pizzas): con la semilla 1, ya en la primera fecha. Ahora esos partidos dejan una línea según cómo salió ("Festejo corto: dos puntos, ducha y a la cantina", "Se escapó por poco y se notó…", "Derrota sin drama: nadie se peleó, nadie buscó culpables"), elegida por fecha sin tocar el azar del partido; si después viene la chicana al que faltó por flojo, esa va sola. Y la voz que lleva "Masticando bronca por sus minutos" ya no corta la etiqueta en dos renglones (pasa entera abajo del nombre). Test en `tests/partido.test.ts` (falla con el código anterior); fuzz sin textos rotos; visto en el navegador.
+
 - **Lo que pide la comisión dice cómo va (02/12/2026)**: en El club los tres encargos decían "en curso" y nada más: "Ganar al menos 5 partidos — EN CURSO" no decía si ibas 1 de 5 o 4 de 5. Ahora cada uno lleva su número al lado: "· 3 de 5", "· 0 de 1" (asados), "· vamos 4°", "· hoy $306", "· no se fue nadie". Al cumplirse queda sólo la marca. Test en `tests/hub.test.ts`; visto en el navegador.
 
 - **"Se peleó con su DT" dice que es el DT (02/12/2026)**: el evento "La figura de ellos anda buscando" decía "Joaquín Torres (Ferro del Norte) se peleó con Damián Batista", y con Rodri Batista en el plantel se leía como una pelea con uno de los nuestros. Ahora: "se peleó con su DT, Damián Batista, y hace dos semanas que no entrena". Visto jugando una T1.

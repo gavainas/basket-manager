@@ -193,7 +193,7 @@
 .informe-v1 .inf-voz-txt b { font-weight: 600; font-size: 0.95rem; }
 .informe-v1 .inf-voz-txt b .plink { color: var(--text); }
 .informe-v1 .inf-voz-txt > span { font-size: 0.9rem; font-style: italic; line-height: 1.4; color: #dfe5e8; }
-.informe-v1 .inf-voz-est { margin-left: 0.35rem; font: 700 0.66rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.informe-v1 .inf-voz-est { margin-left: 0.35rem; font: 700 0.66rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); display: inline-block; white-space: nowrap; }
 .informe-v1 .inf-voz-est.good { color: var(--good); }
 .informe-v1 .inf-voz-est.warn { color: var(--warn); }
 .informe-v1 .inf-voz-est.bad { color: #ff8a7e; }

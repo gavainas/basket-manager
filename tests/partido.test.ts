@@ -187,6 +187,25 @@ describe('el vestuario habla de los que estuvieron (nov 2026)', () => {
   });
 });
 
+describe('el vestuario nunca queda mudo (dic 2026)', () => {
+  it('todo partido deja al menos una línea, y la de un partido sin historia no contradice el resultado', () => {
+    let tranquilos = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      expect(m.lockerRoom.length, `semilla ${seed}`).toBeGreaterThan(0);
+      if (/Festejo corto|Se ganó sin|Vestuario contento/.test(m.lockerRoom[0])) {
+        tranquilos++;
+        expect(m.won).toBe(true);
+      }
+      if (/Se escapó por poco|se perdió por poco|Bolsos al hombro|Derrota sin drama|Autocrítica/.test(m.lockerRoom[0])) {
+        tranquilos++;
+        expect(m.won).toBe(false);
+      }
+    }
+    expect(tranquilos).toBeGreaterThan(0);
+  });
+});
+
 describe('el aplauso a la figura no contradice su comentario (nov 2026)', () => {
   it('si la figura fue "lo mejor de un partido sin brillos", el vestuario no dice "partidazo"', () => {
     let sinBrillo = 0;
