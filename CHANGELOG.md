@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La semana tranquila no sugiere lo que la caja no paga (02/12/2026)**: el Tablero sin avisos decía "Buen momento para entrenar o hacer un asado" con $106 en caja y el asado a $110 (La semana lo mostraba apagado: "Necesitás $110"). Ahora la sugerencia mira la caja: entrenar y asado, sólo entrenar ("para el asado todavía no alcanza la caja"), o ninguno ("buscar sponsor no cuesta nada"); y fuera de la planificación de la semana no sugiere nada. Test en `tests/hub.test.ts`.
+
 - **El pase libre no pide caja (02/12/2026)**: con la caja en rojo en la pretemporada, fichar a uno de pase libre decía "No te alcanza la caja para cerrar este fichaje (necesitás $0)" y no lo fichaba. Ahora sólo se frena el fichaje que cuesta algo. Encontrado leyendo los textos del fuzz; test en `tests/pretemporada.test.ts`.
 
 - **Tres delegados con su artículo (02/12/2026)**: "con el Perito Godín y Doctora Sanguinetti de tu lado". Entre los delegados del mundo, "Doctora Sanguinetti", "Licenciada Ramos" y "Doctor Olivera" eran los únicos con título y sin artículo (al lado de "el Doctor Varela" y "la Escribana Rossi"); ahora lo llevan. Encontrado leyendo los textos del fuzz; fuzz sin textos rotos.

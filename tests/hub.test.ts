@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Hub, hubReadiness } from '../src/ui/Hub';
+import { Hub, hubReadiness, sugerenciaTranquila } from '../src/ui/Hub';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { objectiveProgress } from '../src/game/objectives';
 
@@ -70,6 +70,18 @@ describe('tablero A', () => {
     expect(viejo).toContain('Temporada 1</span>');
     expect(viejo).not.toContain('Subimos');
     expect(viejo).not.toContain('Bajamos');
+  });
+});
+
+describe('la semana tranquila sugiere lo que la caja deja hacer (dic 2026)', () => {
+  it('no propone el asado si no alcanza, ni nada fuera de la planificación', () => {
+    const s = resolverEventos(partidaNueva(11));
+    expect(sugerenciaTranquila({ ...s, club: { ...s.club, money: 1000 } })).toMatch(/entrenar o hacer un asado/);
+    const justo = sugerenciaTranquila({ ...s, club: { ...s.club, money: 106 } });
+    expect(justo).toMatch(/entrenar/);
+    expect(justo).not.toMatch(/hacer un asado/);
+    expect(sugerenciaTranquila({ ...s, club: { ...s.club, money: 5 } })).toMatch(/sponsor/);
+    expect(sugerenciaTranquila({ ...s, phase: 'callUp' })).toBe('');
   });
 });
 
