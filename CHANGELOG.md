@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Tres delegados con su artículo (02/12/2026)**: "con el Perito Godín y Doctora Sanguinetti de tu lado". Entre los delegados del mundo, "Doctora Sanguinetti", "Licenciada Ramos" y "Doctor Olivera" eran los únicos con título y sin artículo (al lado de "el Doctor Varela" y "la Escribana Rossi"); ahora lo llevan. Encontrado leyendo los textos del fuzz; fuzz sin textos rotos.
+
 - **Los momentos clave llevan el cuándo como rótulo (02/12/2026)**: en el informe, "3er cuarto: Dejaste que se calienten: el equipo sale a morder…" encadenaba dos dos-puntos (pasaba en unas 1.300 de 3.900 líneas de informe en el fuzz: "La bronca como combustible:", "Sacaste a Viera resentido:", "Racha de Ferro del Norte:"…). Ahora el cuándo va como rótulo chico antes de la frase (LA PREVIA, 2DO CUARTO, SUPLEMENTARIO) y la frase arranca con mayúscula. El texto guardado no cambia. Visto en el navegador.
 
 - **"Sentar a los dos que no se bancan" sienta a los que se mostraron (02/12/2026)**: en la T2 elegí el asado y la mesa; La semana decía "→ Martín Techera y Agustín Lemos", y al pasar lista el resultado fue "Agustín Lemos y Walter Giménez se sentaron de mala gana". El asado se aplicaba primero, mejoraba lo vivido entre los que fueron (Techera y Lemos) y la pareja con más roce pasaba a ser otra. Ahora las acciones que apuntan a alguien (la mesa, la charla con el molesto, la gorra, la beca) se aplican antes que las demás, así que hacen lo que La semana dijo que iban a hacer. Test en `tests/vestuario.test.ts`.
