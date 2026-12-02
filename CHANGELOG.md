@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El que se rompe en el partido no "sigue" en la enfermería (02/12/2026)**: después del partido, el Tablero decía "Agustín Lemos sigue en la enfermería" con la lesión de esa misma noche. Ahora dice "Agustín Lemos salió lesionado del partido: 2 semanas afuera"; el que ya venía lesionado sigue con su texto. Test en `tests/hub.test.ts`; visto en el navegador.
+
 - **"¿Cerrar la lista así?" con un riesgo por renglón (02/12/2026)**: en la última semana de la Carrera, el diálogo de cierre juntaba cuatro riesgos (falta uno para los 8, la inscripción fiada, uno sin confirmar, sin liga elegida) en un solo párrafo de nueve renglones. Ahora, con más de uno, van en lista con un punto cada uno y "Después del cierre no se vuelve atrás" abajo. Visto en el navegador.
 
 - **"Pedirle que venga · 1 gestión" entra en su botón (02/12/2026)**: en la libreta de la Carrera, a 1280 de ancho, el "· 1 gestión" se salía del borde del botón (la columna mide 170 px y el texto no podía cortarse). Ahora, si no entra, el costo baja entero al renglón de abajo. Lo mismo para los botones del mercado y del plantel de la pretemporada. Visto en el navegador.

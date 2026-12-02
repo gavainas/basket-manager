@@ -187,13 +187,34 @@ export function watchItems(state: GameState): WatchItem[] {
   } else if (injured.length > 0) {
     const phys = injured.filter((p) => p.injuryReason !== 'laboral');
     const work = injured.filter((p) => p.injuryReason === 'laboral');
-    if (phys.length > 0) {
+    // El que se rompió en el partido de hoy no "sigue" en la enfermería: recién
+    // entra (dic 2026: el Tablero del partido decía "Lemos sigue en la
+    // enfermería" con la lesión de esa misma noche).
+    const recien = state.phase === 'matchResult'
+      ? phys.filter((p) =>
+          p.timeline.some((e) => e.kind === 'lesion' && e.season === state.seasonNumber && e.week === state.week && e.text.startsWith('Se lesionó en pleno partido'))
+        )
+      : [];
+    const siguen = phys.filter((p) => !recien.includes(p));
+    if (recien.length > 0) {
       items.push({
         kind: 'fisico',
         cls: 'warn',
-        text: `${phys.length === 1 ? `${phys[0].name} sigue` : `${phys.length} jugadores siguen`} en la enfermería.`,
+        text:
+          recien.length === 1
+            ? `${recien[0].name} salió lesionado del partido: ${recien[0].injuryWeeks === 1 ? 'una semana' : `${recien[0].injuryWeeks} semanas`} afuera.`
+            : `${listaY(recien.map((p) => p.name))} salieron lesionados del partido.`,
         tile: 'plantilla',
-        who: phys.map((p) => p.id),
+        who: recien.map((p) => p.id),
+      });
+    }
+    if (siguen.length > 0) {
+      items.push({
+        kind: 'fisico',
+        cls: 'warn',
+        text: `${siguen.length === 1 ? `${siguen[0].name} sigue` : `${siguen.length} jugadores siguen`} en la enfermería.`,
+        tile: 'plantilla',
+        who: siguen.map((p) => p.id),
       });
     }
     if (work.length > 0) {

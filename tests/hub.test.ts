@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Hub, hubReadiness, sugerenciaTranquila } from '../src/ui/Hub';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { objectiveProgress } from '../src/game/objectives';
+import { watchItems } from '../src/ui/watch';
+import type { GameState } from '../src/game/types';
 
 describe('tablero A', () => {
   it('no confunde sanos con confirmados ni arrastra la convocatoria anterior', () => {
@@ -70,6 +72,24 @@ describe('tablero A', () => {
     expect(viejo).toContain('Temporada 1</span>');
     expect(viejo).not.toContain('Subimos');
     expect(viejo).not.toContain('Bajamos');
+  });
+});
+
+describe('el que se rompió en el partido no "sigue" en la enfermería (dic 2026)', () => {
+  it('después del partido, el recién lesionado sale como tal y el de antes como siempre', () => {
+    const base = partidaNueva(11);
+    const s: GameState = structuredClone({ ...base, phase: 'matchResult' as const });
+    const [hoy, antes] = s.players.filter((p) => !p.leftClub);
+    for (const p of [hoy, antes]) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 2;
+      p.injuryReason = 'fisica';
+    }
+    hoy.timeline.push({ season: s.seasonNumber, week: s.week, kind: 'lesion', text: 'Se lesionó en pleno partido: se dobló el tobillo.' });
+    const textos = watchItems(s).map((i) => i.text).join(' | ');
+    expect(textos).toContain(`${hoy.name} salió lesionado del partido: 2 semanas afuera.`);
+    expect(textos).toContain(`${antes.name} sigue en la enfermería.`);
+    expect(watchItems({ ...s, phase: 'planning' }).map((i) => i.text).join(' | ')).toContain('2 jugadores siguen en la enfermería');
   });
 });
 
