@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Sentar a los dos que no se bancan" sienta a los que se mostraron (02/12/2026)**: en la T2 elegí el asado y la mesa; La semana decía "→ Martín Techera y Agustín Lemos", y al pasar lista el resultado fue "Agustín Lemos y Walter Giménez se sentaron de mala gana". El asado se aplicaba primero, mejoraba lo vivido entre los que fueron (Techera y Lemos) y la pareja con más roce pasaba a ser otra. Ahora las acciones que apuntan a alguien (la mesa, la charla con el molesto, la gorra, la beca) se aplican antes que las demás, así que hacen lo que La semana dijo que iban a hacer. Test en `tests/vestuario.test.ts`.
+
 - **La tira de la semana dice "Asado" entero (02/12/2026)**: con el asado elegido, el día de hoy en la tira de La semana decía "Asado previst": la columna de un día común no tiene lugar para "previsto" y la palabra se cortaba. Ahora la marca dice "Asado" (y "Hubo asado" después). Visto en el navegador a 1280×720.
 
 - **"Faltan 8 de los 8" (02/12/2026)**: al fundar el club en la Carrera, la cabecera decía "0 confirmados · faltan 8 para los 8" y "Si cerramos hoy: Faltan 8 de los 8: sin eso no hay temporada". Con nadie confirmado ahora dice "hacen falta 8" y "Faltan los 8: sin eso no hay temporada"; con alguno, sigue la cuenta ("faltan 3 para los 8"). Visto en el navegador.
