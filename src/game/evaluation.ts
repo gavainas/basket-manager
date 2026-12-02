@@ -185,6 +185,12 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   } else if (retentionScore >= 80 && state.club.socialPrestige >= 60 && winPct < 0.45) {
     outcomeTitle = 'Gran grupo, poco roce deportivo';
     outcomeText = 'Deportivamente flojo, pero el grupo humano quedó fuerte y nadie se quiere ir. Hay base para crecer.';
+  } else if (financeScore >= 60 && retentionScore >= 70 && state.club.money < state.startingMoney) {
+    // Con la caja más flaca que al arrancar no es "mejor que como lo
+    // encontraste" (dic 2026: $213 → $137 leía "Caja sana", al lado del aviso
+    // de que no llegaba a la inscripción).
+    outcomeTitle = 'Club ordenado, con la caja justa';
+    outcomeText = 'El plantel quedó entero y la caja en positivo, aunque más flaca que al arrancar. No hubo gloria, pero el club sigue en pie.';
   } else if (financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Club ordenado y sostenible';
     outcomeText = 'Caja sana, plantel estable. No hubo gloria, pero el club está mejor que como lo encontraste.';

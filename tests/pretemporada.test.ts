@@ -383,6 +383,22 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     expect(ev.outcomeTitle).toMatch(/descenso|más abajo/);
     expect(ev.outcomeText).not.toMatch(/mejor que como lo encontraste/);
   });
+
+  it('con la caja más flaca que al arrancar no dice "caja sana" (dic 2026)', () => {
+    // $213 → $137, nadie se fue, mitad de tabla: leía "Club ordenado y
+    // sostenible. Caja sana…" al lado del aviso de que no llegaba a la ficha.
+    const flaca: GameState = structuredClone(fin);
+    flaca.playoffs = null;
+    flaca.playersLeftCount = 0;
+    flaca.memorableMoments = [];
+    flaca.startingMoney = 213;
+    flaca.club.money = 137;
+    const ev = computeSeasonEvaluation(flaca);
+    expect(ev.outcomeText).not.toMatch(/Caja sana|mejor que como lo encontraste/);
+    const sana: GameState = structuredClone(flaca);
+    sana.club.money = 400;
+    expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
+  });
 });
 
 /**

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El cierre no dice "caja sana" si la caja bajó (02/12/2026)**: la T2 cerró 7° con $137 (había arrancado con $213) y el título fue "Club ordenado y sostenible: caja sana, plantel estable… el club está mejor que como lo encontraste", al lado del aviso del pie: "la caja no llega a la inscripción". La nota financiera da "Buena" con cualquier caja positiva que conserve dos tercios, y eso alcanzaba. Ahora, con la caja por debajo de la del arranque, el título es "Club ordenado, con la caja justa": "el plantel quedó entero y la caja en positivo, aunque más flaca que al arrancar". Test en `tests/pretemporada.test.ts` (falla con el código anterior).
+
 - **La semana tranquila no sugiere lo que la caja no paga (02/12/2026)**: el Tablero sin avisos decía "Buen momento para entrenar o hacer un asado" con $106 en caja y el asado a $110 (La semana lo mostraba apagado: "Necesitás $110"). Ahora la sugerencia mira la caja: entrenar y asado, sólo entrenar ("para el asado todavía no alcanza la caja"), o ninguno ("buscar sponsor no cuesta nada"); y fuera de la planificación de la semana no sugiere nada. Test en `tests/hub.test.ts`.
 
 - **El pase libre no pide caja (02/12/2026)**: con la caja en rojo en la pretemporada, fichar a uno de pase libre decía "No te alcanza la caja para cerrar este fichaje (necesitás $0)" y no lo fichaba. Ahora sólo se frena el fichaje que cuesta algo. Encontrado leyendo los textos del fuzz; test en `tests/pretemporada.test.ts`.
