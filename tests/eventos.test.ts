@@ -5,6 +5,8 @@ import { Rng } from '../src/game/rng';
 import type { GameState, MatchResult } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 import { watchItems } from '../src/ui/watch';
+import { userGameDay } from '../src/game/moments';
+import { userFixtureOfWeek, weekDayOfDate } from '../src/game/world';
 
 /** Un partido terminado, con lo justo para el historial. */
 function partido(week: number, won: boolean): MatchResult {
@@ -525,5 +527,34 @@ describe('"la cara nueva" es nueva de verdad (dic 2026)', () => {
     s.seasonNumber = 2;
     star.joinedSeason = 2;
     expect(ev.text(s, activo)).toMatch(/cara nueva/);
+  });
+});
+
+describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', () => {
+  const ev = getEvent('cambio_de_dia');
+  it('el fixture y el día de la tira pasan al día que pidió; si no firmás, queda como estaba', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 4; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (!ev.canFire(s)) continue;
+        const antes = userGameDay(s);
+        const firmado: GameState = structuredClone(s);
+        ev.resolve(firmado, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        const despues = userGameDay(firmado);
+        expect(despues).not.toBe(antes);
+        expect(weekDayOfDate(userFixtureOfWeek(firmado.world, week)!.date)).toBe(despues);
+        expect(ev.text(s, { defId: 'cambio_de_dia' })).toContain(`¿Jugamos el ${despues}?`);
+        const plantado: GameState = structuredClone(s);
+        ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1));
+        expect(userGameDay(plantado)).toBe(antes);
+        // La fecha de la semana siguiente no se toca.
+        if (week < base.seasonLength) expect(userGameDay({ ...firmado, week: week + 1 })).toBe(antes);
+        probados++;
+        break;
+      }
+    }
+    expect(probados).toBeGreaterThan(0);
   });
 });

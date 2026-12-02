@@ -12,7 +12,7 @@ import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
-import { dayLabel, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { dayLabel, moverPartidoDelClub, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -1849,6 +1849,7 @@ export const EVENTS: EventDef[] = [
           logPlayerEvent(p, s.seasonNumber, s.week, 'ausencia', `La fecha se pasó al ${alt} y ese día no puede: no está esta semana.`);
         }
         s.club.socialPrestige = clamp(s.club.socialPrestige + 1);
+        moverPartidoDelClub(s.world, s.week, alt);
         logClubEvent(s, 'social', `El club le firmó a ${r.rival.name} el cambio de la fecha al ${alt}.`);
         if (pisados.length === 0) {
           return `Firmaste y ${r.team.delegate} te mandó tres emojis de aplauso. A nadie del plantel le pisaba el ${alt}: sale gratis, y en la liga se acuerdan de quién ayuda.`;
