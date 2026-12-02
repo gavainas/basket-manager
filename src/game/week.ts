@@ -116,7 +116,13 @@ export function confirmActions(state: GameState, timing: 'temprana' | 'tarde' = 
   const s: GameState = structuredClone(state);
   s.callUpTiming = timing;
   const rng = new Rng(s.seed);
-  for (const id of s.actionsChosen) {
+  // Las acciones que apuntan a alguien (la pareja con roce, el más molesto,
+  // los que deben) van primero: La semana mostró a quién, y si el asado se
+  // aplicaba antes movía las relaciones y la mesa la terminaban otros dos
+  // ("Martín Techera y Agustín Lemos" en la lista, "Lemos y Giménez" en el
+  // resultado; dic 2026).
+  const orden = [...s.actionsChosen].sort((a, b) => Number(!getAction(a).objetivo) - Number(!getAction(b).objetivo));
+  for (const id of orden) {
     const def = getAction(id);
     const check = def.available(s);
     if (!check.ok) {

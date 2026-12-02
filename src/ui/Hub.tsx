@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import type { GameState, Player, Position } from '../game/types';
 import { BALANCE } from '../game/balance';
 import { activePlayers } from '../game/match';
+import { getAction } from '../game/actions';
 import { CAUSE_SHORT } from '../game/mood';
 import { lecturaDelCruce } from '../game/playoffs';
 import { clubByLegacyId, USER_CLUB_ID, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
@@ -145,6 +146,21 @@ function partirAviso(text: string): [string, string] {
 }
 
 /** Días que faltan para el partido, contados desde el día en que va la semana. */
+/**
+ * Lo que conviene hacer en una semana sin avisos, mirando lo que la caja deja
+ * hacer: "buen momento para entrenar o hacer un asado" salía con $106 en caja y
+ * el asado a $110 (dic 2026). Sólo mientras se planifica la semana.
+ */
+export function sugerenciaTranquila(state: GameState): string {
+  if (state.phase !== 'planning') return '';
+  const entrenar = getAction('training').available(state).ok;
+  const asado = getAction('asado').available(state).ok;
+  if (entrenar && asado) return ' Buen momento para entrenar o hacer un asado.';
+  if (entrenar) return ' Buen momento para entrenar; para el asado todavía no alcanza la caja.';
+  if (asado) return ' Buen momento para hacer un asado.';
+  return ' La caja no da para entrenar ni para el asado: buscar sponsor no cuesta nada.';
+}
+
 function diasParaElPartido(state: GameState): number {
   return Math.max(0, -weekTimeline(state).todayOffset);
 }
@@ -357,7 +373,7 @@ export function Hub({ state }: { state: GameState }) {
         {warnings.length === 0 ? (
           /* "Nada urgente", no "nadie con problemas": el radar avisa desde la segunda
              semana de deuda y el Plantel ya marca al que debe una (nov 2026). */
-          <p className="tablero-tranquila">Semana tranquila: nada urgente a la vista. Buen momento para entrenar o hacer un asado.</p>
+          <p className="tablero-tranquila">Semana tranquila: nada urgente a la vista.{sugerenciaTranquila(state)}</p>
         ) : (
           <div className="tablero-avisos">{visibles.map(aviso)}</div>
         )}

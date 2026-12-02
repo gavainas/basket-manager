@@ -196,7 +196,7 @@
   gap: 1.1rem 2.6rem;
   align-items: start;
 }
-.liga .lg-ligas > :is(.lg-inscribir, .lg-segundo) { grid-column: 1 / -1; }
+.liga .lg-ligas > :is(.lg-inscribir, .lg-inscribir-ancla, .lg-segundo) { grid-column: 1 / -1; }
 .liga .lg-ligas-frase { margin-top: 0.8rem; max-width: 44ch; }
 .liga .lg-ligas-lista { margin-top: 0.7rem; }
 .liga .lg-liga {
@@ -417,4 +417,11 @@
   .liga .lg-liga { grid-template-columns: minmax(0, 1fr); }
   .liga .lg-rk-grilla.c4,
   .liga .lg-rk-grilla.c3 { grid-template-columns: minmax(0, 1fr); }
+  /* El Calendario: el resultado ("G 74-60", "ESTA SEMANA") se salía unos 20 px
+     a la derecha. Menos aire entre columnas, la fecha en dos renglones y los
+     nombres que bajan de línea si hace falta (dic 2026). */
+  .liga .lg-cal .bd-tabla td { padding-left: 0.35rem; padding-right: 0.35rem; }
+  .liga .lg-cal .bd-tabla td:not(.num) { white-space: normal; }
+  .liga .lg-cal .bd-tabla td.lg-cal-hora { width: 3.4rem; }
+  .liga .lg-cal .lg-hoy { font-size: 0.66rem; letter-spacing: 0.06em; }
 }

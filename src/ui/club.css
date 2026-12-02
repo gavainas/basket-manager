@@ -118,6 +118,7 @@
 .elclub .ec-encargo.bad .ec-encargo-nro { color: #ff8a7e; }
 .elclub .ec-encargo-txt { font-size: 1rem; font-weight: 600; line-height: 1.3; }
 .elclub .ec-encargo-va { font: 600 0.72rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+.elclub .ec-encargo-prog { font-size: 0.9rem; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
 .elclub .ec-promesas-tit { border-top: 1px dashed var(--linea-suave) !important; }
 .elclub .ec-promesa {
   display: grid;

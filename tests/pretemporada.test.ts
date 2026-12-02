@@ -5,7 +5,7 @@ import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
-import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
+import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
 import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
@@ -383,6 +383,22 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     expect(ev.outcomeTitle).toMatch(/descenso|más abajo/);
     expect(ev.outcomeText).not.toMatch(/mejor que como lo encontraste/);
   });
+
+  it('con la caja más flaca que al arrancar no dice "caja sana" (dic 2026)', () => {
+    // $213 → $137, nadie se fue, mitad de tabla: leía "Club ordenado y
+    // sostenible. Caja sana…" al lado del aviso de que no llegaba a la ficha.
+    const flaca: GameState = structuredClone(fin);
+    flaca.playoffs = null;
+    flaca.playersLeftCount = 0;
+    flaca.memorableMoments = [];
+    flaca.startingMoney = 213;
+    flaca.club.money = 137;
+    const ev = computeSeasonEvaluation(flaca);
+    expect(ev.outcomeText).not.toMatch(/Caja sana|mejor que como lo encontraste/);
+    const sana: GameState = structuredClone(flaca);
+    sana.club.money = 400;
+    expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
+  });
 });
 
 /**
@@ -576,5 +592,49 @@ describe('el cierre lee al quinteto contra la liga donde se anotó (dic 2026)', 
       const fuerte = paso(abajo, { type: 'PS_CLOSE' }).preseason!.summary!;
       expect(fuerte.strengths.join(' ')).toMatch(/pelear arriba en esta liga/);
     }
+  });
+});
+
+describe('el pase libre no pide caja (dic 2026)', () => {
+  it('con la caja en rojo se puede fichar a uno que no cuesta nada, y no al que cuesta', () => {
+    const s = createPreseasonNewGame(3);
+    s.club.money = -20;
+    const libre = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    const r = signMarketPlayer(s, libre, new Rng(1), { demandApplied: null, cost: 0 });
+    expect(r.ok).toBe(true);
+    expect(r.text).not.toMatch(/necesitás \$0/);
+    expect(s.players.some((p) => p.name === libre.name)).toBe(true);
+    const otro = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    expect(signMarketPlayer(s, otro, new Rng(1), { demandApplied: null, cost: 40 }).ok).toBe(false);
+  });
+});
+
+describe('negociar con uno del plantel (dic 2026)', () => {
+  it('nadie pide la beca que ya tiene', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = createPreseasonNewGame(seed);
+      for (const [id, d] of Object.entries(s.preseason!.playerDemands)) {
+        const p = s.players.find((x) => x.id === id)!;
+        if (p.feeStatus === 'beca_parcial') expect(d).not.toBe('beca_parcial');
+        if (p.feeStatus === 'beca_total') expect(['beca', 'beca_parcial']).not.toContain(d);
+      }
+    }
+  });
+
+  it('dejarla pendiente devuelve la gestión (lo que pide ya estaba a la vista)', () => {
+    let probadas = 0;
+    for (let seed = 1; seed <= 20 && probadas < 3; seed++) {
+      const s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      const id = Object.keys(s.preseason!.playerDemands)[0];
+      if (!id) continue;
+      probadas++;
+      const abierta = paso(s, { type: 'PS_OPEN_NEGOTIATION', id, isMarket: false });
+      expect(abierta.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft - 1);
+      const despues = paso(abierta, { type: 'PS_NEGOTIATE', decision: 'later' });
+      expect(despues.preseason!.negotiation).toBeNull();
+      expect(despues.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft);
+      expect(despues.preseason!.continuity[id]).toBe('pide_condicion');
+    }
+    expect(probadas).toBeGreaterThan(0);
   });
 });

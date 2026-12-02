@@ -57,6 +57,23 @@ const CORTO: Record<PlayerEmotion, string> = {
 /** En la fila entra el apodo si lo tiene, y si no el apellido (como en el Tablero). */
 
 /** Cuántos momentos clave se ven antes de "ver todos", y cuántas voces del vestuario. */
+/**
+ * Un momento clave con su cuándo como rótulo ("3ER CUARTO", "LA PREVIA") y no
+ * como "3er cuarto: …": cuando la frase ya tenía sus dos puntos quedaba
+ * "3er cuarto: Dejaste que se calienten: el equipo sale a morder" (dic 2026).
+ */
+const CUANDO = /^(La previa|1er cuarto|2do cuarto|3er cuarto|4to cuarto|Suplementario): (.+)$/;
+function MomentoClave({ texto }: { texto: string }) {
+  const m = CUANDO.exec(texto);
+  if (!m) return <span>{texto}</span>;
+  const resto = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  return (
+    <span>
+      <span className="inf-cuando">{m[1]}</span> {resto}
+    </span>
+  );
+}
+
 const MOMENTOS_A_LA_VISTA = 5;
 const VOCES_A_LA_VISTA = 3;
 
@@ -335,7 +352,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
                 {momentos.map(({ h, n }) => (
                   <li key={n}>
                     <span className="inf-nro">{n}</span>
-                    <span>{h}</span>
+                    <MomentoClave texto={h} />
                   </li>
                 ))}
               </ol>

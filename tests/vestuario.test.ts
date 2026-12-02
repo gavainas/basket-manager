@@ -237,6 +237,22 @@ describe('"Sentar a los dos que no se bancan" (sep 2026, decidido por Gabi): la 
 });
 
 describe('la acción que elige sola dice a quién (nov 2026)', () => {
+  it('con el asado elegido antes, la mesa sienta a la pareja que se mostró (dic 2026)', () => {
+    for (const seed of [1, 2, 3]) {
+      const { s } = conRoce(seed);
+      const linea = getAction('mediate').objetivo!(s)!;
+      let t = paso({ ...s, pendingEvent: null, club: { ...s.club, money: 1000 } }, { type: 'TOGGLE_ACTION', id: 'asado' });
+      t = paso(t, { type: 'TOGGLE_ACTION', id: 'mediate' });
+      expect(t.actionsChosen).toEqual(['asado', 'mediate']);
+      const lista = paso(t, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const log = lista.actionsLog.find((l) => l.startsWith('Sentar a los dos que no se bancan: '))!;
+      for (const n of linea.split(' y ')) expect(log).toContain(n);
+      // La mesa va antes que el asado: el asado mueve lo vivido entre los que
+      // fueron, y con eso podía cambiar quiénes son "los dos que no se bancan".
+      expect(lista.actionsLog.findIndex((l) => l.startsWith('Sentar'))).toBeLessThan(lista.actionsLog.findIndex((l) => l.startsWith('Organizar asado')));
+    }
+  });
+
   it('la mesa nombra a la misma pareja que después sienta', () => {
     const { s, a, b } = conRoce(1);
     const nombres = [a, b].map((id) => s.players.find((p) => p.id === id)!.name);

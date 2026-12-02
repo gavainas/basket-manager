@@ -206,7 +206,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
     const faltanJug = faltan === 1 ? 'Falta 1 jugador' : `Faltan ${faltan} jugadores`;
     risks.push({
       short: carrera
-        ? `${faltanTxt} de los ${min}: sin eso no hay temporada`
+        ? `${faltan === min ? `Faltan los ${min}` : `${faltanTxt} de los ${min}`}: sin eso no hay temporada`
         : `${faltanTxt} para el mínimo de ${min}`,
       long: carrera
         ? `${faltanJug} para los ${min} que pide la liga. Acá no hay jugadores de emergencia: si cerrás así, no hay temporada.`
@@ -230,6 +230,21 @@ function closingRisks(state: GameState): ClosingRisk[] {
       short: `Las cuotas ($${fees}) no cubren los gastos ($${costs})`,
       long: `Las cuotas proyectadas ($${fees}/sem) no cubren los gastos fijos ($${costs}/sem).`,
     });
+  // Los del plantel que todavía no dijeron que sí: al cierre no juegan. Con un
+  // evento de la última semana (la figura que pide beca y queda dudando) se
+  // perdía a un titular con un click y sin aviso (dic 2026).
+  const sinConfirmar = state.players.filter((p) => {
+    const st = ps.continuity[p.id];
+    return !p.leftClub && st && st !== 'confirmado' && st !== 'retirado';
+  });
+  if (sinConfirmar.length > 0) {
+    const nombres = listaY(sinConfirmar.map((p) => p.name));
+    const uno = sinConfirmar.length === 1;
+    risks.push({
+      short: uno ? `${sinConfirmar[0].name} sin confirmar` : `${sinConfirmar.length} del plantel sin confirmar`,
+      long: `${nombres} ${uno ? 'todavía no confirmó' : 'todavía no confirmaron'}: si cerrás la lista así, ${uno ? 'no juega' : 'no juegan'} la temporada.${ps.gestionesLeft > 0 ? ` Te ${ps.gestionesLeft === 1 ? 'queda una gestión' : `quedan ${ps.gestionesLeft} gestiones`} para hablar.` : ''}`,
+    });
+  }
   if (chosenOpt === null)
     risks.push({
       short: 'Sin liga elegida',
@@ -384,7 +399,10 @@ function PreseasonRecursos({ state, dispatch }: Props) {
     const sinTemporada = carrera && confirmed.length < min;
     setConfirmReq({
       title: sinTemporada ? 'Si cerrás así, no hay temporada' : '¿Cerrar la lista así?',
-      message: `${risks.map((r) => r.long).join(' ')} Después del cierre no se vuelve atrás.`,
+      // Un riesgo por renglón: con cuatro, el párrafo era una pared de texto.
+      ...(risks.length > 1
+        ? { items: risks.map((r) => r.long), message: 'Después del cierre no se vuelve atrás.' }
+        : { message: `${risks[0].long} Después del cierre no se vuelve atrás.` }),
       confirmLabel: sinTemporada ? 'Cerrar igual' : 'Cerrar e inscribir igual',
       danger: sinTemporada,
       icon: 'alerta',
@@ -496,7 +514,7 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
           <span className={`ps-dato-v ${faltan > 0 ? 'bad' : 'good'}`}>{confirmed}</span>
           <span className="ps-dato-s">
             {confirmed === 1 ? 'confirmado' : 'confirmados'} ·{' '}
-            {faltan > 0 ? `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}` : `el mínimo es ${min}`}
+            {faltan > 0 ? (faltan === min ? `hacen falta ${min}` : `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}`) : `el mínimo es ${min}`}
           </span>
         </div>
         <div className="ps-dato">
@@ -1414,6 +1432,12 @@ function NegotiationModal({ state, dispatch }: Props) {
   const bronca = broncaQueCruza(player, state.seasonNumber);
   const counter = COUNTER_OFFERS[demand];
   const canCounter = counter && counter.result !== 'medio_pase' && !ps.counterUsed[player.id];
+  // Lo que cuesta decir que sí a un pedido de plata, en la cuota de cada semana.
+  const cuotaAhora = weeklyFee(player.feeStatus === 'pendiente' ? { ...player, feeStatus: 'pagada' } : player);
+  const cuotaMenos =
+    demand === 'beca' || demand === 'beca_parcial'
+      ? cuotaAhora - weeklyFee({ ...player, feeStatus: demand === 'beca' ? 'beca_total' : 'beca_parcial' })
+      : 0;
   return (
     <div className="modal-backdrop">
       <div className="modal negociacion">
@@ -1437,11 +1461,14 @@ function NegotiationModal({ state, dispatch }: Props) {
         <div className="options">
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'accept' })}>
             Aceptar y prometérselo
-            <span className="opt-hint">{hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}</span>
+            <span className="opt-hint">
+              {hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}
+              {cuotaMenos > 0 && ` · la caja cobra $${cuotaMenos} menos por semana`}
+            </span>
           </button>
           {canCounter && (
             <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'counter' })}>
-              {counter.label}
+              {counter.result === 'beca_parcial' && player.feeStatus === 'beca_parcial' ? 'Que siga con su media beca' : counter.label}
               <span className="opt-hint">{hasGrudge ? 'Con la deuda del año pasado, ni la va a escuchar' : 'Puede aceptar o mantenerse firme (una sola vez)'}</span>
             </button>
           )}
@@ -1451,6 +1478,7 @@ function NegotiationModal({ state, dispatch }: Props) {
           </button>
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'later' })}>
             Dejar la negociación pendiente
+            <span className="opt-hint">No gasta la gestión: lo que pide ya lo sabías</span>
           </button>
         </div>
       </div>

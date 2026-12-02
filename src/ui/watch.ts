@@ -7,7 +7,7 @@ import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
 import { listaY, pesos } from '../game/nombres';
-import { objectiveStatus } from '../game/objectives';
+import { objectiveProgress, objectiveStatus } from '../game/objectives';
 import { buildSocialMap } from '../game/socialMap';
 
 /**
@@ -162,7 +162,9 @@ export function watchItems(state: GameState): WatchItem[] {
   // "Lesionado" junta dos historias distintas: el que está roto de verdad y el
   // que no viene porque el laburo no lo deja. Cada una con su texto.
   const returning = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks === 1);
-  const injured = active.filter((x) => x.status === 'lesionado');
+  // Los que no vuelven la semana que viene, aparte (antes, con uno volviendo,
+  // el que seguía roto no se nombraba).
+  const injured = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks !== 1);
   if (returning.length > 0) {
     const backPhys = returning.filter((p) => p.injuryReason !== 'laboral');
     const backWork = returning.filter((p) => p.injuryReason === 'laboral');
@@ -184,16 +186,38 @@ export function watchItems(state: GameState): WatchItem[] {
         who: backWork.map((p) => p.id),
       });
     }
-  } else if (injured.length > 0) {
+  }
+  if (injured.length > 0) {
     const phys = injured.filter((p) => p.injuryReason !== 'laboral');
     const work = injured.filter((p) => p.injuryReason === 'laboral');
-    if (phys.length > 0) {
+    // El que se rompió en el partido de hoy no "sigue" en la enfermería: recién
+    // entra (dic 2026: el Tablero del partido decía "Lemos sigue en la
+    // enfermería" con la lesión de esa misma noche).
+    const recien = state.phase === 'matchResult'
+      ? phys.filter((p) =>
+          p.timeline.some((e) => e.kind === 'lesion' && e.season === state.seasonNumber && e.week === state.week && e.text.startsWith('Se lesionó en pleno partido'))
+        )
+      : [];
+    const siguen = phys.filter((p) => !recien.includes(p));
+    if (recien.length > 0) {
       items.push({
         kind: 'fisico',
         cls: 'warn',
-        text: `${phys.length === 1 ? `${phys[0].name} sigue` : `${phys.length} jugadores siguen`} en la enfermería.`,
+        text:
+          recien.length === 1
+            ? `${recien[0].name} salió lesionado del partido: ${recien[0].injuryWeeks === 1 ? 'una semana' : `${recien[0].injuryWeeks} semanas`} afuera.`
+            : `${listaY(recien.map((p) => p.name))} salieron lesionados del partido.`,
         tile: 'plantilla',
-        who: phys.map((p) => p.id),
+        who: recien.map((p) => p.id),
+      });
+    }
+    if (siguen.length > 0) {
+      items.push({
+        kind: 'fisico',
+        cls: 'warn',
+        text: `${siguen.length === 1 ? `${siguen[0].name} sigue` : `${siguen.length} jugadores siguen`} en la enfermería.`,
+        tile: 'plantilla',
+        who: siguen.map((p) => p.id),
       });
     }
     if (work.length > 0) {
@@ -224,7 +248,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'alerta',
       cls: strictRef ? 'bad' : 'warn',
       text: strictRef
-        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se va.`
+        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se pierde la fecha siguiente.`
         : `${p.name} acumula 2 técnicas en el año: una más y se pierde una fecha.`,
       tile: 'partido',
       who: [p.id],
@@ -285,7 +309,7 @@ export function watchItems(state: GameState): WatchItem[] {
         cls: atRisk.some(({ st }) => st === 'fallado') ? 'bad' : 'warn',
         text:
           atRisk.length === 1
-            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo.`
+            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
             : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });

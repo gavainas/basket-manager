@@ -12,7 +12,7 @@ import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
-import { dayLabel, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { dayLabel, moverPartidoDelClub, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -1849,6 +1849,7 @@ export const EVENTS: EventDef[] = [
           logPlayerEvent(p, s.seasonNumber, s.week, 'ausencia', `La fecha se pasó al ${alt} y ese día no puede: no está esta semana.`);
         }
         s.club.socialPrestige = clamp(s.club.socialPrestige + 1);
+        moverPartidoDelClub(s.world, s.week, alt);
         logClubEvent(s, 'social', `El club le firmó a ${r.rival.name} el cambio de la fecha al ${alt}.`);
         if (pisados.length === 0) {
           return `Firmaste y ${r.team.delegate} te mandó tres emojis de aplauso. A nadie del plantel le pisaba el ${alt}: sale gratis, y en la liga se acuerdan de quién ayuda.`;
@@ -2181,7 +2182,7 @@ export const EVENTS: EventDef[] = [
       if (!wp) return 'El dato ya quedó viejo.';
       const rival = s.rivals.find((r) => r.name === wp.clubName);
       const team = rival ? teamByLegacyRival(s.world, rival.id) : undefined;
-      return `Te llega por un amigo de otro cuadro: ${worldPlayerName(wp)} (${wp.clubName}) se peleó con ${team?.coachName ?? 'el DT'} y hace dos semanas que no entrena. "Está buscando dónde jugar, y vos sos el primero que lo sabe".`;
+      return `Te llega por un amigo de otro cuadro: ${worldPlayerName(wp)} (${wp.clubName}) se peleó con ${team?.coachName ? `su DT, ${team.coachName},` : 'el DT'} y hace dos semanas que no entrena. "Está buscando dónde jugar, y vos sos el primero que lo sabe".`;
     },
     options: (s, ev) => {
       const wp = s.world.players.find((x) => x.id === ev.contactId);

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
   checkExpansion,
@@ -109,6 +109,12 @@ function ExpansionPanel({
 }) {
   const E = BALANCE.expansion;
   const check = checkExpansion(state, league.id);
+  // El panel abre debajo de la lista de ligas, fuera de la vista en la
+  // notebook: tocar "Inscribir equipo…" parecía no hacer nada (dic 2026).
+  const ancla = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ancla.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [league.id]);
   const eligible = state.players.filter((p) => eligibleForLeague(p, league));
   const [selected, setSelected] = useState<Set<string>>(() => new Set(eligible.map((p) => p.id)));
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
@@ -152,6 +158,7 @@ function ExpansionPanel({
   };
 
   return (
+    <div ref={ancla} className="lg-inscribir-ancla">
     <Planilla titulo={`Inscribir un equipo en ${league.name}`} nota={`$${check.fee} por temporada`} className="lg-inscribir">
       <p className="lg-inscribir-txt">
         La inscripción cuesta <b>${check.fee}</b> y después son <b>~${semanal} por semana</b> entre cancha, árbitros y
@@ -201,6 +208,7 @@ function ExpansionPanel({
       </div>
       <ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />
     </Planilla>
+    </div>
   );
 }
 

@@ -6,6 +6,7 @@
 
 import { BALANCE } from './balance';
 import { DIVISIONS } from '../data/worldData';
+import { userFixtureOfWeek, weekDayOfDate } from './world';
 import type { GameState, Player, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -232,6 +233,11 @@ export function momentById(id: string | undefined | null): WeekMomentDef | undef
 
 /** El día de partido de la divisional del club (para fechar el momento). */
 export function userGameDay(s: GameState): WeekDay {
+  // El partido de esta fecha pudo pasarse a otro día (el cambio que pidió el
+  // delegado rival): manda la fecha del fixture, si la hay.
+  const fx = s.world ? userFixtureOfWeek(s.world, s.week) : undefined;
+  const movido = fx?.date ? weekDayOfDate(fx.date) : null;
+  if (movido) return movido;
   return DIVISIONS.find((d) => d.id === s.divisionId)?.gameDay ?? 'lunes';
 }
 

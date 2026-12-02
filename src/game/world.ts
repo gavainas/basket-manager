@@ -181,6 +181,25 @@ function fixtureDate(year: number, week: number, day: WeekDay): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** El día de la semana de una fecha "AAAA-MM-DD". */
+export function weekDayOfDate(date: string): WeekDay | null {
+  const d = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  const idx = d.getUTCDay();
+  return (Object.keys(WEEKDAY_INDEX) as WeekDay[]).find((k) => WEEKDAY_INDEX[k] === idx) ?? null;
+}
+
+/**
+ * Pasa el partido del club de esta fecha a otro día de la misma semana (el
+ * delegado que pidió cambiar el día y se lo firmaste, dic 2026): antes el
+ * evento decía "jugamos el miércoles" y el Tablero, el Calendario y la tira
+ * de la semana seguían diciendo lunes.
+ */
+export function moverPartidoDelClub(world: WorldState, week: number, day: WeekDay): void {
+  const fx = userFixtureOfWeek(world, week);
+  if (fx) fx.date = fixtureDate(world.season.year, week, day);
+}
+
 // ---------- Generación del mundo ----------
 
 export function emptyWorld(): WorldState {

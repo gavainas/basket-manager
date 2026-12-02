@@ -194,6 +194,10 @@
 .confirmar-cabeza.danger svg { color: #ff8a7e; }
 .modal.confirmar h2 { font: 700 1.55rem / 1.05 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; margin: 0; }
 .modal.confirmar .event-text { margin: 0.85rem 0 1.4rem; }
+.modal.confirmar .confirmar-lista { margin: 0.85rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.modal.confirmar .confirmar-lista li { position: relative; padding-left: 1rem; font-size: 0.95rem; line-height: 1.45; color: var(--text); }
+.modal.confirmar .confirmar-lista li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--warn); }
+.modal.confirmar .confirmar-lista + .event-text { margin-top: 0.8rem; color: var(--text-dim); }
 .confirmar-botones {
   display: flex;
   flex-direction: row-reverse;

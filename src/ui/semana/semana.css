@@ -674,6 +674,10 @@
   .semana-v1 .sem-semana,
   .semana-v1 .sem-convoca-arriba,
   .semana-v1 .sem-q-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  /* Las dos maneras de largar la lista, una abajo de la otra: lado a lado,
+     "Pasarla sobre la hora" se salía 35 px (dic 2026). */
+  .semana-v1 .sem-decision { grid-template-columns: minmax(0, 1fr); }
+  .semana-v1 .sem-semana-hero { padding-left: 0; }
 }
 
 /* ---------- El que entra a la pizarra o al banco (dic 2026, UI_V2 §3) ----------

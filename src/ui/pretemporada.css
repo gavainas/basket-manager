@@ -24,7 +24,7 @@
 /* La tecla de cada parte va abajo a la derecha (nov 2026): arriba está la
    marca con lo que hay que mirar ("1", "16"), y dos números juntos se leían
    como uno solo. */
-.pretemporada .ps-secciones .seccion-tecla { top: auto; bottom: 5px; }
+
 .pretemporada .ps-marca {
   display: inline-block;
   margin-left: 0.4rem;
@@ -276,9 +276,10 @@
   padding: 0.5rem 0.8rem;
   background: rgba(243, 240, 232, 0.04);
   border-color: rgba(174, 188, 196, 0.45);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
 }
-.pretemporada .ps-accion button small { font: 500 0.72rem var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-dim); }
+.pretemporada .ps-accion button small { font: 500 0.72rem var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-dim); white-space: nowrap; display: inline-block; margin-left: 0.3em; }
 
 /* --- Filtros del mercado: texto, no botonera --- */
 .pretemporada .ps-filtros-v1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.3rem; margin-top: 0.2rem; }
@@ -336,4 +337,19 @@
      y el botón abajo, a todo lo ancho. */
   .pretemporada .ps-fila-mercado { grid-template-columns: 46px minmax(0, 1fr) 52px 52px; row-gap: 0.5rem; }
   .pretemporada .ps-fila-mercado > :nth-child(n + 5) { grid-column: 2 / -1; }
+  /* La cabecera: "Lo que pasó" tenía una columna de 330 px como mínimo y al
+     héroe le quedaban 40 ("¿DÓNDE / JUGAMOS", los datos letra por letra). En
+     el celular va una cosa abajo de la otra (dic 2026). */
+  .pretemporada .ps-pantalla { grid-template-columns: minmax(0, 1fr); }
+  .pretemporada .ps-hero { grid-column: 1; grid-row: auto; padding-left: 0; }
+  .pretemporada .ps-diario { grid-column: 1; grid-row: auto; margin-top: 0; }
+  .pretemporada .ps-cuerpo { grid-row: auto; }
+  .pretemporada .ps-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pretemporada .ps-dato { padding: 0 0.7rem; }
+  .pretemporada .ps-dato-v { font-size: 2rem; }
+  .pretemporada .ps-dato-liga .ps-dato-v { font-size: 1.3rem; }
+  .pretemporada .ps-dato-s { font-size: 0.82rem; }
+  /* El pie: los recursos con su ancho mínimo de escritorio empujaban el botón. */
+  .pretemporada .recursos .recurso { min-width: 0; }
+  .pretemporada .recursos .recurso.accion .s { display: none; }
 }

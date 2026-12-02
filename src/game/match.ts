@@ -311,7 +311,11 @@ function buildReasons(
 
 function lockerRoomNotes(
   state: GameState,
-  result: { won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number; mvpPartidazo?: boolean },
+  result: {
+    won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number; mvpPartidazo?: boolean;
+    /** Después viene la chicana al que faltó por flojo: el vestuario ya tiene de qué hablar. */
+    chicana?: boolean;
+  },
   starters: Player[],
   mvp: Player | null,
   rng: Rng
@@ -388,8 +392,39 @@ function lockerRoomNotes(
       logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Organizó las pizzas post victoria para todo el grupo.');
     }
   }
+  // Un partido sin historia también deja un vestuario (dic 2026): una derrota
+  // por cinco sin protagonistas en el banco ni competitivos dejaba el
+  // informe con el título "El vestuario" y nada abajo. Se elige por fecha,
+  // sin tocar el azar del partido.
+  if (notes.length === 0 && !result.chicana) {
+    const pool = result.won
+      ? VESTUARIO_TRANQUILO.ganado
+      : result.margin <= 6
+        ? VESTUARIO_TRANQUILO.porPoco
+        : VESTUARIO_TRANQUILO.perdido;
+    notes.push(pool[(state.seasonNumber * 7 + state.week) % pool.length]);
+  }
   return notes.slice(0, 2);
 }
+
+/** Lo que dice el vestuario cuando el partido no tuvo una historia aparte. */
+const VESTUARIO_TRANQUILO = {
+  ganado: [
+    'Festejo corto: dos puntos, ducha y a la cantina a comentar las jugadas.',
+    'Se ganó sin estridencias. El que madrugaba se fue primero; el resto se quedó un rato más.',
+    'Vestuario contento sin exagerar: alguno puso música y nadie se quejó.',
+  ],
+  porPoco: [
+    'Se escapó por poco y se notó: mucha jugada repasada en voz baja y ninguna excusa en voz alta.',
+    'Bronca de las buenas: se perdió por poco y cada uno se acordaba de la que erró.',
+    'Nadie levantó la voz. Uno se quedó tirando libres con el gimnasio ya medio a oscuras.',
+  ],
+  perdido: [
+    'Bolsos al hombro y pocas palabras: el rival fue más y no hubo mucho para discutir.',
+    'Derrota sin drama: nadie se peleó, nadie buscó culpables, cada uno a su casa.',
+    'Autocrítica en voz baja. Alguno dijo que así no alcanza, y nadie le discutió.',
+  ],
+};
 
 /** Candidato a momento memorable de un partido: se guarda el más grande, no todos. */
 interface MatchMoment {
@@ -2488,16 +2523,20 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     );
   }
 
+  // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
+  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
   const lockerRoom = lockerRoomNotes(
     s,
-    { won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length, mvpPartidazo: (ratings[mvp.id]?.sinPiso ?? 8) >= 8 },
+    {
+      won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length,
+      mvpPartidazo: (ratings[mvp.id]?.sinPiso ?? 8) >= 8,
+      chicana: !won && absentOnes.length > 0,
+    },
     starters,
     won ? mvp : null,
     rng
   );
-  // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
-  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
   if (!won && absentOnes.length > 0 && lockerRoom.length < 2) {
     lockerRoom.push(`"Para el picado nunca falta", tiró uno del grupo cuando se habló de la ausencia de ${absentOnes[0].playerName}.`);
   }
