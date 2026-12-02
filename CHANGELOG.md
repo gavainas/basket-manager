@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El pase libre no pide caja (02/12/2026)**: con la caja en rojo en la pretemporada, fichar a uno de pase libre decía "No te alcanza la caja para cerrar este fichaje (necesitás $0)" y no lo fichaba. Ahora sólo se frena el fichaje que cuesta algo. Encontrado leyendo los textos del fuzz; test en `tests/pretemporada.test.ts`.
+
 - **Tres delegados con su artículo (02/12/2026)**: "con el Perito Godín y Doctora Sanguinetti de tu lado". Entre los delegados del mundo, "Doctora Sanguinetti", "Licenciada Ramos" y "Doctor Olivera" eran los únicos con título y sin artículo (al lado de "el Doctor Varela" y "la Escribana Rossi"); ahora lo llevan. Encontrado leyendo los textos del fuzz; fuzz sin textos rotos.
 
 - **Los momentos clave llevan el cuándo como rótulo (02/12/2026)**: en el informe, "3er cuarto: Dejaste que se calienten: el equipo sale a morder…" encadenaba dos dos-puntos (pasaba en unas 1.300 de 3.900 líneas de informe en el fuzz: "La bronca como combustible:", "Sacaste a Viera resentido:", "Racha de Ferro del Norte:"…). Ahora el cuándo va como rótulo chico antes de la frase (LA PREVIA, 2DO CUARTO, SUPLEMENTARIO) y la frase arranca con mayúscula. El texto guardado no cambia. Visto en el navegador.

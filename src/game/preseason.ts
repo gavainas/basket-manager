@@ -1045,7 +1045,9 @@ export function signMarketPlayer(
   terms: { demandApplied: DemandType | null; cost: number; promiseLabel?: string }
 ): { ok: boolean; text: string } {
   const p = ps(s);
-  if (s.club.money < terms.cost) {
+  // El pase libre no pide caja: con la caja en rojo, "necesitás $0" bloqueaba a un
+  // jugador que no costaba nada (dic 2026, lo encontró el fuzz).
+  if (terms.cost > 0 && s.club.money < terms.cost) {
     return { ok: false, text: `No te alcanza la caja para cerrar este fichaje (necesitás $${terms.cost}).` };
   }
   if (terms.cost > 0) psSpend(s, `Fichaje de ${mp.name}`, terms.cost);

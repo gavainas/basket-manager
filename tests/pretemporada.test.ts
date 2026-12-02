@@ -5,7 +5,7 @@ import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
-import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
+import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
 import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
@@ -576,6 +576,20 @@ describe('el cierre lee al quinteto contra la liga donde se anotó (dic 2026)', 
       const fuerte = paso(abajo, { type: 'PS_CLOSE' }).preseason!.summary!;
       expect(fuerte.strengths.join(' ')).toMatch(/pelear arriba en esta liga/);
     }
+  });
+});
+
+describe('el pase libre no pide caja (dic 2026)', () => {
+  it('con la caja en rojo se puede fichar a uno que no cuesta nada, y no al que cuesta', () => {
+    const s = createPreseasonNewGame(3);
+    s.club.money = -20;
+    const libre = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    const r = signMarketPlayer(s, libre, new Rng(1), { demandApplied: null, cost: 0 });
+    expect(r.ok).toBe(true);
+    expect(r.text).not.toMatch(/necesitás \$0/);
+    expect(s.players.some((p) => p.name === libre.name)).toBe(true);
+    const otro = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    expect(signMarketPlayer(s, otro, new Rng(1), { demandApplied: null, cost: 40 }).ok).toBe(false);
   });
 });
 
