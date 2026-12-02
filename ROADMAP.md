@@ -181,6 +181,13 @@ Detalle en el changelog.
   cosa que sí cueste (por ejemplo, el pase y además la cuota becada) y el "sin condiciones"
   sigue pagando el club. Recomiendo (a), que es lo que dice la palabra, midiendo la caja de
   la pretemporada antes y después.
+  *Lo mismo con las becas (02/12/2026):* en el mercado y la libreta hay quienes "exigen" lo
+  que ya iban a hacer: el primo de la Carrera "pagaría media cuota · exige pagar media
+  cuota", y varios del mercado "no piensan pagar cuota · exigen no pagar cuota". Aceptar no
+  cuesta nada y negarse los puede ofender. En el plantel propio ya se arregló (el de media
+  beca pide la entera); en el mercado conviene decidirlo junto con el pase: o la actitud
+  pasa a ser "pagaría entera" cuando la condición es la beca (la condición cuesta), o la
+  condición se va y queda sólo la actitud.
 
 - **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
   diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
