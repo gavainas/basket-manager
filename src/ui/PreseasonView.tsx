@@ -399,7 +399,10 @@ function PreseasonRecursos({ state, dispatch }: Props) {
     const sinTemporada = carrera && confirmed.length < min;
     setConfirmReq({
       title: sinTemporada ? 'Si cerrás así, no hay temporada' : '¿Cerrar la lista así?',
-      message: `${risks.map((r) => r.long).join(' ')} Después del cierre no se vuelve atrás.`,
+      // Un riesgo por renglón: con cuatro, el párrafo era una pared de texto.
+      ...(risks.length > 1
+        ? { items: risks.map((r) => r.long), message: 'Después del cierre no se vuelve atrás.' }
+        : { message: `${risks[0].long} Después del cierre no se vuelve atrás.` }),
       confirmLabel: sinTemporada ? 'Cerrar igual' : 'Cerrar e inscribir igual',
       danger: sinTemporada,
       icon: 'alerta',
