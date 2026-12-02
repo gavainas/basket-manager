@@ -26,6 +26,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BALANCE } from '../game/balance';
 import {
   canEnterCourt,
+  isSelectable,
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
@@ -435,7 +436,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
   // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
   const cansado = onCourt.find((p) => freshOf(p.id) < 45);
-  const recambio = cansado ? bench.find((p) => freshOf(p.id) > freshOf(cansado.id) + 12) : undefined;
+  const recambio = cansado
+    ? bench.find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
+    : undefined;
   // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
   // relato lo dice después ("falta un base natural y se nota"); antes del
   // cuarto, con el cambio recién hecho, la pantalla no decía nada.
@@ -444,7 +447,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // tiene con qué), salvo en el salto inicial.
   const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
   const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
-  const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && canEnterCourt(live, p.id));
+  const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && isSelectable(p) && canEnterCourt(live, p.id));
   const sinPuestoTxt =
     sinPuesto.length <= 1
       ? (sinPuesto[0] ?? '').toLowerCase()
@@ -517,7 +520,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const sel = lado === 'court' ? saleSel === p.id : entraSel === p.id;
     const esRef = live.starId === p.id && lado === 'court';
     // Expulsado, con cinco faltas o sacado resentido: no vuelve a entrar hoy.
-    const fuera = lado === 'bench' && (live.fueraDelPartido ?? []).includes(p.id);
+    // El que se lesionó en el partido también: el motor no lo deja volver
+    // (isSelectable), pero el ⇄ se veía activo y no hacía nada (dic 2026).
+    const lesionado = lado === 'bench' && !isSelectable(p);
+    const fuera = lado === 'bench' && ((live.fueraDelPartido ?? []).includes(p.id) || lesionado);
     // El que avisó que llega para el segundo tiempo todavía no está en el
     // gimnasio: el motor no lo deja entrar hasta el 3er cuarto, y el banco lo
     // tiene que decir (antes el ⇄ se podía tocar y el cambio no pasaba nunca).
@@ -538,7 +544,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDropFila(lado, p)}
         title={
-          fuera
+          lesionado
+            ? `${p.name} · se lesionó: no vuelve a entrar`
+            : fuera
             ? `${p.name} · afuera por hoy: no vuelve a entrar`
             : noLlego
               ? `${p.name} · llega para el segundo tiempo: entra desde el 3er cuarto`
@@ -574,7 +582,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               reservado
             </small>
           )}
-          {fuera && <small className="vivo-j-nota">afuera</small>}
+          {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
           {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
@@ -585,7 +593,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
         <button
           className={`vivo-j-swap${sel ? ' on' : ''}`}
           disabled={live.finished || bloqueado}
-          title={fuera ? 'Afuera por hoy' : noLlego ? 'Llega para el segundo tiempo' : lado === 'court' ? 'Sale' : 'Entra'}
+          title={lesionado ? 'Lesionado' : fuera ? 'Afuera por hoy' : noLlego ? 'Llega para el segundo tiempo' : lado === 'court' ? 'Sale' : 'Entra'}
           aria-label={lado === 'court' ? `Sacar a ${p.name}` : `Meter a ${p.name}`}
           onClick={() => (lado === 'court' ? setSaleSel(sel ? null : p.id) : setEntraSel(sel ? null : p.id))}
         >
