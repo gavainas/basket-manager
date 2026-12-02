@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Pedirle que venga · 1 gestión" entra en su botón (02/12/2026)**: en la libreta de la Carrera, a 1280 de ancho, el "· 1 gestión" se salía del borde del botón (la columna mide 170 px y el texto no podía cortarse). Ahora, si no entra, el costo baja entero al renglón de abajo. Lo mismo para los botones del mercado y del plantel de la pretemporada. Visto en el navegador.
+
 - **"Inscribir equipo…" lleva al panel (02/12/2026)**: en Liga → Las ligas, el panel para anotar un segundo equipo abría debajo de la lista, fuera de la vista a 1280×720: tocar el botón parecía no hacer nada. Ahora la pantalla baja hasta el panel. Visto en el navegador.
 
 - **"Una protesta y se va" dice adónde (02/12/2026)**: el aviso del Tablero para el que acumula dos técnicas con un juez estricto terminaba en "Una protesta y se va", que se leía como una expulsión en el partido. Lo que pasa es la suspensión: "Una protesta y se pierde la fecha siguiente" (como ya decía la versión con juez permisivo).
