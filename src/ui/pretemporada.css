@@ -336,4 +336,19 @@
      y el botón abajo, a todo lo ancho. */
   .pretemporada .ps-fila-mercado { grid-template-columns: 46px minmax(0, 1fr) 52px 52px; row-gap: 0.5rem; }
   .pretemporada .ps-fila-mercado > :nth-child(n + 5) { grid-column: 2 / -1; }
+  /* La cabecera: "Lo que pasó" tenía una columna de 330 px como mínimo y al
+     héroe le quedaban 40 ("¿DÓNDE / JUGAMOS", los datos letra por letra). En
+     el celular va una cosa abajo de la otra (dic 2026). */
+  .pretemporada .ps-pantalla { grid-template-columns: minmax(0, 1fr); }
+  .pretemporada .ps-hero { grid-column: 1; grid-row: auto; padding-left: 0; }
+  .pretemporada .ps-diario { grid-column: 1; grid-row: auto; margin-top: 0; }
+  .pretemporada .ps-cuerpo { grid-row: auto; }
+  .pretemporada .ps-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pretemporada .ps-dato { padding: 0 0.7rem; }
+  .pretemporada .ps-dato-v { font-size: 2rem; }
+  .pretemporada .ps-dato-liga .ps-dato-v { font-size: 1.3rem; }
+  .pretemporada .ps-dato-s { font-size: 0.82rem; }
+  /* El pie: los recursos con su ancho mínimo de escritorio empujaban el botón. */
+  .pretemporada .recursos .recurso { min-width: 0; }
+  .pretemporada .recursos .recurso.accion .s { display: none; }
 }
