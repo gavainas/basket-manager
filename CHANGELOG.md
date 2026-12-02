@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La tira de la semana dice "Asado" entero (02/12/2026)**: con el asado elegido, el día de hoy en la tira de La semana decía "Asado previst": la columna de un día común no tiene lugar para "previsto" y la palabra se cortaba. Ahora la marca dice "Asado" (y "Hubo asado" después). Visto en el navegador a 1280×720.
+
 - **"Faltan 8 de los 8" (02/12/2026)**: al fundar el club en la Carrera, la cabecera decía "0 confirmados · faltan 8 para los 8" y "Si cerramos hoy: Faltan 8 de los 8: sin eso no hay temporada". Con nadie confirmado ahora dice "hacen falta 8" y "Faltan los 8: sin eso no hay temporada"; con alguno, sigue la cuenta ("faltan 3 para los 8"). Visto en el navegador.
 
 - **Firmarle el cambio de día al delegado mueve el partido de verdad (02/12/2026)**: en la T2, Pocho Cuello (Atlético Reducto) pidió "¿Jugamos el miércoles?", se lo firmé, y el Calendario, el Tablero y la tira de La semana siguieron diciendo "Lunes 10 de mayo". Ahora firmar pasa el partido de esa fecha al día que pidió (el fixture del club cambia de fecha; la tira de días se ordena alrededor del nuevo día, con la lista dos días antes), y la fecha siguiente vuelve al día de siempre. Sin campos nuevos en el guardado. Test en `tests/eventos.test.ts`; visto en el navegador (la tira: "MIÉ 12/5 · vs Atlético Reducto").

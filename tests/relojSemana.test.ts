@@ -87,12 +87,12 @@ describe('cronología semanal', () => {
     expect(calendar.todayOffset).toBe(timing === 'tarde' ? 0 : -2);
     expect(calendar.callUpOffset).toBe(calendar.todayOffset);
     expect(calendar.asadoOffset).toBeLessThanOrEqual(calendar.todayOffset);
-    expect(calendar.asadoLabel).toBe('Asado realizado');
+    expect(calendar.asadoLabel).toBe('Hubo asado');
     expect(calendar.callUpLabel).toBe('Lista enviada');
   });
   it('un asado de otra semana no se presenta como realizado esta semana', () => {
     const s = partidaNueva(11);
     s.actionsChosen = ['asado'];
-    expect(weekTimeline(s).asadoLabel).toBe('Asado previsto');
+    expect(weekTimeline(s).asadoLabel).toBe('Asado');
   });
 });
