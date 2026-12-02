@@ -144,6 +144,20 @@ export function broncaQueCruza(p: Player, seasonNumber: number): Grievance | nul
 /** Lo que el verano tiene para recordar: una copa, el ascenso sin copa, o nada. */
 type Titulo = false | 'titulo' | 'ascenso';
 
+/**
+ * El pedido de plata mirado contra lo que el jugador ya tiene (dic 2026): el
+ * de media beca que "pide pagar media cuota" ya la paga, así que aceptar no
+ * cambiaba nada y la contraoferta ("ofrecerle media beca") tampoco. El que ya
+ * tiene media beca pide la entera; el becado del todo no tiene qué pedir
+ * (null). Los demás pedidos pasan como vienen.
+ */
+function pedidoDePlata(p: Player, demand: DemandType): DemandType | null {
+  if (demand !== 'beca' && demand !== 'beca_parcial') return demand;
+  if (p.feeStatus === 'beca_total') return null;
+  if (p.feeStatus === 'beca_parcial') return 'beca';
+  return demand;
+}
+
 function assignContinuity(
   p: Player,
   club: Club,
@@ -262,6 +276,15 @@ function buildPreseasonState(
   const porTitulo: string[] = [];
   for (const p of active) {
     const r = assignContinuity(p, club, rng, firstSeason, seasonNumber, inPlaza, titulo);
+    if (r.demand) {
+      const d = pedidoDePlata(p, r.demand);
+      if (d) r.demand = d;
+      else {
+        // Ya tiene la beca que iba a pedir: no hay nada que negociar.
+        r.status = 'confirmado';
+        delete r.demand;
+      }
+    }
     continuity[p.id] = r.status;
     if (r.demand) playerDemands[p.id] = r.demand;
     if (r.memoria === 'titulo') porTitulo.push(p.name);
@@ -929,8 +952,8 @@ export function talkToPlayer(state: GameState, playerId: string): GameState {
       p.continuity[playerId] = 'confirmado';
       p.actionOutcome = `Charla larga con ${player.name}. Al final aflojó: "Está bien, me quedo por el grupo".`;
       psLog(s, `${player.name} se quedó después de una charla a corazón abierto.`);
-    } else if (roll < 0.5) {
-      const demand: DemandType = rng.chance(0.5) ? 'beca' : 'beca_parcial';
+    } else if (roll < 0.5 && pedidoDePlata(player, 'beca_parcial')) {
+      const demand: DemandType = pedidoDePlata(player, rng.chance(0.5) ? 'beca' : 'beca_parcial')!;
       p.continuity[playerId] = 'pide_condicion';
       p.playerDemands[playerId] = demand;
       p.actionOutcome = `${player.name} lo piensa, pero pone una condición: ${DEMAND_LABELS[demand].toLowerCase()}.`;
@@ -1089,6 +1112,10 @@ export function resolveNegotiation(
 
   if (decision === 'later') {
     p.negotiation = null;
+    // Con uno del plantel lo que pide ya estaba a la vista antes de abrir la
+    // charla: dejarla para después no compró nada, así que la gestión vuelve
+    // (dic 2026). En el mercado, en cambio, abrir es lo que revela el pedido.
+    if (!neg.isMarket) p.gestionesLeft += 1;
     s.seed = rng.nextSeed();
     return s;
   }

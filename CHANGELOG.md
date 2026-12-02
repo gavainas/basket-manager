@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Negociar con uno del plantel ya no gasta la gestión en vano ni pide lo que ya tiene (02/12/2026)**: jugando una pretemporada, Seba Cardozo —con media beca desde el arranque— "pedía pagar media cuota": aceptar no cambiaba nada y la contraoferta era "ofrecerle media beca". Ahora el que ya tiene media beca pide la entera, y el becado del todo no tiene qué pedir (confirma). Y abrir la negociación y elegir "Dejar la negociación pendiente" se comía una de las tres gestiones de la semana sin comprar nada (lo que pide ya estaba en la planilla); ahora la gestión vuelve, y el renglón lo dice. En el mercado sigue costando: ahí abrir la charla es lo que revela el pedido. De paso, aceptar un pedido de plata dice cuánto deja de cobrar la caja por semana. Tests en `tests/pretemporada.test.ts` (fallan con el código anterior). Visto en el navegador.
+
 - **La pretemporada y la libreta se leen en el celular (01/12/2026)**: a 412 px la oferta de ligas (cuatro columnas, la última de 170 px), los filtros de la libreta y el botón "Pedirle que venga" se salían de la pantalla. Ahora cada liga va en un renglón, los filtros bajan de línea y cada contacto ocupa dos renglones (quién y sus cifras; lo que se sabe y el botón). El escritorio no cambia. Visto a 412×900 y 1280×720.
 
 - **El marcador del partido late cuando cambia (01/12/2026, de `UI_V2_PENDIENTES.md` §3)**: con el reloj corriendo, el tanto que sube hace un pulso corto en naranja (la animación `score-pop` que ya existía y el marcador en vivo no usaba). Con "reducir movimiento", no. Visto en el navegador.

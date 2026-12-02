@@ -578,3 +578,33 @@ describe('el cierre lee al quinteto contra la liga donde se anotó (dic 2026)', 
     }
   });
 });
+
+describe('negociar con uno del plantel (dic 2026)', () => {
+  it('nadie pide la beca que ya tiene', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = createPreseasonNewGame(seed);
+      for (const [id, d] of Object.entries(s.preseason!.playerDemands)) {
+        const p = s.players.find((x) => x.id === id)!;
+        if (p.feeStatus === 'beca_parcial') expect(d).not.toBe('beca_parcial');
+        if (p.feeStatus === 'beca_total') expect(['beca', 'beca_parcial']).not.toContain(d);
+      }
+    }
+  });
+
+  it('dejarla pendiente devuelve la gestión (lo que pide ya estaba a la vista)', () => {
+    let probadas = 0;
+    for (let seed = 1; seed <= 20 && probadas < 3; seed++) {
+      const s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      const id = Object.keys(s.preseason!.playerDemands)[0];
+      if (!id) continue;
+      probadas++;
+      const abierta = paso(s, { type: 'PS_OPEN_NEGOTIATION', id, isMarket: false });
+      expect(abierta.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft - 1);
+      const despues = paso(abierta, { type: 'PS_NEGOTIATE', decision: 'later' });
+      expect(despues.preseason!.negotiation).toBeNull();
+      expect(despues.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft);
+      expect(despues.preseason!.continuity[id]).toBe('pide_condicion');
+    }
+    expect(probadas).toBeGreaterThan(0);
+  });
+});

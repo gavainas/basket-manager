@@ -1414,6 +1414,12 @@ function NegotiationModal({ state, dispatch }: Props) {
   const bronca = broncaQueCruza(player, state.seasonNumber);
   const counter = COUNTER_OFFERS[demand];
   const canCounter = counter && counter.result !== 'medio_pase' && !ps.counterUsed[player.id];
+  // Lo que cuesta decir que sí a un pedido de plata, en la cuota de cada semana.
+  const cuotaAhora = weeklyFee(player.feeStatus === 'pendiente' ? { ...player, feeStatus: 'pagada' } : player);
+  const cuotaMenos =
+    demand === 'beca' || demand === 'beca_parcial'
+      ? cuotaAhora - weeklyFee({ ...player, feeStatus: demand === 'beca' ? 'beca_total' : 'beca_parcial' })
+      : 0;
   return (
     <div className="modal-backdrop">
       <div className="modal negociacion">
@@ -1437,11 +1443,14 @@ function NegotiationModal({ state, dispatch }: Props) {
         <div className="options">
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'accept' })}>
             Aceptar y prometérselo
-            <span className="opt-hint">{hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}</span>
+            <span className="opt-hint">
+              {hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}
+              {cuotaMenos > 0 && ` · la caja cobra $${cuotaMenos} menos por semana`}
+            </span>
           </button>
           {canCounter && (
             <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'counter' })}>
-              {counter.label}
+              {counter.result === 'beca_parcial' && player.feeStatus === 'beca_parcial' ? 'Que siga con su media beca' : counter.label}
               <span className="opt-hint">{hasGrudge ? 'Con la deuda del año pasado, ni la va a escuchar' : 'Puede aceptar o mantenerse firme (una sola vez)'}</span>
             </button>
           )}
@@ -1451,6 +1460,7 @@ function NegotiationModal({ state, dispatch }: Props) {
           </button>
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'later' })}>
             Dejar la negociación pendiente
+            <span className="opt-hint">No gasta la gestión: lo que pide ya lo sabías</span>
           </button>
         </div>
       </div>
