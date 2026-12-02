@@ -7,7 +7,7 @@ import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
 import { listaY, pesos } from '../game/nombres';
-import { objectiveStatus } from '../game/objectives';
+import { objectiveProgress, objectiveStatus } from '../game/objectives';
 import { buildSocialMap } from '../game/socialMap';
 
 /**
@@ -309,7 +309,7 @@ export function watchItems(state: GameState): WatchItem[] {
         cls: atRisk.some(({ st }) => st === 'fallado') ? 'bad' : 'warn',
         text:
           atRisk.length === 1
-            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo.`
+            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
             : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });
