@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Faltan 8 de los 8" (02/12/2026)**: al fundar el club en la Carrera, la cabecera decía "0 confirmados · faltan 8 para los 8" y "Si cerramos hoy: Faltan 8 de los 8: sin eso no hay temporada". Con nadie confirmado ahora dice "hacen falta 8" y "Faltan los 8: sin eso no hay temporada"; con alguno, sigue la cuenta ("faltan 3 para los 8"). Visto en el navegador.
+
 - **Firmarle el cambio de día al delegado mueve el partido de verdad (02/12/2026)**: en la T2, Pocho Cuello (Atlético Reducto) pidió "¿Jugamos el miércoles?", se lo firmé, y el Calendario, el Tablero y la tira de La semana siguieron diciendo "Lunes 10 de mayo". Ahora firmar pasa el partido de esa fecha al día que pidió (el fixture del club cambia de fecha; la tira de días se ordena alrededor del nuevo día, con la lista dos días antes), y la fecha siguiente vuelve al día de siempre. Sin campos nuevos en el guardado. Test en `tests/eventos.test.ts`; visto en el navegador (la tira: "MIÉ 12/5 · vs Atlético Reducto").
 
 - **El margen del Plantel no dice "ni broncas" con tres masticando bronca (02/12/2026)**: en la T2, la lista decía "Masticando los minutos · 4 semanas con lo mismo" en Chino, Lemos y Pereyra, y el margen de al lado: "Nadie con algo para resolver: ni lesiones, ni broncas, ni cuotas atrasadas". La bronca que todavía no es "molesto" no contaba. Ahora el margen dice "Nada urgente: ni lesiones, ni molestos, ni cuotas atrasadas" y abajo los junta por motivo: "Con algo atragantado: Chino, Lemos y Pereyra (los minutos) y Viera (la plata). Si sigue así, se calienta." Visto en el navegador.

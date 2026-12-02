@@ -206,7 +206,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
     const faltanJug = faltan === 1 ? 'Falta 1 jugador' : `Faltan ${faltan} jugadores`;
     risks.push({
       short: carrera
-        ? `${faltanTxt} de los ${min}: sin eso no hay temporada`
+        ? `${faltan === min ? `Faltan los ${min}` : `${faltanTxt} de los ${min}`}: sin eso no hay temporada`
         : `${faltanTxt} para el mínimo de ${min}`,
       long: carrera
         ? `${faltanJug} para los ${min} que pide la liga. Acá no hay jugadores de emergencia: si cerrás así, no hay temporada.`
@@ -511,7 +511,7 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
           <span className={`ps-dato-v ${faltan > 0 ? 'bad' : 'good'}`}>{confirmed}</span>
           <span className="ps-dato-s">
             {confirmed === 1 ? 'confirmado' : 'confirmados'} ·{' '}
-            {faltan > 0 ? `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}` : `el mínimo es ${min}`}
+            {faltan > 0 ? (faltan === min ? `hacen falta ${min}` : `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}`) : `el mínimo es ${min}`}
           </span>
         </div>
         <div className="ps-dato">
