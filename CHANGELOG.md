@@ -9,6 +9,7 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El "bono por rendimiento" que no existía pasa a ser reconocimiento (03/12/2026)**: cuando dos del plantel piden la cuota bonificada, la tercera opción ofrecía "un bono por rendimiento: cobran si juegan bien", pero el juego no tiene bonos y la caja nunca pagaba nada. Ahora la opción dice lo que hace: reconocimiento en vez de plata ("si rinden, se dice; la caja no pone nada"), con el mismo efecto que tenía.
 - **El préstamo al que se le da más tiempo vuelve (03/12/2026)**: en "La deuda de la moto", si el jugador no podía devolver los $70 y elegías "Darle más tiempo, sin drama", la plata no volvía nunca (la opción decía "el club no recupera aún"). Ahora, tres semanas después, aparece con el sobre: lo recibís (vuelven los $70) o se lo dejás (el club no recupera nada, el grupo lo ve y él se compromete más). Test en `tests/eventos.test.ts`.
 - **El DT honorario "no cobra un peso" (03/12/2026)**: en el Cuerpo técnico su tarjeta decía "no cobra casi nada" y al lado "Gratis" (y lo es: honorario, sin sueldo).
 - **El margen del Plantel separa los grupos de bronca (03/12/2026)**: "Con algo atragantado: Chino (los minutos) y Lemos y Cardozo (el clima del grupo)" se leía como tres en fila. Ahora, si algún motivo junta a dos, los grupos van con punto y coma: "Chino (los minutos); Lemos y Cardozo (el clima del grupo)". Visto en el navegador.

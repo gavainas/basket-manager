@@ -874,7 +874,7 @@ export const EVENTS: EventDef[] = [
     options: () => [
       { label: 'Becar parcialmente a los dos', hint: 'Se quedan tranquilos; la caja lo siente' },
       { label: '"Acá nadie está por encima del club"', hint: 'Firme, pero pueden calentarse' },
-      { label: 'Ofrecer un bono por rendimiento', hint: 'Ni beca ni portazo: cobran si juegan bien' },
+      { label: 'Ofrecerles reconocimiento en vez de plata', hint: 'Ni beca ni portazo: si rinden, se dice; la caja no pone nada' },
     ],
     resolve: (s, ev, opt, rng) => {
       const a = byId(s, ev.playerId);
@@ -904,7 +904,7 @@ export const EVENTS: EventDef[] = [
       }
       for (const p of [a, b]) p.motivation = clamp(p.motivation + 4);
       s.club.socialClimate = clamp(s.club.socialClimate + 2);
-      return 'Les gustó lo del premio por rendimiento: ahora juegan para cobrarlo. Al resto le pareció justo.';
+      return 'Les ofreciste lo que el club tiene: si rinden, se dice en la asamblea y en la página del barrio. Lo aceptaron medio a regañadientes, pero se fueron a entrenar con otra cara. Al resto le pareció justo.';
     },
   },
   {
