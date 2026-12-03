@@ -1613,7 +1613,7 @@ export const EVENTS: EventDef[] = [
             { label: 'Reinvertir esa plata en un asado', hint: 'La devuelve y armás juntada (-$40)' },
           ]
         : [
-            { label: 'Darle más tiempo, sin drama', hint: 'El club no recupera aún, pero te la juega' },
+            { label: 'Darle más tiempo, sin drama', hint: 'El club no recupera aún; te la juega y en unas semanas la trae' },
             { label: 'Que lo pague con laburo para el club', hint: 'Salda con horas de utilería y gestión' },
             { label: 'Reclamarle firme el pago', hint: 'Puede aparecer la plata… o el enojo' },
           ];
@@ -1636,6 +1636,8 @@ export const EVENTS: EventDef[] = [
       if (opt === 0) {
         p.motivation = clamp(p.motivation + 6);
         p.commitment = clamp(p.commitment + 3);
+        // "Más tiempo" era la plata perdida sin decirlo (dic 2026): ahora la trae.
+        chain(s, 3, { defId: 'prestamo_tarde', playerId: p.id });
         return `Le diste aire sin hacerlo sentir mal. ${p.name} no se lo va a olvidar: "Sos un fenómeno".`;
       }
       if (opt === 1) {
@@ -1652,6 +1654,32 @@ export const EVENTS: EventDef[] = [
       p.motivation = clamp(p.motivation - 8);
       upset(p);
       return `${p.name} lo tomó a mal: "Pensé que éramos un club, no una financiera". Quedó dolido y el club sigue sin ver la plata.`;
+    },
+  },
+  {
+    id: 'prestamo_tarde',
+    title: 'El sobre de la moto',
+    weight: 0,
+    chained: true,
+    canFire: () => false,
+    text: (s, ev) =>
+      `${byId(s, ev.playerId).name} apareció en el entrenamiento con un sobre: los $70 del préstamo de la moto, en billetes chicos. "Tardé, pero cumplo".`,
+    options: () => [
+      { label: 'Recibirlo y agradecerle', hint: 'Vuelven $70 a la caja' },
+      { label: '"Quedátela: ya la pagaste con lo que bancaste"', hint: 'El club no recupera nada; el grupo lo ve' },
+    ],
+    resolve: (s, ev, opt) => {
+      const p = byId(s, ev.playerId);
+      if (opt === 0) {
+        s.club.money += 70;
+        s.ledger.push({ week: s.week, concept: `${p.name} devuelve el préstamo`, amount: 70 });
+        p.commitment = clamp(p.commitment + 2);
+        return `Los $70 volvieron a la caja. ${p.name} se fue más liviano: "Ahora sí, a jugar".`;
+      }
+      p.commitment = clamp(p.commitment + 6);
+      p.motivation = clamp(p.motivation + 4);
+      s.club.socialClimate = clamp(s.club.socialClimate + 4);
+      return `${p.name} se quedó con el sobre en la mano sin saber qué decir. En el vestuario lo contaron tres veces esa semana.`;
     },
   },
   {

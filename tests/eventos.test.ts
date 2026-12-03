@@ -652,3 +652,17 @@ describe('la fecha que se muda de cancha se muda en el fixture (dic 2026)', () =
     }
   });
 });
+
+describe('el préstamo al que se le da más tiempo vuelve (dic 2026)', () => {
+  it('"Darle más tiempo" agenda el sobre, y el sobre trae los $70', () => {
+    const s: GameState = { ...partidaNueva(3), week: 5 };
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.commitment = 30; // corto de plata: no puede devolver todavía
+    getEvent('prestamo_saldado').resolve(s, { defId: 'prestamo_saldado', playerId: p.id }, 0, new Rng(1));
+    const agendado = (s.scheduledEvents ?? []).find((e) => e.defId === 'prestamo_tarde');
+    expect(agendado?.playerId).toBe(p.id);
+    const antes = s.club.money;
+    getEvent('prestamo_tarde').resolve(s, { defId: 'prestamo_tarde', playerId: p.id }, 0, new Rng(1));
+    expect(s.club.money).toBe(antes + 70);
+  });
+});
