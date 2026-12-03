@@ -135,9 +135,20 @@ function agendaFit(state: GameState, mp: MarketPlayer): { cls: string; text: str
   const missed =
     mp.agenda.onlyTimes.length > 0 ? d.gameTimes.filter((t) => !mp.agenda!.onlyTimes.includes(t)) : [];
   if (missed.length > 0) {
-    return { cls: 'warn', text: `A los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
+    return { cls: 'warn', text: `Por el trabajo, a los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
   }
   return { cls: 'good', text: `Puede los ${dayLabel(d.gameDay)}, nuestro día de partido` };
+}
+
+/**
+ * Las notas de agenda sin lo que el cruce con nuestro día ya dijo (dic 2026):
+ * el renglón del mercado decía "A los partidos de 20:00 llegaría para el 2do
+ * tiempo" y al lado "Por el trabajo solo llega a los partidos de 22:00".
+ */
+function notasSinRepetir(mp: MarketPlayer, fit: { cls: string } | null): string[] {
+  const notas = mp.agenda?.notes ?? [];
+  if (!fit || fit.cls === 'good') return notas;
+  return notas.filter((n) => !(fit.cls === 'warn' ? /solo llega a los partidos de/ : /no puede: compromiso fijo/).test(n));
 }
 
 /** Nombre del club de origen: clickeable cuando es un rival real de la liga. */
@@ -964,7 +975,8 @@ function MarketSection({ state, dispatch }: Props) {
     }
     if (partes.length > 0) partes[0] = { ...partes[0], txt: partes[0].txt.replace(/^./, (c) => c.toUpperCase()) };
 
-    const notas = (mp.contacted || mp.knowledge === 'muy_conocido') && (mp.agenda?.notes.length ?? 0) > 0 ? mp.agenda!.notes.join(' ') : null;
+    const sinRepetir = notasSinRepetir(mp, fit);
+    const notas = (mp.contacted || mp.knowledge === 'muy_conocido') && sinRepetir.length > 0 ? sinRepetir.join(' ') : null;
 
     return (
       <div key={mp.id} className={`ps-fila ps-fila-mercado${active ? '' : ' apagada'}`} style={{ '--fila': indice } as CSSProperties}>
@@ -1348,9 +1360,9 @@ function NegotiationModal({ state, dispatch }: Props) {
                 ? `El pase cuesta $${mp.signingCost}.`
                 : 'El pase es libre.'}
             <br />
-            {(mp.agenda?.notes.length ?? 0) > 0 && (
+            {notasSinRepetir(mp, fit).length > 0 && (
               <>
-                {mp.agenda!.notes.join(' ')}
+                {notasSinRepetir(mp, fit).join(' ')}
                 <br />
               </>
             )}
