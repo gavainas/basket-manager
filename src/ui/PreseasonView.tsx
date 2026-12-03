@@ -649,7 +649,8 @@ function InscriptionSection({ state, dispatch }: Props) {
             {opt.prize && (
               <>
                 {' '}
-                · premio al campeón <b className="good">${opt.prize.champion}</b>
+                · premio de <b className="good">${opt.prize.champion}</b> al campeón (${opt.prize.runnerUp} al finalista, $
+                {opt.prize.silver} al de la Copa de Plata)
               </>
             )}
             .
