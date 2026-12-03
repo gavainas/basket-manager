@@ -195,6 +195,18 @@ partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, 
   no tiene efecto: el jugador entrena y mejora igual y entrenarlo no cuesta nada. ¿Se
   cumple (no suma con el entrenamiento y se queja si lo hacés ir) o la condición se saca?
 
+- **Tres del informe del partido** (03/12/2026; lo directo ya salió). (a) **"Terminó
+  fundido"**: el informe lo dice de todo el que jugó los 40, y el Quinteto avisa que "llegan
+  fundidos al final", pero con zona y colectivo termina con ~54 de piernas y la convocatoria
+  siguiente no lo marca (fundido es ≤46). ¿El texto mira las piernas reales o jugar los 40
+  tiene que fundir de verdad? (b) **Dos escalas para "quién es más fuerte"**: el Quinteto
+  compara la fuerza ya descontada por físico y ánimo ("el rival parece más fuerte") y el
+  informe la técnica pura ("la diferencia de nivel estuvo a favor nuestro", y el batacazo):
+  se pueden contradecir en el mismo partido. Recomiendo que el informe use la misma que
+  el Quinteto. (c) **El desgaste de la defensa agresiva** se cuenta por la defensa del
+  arranque de cada cuarto y se reparte entre todos según sus minutos, no entre los que la
+  corrieron, como dice el texto.
+
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver
   [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):

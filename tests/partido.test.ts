@@ -269,3 +269,25 @@ describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('el informe dice lo que pasó (dic 2026)', () => {
+  it('los "por qué" de un cuarto no contradicen ese cuarto, y la moral del informe es la que se movió', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const antes = hastaElPartido(seed);
+      const s = paso(jugarPartidoEntero(antes), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch ?? s.history[s.history.length - 1];
+      const q = m.quarters;
+      if (m.reasons.some((r) => /frescura física se notó en el último cuarto/.test(r))) {
+        expect(q[q.length - 1].for).toBeGreaterThanOrEqual(q[q.length - 1].against);
+      }
+      if (m.reasons.some((r) => /salió enchufado desde el arranque/.test(r))) {
+        expect(q[0].for).toBeGreaterThanOrEqual(q[0].against);
+      }
+      const linea = m.effects.find((e) => e.startsWith('Motivación del plantel'));
+      expect(linea).toMatch(/en promedio/);
+      // Paliza: el resumen y la moral usan el mismo umbral.
+      if (/paliza/.test(linea ?? '')) expect(m.summary).toMatch(/amplia/);
+      if (/amplia/.test(m.summary)) expect(linea).toMatch(/paliza/);
+    }
+  });
+});
