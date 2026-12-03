@@ -145,10 +145,78 @@ pretemporada lista un riesgo por renglón. Y el celular: lo que quedaba
 pendiente (cabecera de la pretemporada, fixture del Calendario, "Pasarla sobre la hora").
 Detalle en el changelog.
 
+**Bloque autónomo del 03/12/2026** (PR #48, apilado sobre #47, para revisar): Partidas
+directas en medio y fácil hasta el cierre, "Armá el plantel" con la Liga del Comercio y la
+fundación de la Carrera, por la interfaz, y cuatro revisiones de "el texto promete algo que
+el motor no hace" (eventos; acciones, bajas e incidencias; pretemporada y cierre; radar y
+Finanzas). Lo más visible: **la charla ya no cura lesiones**, **la gorra no borra la deuda**,
+**"Salir campeones" es ganar la copa**, la asamblea que adelanta el horario **corre el
+fixture**, el acto escolar y el rival inundado **mudan la cancha**, el roce con juez severo
+es **roja directa** (no una "segunda técnica" inventada), el radar y Finanzas **cuentan el
+fiado atrasado**, la Convocatoria **avisa la baja tapada** por el plantel de pie, y el
+partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, con fecha
+03/12. Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
 ## Decisiones que están en la cancha de Gabi
+
+- **Eventos que prometen algo que el motor no hace** (03/12/2026, de una revisión de
+  `events.ts`; lo que era arreglo directo ya salió, ver el changelog: el horario de la
+  asamblea, las canchas mudadas, el préstamo que vuelve, el bono que pasó a reconocimiento).
+  Quedan tres que piden elegir entre hacer la mecánica o cambiar el texto: (1) la asamblea
+  de delegados aprueba "multa al que juega con seis" y nadie la cobra nunca; (2) el jugador
+  que se va con el DT rival (`dt_rival_tienta`, `oferta_rival`) "lo vas a tener enfrente",
+  pero no pasa al plantel de ese club (el verano lo manda a uno al azar); (3) en
+  `arbitro_de_la_fecha`, "va a jugar con la boca cerrada" no baja sus chances de técnica.
+  Recomiendo hacer las tres mecánicas, que son chicas y coherentes: multa de $20 al que
+  presenta seis, mudar al que se va al plantel del rival, sacarlo del sorteo de técnicas
+  ese partido. (1) y (3) piden un dato nuevo en el guardado (con su migración y su test).
+
+- **Dos que encontró la revisión de acciones e incidencias** (03/12/2026; lo directo ya
+  salió, ver el changelog). (a) **El sponsor se pierde en el verano** aunque haya renovado:
+  la temporada nueva arranca sin contrato y sin noticia. ¿El contrato cruza el verano (y
+  se renueva o no según la condición), o el verano lo corta y alcanza con decirlo en el
+  cierre? Recomiendo que cruce: "cumplilo y renueva" es la promesa de la acción.
+  (b) **"Que siga en cancha" contra el plan de cambios**: en las incidencias, "Hablarle desde
+  el banco", "Bancarlo y calmarlo", "Dejarlo, que juegue con cuidado" o "Que siga si aguanta"
+  lo dejan en cancha, pero con "Rota solo" el plan lo puede sacar al cuarto siguiente y el
+  riesgo (técnica, quinta, lesión) no corre, mientras que el costo de "con cuidado" (la
+  defensa más floja) sí. ¿El que decidiste dejar en cancha queda fijo ese cuarto, o se
+  aclara en la opción que el plan manda? Recomiendo lo primero.
+
+- **Dos de la revisión de pretemporada y cierre** (03/12/2026; lo directo ya salió).
+  (a) **El cierre no mira el fiado**: "Cerrar la temporada con al menos $X en caja" y la
+  nota de "Salud financiera" se juzgan con la caja cruda, y la deuda de la inscripción se
+  cobra recién al abrir la pretemporada: se puede leer "Cumplido" con $400 y arrancar el
+  verano con $160. ¿La caja del cierre descuenta lo que se debe? Recomiendo que sí, y que
+  el cierre lo diga ("$400 en caja, $240 después de saldar la ficha"). (b) **La promesa "No entrenar regularmente"** (una condición del mercado)
+  no tiene efecto: el jugador entrena y mejora igual y entrenarlo no cuesta nada. ¿Se
+  cumple (no suma con el entrenamiento y se queja si lo hacés ir) o la condición se saca?
+
+- **Tres del informe del partido** (03/12/2026; lo directo ya salió). (a) **"Terminó
+  fundido"**: el informe lo dice de todo el que jugó los 40, y el Quinteto avisa que "llegan
+  fundidos al final", pero con zona y colectivo termina con ~54 de piernas y la convocatoria
+  siguiente no lo marca (fundido es ≤46). ¿El texto mira las piernas reales o jugar los 40
+  tiene que fundir de verdad? (b) **Dos escalas para "quién es más fuerte"**: el Quinteto
+  compara la fuerza ya descontada por físico y ánimo ("el rival parece más fuerte") y el
+  informe la técnica pura ("la diferencia de nivel estuvo a favor nuestro", y el batacazo):
+  se pueden contradecir en el mismo partido. Recomiendo que el informe use la misma que
+  el Quinteto. (c) **El desgaste de la defensa agresiva** se cuenta por la defensa del
+  arranque de cada cuarto y se reparte entre todos según sus minutos, no entre los que la
+  corrieron, como dice el texto.
+
+- **Cuatro de la ficha y el segundo equipo** (03/12/2026; la lesión del partido ya salió).
+  (a) "Lleva N semanas **sin ser titular**" cuenta en realidad las semanas **sin jugar un
+  minuto**: el que entra 10' del banco nunca tiene la nota. ¿Se cambia el texto ("sin
+  entrar") o el contador? (b) "**Al borde: una semana más así y busca otro club**": se va
+  seguro sólo con la motivación bajo 18; si no, es una chance por semana, y si la bronca
+  se enfría puede quedar "al borde" para siempre. (c) La ficha cuenta como "**movidas del
+  grupo**" cualquier cosa social (también peleas y reclamos) y como **ausencias** las que
+  se dieron vuelta con una gestión. (d) **El segundo equipo** "juega toda la temporada",
+  pero su torneo es de 7 fechas sin fecha límite de inscripción: anotado en la semana 4 de
+  9, no termina (sin podio ni prestigio). ¿Se cierra la inscripción o el torneo se ajusta?
 
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver

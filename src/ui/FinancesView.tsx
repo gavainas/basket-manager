@@ -30,6 +30,14 @@ export function FinancesView({ state }: { state: GameState }) {
   // La suma de los renglones de la planilla (la cuota del fiado cuenta
   // siempre; la proyección del héroe sigue la regla del cobro, ver economy.ts).
   const sumaSemana = [...estimate.income, ...estimate.expenses].reduce((t, e) => t + e.amount, 0);
+  // La cuenta y el héroe dicen lo mismo (dic 2026: con la caja corta el héroe
+  // decía "sobran $10" y la cuenta de al lado "−$70"). Si la cuota del fiado
+  // no se va a poder cobrar, el renglón lo dice y no suma; si la liga se
+  // cobra lo atrasado antes del partido, va como renglón aparte.
+  const fiadoRow = estimate.expenses.find((e) => e.concept.startsWith('Cuota del fiado'));
+  const diferencia = sumaSemana - neto;
+  const fiadoImpago = !!fiadoRow && diferencia > 0 && diferencia === -fiadoRow.amount;
+  const atrasadoAntes = diferencia < 0 ? -diferencia : 0;
   const enRojo = state.semanasEnRojo ?? 0;
   const recentLedger = [...state.ledger].reverse().slice(0, 12);
   // Al día es el que no debe, con beca o sin ella: la misma cuenta que la barra de abajo.
@@ -98,15 +106,28 @@ export function FinancesView({ state }: { state: GameState }) {
           </div>
         ))}
         <h4 className="bd-sub">Sale</h4>
-        {estimate.expenses.map((e, i) => (
-          <div className="fz-linea" key={`e${i}`}>
-            <span>{e.concept}</span>
-            <b className="bad">{conSigno(e.amount)}</b>
+        {estimate.expenses.map((e, i) =>
+          e === fiadoRow && fiadoImpago ? (
+            <div className="fz-linea" key={`e${i}`} title="El fiado se cobra sólo si la caja llega después de la cancha y los árbitros: si no, queda impago y suma una semana sin pagar.">
+              <span>{e.concept} · no llega: queda impaga</span>
+              <b className="muted">{conSigno(0)}</b>
+            </div>
+          ) : (
+            <div className="fz-linea" key={`e${i}`}>
+              <span>{e.concept}</span>
+              <b className="bad">{conSigno(e.amount)}</b>
+            </div>
+          )
+        )}
+        {atrasadoAntes > 0 && (
+          <div className="fz-linea">
+            <span>Fiado atrasado: la liga lo cobra antes del partido</span>
+            <b className="bad">{conSigno(-atrasadoAntes)}</b>
           </div>
-        ))}
+        )}
         <div className="fz-total">
           <span>Queda en la semana</span>
-          <b className={sumaSemana >= 0 ? 'good' : 'bad'}>{conSigno(sumaSemana)}</b>
+          <b className={neto >= 0 ? 'good' : 'bad'}>{conSigno(neto)}</b>
         </div>
       </Planilla>
 

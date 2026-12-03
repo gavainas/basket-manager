@@ -269,3 +269,49 @@ describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('el informe dice lo que pasó (dic 2026)', () => {
+  it('los "por qué" de un cuarto no contradicen ese cuarto, y la moral del informe es la que se movió', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const antes = hastaElPartido(seed);
+      const s = paso(jugarPartidoEntero(antes), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch ?? s.history[s.history.length - 1];
+      const q = m.quarters;
+      if (m.reasons.some((r) => /frescura física se notó en el último cuarto/.test(r))) {
+        expect(q[q.length - 1].for).toBeGreaterThanOrEqual(q[q.length - 1].against);
+      }
+      if (m.reasons.some((r) => /salió enchufado desde el arranque/.test(r))) {
+        expect(q[0].for).toBeGreaterThanOrEqual(q[0].against);
+      }
+      const linea = m.effects.find((e) => e.startsWith('Motivación del plantel'));
+      expect(linea).toMatch(/en promedio/);
+      // Paliza: el resumen y la moral usan el mismo umbral.
+      if (/paliza/.test(linea ?? '')) expect(m.summary).toMatch(/amplia/);
+      if (/amplia/.test(m.summary)) expect(linea).toMatch(/paliza/);
+    }
+  });
+});
+
+describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
+  it('"1 semana de baja" en el partido es perderse la fecha que viene', () => {
+    let s = hastaElPartido(4);
+    s = paso(jugarPartidoEntero(s), { type: 'FINISH_MATCH' });
+    // Uno que jugó se rompe en el partido, una semana.
+    const p = s.players.find((x) => !x.leftClub && s.starters.includes(x.id))!;
+    s = {
+      ...s,
+      players: s.players.map((x) =>
+        x.id === p.id
+          ? { ...x, status: 'lesionado' as const, injuryWeeks: 1, timeline: [...x.timeline, { season: s.seasonNumber, week: s.week, kind: 'lesion' as const, text: 'Se lesionó en pleno partido: prueba.' }] }
+          : x
+      ),
+    };
+    const siguiente = paso(s, { type: 'NEXT_WEEK' });
+    const q = siguiente.players.find((x) => x.id === p.id)!;
+    expect(q.status).toBe('lesionado');
+    expect(q.injuryWeeks).toBe(1);
+    // Y una semana después, el alta.
+    const despues = jugarFecha(siguiente);
+    expect(despues.players.find((x) => x.id === p.id)!.status).not.toBe('lesionado');
+  });
+});

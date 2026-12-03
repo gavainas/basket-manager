@@ -8,7 +8,8 @@ import {
   secondTeamPosition,
 } from '../game/secondTeam';
 import type { CupTier, GameState, League, PlayoffTie } from '../game/types';
-import { divisionStandings, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
+import { leagueOfDivision } from '../game/pyramid';
+import { divisionStandings, horariosVigentes, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { leaguePromotes, MOVE_COUNT } from '../game/pyramid';
 import { WORLD_DIVISION_IDS } from '../data/worldData';
 import type { GameAction } from '../state/gameReducer';
@@ -164,7 +165,8 @@ function ExpansionPanel({
         La inscripción cuesta <b>${check.fee}</b> y después son <b>~${semanal} por semana</b> entre cancha, árbitros y
         cantina. Hacen falta <b>{E.minPlayers} fichas</b> como mínimo{league.minAge ? `, todas de jugadores de ${league.minAge}+` : ''}
         {check.divisionName ? `, y se juega los ${check.gameDay} (${check.divisionName})` : ''}. La ficha de esta liga es
-        independiente de la Universitaria: los mismos jugadores pueden jugar en las dos.
+        independiente de la {leagueOfDivision(state.divisionId)?.name ?? 'liga del primer equipo'}: los
+        mismos jugadores pueden jugar en las dos.
       </p>
       {!check.ok && <p className="lg-inscribir-txt lg-no">{check.reason}</p>}
       {check.ok && !planning && <p className="lg-inscribir-txt">Las inscripciones se confirman en la semana de planificación.</p>}
@@ -610,11 +612,15 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                 {otherRows.map((row, i) => {
                   const team = world.teams.find((t) => t.id === row.teamId);
                   const club = world.clubs.find((c) => c.id === team?.clubId);
-                  const sube = promotes && i < MOVE_COUNT && shownDivision.level > 1;
+                  // Suben los finalistas de la Copa de Oro, que sale de los cuatro
+                  // primeros (1v4 y 2v3): pintar sólo a los dos primeros prometía un
+                  // ascenso que se define en los playoffs (dic 2026). En verde van
+                  // los cuatro que lo pelean.
+                  const sube = promotes && i < 4 && shownDivision.level > 1;
                   const baja = promotes && i >= otherRows.length - MOVE_COUNT && !!pyramid.find((d) => d.level === shownDivision.level + 1);
                   return (
                     <tr key={row.teamId}>
-                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`}>{i + 1}</td>
+                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`} title={sube ? 'Juega la Copa de Oro: los dos finalistas suben' : baja ? 'Así, baja' : undefined}>{i + 1}</td>
                       <td>
                         <span className="bd-equipo">
                           {club && <Crest seed={club.id} name={club.name} colors={club.colors} founded={club.founded} size={20} />}
@@ -649,7 +655,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
             <div className="v1-eyebrow">El mapa de ligas · <b>{world.leagues.length} ligas</b></div>
             <h2 className="v1-titulo">Jugamos en la {userLeague.name}</h2>
             <p className="v1-frase lg-ligas-frase">
-              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}.
+              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}.
               {state.secondTeam ? (
                 <> Y el club tiene un segundo equipo: <b>{state.secondTeam.name}</b>.</>
               ) : expansible.length > 0 ? (
@@ -672,7 +678,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                   <span className="lg-liga-txt">
                     {isOurs ? (
                       <>
-                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}
+                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}
                       </>
                     ) : segundo ? (
                       <>

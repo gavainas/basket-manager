@@ -3,6 +3,7 @@
 // semana: data del próximo rival, invitaciones a picados y color de la liga.
 
 import { clamp } from './balance';
+import { userGameDay } from './moments';
 import { affinity } from './relations';
 import { logPlayerEvent } from './timeline';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -107,7 +108,9 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
     const roster = teamRoster(s.world, f.team.id);
     const injured = roster.find((wp) => wp.injuryWeeks > 0);
     if (injured) {
-      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name}: "El finde no llega ${worldPlayerName(injured)}, está roto. No digas que te dije".`;
+      // El día de nuestro partido, no "el finde": casi todas las ligas juegan entre semana.
+      const dia = userGameDay(s);
+      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name}: "El ${dia} no llega ${worldPlayerName(injured)}, está roto. No digas que te dije".`;
       tone = 'good';
     } else {
       text = `💬 ${friendName} (${f.team.name}) a ${f.player.name}, antes del partido: "Vamos con todos, avisá. Después birra, como siempre".`;

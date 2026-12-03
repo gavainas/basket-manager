@@ -18,6 +18,7 @@ import type {
   Personality,
   Position,
   Team,
+  Venue,
   WeekDay,
   WorldClub,
   WorldFixture,
@@ -198,6 +199,71 @@ export function weekDayOfDate(date: string): WeekDay | null {
 export function moverPartidoDelClub(world: WorldState, week: number, day: WeekDay): void {
   const fx = userFixtureOfWeek(world, week);
   if (fx) fx.date = fixtureDate(world.season.year, week, day);
+}
+
+/**
+ * Pasa el partido del club de esa fecha a otra cancha (dic 2026): el acto
+ * escolar que nos dejó sin gimnasio decía "se juega en la cancha de ellos" y
+ * el rival inundado "se jugó en casa", pero el Calendario y el Tablero seguían
+ * con la cancha de siempre. `cancha` es el id de una cancha del mundo o una
+ * nueva (un gimnasio alquilado, la plaza), que se agrega una sola vez.
+ * Quién es local en la planilla no cambia.
+ */
+export function cambiarCanchaDelClub(world: WorldState, week: number, cancha: string | Venue): void {
+  const fx = userFixtureOfWeek(world, week);
+  if (!fx) return;
+  if (typeof cancha !== 'string' && !world.venues.some((v) => v.id === cancha.id)) world.venues.push(cancha);
+  fx.venueId = typeof cancha === 'string' ? cancha : cancha.id;
+}
+
+/** "22:00" corrida `min` minutos: "21:00" con -60. */
+function correrHora(hora: string, min: number): string {
+  const [h, m] = hora.split(':').map(Number);
+  const total = (((h * 60 + m + min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function minutosDe(hora: string): number {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * Cuántos minutos se corrió el horario de la divisional en esta temporada
+ * (la asamblea de delegados que votó adelantarlo, dic 2026). Se lee del
+ * fixture, no de un campo aparte: el último partido de fase regular del club
+ * contra el horario de siempre. La temporada siguiente arma su fixture con
+ * el horario de la divisional y el corrimiento vuelve a cero.
+ */
+export function corrimientoDeHorario(world: WorldState, divisionId: string): number {
+  const division = world.divisions.find((d) => d.id === divisionId);
+  if (!division || division.gameTimes.length === 0) return 0;
+  const regulares = world.fixtures.filter(
+    (f) => f.isUserMatch && !f.label && f.seasonId === world.season.id && f.divisionId === divisionId
+  );
+  const ultimo = regulares.sort((a, b) => b.week - a.week)[0];
+  if (!ultimo) return 0;
+  return minutosDe(ultimo.time) - minutosDe(division.gameTimes[ultimo.week % division.gameTimes.length]);
+}
+
+/** Los horarios de la divisional en esta temporada, con el corrimiento si lo hubo. */
+export function horariosVigentes(world: WorldState, division: Division): string[] {
+  const corrido = corrimientoDeHorario(world, division.id);
+  return corrido ? division.gameTimes.map((t) => correrHora(t, corrido)) : division.gameTimes;
+}
+
+/**
+ * Adelanta (o atrasa) el horario de lo que queda de la temporada en la
+ * divisional, desde la fecha `desde` (dic 2026): la asamblea decía "se
+ * adelanta el horario de la fecha" y el fixture seguía a las 22:00, así que el
+ * que "solo llega a los de 22:00" no lo sufría como avisaba la opción.
+ */
+export function correrHorarioDeLaDivision(world: WorldState, divisionId: string, desde: number, min: number): void {
+  for (const f of world.fixtures) {
+    if (f.seasonId !== world.season.id || f.divisionId !== divisionId) continue;
+    if (f.week < desde || f.status !== 'programado') continue;
+    f.time = correrHora(f.time, min);
+  }
 }
 
 // ---------- Generación del mundo ----------
@@ -1033,7 +1099,8 @@ export function addCupFixture(
     divisionId: state.divisionId,
     week: opts.week,
     date: fixtureDate(world.season.year, opts.week, division.gameDay),
-    time: division.gameTimes[opts.week % division.gameTimes.length],
+    // Si la asamblea corrió el horario, los playoffs también.
+    time: horariosVigentes(world, division)[opts.week % division.gameTimes.length],
     homeTeamId: homeTeam.id,
     awayTeamId: awayTeam.id,
     venueId: homeTeam.venueId,

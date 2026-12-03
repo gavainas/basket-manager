@@ -202,7 +202,9 @@ function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }
           Con algo atragantado:{' '}
           {porCausa.map(([causa, ps], i) => (
             <span key={causa}>
-              {i > 0 && (i === porCausa.length - 1 ? ' y ' : '; ')}
+              {/* "Chino (los minutos); Lemos y Cardozo (el clima)": con un grupo
+                  de dos, otro "y" entre grupos se leía "Chino y Lemos y Cardozo". */}
+              {i > 0 && (i === porCausa.length - 1 && porCausa.every(([, g]) => g.length === 1) ? ' y ' : '; ')}
               {ps.map((p, j) => (
                 <span key={p.id}>
                   {j > 0 && (j === ps.length - 1 ? ' y ' : ', ')}

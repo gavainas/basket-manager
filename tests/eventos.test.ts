@@ -558,3 +558,111 @@ describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', (
     expect(probados).toBeGreaterThan(0);
   });
 });
+
+describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)', () => {
+  const ev = getEvent('asamblea_liga');
+  it('si sale la moción del horario, lo que queda de la temporada se juega una hora antes; lo jugado no se toca', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 40 && probados < 3; seed++) {
+      const base = partidaNueva(seed);
+      const s: GameState = { ...base, week: 4 };
+      if (!ev.canFire(s)) continue;
+      const votado: GameState = structuredClone(s);
+      const texto = ev.resolve(votado, { defId: 'asamblea_liga' }, 0, new Rng(1));
+      const salio = /Se adelanta el horario/.test(texto);
+      for (let w = 1; w <= base.seasonLength; w++) {
+        const antes = userFixtureOfWeek(s.world, w)!.time;
+        const despues = userFixtureOfWeek(votado.world, w)!.time;
+        const hAntes = Number(antes.slice(0, 2));
+        if (salio && w >= 4) expect(Number(despues.slice(0, 2))).toBe(hAntes - 1);
+        else expect(despues).toBe(antes);
+      }
+      if (!salio) continue;
+      expect(texto).toContain(`jugamos a las ${userFixtureOfWeek(votado.world, 4)!.time}`);
+      // El que sólo llega a los de 22:00 ya no tiene partido a las 22:00.
+      expect([...Array(base.seasonLength - 3)].some((_, i) => userFixtureOfWeek(votado.world, 4 + i)!.time === '22:00')).toBe(false);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+
+  it('la multa al que juega con seis la aplaude un club de esta liga, no uno inventado', () => {
+    let vistos = 0;
+    // Los votos salen de un hash del club, la moción y la temporada: se
+    // prueban varias temporadas para que alguna vez salga la multa.
+    const base = partidaNueva(1);
+    for (let temporada = 1; temporada <= 30; temporada++) {
+      const s: GameState = { ...base, week: 4, seasonNumber: temporada };
+      if (!ev.canFire(s)) continue;
+      const texto = ev.resolve(structuredClone(s), { defId: 'asamblea_liga' }, 2, new Rng(1));
+      const m = texto.match(/aplaudió; era de ([^.]+)\./);
+      if (!m) continue;
+      expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      vistos++;
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
+describe('la fecha que se muda de cancha se muda en el fixture (dic 2026)', () => {
+  /** La primera fecha en que el evento puede salir, con su partida. */
+  function primera(id: string): GameState | null {
+    const ev = getEvent(id);
+    for (let seed = 1; seed <= 60; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week < base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (ev.canFire(s)) return s;
+      }
+    }
+    return null;
+  }
+
+  it('el acto escolar: en la cancha de ellos, en un gimnasio alquilado o en la plaza; nunca en la nuestra', () => {
+    const s = primera('cancha_tomada');
+    expect(s).not.toBeNull();
+    const ev = getEvent('cancha_tomada');
+    const rivalId = userFixtureOfWeek(s!.world, s!.week)!.awayTeamId;
+    const canchas = [0, 1, 2].map((opt) => {
+      const r: GameState = structuredClone(s!);
+      r.club.money = 500;
+      ev.resolve(r, { defId: 'cancha_tomada' }, opt, new Rng(1));
+      return userFixtureOfWeek(r.world, r.week)!.venueId;
+    });
+    const teamVenue = s!.world.teams.find((t) => t.id === rivalId)!.venueId;
+    expect(canchas[0]).toBe(teamVenue);
+    for (const c of canchas) expect(c).not.toBe('vn_user');
+    for (const c of canchas) expect(s!.world.venues.some((v) => v.id === c) || c === 'vn_alquilado' || c === 'vn_plaza_barrio').toBe(true);
+    // La fecha siguiente sigue donde estaba.
+    const r: GameState = structuredClone(s!);
+    ev.resolve(r, { defId: 'cancha_tomada' }, 0, new Rng(1));
+    expect(userFixtureOfWeek(r.world, s!.week + 1)!.venueId).toBe(userFixtureOfWeek(s!.world, s!.week + 1)!.venueId);
+  });
+
+  it('el rival inundado que juega en nuestra cancha juega en nuestra cancha', () => {
+    const ev = getEvent('gimnasio_rival_inundado');
+    const s = primera('gimnasio_rival_inundado');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    expect(userFixtureOfWeek(s.world, s.week)!.venueId).not.toBe('vn_user');
+    for (const opt of [0, 1]) {
+      const r: GameState = structuredClone(s);
+      ev.resolve(r, { defId: 'gimnasio_rival_inundado' }, opt, new Rng(1));
+      expect(userFixtureOfWeek(r.world, r.week)!.venueId).toBe('vn_user');
+    }
+  });
+});
+
+describe('el préstamo al que se le da más tiempo vuelve (dic 2026)', () => {
+  it('"Darle más tiempo" agenda el sobre, y el sobre trae los $70', () => {
+    const s: GameState = { ...partidaNueva(3), week: 5 };
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.commitment = 30; // corto de plata: no puede devolver todavía
+    getEvent('prestamo_saldado').resolve(s, { defId: 'prestamo_saldado', playerId: p.id }, 0, new Rng(1));
+    const agendado = (s.scheduledEvents ?? []).find((e) => e.defId === 'prestamo_tarde');
+    expect(agendado?.playerId).toBe(p.id);
+    const antes = s.club.money;
+    getEvent('prestamo_tarde').resolve(s, { defId: 'prestamo_tarde', playerId: p.id }, 0, new Rng(1));
+    expect(s.club.money).toBe(antes + 70);
+  });
+});

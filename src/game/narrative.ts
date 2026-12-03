@@ -7,7 +7,7 @@ import { fragilityOf } from './injuries';
 import { refIncidentFactor } from './leagueLife';
 import { fueraDelPartido, reemplazar, rivalLineup } from './match';
 import { apellido, apellidoEnEquipo } from './nombres';
-import { USER_TEAM_ID, userFixtureOfWeek } from './world';
+import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
 import type { Rng } from './rng';
 
@@ -202,7 +202,11 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   const aggressive = live.defense === 'hombre' || live.defense === 'presion';
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
   const fragil = onCourt.filter((p) => fragilityOf(p) >= 45 || freshOf(p.id) < 40);
-  const deLocal = userFixtureOfWeek(s.world, s.week)?.homeTeamId === USER_TEAM_ID;
+  // Local es jugar en nuestro gimnasio, no lo que diga la planilla (dic 2026):
+  // la fecha que se mudó a la cancha de ellos por el acto escolar es de
+  // visitante para la tribuna, y la del rival inundado, de local.
+  const fxHoy = userFixtureOfWeek(s.world, s.week);
+  const deLocal = !!fxHoy && fxHoy.venueId === userTeam(s.world).venueId;
 
   // Qué puede pasar hoy, según el partido: con marca agresiva hay faltas, con
   // un casero hay fallos en contra, con alguien fundido o frágil hay tirones.
@@ -318,7 +322,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         },
         {
           label: 'Dejar que se calienten',
-          hint: `El equipo sale a morder (más intensidad). Si sigue, es técnica${severo ? `, y con ${ref} puede ser expulsión` : ''}.`,
+          hint: `El equipo sale a morder (más intensidad). Si sigue, ${severo ? `con ${ref} es roja directa` : 'es técnica'}.`,
         },
       ],
     };
@@ -464,7 +468,9 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       }
     } else {
       live.rageBoost = true;
-      if (severo) riesgo(jugador.id, 'expulsion', 0.3);
+      // Un roce no es una técnica: con el juez severo, si sigue, es roja
+      // directa (antes salía "segunda técnica" sin que hubiera una primera).
+      if (severo) riesgo(jugador.id, 'roja', 0.3);
       else riesgo(jugador.id, 'tecnica', 0.35);
       note(`Dejaste que se calienten: el equipo sale a morder, y ${ref} ya tiene a ${jugador.name} entre ceja y ceja.`);
     }

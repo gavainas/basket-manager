@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRecruit } from '../src/data/recruits';
 import { activePlayers } from '../src/game/match';
+import { objectiveStatus } from '../src/game/objectives';
 import { Rng } from '../src/game/rng';
 import { fechaLabel } from '../src/game/timeline';
 import { jugarFecha, jugarTemporada, partidaNueva } from './jugar';
@@ -152,5 +153,16 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);
+  });
+});
+
+describe('"Salir campeones" es ganar la copa (dic 2026)', () => {
+  const campeones = { id: 'position', label: 'Salir campeones', target: 1 };
+  it('campeón de Oro desde el 3° puesto: cumplido; 1° que no ganó la copa: fallado', () => {
+    const s = partidaNueva(3);
+    const playoffs = { qualified: true, userCup: 'oro' as const, ties: [], champions: { oro: 'club' } };
+    expect(objectiveStatus({ ...s, playoffs }, campeones, true)).toBe('cumplido');
+    const otro = { ...playoffs, champions: { oro: s.rivals[0].id } };
+    expect(objectiveStatus({ ...s, playoffs: otro }, campeones, true)).toBe('fallado');
   });
 });

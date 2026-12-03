@@ -20,6 +20,13 @@ interface ObjectiveDef {
   progress: (state: GameState, target: number) => string;
 }
 
+/** Los partidos ganados en el año, playoffs incluidos (dic 2026: los de copa no contaban). */
+function ganados(s: GameState): number {
+  const tabla = s.standings.find((r) => r.teamId === 'club')?.wins ?? 0;
+  const deCopa = s.history.filter((m) => m.won && m.week > s.seasonLength).length;
+  return tabla + deCopa;
+}
+
 const DEFS: ObjectiveDef[] = [
   {
     id: 'position',
@@ -27,6 +34,14 @@ const DEFS: ObjectiveDef[] = [
     makeTarget: (ambition, rng) => Math.max(1, 6 - ambition - rng.int(0, 1)),
     progress: (s) => `vamos ${clubPosition(s)}°`,
     status: (s, t, over) => {
+      // "Salir campeones" es ganar la Copa de Oro, no terminar primero la fase
+      // regular (dic 2026: el campeón desde el 3° puesto leía "No cumplido" al
+      // lado de "¡Campeones de la Copa de Oro!", y el 1° que perdía la final,
+      // "Cumplido"). Sin playoffs jugados, manda la tabla.
+      if (t === 1 && s.playoffs) {
+        if (s.playoffs.champions.oro === 'club') return 'cumplido';
+        if (over) return 'fallado';
+      }
       const pos = clubPosition(s);
       if (over) return pos <= t ? 'cumplido' : 'fallado';
       return pos <= t ? 'en_curso' : 'en_riesgo';
@@ -37,10 +52,10 @@ const DEFS: ObjectiveDef[] = [
     label: (t) => `Ganar al menos ${t} partidos`,
     makeTarget: (ambition, rng) => Math.min(8, 3 + ambition + rng.int(0, 1)),
     fitToSeason: true,
-    progress: (s, t) => `${s.standings.find((r) => r.teamId === 'club')?.wins ?? 0} de ${t}`,
+    progress: (s, t) => `${ganados(s)} de ${t}`,
     status: (s, t, over) => {
       const row = s.standings.find((r) => r.teamId === 'club')!;
-      if (row.wins >= t) return 'cumplido';
+      if (ganados(s) >= t) return 'cumplido';
       const remaining = s.seasonLength - (row.wins + row.losses);
       if (row.wins + remaining < t) return 'fallado';
       return over ? 'fallado' : 'en_curso';

@@ -89,7 +89,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     excuses: [
       'La familia reservó la escapada del finde largo hace meses. Perdió la pulseada sin pelearla.',
       'Se fue a la costa con los amigos: "lo tenía pago de antes del fixture", juró.',
-      'Aprovechó el feriado para visitar a los viejos al interior. Vuelve el lunes.',
+      'Aprovechó el feriado para visitar a los viejos al interior. Vuelve cuando se termine el feriado.',
     ],
     rivalChance: () => 0.13,
     rivalNote: (n) =>

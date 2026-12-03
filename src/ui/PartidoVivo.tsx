@@ -290,6 +290,25 @@ export function PartidoVivo({ state, dispatch }: Props) {
     else if (r.top < c.top) panel.scrollTop -= c.top - r.top + 6;
   });
 
+  // Sin reloj (Simular el partido, Saltar el cuarto, "reducir movimiento") el
+  // cuarto aparece entero de golpe y el panel quedaba en su primera jugada: al
+  // simular, el partido terminaba 67-61 y el relato mostraba el minuto 31
+  // (dic 2026). El cuarto que se acaba de cerrar va arriba de todo; se baja
+  // hasta su última jugada para que se lea cómo terminó.
+  const cierres = live?.quarters.length ?? 0;
+  const sinReloj = reloj === null;
+  useEffect(() => {
+    if (!sinReloj || cierres === 0) return;
+    const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
+    const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
+    if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
+    // Hasta la última jugada (la chicharra con el marcador), no hasta las
+    // notas del cuarto, que mezclan lo del arranque con lo del cierre.
+    const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
+    const ultima = jugadas[jugadas.length - 1] ?? bloque;
+    panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - panel.getBoundingClientRect().bottom;
+  }, [cierres, sinReloj]);
+
   const jugarCuarto = () => {
     if (!live) return;
     if (reducedMotion()) {

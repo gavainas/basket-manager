@@ -333,3 +333,23 @@ describe('el puente sin mesa no se contradice (nov 2026)', () => {
     }
   });
 });
+
+describe('la charla baja la espuma, no cura (dic 2026)', () => {
+  it('el lesionado con bronca sigue lesionado aunque la charla salga bien', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s: GameState = { ...partidaNueva(2), week: 4 };
+      const p = s.players.find((x) => !x.leftClub)!;
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+      p.grievance = { cause: 'minutos', level: 3, hits: 9, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: 3 };
+      const motivacion = p.motivation;
+      getAction('talk').apply(s, new Rng(seed));
+      if (p.motivation <= motivacion) continue; // la charla salió mal: no es el caso
+      expect(p.status).toBe('lesionado');
+      expect(p.injuryWeeks).toBe(3);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});

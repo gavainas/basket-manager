@@ -253,20 +253,28 @@ function buildReasons(
   luck: number,
   won: boolean,
   extra: Reason[] = [],
-  margin = 0
+  margin = 0,
+  cuartos: { for: number; against: number }[] = []
 ): string[] {
   const reasons: Reason[] = [...extra];
+  // Las de piernas y ánimo salen de cómo llegaron, pero dicen algo de un
+  // cuarto: si ese cuarto se perdió, no se dicen (dic 2026: "la frescura se
+  // notó en el último cuarto" después de perder el 4° 12-21).
+  const primero = cuartos[0];
+  const ultimo = cuartos[cuartos.length - 1];
+  const ganoElPrimero = !primero || primero.for >= primero.against;
+  const ganoElUltimo = !ultimo || ultimo.for >= ultimo.against;
   const gap = evalTeam.baseSkill - rivalStrength;
 
   if (gap > 7) reasons.push({ weight: gap, text: 'La diferencia de nivel estuvo a favor nuestro.', sign: 'pro' });
   if (gap < -7) reasons.push({ weight: -gap, text: 'El rival tenía un equipo superior en los papeles.', sign: 'contra' });
   if (evalTeam.physicalAvg < 55)
     reasons.push({ weight: 60 - evalTeam.physicalAvg, text: 'El equipo llegó con las piernas pesadas.', sign: 'contra' });
-  if (evalTeam.physicalAvg > 78)
+  if (evalTeam.physicalAvg > 78 && ganoElUltimo)
     reasons.push({ weight: evalTeam.physicalAvg - 70, text: 'La frescura física se notó en el último cuarto.', sign: 'pro' });
   if (evalTeam.motivationAvg < 50)
     reasons.push({ weight: 60 - evalTeam.motivationAvg, text: 'Varios jugadores estaban desmotivados y se notó.', sign: 'contra' });
-  if (evalTeam.motivationAvg > 78)
+  if (evalTeam.motivationAvg > 78 && ganoElPrimero)
     reasons.push({ weight: evalTeam.motivationAvg - 70, text: 'El equipo salió enchufado desde el arranque.', sign: 'pro' });
   if (evalTeam.missingPositions > 0)
     reasons.push({
@@ -1889,12 +1897,18 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
       logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado por doble técnica en pleno partido.');
     }
+    if (ev.kind === 'roja') {
+      live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
+      logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado directo: se le fue encima a un rival y el juez no dudó.');
+    }
     fueraDelPartido(live, p.id);
-    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : 'cinco faltas' }];
+    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : ev.kind === 'roja' ? 'roja directa' : 'cinco faltas' }];
     const sub = reemplazar(s, live, p.id);
     const n =
       ev.kind === 'expulsion'
         ? `🟥 Segunda técnica para ${p.name}: expulsado. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+        : ev.kind === 'roja'
+          ? `🟥 ${p.name} volvió a cruzarse y el juez lo echó sin vueltas: roja directa. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
         : `🟥 ${p.name} hizo la quinta falta: afuera. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`;
     tramoNotes.push(n);
     ctx.notes.splice(ctx.descanso ?? 0, 0, n);
@@ -2081,6 +2095,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const rival = s.rivals.find((r) => r.id === live.rivalId)!;
   const absent = matchAbsentIds(s);
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !absent.has(p.id));
+  // Los que salieron a la cancha en el salto, aunque se hayan lesionado en el
+  // partido (dic 2026: el titular que se rompía en el 4° y era la figura salía
+  // "desde el banco": `isSelectable` ya lo veía lesionado).
+  const delSalto = new Set(s.players.filter((p) => s.starters.includes(p.id) && !absent.has(p.id)).map((p) => p.id));
   const evalTeam = live.eval;
 
   const scoreFor = live.quarters.reduce((t, q) => t + q.for, 0);
@@ -2116,7 +2134,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     })
     .sort((a, b) => b.aporte - a.aporte || b.score - a.score);
   const mvp = mvpCandidates.length > 0 ? mvpCandidates[0].p : starters[0];
-  const mvpFromBench = !starters.some((st) => st.id === mvp.id);
+  const mvpFromBench = !delSalto.has(mvp.id);
 
   // Nota del partido por jugador: producción según el rol + su día + contexto.
   const ratings: Record<string, PlayerRating> = {};
@@ -2171,6 +2189,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
           ? B.closeLossMotivation
           : B.lossMotivation;
 
+  // Lo que se movió de verdad la motivación de cada uno por el resultado
+  // (con el DT, la personalidad y el techo blando): el informe dice eso, no
+  // la base (dic 2026: decía "+5" y a uno con 80 de ánimo le subía 3).
+  const cambiosDeMoral: number[] = [];
   s.players = s.players.map((p) => {
     if (p.leftClub) return p;
     const np = { ...p };
@@ -2256,7 +2278,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
       moraleDelta > 0
         ? Math.max(B.moraleSoftcapMinFactor, (100 - np.motivation) / B.moraleSoftcapSpan)
         : 1;
+    const moralAntes = np.motivation;
     np.motivation = clamp(np.motivation + moraleDelta * personalityScale * Math.min(1, softcap));
+    cambiosDeMoral.push(np.motivation - moralAntes);
 
     if (np.id === mvp.id) {
       np.confidence = clamp(np.confidence + B.mvpConfidence);
@@ -2279,7 +2303,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     (shortHanded && won ? 1 : 0);
   s.club.sportPrestige = clamp(s.club.sportPrestige + prestigeDelta);
   if (won) s.club.socialClimate = clamp(s.club.socialClimate + 3);
-  else if (margin > 15) s.club.socialClimate = clamp(s.club.socialClimate - 4);
+  else if (margin >= B.blowoutMargin) s.club.socialClimate = clamp(s.club.socialClimate - 4);
 
   // Confianza y memoria de la épica (los np ya están asignados a s.players).
   // Los momentos del partido se juntan acá y al cierre queda uno solo, el que
@@ -2370,7 +2394,8 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
             ? ' (paliza a favor)'
             : ' (paliza en contra)'
           : '';
-  effects.push(`Motivación del plantel ${baseMorale >= 0 ? '+' : ''}${baseMorale}${moraleTag}`);
+  const moralMedia = cambiosDeMoral.length ? Math.round(cambiosDeMoral.reduce((t, x) => t + x, 0) / cambiosDeMoral.length) : baseMorale;
+  effects.push(`Motivación del plantel ${moralMedia >= 0 ? '+' : ''}${moralMedia} en promedio${moraleTag}`);
   effects.push(`Prestigio deportivo ${prestigeDelta >= 0 ? '+' : ''}${prestigeDelta}${shortHanded && won ? ' (la liga habla de la gesta)' : ''}`);
   const mostUsed = [...played].sort((a, b) => b.mins - a.mins);
   // "Silva, Fernández y Viera", no "Silva, Fernández, Viera" (listaY, nombres.ts).
@@ -2430,7 +2455,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const starEff = star ? Math.max(1, playerEffective(star)) : 1;
   const hot = star ? (live.perfs[star.id] ?? starEff) / starEff : 1;
   const zonaQuarters = live.quarters.filter((q) => !q.overtime && q.defense === 'zona').length;
-  const subsMade = played.filter((x) => !starters.some((st) => st.id === x.p.id)).length;
+  const subsMade = played.filter((x) => !delSalto.has(x.p.id)).length;
   const extraReasons: Reason[] = [];
   if (live.hombreQuarters >= 3) {
     if (endFresh < 35 && !won)
@@ -2460,10 +2485,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   const porPuntos = margin === 1 ? 'por 1 punto' : `por ${margin} puntos`;
   const summary = won
-    ? margin > 15
+    ? margin >= B.blowoutMargin
       ? `Victoria amplia ante ${rival.name}, ${porPuntos}.`
       : `Triunfo contra ${rival.name} ${porPuntos}.`
-    : margin > 15
+    : margin >= B.blowoutMargin
       ? `Derrota amplia contra ${rival.name}, ${porPuntos}.`
       : `Derrota ante ${rival.name}, ${porPuntos}.`;
 
@@ -2605,7 +2630,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     mvpId: mvp.id,
     mvpName: mvp.name,
     summary,
-    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin),
+    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters),
     lockerRoom,
     effects,
     box,

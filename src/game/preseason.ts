@@ -1549,7 +1549,7 @@ export function closePreseason(state: GameState): GameState {
         s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
         s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
         consequences.push(
-          `${target.leagueName} cobra contado: acá no te conocen. La comisión puso $${needed} de su bolsillo y el club arranca debiendo favores (prestigio -${BALANCE.preseason.bailoutSocialHit}).`
+          `${target.leagueName} cobra contado: acá no te conocen. La comisión puso $${needed} de su bolsillo y el club arranca debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
         );
       }
       psSpend(s, `Inscripción a ${target.leagueName}`, fee);
@@ -1565,7 +1565,7 @@ export function closePreseason(state: GameState): GameState {
     s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
     s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
     consequences.push(
-      `La caja quedó en rojo y la comisión tapó el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio -${BALANCE.preseason.bailoutSocialHit}).`
+      `La caja quedó en rojo y la comisión tapó el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
     );
   }
 
