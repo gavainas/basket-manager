@@ -21,7 +21,7 @@ export const COACH_PROFILE_INFO: Record<CoachProfile, { label: string; desc: str
   },
   profe: {
     label: 'El profe del barrio',
-    desc: 'Décadas en el club de al lado. No inventa nada, pero el grupo lo quiere y no cobra casi nada.',
+    desc: 'Décadas en el club de al lado. No inventa nada, pero el grupo lo quiere y no cobra un peso.',
   },
   quemado: {
     label: 'El ex federado',
