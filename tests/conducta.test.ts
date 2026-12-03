@@ -3,6 +3,7 @@ import { attemptAbsenceAction } from '../src/game/absences';
 import { rollLateDrops } from '../src/game/callup';
 import { CUANDO_QUIERE, conductLabel, conductScore, emptyRecord, marketReference, presenciaDe, recordCallUpConduct, recordOf } from '../src/game/conduct';
 import { createPreseasonNewGame } from '../src/game/preseason';
+import { pairKey } from '../src/game/relations';
 import { Rng } from '../src/game/rng';
 import type { CallUpEntry, ConductRecord, GameState, Player } from '../src/game/types';
 import { watchItems } from '../src/ui/watch';
@@ -306,5 +307,29 @@ describe('la baja de último momento mira la agenda (nov 2026)', () => {
     }
     expect(flojos).toBeGreaterThan(0);
     expect(firmes * 3).toBeLessThan(flojos);
+  });
+});
+
+describe('el que va a buscar al que falta viene él mismo (dic 2026)', () => {
+  it('el mejor amigo que también falta no es el que "lo pasó a buscar"', () => {
+    let s = partidaNueva(15);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    const [p, amigo] = s.players.filter((x) => !x.leftClub && x.status !== 'lesionado');
+    const base: GameState = {
+      ...s,
+      affinityBonus: { ...(s.affinityBonus ?? {}), [pairKey(p.id, amigo.id)]: 200 },
+      callUp: s.players
+        .filter((x) => !x.leftClub)
+        .map<CallUpEntry>((x) =>
+          x.id === p.id || x.id === amigo.id
+            ? { playerId: x.id, playerName: x.name, status: 'ausente', note: 'Se colgó.', reasonId: 'vago' }
+            : { playerId: x.id, playerName: x.name, status: 'confirmado' }
+        ),
+    };
+    for (let seed = 1; seed < 60; seed++) {
+      const next = attemptAbsenceAction(base, p.id, 'companero', new Rng(seed));
+      const res = next.callUp.find((c) => c.playerId === p.id)!.resolution ?? '';
+      expect(res).not.toContain(amigo.name);
+    }
   });
 });
