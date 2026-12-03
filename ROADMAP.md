@@ -207,6 +207,17 @@ partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, 
   arranque de cada cuarto y se reparte entre todos según sus minutos, no entre los que la
   corrieron, como dice el texto.
 
+- **Cuatro de la ficha y el segundo equipo** (03/12/2026; la lesión del partido ya salió).
+  (a) "Lleva N semanas **sin ser titular**" cuenta en realidad las semanas **sin jugar un
+  minuto**: el que entra 10' del banco nunca tiene la nota. ¿Se cambia el texto ("sin
+  entrar") o el contador? (b) "**Al borde: una semana más así y busca otro club**": se va
+  seguro sólo con la motivación bajo 18; si no, es una chance por semana, y si la bronca
+  se enfría puede quedar "al borde" para siempre. (c) La ficha cuenta como "**movidas del
+  grupo**" cualquier cosa social (también peleas y reclamos) y como **ausencias** las que
+  se dieron vuelta con una gestión. (d) **El segundo equipo** "juega toda la temporada",
+  pero su torneo es de 7 fechas sin fecha límite de inscripción: anotado en la semana 4 de
+  9, no termina (sin podio ni prestigio). ¿Se cierra la inscripción o el torneo se ajusta?
+
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver
   [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):

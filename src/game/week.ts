@@ -273,7 +273,14 @@ export function advanceWeek(state: GameState): GameState {
     if (p.leftClub) continue;
 
     if (p.status === 'lesionado') {
-      p.injuryWeeks -= 1;
+      // El que se lesionó en el partido de esta semana no descuenta todavía:
+      // "1 semana de baja" es perderse la fecha que viene (dic 2026: salía
+      // disponible la semana siguiente sin perderse ningún partido; las de la
+      // convocatoria ya contaban la fecha en curso, "se pierde esta semana").
+      const recienEnElPartido = p.timeline.some(
+        (e) => e.kind === 'lesion' && e.season === s.seasonNumber && e.week === s.week && e.text.startsWith('Se lesionó en pleno partido')
+      );
+      if (!recienEnElPartido) p.injuryWeeks -= 1;
       p.physical = clamp(p.physical + BALANCE.weekly.physicalRecovery + 4);
       if (p.injuryWeeks <= 0) {
         p.status = 'disponible';

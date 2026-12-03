@@ -412,6 +412,10 @@ const FAMA_DEL_MUNDO = [
   'En la liga lo nombran seguido: tiene cartel.',
   'De los que suenan en la liga: el nombre llega antes que él.',
   'En la liga lo conocen en todas las canchas: tiene chapa.',
+  // Más de cuatro famosos libres en un verano repetían frase (dic 2026).
+  'Su nombre se escucha en todas las tribunas de la liga.',
+  'Pregunten en cualquier cantina de la liga: lo conocen.',
+  'Hizo ruido en la liga: más de un delegado lo quiere.',
 ];
 const LIBRE_DEL_MUNDO = [
   'Quedó libre. Poco se sabe: habría que verlo.',

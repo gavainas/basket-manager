@@ -291,3 +291,27 @@ describe('el informe dice lo que pasó (dic 2026)', () => {
     }
   });
 });
+
+describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
+  it('"1 semana de baja" en el partido es perderse la fecha que viene', () => {
+    let s = hastaElPartido(4);
+    s = paso(jugarPartidoEntero(s), { type: 'FINISH_MATCH' });
+    // Uno que jugó se rompe en el partido, una semana.
+    const p = s.players.find((x) => !x.leftClub && s.starters.includes(x.id))!;
+    s = {
+      ...s,
+      players: s.players.map((x) =>
+        x.id === p.id
+          ? { ...x, status: 'lesionado' as const, injuryWeeks: 1, timeline: [...x.timeline, { season: s.seasonNumber, week: s.week, kind: 'lesion' as const, text: 'Se lesionó en pleno partido: prueba.' }] }
+          : x
+      ),
+    };
+    const siguiente = paso(s, { type: 'NEXT_WEEK' });
+    const q = siguiente.players.find((x) => x.id === p.id)!;
+    expect(q.status).toBe('lesionado');
+    expect(q.injuryWeeks).toBe(1);
+    // Y una semana después, el alta.
+    const despues = jugarFecha(siguiente);
+    expect(despues.players.find((x) => x.id === p.id)!.status).not.toBe('lesionado');
+  });
+});
