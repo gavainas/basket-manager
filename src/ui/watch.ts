@@ -75,11 +75,15 @@ export function watchItems(state: GameState): WatchItem[] {
   // retira): con el aviso ya dado, la semana en curso es la última.
   const caja = projectedWeekClose(state);
   const avisada = (state.semanasEnRojo ?? 0) > 0;
+  // Las acciones (la rifa, el sponsor, la gorra, sentar a los dos) se eligen
+  // en la planificación: pasada la lista, el consejo de hacerlas "esta semana"
+  // ya no se puede seguir (dic 2026).
+  const planificando = state.phase === 'planning';
   if (avisada && caja.close < 0) {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga: esta semana va una rifa, un sponsor o pasar la gorra, sí o sí.`,
+      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
       tile: 'lista',
     });
   } else if (avisada) {
@@ -87,22 +91,22 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
       text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
-        caja.close < BALANCE.economy.mishapMax ? ', y un imprevisto la deja otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
-      }. Una rifa o un sponsor la despejan.`,
+        caja.close < BALANCE.economy.mishapMax ? ', y si alguno no paga la cuota queda otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
+      }.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < 0) {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `Así la semana cierra en rojo (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga. Esta semana va una rifa, un sponsor o pasar la gorra.`,
+      text: `Así la semana cierra en rojo (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
     items.push({
       kind: 'plata',
       cls: 'warn',
-      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): un imprevisto la deja en rojo. Una rifa o un sponsor la despejan.`,
+      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): si alguno no paga la cuota, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   }
@@ -110,7 +114,7 @@ export function watchItems(state: GameState): WatchItem[] {
   const debt = state.inscriptionDebt;
   if (debt && debt.remaining > 0) {
     const overdue = Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
-    if (debt.sanctionPending) {
+    if (debt.sanctionPending && state.week <= state.seasonLength) {
       items.push({
         kind: 'plata',
         cls: 'bad',
@@ -121,7 +125,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'plata',
         cls: 'bad',
-        text: `Van ${debt.missedWeeks} semanas sin pagar el fiado ($${debt.remaining} pendientes): una más y la liga no te habilita la fecha.`,
+        text: `${debt.missedWeeks === 1 ? 'Va una semana' : `Van ${debt.missedWeeks} semanas`} sin pagar el fiado ($${debt.remaining} pendientes): una más y la liga no te habilita la fecha.`,
         tile: 'gastos',
       });
     } else {
@@ -241,7 +245,8 @@ export function watchItems(state: GameState): WatchItem[] {
     });
   }
   const hotheads = active.filter((x) => (x.seasonTechs ?? 0) === 2 && (x.suspendedWeeks ?? 0) === 0);
-  const weekRef = refereeOfWeek(state);
+  // Después del partido, el Tablero ya mira la fecha que viene: su juez.
+  const weekRef = refereeOfWeek(state.phase === 'matchResult' ? { ...state, week: state.week + 1 } : state);
   for (const p of hotheads) {
     const strictRef = weekRef.style === 'estricto' || weekRef.style === 'protagonista';
     items.push({
@@ -325,7 +330,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'social',
         cls: 'warn',
-        text: `${roce.a.name} y ${roce.b.name} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. Sentarlos a los dos es una acción de la semana.`,
+        text: `${roce.a.name} y ${roce.b.name} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
         tile: 'lista',
         who: [roce.a.id, roce.b.id],
       });

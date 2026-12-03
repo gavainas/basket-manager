@@ -107,9 +107,19 @@ export function projectedWeekClose(state: GameState): { close: number; income: n
   // con el fiado sin pagar: la proyección sigue la misma regla que el cobro.
   const fiado = est.expenses.find((e) => e.concept.startsWith('Cuota del fiado'));
   const fijos = -est.expenses.filter((e) => e !== fiado).reduce((t, e) => t + e.amount, 0);
-  const antesDelFiado = state.club.money + income - fijos;
+  // Con la sanción del fiado encima, antes del partido la liga se cobra lo
+  // atrasado si la caja llega (match.ts): la proyección lo descontaba sólo
+  // como la cuota de $80 y prometía cerrar arriba una semana que cerraba en
+  // rojo (dic 2026).
+  const debt = state.inscriptionDebt;
+  const atrasado =
+    debt?.sanctionPending && state.week <= state.seasonLength
+      ? Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks))
+      : 0;
+  const sobreLaHora = atrasado > 0 && state.club.money >= atrasado ? atrasado : 0;
+  const antesDelFiado = state.club.money - sobreLaHora + income - fijos;
   const cuotaFiado = fiado && antesDelFiado >= -fiado.amount ? -fiado.amount : 0;
-  const expenses = fijos + cuotaFiado;
+  const expenses = fijos + cuotaFiado + sobreLaHora;
   return { close: antesDelFiado - cuotaFiado, income, expenses };
 }
 

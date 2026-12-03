@@ -612,11 +612,15 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                 {otherRows.map((row, i) => {
                   const team = world.teams.find((t) => t.id === row.teamId);
                   const club = world.clubs.find((c) => c.id === team?.clubId);
-                  const sube = promotes && i < MOVE_COUNT && shownDivision.level > 1;
+                  // Suben los finalistas de la Copa de Oro, que sale de los cuatro
+                  // primeros (1v4 y 2v3): pintar sólo a los dos primeros prometía un
+                  // ascenso que se define en los playoffs (dic 2026). En verde van
+                  // los cuatro que lo pelean.
+                  const sube = promotes && i < 4 && shownDivision.level > 1;
                   const baja = promotes && i >= otherRows.length - MOVE_COUNT && !!pyramid.find((d) => d.level === shownDivision.level + 1);
                   return (
                     <tr key={row.teamId}>
-                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`}>{i + 1}</td>
+                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`} title={sube ? 'Juega la Copa de Oro: los dos finalistas suben' : baja ? 'Así, baja' : undefined}>{i + 1}</td>
                       <td>
                         <span className="bd-equipo">
                           {club && <Crest seed={club.id} name={club.name} colors={club.colors} founded={club.founded} size={20} />}

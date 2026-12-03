@@ -407,3 +407,32 @@ describe('las acciones hacen lo que dicen (dic 2026)', () => {
     expect(getAction('rest').available({ ...s, actionsChosen: [] }).ok).toBe(true);
   });
 });
+
+describe('el radar y Finanzas cuentan el fiado como lo cobra el motor (dic 2026)', () => {
+  const conSancion = (week: number): GameState => {
+    const s = partidaNueva(5);
+    return {
+      ...s,
+      week,
+      club: { ...s.club, money: 240 },
+      inscriptionDebt: { total: 300, leagueName: 'Liga Universitaria', remaining: 300, missedWeeks: 3, sanctioned: false, sanctionPending: true },
+    };
+  };
+
+  it('con la sanción encima, la proyección descuenta lo atrasado que la liga cobra antes del partido', () => {
+    const s = conSancion(4);
+    const sin = projectedWeekClose({ ...s, inscriptionDebt: { ...s.inscriptionDebt!, sanctionPending: false } });
+    const con = projectedWeekClose(s);
+    expect(con.close).toBeLessThanOrEqual(sin.close - 240 + BALANCE.economy.debtInstallment);
+  });
+
+  it('en playoffs no hay sanción del fiado, y el radar no la anuncia', () => {
+    const s = conSancion(s0().seasonLength + 1);
+    expect(watchItems(s).some((w) => /no te habilita la fecha por el fiado/.test(w.text))).toBe(false);
+    expect(watchItems(conSancion(4)).some((w) => /no te habilita la fecha por el fiado/.test(w.text))).toBe(true);
+  });
+});
+
+function s0(): GameState {
+  return partidaNueva(5);
+}
