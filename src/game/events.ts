@@ -12,7 +12,7 @@ import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
-import { correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -1686,7 +1686,7 @@ export const EVENTS: EventDef[] = [
         s.club.socialClimate = clamp(s.club.socialClimate - 2);
         s.club.organization = clamp(s.club.organization + 3);
         addPairBonus(s, a.id, b.id, -2);
-        return 'Los sentaste a los dos un partido. Entendieron el mensaje, aunque alguno lo mastica.';
+        return 'Sanción para los dos por igual, delante de todo el grupo. Entendieron el mensaje, aunque alguno lo mastica.';
       }
       if (opt === 1) {
         if (rng.chance(0.35 + s.club.socialClimate / 200)) {
@@ -1885,6 +1885,8 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt) => {
       const r = rivalDeLaSemana(s)!;
+      // Prestada (con o sin cantina), la fecha se juega en nuestro gimnasio.
+      if (opt <= 1) cambiarCanchaDelClub(s.world, s.week, userTeam(s.world).venueId);
       if (opt === 0) {
         const recaudado = 20 + Math.round(s.club.socialPrestige / 4);
         s.club.money += recaudado;
@@ -2086,7 +2088,10 @@ export const EVENTS: EventDef[] = [
     canFire: (s) => {
       const r = rivalDeLaSemana(s);
       const barrio = s.world.venues.find((v) => v.id === 'vn_user')?.neighborhood;
-      return !!r && !!barrio && r.lore?.barrio === barrio;
+      // Abrir la cancha y pasar la gorra es en nuestro gimnasio: de visitante
+      // la gorra caía en una cancha ajena (dic 2026).
+      const enCasa = userFixtureOfWeek(s.world, s.week)?.venueId === 'vn_user';
+      return !!r && !!barrio && enCasa && r.lore?.barrio === barrio;
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2316,7 +2321,8 @@ export const EVENTS: EventDef[] = [
         return 'Contestaste y la página volvió con fotos del vestuario, de cerca. Mejor no hubieras contestado.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
-      const r = rivalDeLaSemana(s);
+      // La nota llega la semana que viene: la firma el rival de esa fecha, no el de hoy.
+      const r = rivalDeLaSemana({ ...s, week: s.week + 1 });
       later(s, 1, {
         text: r ? `${mayus(r.team.delegate)} (${r.rival.name}) pidió en la planilla "jugar con el vestuario cerrado, por el olor". Lo dijo para que lo escuchen.` : 'El ranking de canchas siguió circulando en los grupos de la liga.',
         tone: 'neutral',
@@ -2347,7 +2353,10 @@ export const EVENTS: EventDef[] = [
     },
     resolve: (s, _ev, opt) => {
       const r = rivalDeLaSemana(s)!;
+      const barrio = s.world.venues.find((v) => v.id === userTeam(s.world).venueId)?.neighborhood ?? 'el barrio';
+      const plaza = { id: 'vn_plaza_barrio', name: 'Plaza de deportes', neighborhood: barrio };
       if (opt === 0) {
+        cambiarCanchaDelClub(s.world, s.week, r.team.venueId);
         const brava = r.lore?.rasgos.includes('tribuna_brava');
         for (const p of actives(s)) {
           if (p.personality === 'protagonista') p.motivation = clamp(p.motivation + 2);
@@ -2360,13 +2369,16 @@ export const EVENTS: EventDef[] = [
         if (s.club.money < 60) {
           s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
           s.club.socialClimate = clamp(s.club.socialClimate + 2);
+          cambiarCanchaDelClub(s.world, s.week, plaza);
           return 'No había $60 para la cancha: terminaron en la plaza de deportes, con perros y vecinos. Se rieron bastante.';
         }
+        cambiarCanchaDelClub(s.world, s.week, { id: 'vn_alquilado', name: 'Gimnasio alquilado', neighborhood: barrio });
         s.club.money -= 60;
         s.ledger.push({ week: s.week, concept: 'Cancha alquilada para la fecha', amount: -60 });
         s.club.organization = clamp(s.club.organization + 2);
         return 'Se consiguió un gimnasio neutral a diez cuadras. Caro, pero sin tribuna ajena ni perros.';
       }
+      cambiarCanchaDelClub(s.world, s.week, plaza);
       s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
       s.club.socialClimate = clamp(s.club.socialClimate + 2);
       return 'La fecha se jugó en la plaza de deportes del barrio, con cemento, viento y vecinos con reposera. El rival protestó la planilla; el grupo lo contó como una anécdota.';

@@ -150,6 +150,19 @@ Detalle en el changelog.
 
 ## Decisiones que están en la cancha de Gabi
 
+- **Eventos que prometen algo que el motor no hace** (03/12/2026, de una revisión de
+  `events.ts`; lo que era arreglo directo ya salió, ver el changelog). Quedan cinco que
+  piden elegir entre hacer la mecánica o cambiar el texto: (1) la asamblea de delegados
+  aprueba "multa al que juega con seis" y nadie la cobra nunca; (2) el jugador que se va
+  con el DT rival (`dt_rival_tienta`, `oferta_rival`) "lo vas a tener enfrente", pero no
+  pasa al plantel de ese club (el verano lo manda a uno al azar); (3) `dos_mercenarios`
+  ofrece un bono "si juegan bien" que no existe; (4) en `arbitro_de_la_fecha`, "va a jugar
+  con la boca cerrada" no baja sus chances de técnica; (5) la comisión que dice "seguimos
+  hablando en dos fechas" y el préstamo al que se le da "más tiempo" no vuelven. Mi
+  recomendación: (1), (2) y (4) son mecánica chica y coherente (multa de $20 al que
+  presenta seis, mudar al que se va al plantel del rival, sacarlo del sorteo de técnicas
+  ese partido); (3) y (5), cambiar el texto.
+
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver
   [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):

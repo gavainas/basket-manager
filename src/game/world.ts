@@ -18,6 +18,7 @@ import type {
   Personality,
   Position,
   Team,
+  Venue,
   WeekDay,
   WorldClub,
   WorldFixture,
@@ -198,6 +199,21 @@ export function weekDayOfDate(date: string): WeekDay | null {
 export function moverPartidoDelClub(world: WorldState, week: number, day: WeekDay): void {
   const fx = userFixtureOfWeek(world, week);
   if (fx) fx.date = fixtureDate(world.season.year, week, day);
+}
+
+/**
+ * Pasa el partido del club de esa fecha a otra cancha (dic 2026): el acto
+ * escolar que nos dejó sin gimnasio decía "se juega en la cancha de ellos" y
+ * el rival inundado "se jugó en casa", pero el Calendario y el Tablero seguían
+ * con la cancha de siempre. `cancha` es el id de una cancha del mundo o una
+ * nueva (un gimnasio alquilado, la plaza), que se agrega una sola vez.
+ * Quién es local en la planilla no cambia.
+ */
+export function cambiarCanchaDelClub(world: WorldState, week: number, cancha: string | Venue): void {
+  const fx = userFixtureOfWeek(world, week);
+  if (!fx) return;
+  if (typeof cancha !== 'string' && !world.venues.some((v) => v.id === cancha.id)) world.venues.push(cancha);
+  fx.venueId = typeof cancha === 'string' ? cancha : cancha.id;
 }
 
 /** "22:00" corrida `min` minutos: "21:00" con -60. */

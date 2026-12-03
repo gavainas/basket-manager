@@ -603,3 +603,52 @@ describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)',
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('la fecha que se muda de cancha se muda en el fixture (dic 2026)', () => {
+  /** La primera fecha en que el evento puede salir, con su partida. */
+  function primera(id: string): GameState | null {
+    const ev = getEvent(id);
+    for (let seed = 1; seed <= 60; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week < base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (ev.canFire(s)) return s;
+      }
+    }
+    return null;
+  }
+
+  it('el acto escolar: en la cancha de ellos, en un gimnasio alquilado o en la plaza; nunca en la nuestra', () => {
+    const s = primera('cancha_tomada');
+    expect(s).not.toBeNull();
+    const ev = getEvent('cancha_tomada');
+    const rivalId = userFixtureOfWeek(s!.world, s!.week)!.awayTeamId;
+    const canchas = [0, 1, 2].map((opt) => {
+      const r: GameState = structuredClone(s!);
+      r.club.money = 500;
+      ev.resolve(r, { defId: 'cancha_tomada' }, opt, new Rng(1));
+      return userFixtureOfWeek(r.world, r.week)!.venueId;
+    });
+    const teamVenue = s!.world.teams.find((t) => t.id === rivalId)!.venueId;
+    expect(canchas[0]).toBe(teamVenue);
+    for (const c of canchas) expect(c).not.toBe('vn_user');
+    for (const c of canchas) expect(s!.world.venues.some((v) => v.id === c) || c === 'vn_alquilado' || c === 'vn_plaza_barrio').toBe(true);
+    // La fecha siguiente sigue donde estaba.
+    const r: GameState = structuredClone(s!);
+    ev.resolve(r, { defId: 'cancha_tomada' }, 0, new Rng(1));
+    expect(userFixtureOfWeek(r.world, s!.week + 1)!.venueId).toBe(userFixtureOfWeek(s!.world, s!.week + 1)!.venueId);
+  });
+
+  it('el rival inundado que juega en nuestra cancha juega en nuestra cancha', () => {
+    const ev = getEvent('gimnasio_rival_inundado');
+    const s = primera('gimnasio_rival_inundado');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    expect(userFixtureOfWeek(s.world, s.week)!.venueId).not.toBe('vn_user');
+    for (const opt of [0, 1]) {
+      const r: GameState = structuredClone(s);
+      ev.resolve(r, { defId: 'gimnasio_rival_inundado' }, opt, new Rng(1));
+      expect(userFixtureOfWeek(r.world, r.week)!.venueId).toBe('vn_user');
+    }
+  });
+});

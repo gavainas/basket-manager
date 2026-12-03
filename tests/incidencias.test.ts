@@ -176,6 +176,8 @@ describe('el juez casero cobra para el local (nov 2026)', () => {
       const otro = f.homeTeamId === USER_TEAM_ID ? f.awayTeamId : f.homeTeamId;
       f.homeTeamId = local ? USER_TEAM_ID : otro;
       f.awayTeamId = local ? otro : USER_TEAM_ID;
+      // Desde dic 2026 la localía es la cancha (la fecha mudada por el acto escolar).
+      f.venueId = local ? 'vn_user' : s.world.teams.find((t) => t.id === otro)!.venueId;
       s.live = { ...s.live!, refStyle: 'casero', refName: 'Cacho Ferreira', refTension: 0, pendingIncident: undefined };
       return s;
     };
