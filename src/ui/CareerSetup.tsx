@@ -143,8 +143,12 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
             </div>
           </div>
           <p className="v1-frase cv1-frase">
-            Arrancás con <b>${BALANCE.carrera.startingMoney}</b> que juntaron entre todos, que no alcanzan para la ficha de
-            la liga: o te la fían, o jugás en la plaza. Necesitás{' '}
+            {/* La caja de verdad, con la dificultad (dic 2026: decía $200 también
+                en Fácil, que arranca con $320). Con lo que se va en la
+                pretemporada no llega a la ficha en ninguna. */}
+            Arrancás con <b>${BALANCE.carrera.startingMoney + BALANCE.absenceDifficulty[difficulty].cajaExtra}</b> que juntaron
+            entre todos: con lo que se va en la pretemporada, no alcanza para la ficha de la liga. O te la fían, o jugás en la
+            plaza. Necesitás{' '}
             <b>
               {BALANCE.preseason.minPlayers} en {BALANCE.preseason.weeks} semanas
             </b>

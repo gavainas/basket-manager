@@ -7,7 +7,7 @@ import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
 import { secondTeamPosition } from '../game/secondTeam';
 import { userLeagueId } from '../game/world';
-import { DIVISIONS } from '../data/worldData';
+import { DIVISIONS, leagueEntryOf } from '../data/worldData';
 import { BALANCE } from '../game/balance';
 import { RivalLink } from './RivalLink';
 import { PlayerLink } from './PlayerLink';
@@ -44,7 +44,10 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   // bajar: el sello "Descendemos a la Divisional C" salía debajo de "Fracaso financiero".
   const fate = ev.isGameOver ? null : userSeasonFate(state);
   const canContinue = !ev.isGameOver;
-  const shortOnMoney = state.club.money < BALANCE.economy.inscriptionFee;
+  // La ficha de la liga en la que está el club, no la de $300 fija (dic 2026:
+  // a un club de la Plaza, gratis, le avisaba que no llegaba a $300).
+  const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
+  const shortOnMoney = ficha > 0 && state.club.money < ficha;
   /* "Empezar de cero" pisaba la partida con un click: el club, el plantel y
      la historia entera. Pide confirmación como la portada, y en rojo. */
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
@@ -262,7 +265,7 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             {canContinue
               ? shortOnMoney
                 ? // Donde te conocen, la ficha se fía (dic 2026: decía sólo "habrá que recaudar").
-                  `Ojo: la caja no llega a la inscripción ($${BALANCE.economy.inscriptionFee} en la liga de siempre). Donde te conocen te la fían, pero se arranca con deuda: conviene recaudar en la pretemporada.`
+                  `Ojo: la caja no llega a la inscripción ($${ficha} en la liga de siempre). Donde te conocen te la fían, pero se arranca con deuda: conviene recaudar en la pretemporada.`
                 : `Lo que sigue: la pretemporada de la temporada ${state.seasonNumber + 1}.`
               : 'La partida terminó. Se puede empezar otro club de cero.'}
           </p>

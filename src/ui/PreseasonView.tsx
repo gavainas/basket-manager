@@ -259,7 +259,8 @@ function closingRisks(state: GameState): ClosingRisk[] {
   if (chosenOpt === null)
     risks.push({
       short: 'Sin liga elegida',
-      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (recargo $${BALANCE.preseason.lateInscriptionFee} y mala imagen).`,
+      // Sin recargo si la de siempre es gratis (la Plaza): sólo la mala imagen.
+      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
     });
   return risks;
 }
@@ -667,10 +668,11 @@ function InscriptionSection({ state, dispatch }: Props) {
             .
           </p>
           <p className="ps-liga-nota">{opt.note}</p>
-          {((opt.fee > 0 && !opt.trusts) || opt.isPlaza || opt.isHeld) && (
+          {((opt.fee > 0 && !opt.trusts) || (opt.isPlaza && !opt.isCurrent) || opt.isHeld) && (
             <div className="ps-liga-marcas">
               {opt.fee > 0 && !opt.trusts && <span className="v1-est warn">Se paga contado: no fían</span>}
-              {opt.isPlaza && (
+              {/* El golpe es al pasarse a la Plaza: el que ya juega ahí no lo paga de nuevo. */}
+              {opt.isPlaza && !opt.isCurrent && (
                 <span className="v1-est warn">Prestigio deportivo −{BALANCE.preseason.plazaPrestigeHit}</span>
               )}
               {opt.isHeld && <span className="v1-est good">Te guardan el lugar</span>}
@@ -720,8 +722,13 @@ function InscriptionSection({ state, dispatch }: Props) {
       <PlanCab titulo="La oferta de ligas" derecha={`${offer.length} ${offer.length === 1 ? 'opción' : 'opciones'}`}>
         <p className="v1-frase">
           Elegir liga es elegir el día de partido: mirá qué día puede tu gente antes de firmar. Se puede cambiar hasta el
-          cierre; si no elegís, la comisión te anota a último momento en la de siempre (recargo{' '}
-          <b>${BALANCE.preseason.lateInscriptionFee}</b> y mala imagen).
+          cierre; si no elegís, la comisión te anota a último momento en la de siempre (
+          {(offer.find((o) => o.isCurrent)?.fee ?? 0) > 0 && (
+            <>
+              recargo <b>${BALANCE.preseason.lateInscriptionFee}</b> y{' '}
+            </>
+          )}
+          mala imagen).
         </p>
       </PlanCab>
       {offer.map(renderOption)}

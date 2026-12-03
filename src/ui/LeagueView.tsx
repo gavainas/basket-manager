@@ -8,6 +8,7 @@ import {
   secondTeamPosition,
 } from '../game/secondTeam';
 import type { CupTier, GameState, League, PlayoffTie } from '../game/types';
+import { leagueOfDivision } from '../game/pyramid';
 import { divisionStandings, horariosVigentes, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { leaguePromotes, MOVE_COUNT } from '../game/pyramid';
 import { WORLD_DIVISION_IDS } from '../data/worldData';
@@ -164,7 +165,8 @@ function ExpansionPanel({
         La inscripción cuesta <b>${check.fee}</b> y después son <b>~${semanal} por semana</b> entre cancha, árbitros y
         cantina. Hacen falta <b>{E.minPlayers} fichas</b> como mínimo{league.minAge ? `, todas de jugadores de ${league.minAge}+` : ''}
         {check.divisionName ? `, y se juega los ${check.gameDay} (${check.divisionName})` : ''}. La ficha de esta liga es
-        independiente de la Universitaria: los mismos jugadores pueden jugar en las dos.
+        independiente de la {leagueOfDivision(state.divisionId)?.name ?? 'liga del primer equipo'}: los
+        mismos jugadores pueden jugar en las dos.
       </p>
       {!check.ok && <p className="lg-inscribir-txt lg-no">{check.reason}</p>}
       {check.ok && !planning && <p className="lg-inscribir-txt">Las inscripciones se confirman en la semana de planificación.</p>}

@@ -174,6 +174,15 @@ Detalle en el changelog.
   defensa más floja) sí. ¿El que decidiste dejar en cancha queda fijo ese cuarto, o se
   aclara en la opción que el plan manda? Recomiendo lo primero.
 
+- **Dos de la revisión de pretemporada y cierre** (03/12/2026; lo directo ya salió).
+  (a) **El cierre no mira el fiado**: "Cerrar la temporada con al menos $X en caja" y la
+  nota de "Salud financiera" se juzgan con la caja cruda, y la deuda de la inscripción se
+  cobra recién al abrir la pretemporada: se puede leer "Cumplido" con $400 y arrancar el
+  verano con $160. ¿La caja del cierre descuenta lo que se debe? Recomiendo que sí, y que
+  el cierre lo diga ("$400 en caja, $240 después de saldar la ficha"). (b) **La promesa "No entrenar regularmente"** (una condición del mercado)
+  no tiene efecto: el jugador entrena y mejora igual y entrenarlo no cuesta nada. ¿Se
+  cumple (no suma con el entrenamiento y se queja si lo hacés ir) o la condición se saca?
+
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver
   [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):
