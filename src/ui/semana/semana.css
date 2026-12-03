@@ -383,6 +383,17 @@
 }
 .semana-v1 .sem-convoca-base .sem-convoca-fila .fila-depie { --busto-ancho: inherit; --busto-alto: inherit; }
 .semana-v1 .sem-convoca-base .sem-pie { padding-left: 1.5rem; padding-top: 0.2rem; }
+/* La baja con algo para decidir que quedó debajo del plantel de pie (dic 2026):
+   el pie lo dice y baja hasta ella. Es texto con su flecha, no un segundo CTA. */
+.semana-v1 .sem-falta {
+  all: unset;
+  cursor: pointer;
+  color: var(--warn);
+  font-weight: 700;
+  border-bottom: 1px dashed currentColor;
+}
+.semana-v1 .sem-falta:hover { color: var(--text); }
+.semana-v1 .sem-falta:focus-visible { outline: 2px solid var(--warn); outline-offset: 3px; }
 
 /* ================= 3 · Quinteto ================= */
 .semana-v1 .sem-q-cuerpo {

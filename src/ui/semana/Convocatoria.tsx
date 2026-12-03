@@ -8,8 +8,8 @@
 // que se puede hacer con cada una. Abajo, el plantel de pie sobre el parquet:
 // los que vienen adelante, los que no, en gris después del corte.
 
-import { useContext, type CSSProperties } from 'react';
-import { cortoEnPlantel } from '../../game/nombres';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player, Position } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
@@ -81,6 +81,65 @@ function estadoEntrada(e: CallUpEntry): { cls: 'good' | 'warn' | 'bad'; label: s
   return { cls: 'bad', label: 'No viene' };
 }
 
+/** Donde empieza lo que tapa: las cabezas del plantel de pie, no el degradé de arriba. */
+function bordeQueTapa(base: HTMLElement): number {
+  return (base.querySelector('.fila-depie') ?? base).getBoundingClientRect().top;
+}
+
+/**
+ * Las bajas con algo para decidir que quedan tapadas por el pie (dic 2026).
+ * A 1280×720, con dos bajas, el plantel de pie (que viaja pegado al pie) tapaba
+ * los botones de la segunda: "Aceptar que no viene" no se veía, y "Armar el
+ * quinteto" sí, así que la baja se podía pasar sin enterarse de que había algo
+ * para hacer. Cuentan las que tienen algo para intentar (la gripe de cama sólo
+ * se acepta, como en "por resolver"). Devuelve los nombres de las que tienen sus botones debajo del
+ * plantel de pie, para que el pie lo diga y lleve hasta ellas.
+ */
+function usePendientesTapadas(panel: RefObject<HTMLElement>, pie: RefObject<HTMLElement>) {
+  const [tapadas, setTapadas] = useState<string[]>([]);
+  const medir = () => {
+    const p = panel.current;
+    const base = pie.current;
+    if (!p || !base) return;
+    // En el celular el pie no es fijo (ver styles.css): nada queda tapado.
+    if (getComputedStyle(base).position !== 'sticky') {
+      setTapadas((t) => (t.length ? [] : t));
+      return;
+    }
+    const borde = bordeQueTapa(base);
+    const nombres = [...p.querySelectorAll<HTMLElement>('[data-pendiente]')]
+      .filter((el) => (el.querySelector('.sem-botones') ?? el).getBoundingClientRect().bottom > borde)
+      .map((el) => el.dataset.pendiente!);
+    setTapadas((t) => (t.join('|') === nombres.join('|') ? t : nombres));
+  };
+  useLayoutEffect(medir);
+  useEffect(() => {
+    // El scroll es el de `.app-shell` y no burbujea: se escucha en captura.
+    window.addEventListener('resize', medir);
+    window.addEventListener('scroll', medir, true);
+    return () => {
+      window.removeEventListener('resize', medir);
+      window.removeEventListener('scroll', medir, true);
+    };
+    // medir sólo lee refs y el DOM: alcanza con la primera.
+  }, []);
+  const mostrar = () => {
+    const destino = [...(panel.current?.querySelectorAll<HTMLElement>('[data-pendiente]') ?? [])].find(
+      (x) => x.dataset.pendiente === tapadas[0]
+    );
+    const base = pie.current;
+    const scroller = destino?.closest<HTMLElement>('.app-shell');
+    if (!destino || !base || !scroller) return;
+    // scrollIntoView no sabe del pie fijo (centra detrás de él): se baja a mano
+    // lo justo para que los botones queden arriba del plantel de pie.
+    const botones = destino.querySelector('.sem-botones') ?? destino;
+    const falta = botones.getBoundingClientRect().bottom - (bordeQueTapa(base) - 16);
+    scroller.scrollBy({ top: falta, behavior: 'smooth' });
+    destino.querySelector<HTMLButtonElement>('.sem-botones button:not(:disabled)')?.focus({ preventScroll: true });
+  };
+  return { tapadas, mostrar };
+}
+
 export function CallUpPanel({ state, dispatch }: Props) {
   const open = useContext(OpenProfileContext);
   /* Espacio sigue el camino de la semana donde no hay nada que decidir: pasar
@@ -88,6 +147,9 @@ export function CallUpPanel({ state, dispatch }: Props) {
      semana siguiente. En "La semana" NO, a propósito: ahí Espacio elegiría por
      vos entre largar la lista temprano o sobre la hora, que es la decisión. */
   useEspacio(() => dispatch({ type: 'PROCEED_TO_LINEUP' }));
+  const bajasRef = useRef<HTMLElement>(null);
+  const pieRef = useRef<HTMLDivElement>(null);
+  const { tapadas, mostrar } = usePendientesTapadas(bajasRef, pieRef);
   const rival = state.rivals.find((r) => r.id === state.schedule[state.week - 1])!;
   const entries = state.callUp;
   // En la planilla va todo lo que pide atención o tiene historia que contar:
@@ -119,6 +181,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
   ).length;
   const otrasPorResolver = outs.filter((e) => e.exhausted && !e.resolved).length;
 
+  const nombresDelPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
   // El plantel de pie: por puesto, los que no vienen al final y en gris.
   const personas: PersonaDePie[] = state.players
     .filter((p) => !p.leftClub)
@@ -150,7 +213,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
       }
       return {
         id: p.id,
-        nombre: cortoEnPlantel(p.name, state.players.filter((x) => !x.leftClub).map((x) => x.name)),
+        nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
         sub: POS_CORTO[p.position],
         estado,
@@ -237,7 +300,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
           <AsadoCronica state={state} />
         </section>
 
-        <aside className="sem-bajas v1-planilla" aria-label="Las bajas">
+        <aside className="sem-bajas v1-planilla" aria-label="Las bajas" ref={bajasRef}>
           <i className="v1-cinta a" />
           <i className="v1-cinta b" />
           <h3 className="v1-mano">
@@ -256,7 +319,11 @@ export function CallUpPanel({ state, dispatch }: Props) {
                 const pl = state.players.find((p) => p.id === e.playerId);
                 const est = estadoEntrada(e);
                 return (
-                  <div key={e.playerId} className={`sem-baja ${est.cls}`}>
+                  <div
+                    key={e.playerId}
+                    className={`sem-baja ${est.cls}`}
+                    data-pendiente={(canAct && reason.actions.length > 0) || (e.exhausted && !e.resolved) ? cortoEnPlantel(e.playerName, nombresDelPlantel) : undefined}
+                  >
                     {pl ? <Cara p={pl} size={48} cls={est.cls} /> : <span />}
                     <div className="sem-baja-txt">
                       <div className="sem-baja-nom">
@@ -345,7 +412,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
 
       {/* La fila viaja pegada al pie: aunque arriba haya cinco bajas y no
           entre todo, quién viene (con su "2° tiempo") se ve siempre. */}
-      <div className="sem-convoca-base pie-fijo" style={{ '--n': personas.length } as CSSProperties}>
+      <div className="sem-convoca-base pie-fijo" ref={pieRef} style={{ '--n': personas.length } as CSSProperties}>
       <section className="sem-convoca-fila" aria-label="El plantel, de pie">
         <FilaDePie personas={personas} />
       </section>
@@ -353,7 +420,15 @@ export function CallUpPanel({ state, dispatch }: Props) {
       <div className="sem-pie">
         <p className="v1-frase">
           <b>{availableCount}</b> {availableCount === 1 ? 'confirmado' : 'confirmados'} para el partido.{' '}
-          <span className="sem-tecla">Espacio</span> también sigue.
+          {tapadas.length > 0 ? (
+            <button className="sem-falta" onClick={mostrar} title="Bajar hasta la baja que espera una decisión">
+              ↓ Falta decidir qué hacer con {listaY(tapadas)}
+            </button>
+          ) : (
+            <>
+              <span className="sem-tecla">Espacio</span> también sigue.
+            </>
+          )}
         </p>
         <button className="primary v1-cta" onClick={() => dispatch({ type: 'PROCEED_TO_LINEUP' })}>
           Armar el quinteto →
