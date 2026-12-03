@@ -558,3 +558,48 @@ describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', (
     expect(probados).toBeGreaterThan(0);
   });
 });
+
+describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)', () => {
+  const ev = getEvent('asamblea_liga');
+  it('si sale la moción del horario, lo que queda de la temporada se juega una hora antes; lo jugado no se toca', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 40 && probados < 3; seed++) {
+      const base = partidaNueva(seed);
+      const s: GameState = { ...base, week: 4 };
+      if (!ev.canFire(s)) continue;
+      const votado: GameState = structuredClone(s);
+      const texto = ev.resolve(votado, { defId: 'asamblea_liga' }, 0, new Rng(1));
+      const salio = /Se adelanta el horario/.test(texto);
+      for (let w = 1; w <= base.seasonLength; w++) {
+        const antes = userFixtureOfWeek(s.world, w)!.time;
+        const despues = userFixtureOfWeek(votado.world, w)!.time;
+        const hAntes = Number(antes.slice(0, 2));
+        if (salio && w >= 4) expect(Number(despues.slice(0, 2))).toBe(hAntes - 1);
+        else expect(despues).toBe(antes);
+      }
+      if (!salio) continue;
+      expect(texto).toContain(`jugamos a las ${userFixtureOfWeek(votado.world, 4)!.time}`);
+      // El que sólo llega a los de 22:00 ya no tiene partido a las 22:00.
+      expect([...Array(base.seasonLength - 3)].some((_, i) => userFixtureOfWeek(votado.world, 4 + i)!.time === '22:00')).toBe(false);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+
+  it('la multa al que juega con seis la aplaude un club de esta liga, no uno inventado', () => {
+    let vistos = 0;
+    // Los votos salen de un hash del club, la moción y la temporada: se
+    // prueban varias temporadas para que alguna vez salga la multa.
+    const base = partidaNueva(1);
+    for (let temporada = 1; temporada <= 30; temporada++) {
+      const s: GameState = { ...base, week: 4, seasonNumber: temporada };
+      if (!ev.canFire(s)) continue;
+      const texto = ev.resolve(structuredClone(s), { defId: 'asamblea_liga' }, 2, new Rng(1));
+      const m = texto.match(/aplaudió; era de ([^.]+)\./);
+      if (!m) continue;
+      expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      vistos++;
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});

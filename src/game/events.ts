@@ -12,7 +12,7 @@ import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
-import { dayLabel, moverPartidoDelClub, mudarAlClub, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -1997,7 +1997,7 @@ export const EVENTS: EventDef[] = [
       const resultados = mociones.map((m, i) => {
         const aFavor = s.rivals.filter((r) => hashVoto(`${r.name}|${m}|s${s.seasonNumber}`) < 0.5);
         const votos = aFavor.length + (i === opt ? 1 : 0);
-        return { m, votos, pasa: votos * 2 > total, aliados: aFavor.map((r) => teamByLegacyRival(s.world, r.id)?.delegate ?? r.name) };
+        return { m, votos, pasa: votos * 2 > total, clubes: aFavor.map((r) => r.name), aliados: aFavor.map((r) => teamByLegacyRival(s.world, r.id)?.delegate ?? r.name) };
       });
       const mia = resultados[opt];
       const partes: string[] = [];
@@ -2010,16 +2010,20 @@ export const EVENTS: EventDef[] = [
       for (const res of resultados) {
         if (!res.pasa) continue;
         if (res.m === 'horario') {
+          // El fixture se corre de verdad (dic 2026): el que sólo llega a los
+          // de 22:00 llega al segundo tiempo (callup.ts mira la hora del partido).
+          correrHorarioDeLaDivision(s.world, s.divisionId, s.week, -60);
+          const hora = userFixtureOfWeek(s.world, s.week)?.time;
           const pisados = actives(s).filter((p) => p.agenda?.onlyTimes.length);
           for (const p of pisados) p.motivation = clamp(p.motivation - 3);
-          partes.push(`Se adelanta el horario de la fecha${pisados.length ? `: ${listaY(pisados.map((p) => apellidoDe(p.name)))} ya ${pisados.length > 1 ? 'preguntaron' : 'preguntó'} cómo hace para salir antes del laburo` : ''}.`);
+          partes.push(`Se adelanta el horario de la fecha una hora${hora ? `: esta semana jugamos a las ${hora}` : ''}${pisados.length ? `, y ${listaY(pisados.map((p) => apellidoDe(p.name)))} ya ${pisados.length > 1 ? 'preguntaron' : 'preguntó'} cómo hace para salir antes del laburo` : ''}.`);
         } else if (res.m === 'arbitros') {
           s.club.money -= 40;
           s.ledger.push({ week: s.week, concept: 'Cuota extra de la liga: árbitros', amount: -40 });
           partes.push('Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche.');
         } else {
           s.club.organization = clamp(s.club.organization + 2);
-          partes.push('Desde la fecha que viene, planilla con seis es multa. Alguien aplaudió; era de Círculo.');
+          partes.push(`Desde la fecha que viene, planilla con seis es multa.${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
         }
       }
       logClubEvent(s, 'hito', `Asamblea de delegados: ${partes[0]}`);

@@ -1,6 +1,6 @@
 import type { GameState } from '../game/types';
 import { DEBUG_FULL_SCOUTING, perceivedLevel, scoutingLevel } from '../game/scouting';
-import { divisionOfTeam, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
+import { divisionOfTeam, horariosVigentes, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
 import { loreOf, RASGOS } from '../data/clubLore';
 import { ClubLink } from './ClubLink';
 import { Carita, Ficha, Renglon, Seccion } from './Ficha';
@@ -119,7 +119,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
           <div className="data-grid">
             <Renglon label="Compite en">
               {league ? <span className="liga-link"><LeagueLink id={league.id}>{league.name}</LeagueLink></span> : '—'} · {division?.name}
-              {division ? ` (${division.gameDay} ${division.gameTimes.join(' / ')})` : ''}
+              {division ? ` (${division.gameDay} ${horariosVigentes(state.world, division).join(' / ')})` : ''}
             </Renglon>
             <Renglon label="Cancha">{venue ? `${venue.name} (${venue.neighborhood})` : '—'}</Renglon>
             <Renglon label="Delegado">{team.delegate}</Renglon>

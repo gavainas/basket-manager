@@ -8,7 +8,7 @@ import {
   secondTeamPosition,
 } from '../game/secondTeam';
 import type { CupTier, GameState, League, PlayoffTie } from '../game/types';
-import { divisionStandings, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
+import { divisionStandings, horariosVigentes, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { leaguePromotes, MOVE_COUNT } from '../game/pyramid';
 import { WORLD_DIVISION_IDS } from '../data/worldData';
 import type { GameAction } from '../state/gameReducer';
@@ -649,7 +649,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
             <div className="v1-eyebrow">El mapa de ligas · <b>{world.leagues.length} ligas</b></div>
             <h2 className="v1-titulo">Jugamos en la {userLeague.name}</h2>
             <p className="v1-frase lg-ligas-frase">
-              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}.
+              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}.
               {state.secondTeam ? (
                 <> Y el club tiene un segundo equipo: <b>{state.secondTeam.name}</b>.</>
               ) : expansible.length > 0 ? (
@@ -672,7 +672,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                   <span className="lg-liga-txt">
                     {isOurs ? (
                       <>
-                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}
+                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}
                       </>
                     ) : segundo ? (
                       <>
