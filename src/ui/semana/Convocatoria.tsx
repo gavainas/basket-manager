@@ -134,8 +134,9 @@ function usePendientesTapadas(panel: RefObject<HTMLElement>, pie: RefObject<HTML
     // lo justo para que los botones queden arriba del plantel de pie.
     const botones = destino.querySelector('.sem-botones') ?? destino;
     const falta = botones.getBoundingClientRect().bottom - (bordeQueTapa(base) - 16);
+    // Sin pasarle el foco a un botón: con Espacio, el segundo toque
+    // elegiría esa gestión sin querer.
     scroller.scrollBy({ top: falta, behavior: 'smooth' });
-    destino.querySelector<HTMLButtonElement>('.sem-botones button:not(:disabled)')?.focus({ preventScroll: true });
   };
   return { tapadas, mostrar };
 }
@@ -146,10 +147,12 @@ export function CallUpPanel({ state, dispatch }: Props) {
      de la convocatoria al quinteto, del quinteto al partido y del informe a la
      semana siguiente. En "La semana" NO, a propósito: ahí Espacio elegiría por
      vos entre largar la lista temprano o sobre la hora, que es la decisión. */
-  useEspacio(() => dispatch({ type: 'PROCEED_TO_LINEUP' }));
   const bajasRef = useRef<HTMLElement>(null);
   const pieRef = useRef<HTMLDivElement>(null);
   const { tapadas, mostrar } = usePendientesTapadas(bajasRef, pieRef);
+  // Con una baja por decidir tapada, el pie no dice "Espacio también sigue":
+  // Espacio la muestra primero (como el aviso), y con todo a la vista, sigue.
+  useEspacio(() => (tapadas.length > 0 ? mostrar() : dispatch({ type: 'PROCEED_TO_LINEUP' })));
   const rival = state.rivals.find((r) => r.id === state.schedule[state.week - 1])!;
   const entries = state.callUp;
   // En la planilla va todo lo que pide atención o tiene historia que contar:
