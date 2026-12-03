@@ -145,6 +145,18 @@ pretemporada lista un riesgo por renglón. Y el celular: lo que quedaba
 pendiente (cabecera de la pretemporada, fixture del Calendario, "Pasarla sobre la hora").
 Detalle en el changelog.
 
+**Bloque autónomo del 03/12/2026** (PR #48, apilado sobre #47, para revisar): Partidas
+directas en medio y fácil hasta el cierre, "Armá el plantel" con la Liga del Comercio y la
+fundación de la Carrera, por la interfaz, y cuatro revisiones de "el texto promete algo que
+el motor no hace" (eventos; acciones, bajas e incidencias; pretemporada y cierre; radar y
+Finanzas). Lo más visible: **la charla ya no cura lesiones**, **la gorra no borra la deuda**,
+**"Salir campeones" es ganar la copa**, la asamblea que adelanta el horario **corre el
+fixture**, el acto escolar y el rival inundado **mudan la cancha**, el roce con juez severo
+es **roja directa** (no una "segunda técnica" inventada), el radar y Finanzas **cuentan el
+fiado atrasado**, la Convocatoria **avisa la baja tapada** por el plantel de pie, y el
+partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, con fecha
+03/12. Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
