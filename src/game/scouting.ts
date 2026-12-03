@@ -151,8 +151,12 @@ export function buildScoutView(state: GameState): ScoutView | null {
   // Con conocimiento medio, las dudas son solo rumores y la lista se recorta.
   if (knowledge === 2 && !DEBUG_FULL_SCOUTING) {
     view.probable = view.probable.slice(0, 6);
-    view.doubtful = view.doubtful.map((e) => ({ ...e, detail: 'se comenta que podría no llegar' }));
+    // El que casi seguro falta (por la agenda) no se sabe con certeza, pero
+    // tampoco desaparece: pasa a "en duda" como rumor. Antes se borraba de las
+    // tres listas y "Bajas probables" decía "Vendrían todos" (dic 2026).
+    const rumores = view.out.filter((e) => e.detail !== 'lesionado');
     view.out = view.out.filter((e) => e.detail === 'lesionado');
+    view.doubtful = [...view.doubtful, ...rumores].map((e) => ({ ...e, detail: 'se comenta que podría no llegar' }));
   }
 
   return view;
