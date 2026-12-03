@@ -1889,12 +1889,18 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
       logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado por doble técnica en pleno partido.');
     }
+    if (ev.kind === 'roja') {
+      live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
+      logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado directo: se le fue encima a un rival y el juez no dudó.');
+    }
     fueraDelPartido(live, p.id);
-    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : 'cinco faltas' }];
+    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : ev.kind === 'roja' ? 'roja directa' : 'cinco faltas' }];
     const sub = reemplazar(s, live, p.id);
     const n =
       ev.kind === 'expulsion'
         ? `🟥 Segunda técnica para ${p.name}: expulsado. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+        : ev.kind === 'roja'
+          ? `🟥 ${p.name} volvió a cruzarse y el juez lo echó sin vueltas: roja directa. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
         : `🟥 ${p.name} hizo la quinta falta: afuera. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`;
     tramoNotes.push(n);
     ctx.notes.splice(ctx.descanso ?? 0, 0, n);

@@ -322,7 +322,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         },
         {
           label: 'Dejar que se calienten',
-          hint: `El equipo sale a morder (más intensidad). Si sigue, es técnica${severo ? `, y con ${ref} puede ser expulsión` : ''}.`,
+          hint: `El equipo sale a morder (más intensidad). Si sigue, ${severo ? `con ${ref} es roja directa` : 'es técnica'}.`,
         },
       ],
     };
@@ -468,7 +468,9 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       }
     } else {
       live.rageBoost = true;
-      if (severo) riesgo(jugador.id, 'expulsion', 0.3);
+      // Un roce no es una técnica: con el juez severo, si sigue, es roja
+      // directa (antes salía "segunda técnica" sin que hubiera una primera).
+      if (severo) riesgo(jugador.id, 'roja', 0.3);
       else riesgo(jugador.id, 'tecnica', 0.35);
       note(`Dejaste que se calienten: el equipo sale a morder, y ${ref} ya tiene a ${jugador.name} entre ceja y ceja.`);
     }

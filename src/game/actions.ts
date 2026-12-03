@@ -78,7 +78,10 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar entrenamiento',
     description: 'Un entrenamiento extra en la semana. Mejora el físico y el orden, con leve riesgo de lesión.',
     costLabel: `Cuesta $${A.training.cost}`,
-    available: (s) => needMoney(s, A.training.cost),
+    // Entrenar y descansar se excluyen (dic 2026): "semana liviana sin
+    // entrenamientos" se podía elegir junto al entrenamiento y sumaba los dos.
+    available: (s) =>
+      s.actionsChosen.includes('rest') ? { ok: false, reason: 'Elegiste descansar: es semana liviana' } : needMoney(s, A.training.cost),
     apply: (s, rng) => {
       spend(s, 'Alquiler para entrenamiento', A.training.cost);
       s.club.organization = clamp(s.club.organization + 3);
@@ -144,7 +147,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar asado',
     description:
       'Convocás al plantel a un asado: cada uno confirma según su momento. Si va la mayoría, el grupo sale otro; si van cuatro, es un papelón.',
-    costLabel: `Cuesta $${A.asado.cost} (según quiénes vayan)`,
+    costLabel: `Cuesta $${A.asado.cost}, vaya quien vaya`,
     // Con una apuesta ganada en el bolsillo, este asado lo paga el rival.
     available: (s) => (s.asadoBetPrize ? { ok: true } : needMoney(s, A.asado.cost)),
     apply: (s, rng) => {
@@ -234,7 +237,9 @@ export const ACTIONS: ActionDef[] = [
           : `La charla con ${target.name} terminó mal: sintió que eran excusas y quedó peor.`;
       }
       target.motivation = clamp(target.motivation + A.talk.motivationBoost);
-      target.status = 'disponible';
+      // La charla baja la espuma, no cura: el lesionado con bronca sigue en la
+      // enfermería (dic 2026: salía 'disponible' con semanas de lesión encima).
+      if (target.status === 'molesto' || target.status === 'al_borde') target.status = 'disponible';
       target.weeksUpset = 0;
       if (g) {
         sootheGrievance(s, target, 'charla');
@@ -327,14 +332,21 @@ export const ACTIONS: ActionDef[] = [
       const debtors = actives(s).filter((p) => p.feeStatus === 'pendiente');
       let collected = 0;
       let paidCount = 0;
+      const aCuenta: string[] = [];
+      const pagaron = new Set<string>();
       for (const p of debtors) {
         const payChance = 0.15 + (p.commitment / 100) * 0.75;
         if (rng.chance(payChance)) {
-          const owed = BALANCE.economy.feeWeekly * Math.min(Math.max(p.weeksUnpaid, 1), 3);
-          collected += owed;
+          // Pone hasta tres semanas de una vez; si debía más, lo que falta
+          // sigue anotado (dic 2026: se le borraba la deuda entera).
+          const pone = Math.min(Math.max(p.weeksUnpaid, 1), 3);
+          collected += BALANCE.economy.feeWeekly * pone;
           paidCount += 1;
-          p.feeStatus = 'pagada';
-          p.weeksUnpaid = 0;
+          pagaron.add(p.id);
+          const resto = Math.max(0, p.weeksUnpaid - pone);
+          p.weeksUnpaid = resto;
+          if (resto > 0) aCuenta.push(`${p.name} puso ${pone} semanas y todavía debe ${resto === 1 ? 'una' : resto}${resto === 1 ? '' : ' semanas'}`);
+          else p.feeStatus = 'pagada';
         }
         const hit = p.personality === 'mercenario' || p.personality === 'talentoso_informal' ? A.collectFees.motivationHit - 2 : A.collectFees.motivationHit;
         p.motivation = clamp(p.motivation + hit);
@@ -344,12 +356,12 @@ export const ACTIONS: ActionDef[] = [
         }
         // Al que le pasaste la gorra y no pudo pagar le queda el mal trago:
         // apretarlo todas las semanas es una forma de romper una relación.
-        if (p.feeStatus === 'pendiente' && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
+        if (!pagaron.has(p.id) && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
       }
       if (collected > 0) earn(s, `Cuotas atrasadas (${paidCount} jugador${paidCount === 1 ? '' : 'es'})`, collected);
       const grumbled = debtors.length - paidCount;
       return paidCount > 0
-        ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${
+        ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${aCuenta.length ? ` ${aCuenta.join('; ')}.` : ''}${
             grumbled > 0
               ? grumbled === 1
                 ? ' Uno sigue debiendo y quedó masticando bronca.'
@@ -421,7 +433,8 @@ export const ACTIONS: ActionDef[] = [
     name: 'Descansar al equipo',
     description: 'Semana liviana sin entrenamientos. Recupera físico, aunque a los competitivos no les gusta.',
     costLabel: 'Gratis',
-    available: () => ({ ok: true }),
+    available: (s) =>
+      s.actionsChosen.includes('training') ? { ok: false, reason: 'Ya hay entrenamiento esta semana' } : { ok: true },
     apply: (s) => {
       for (const p of actives(s)) {
         p.physical = clamp(p.physical + A.rest.physical);

@@ -250,7 +250,12 @@ export function attemptAbsenceAction(
   let friend: Player | undefined;
   let friendAdj = 0;
   if (actionId === 'companero') {
-    const candidates = s.players.filter((x) => !x.leftClub && x.id !== player.id && x.status !== 'lesionado');
+    // El que va a buscarlo tiene que venir él mismo (dic 2026): "lo pasó a
+    // buscar y llegaron juntos" lo decía uno que también faltaba.
+    const vieneAlPartido = (id: string) => s.callUp.some((c) => c.playerId === id && c.status === 'confirmado');
+    const candidates = s.players.filter(
+      (x) => !x.leftClub && x.id !== player.id && x.status !== 'lesionado' && (x.suspendedWeeks ?? 0) === 0 && vieneAlPartido(x.id)
+    );
     friend = candidates
       .map((x) => ({ x, aff: affinity(player, x, s.affinityBonus) }))
       .sort((a, b) => b.aff - a.aff)

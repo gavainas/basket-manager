@@ -162,6 +162,18 @@ Detalle en el changelog.
   presenta seis, mudar al que se va al plantel del rival, sacarlo del sorteo de técnicas
   ese partido. (1) y (3) piden un dato nuevo en el guardado (con su migración y su test).
 
+- **Dos que encontró la revisión de acciones e incidencias** (03/12/2026; lo directo ya
+  salió, ver el changelog). (a) **El sponsor se pierde en el verano** aunque haya renovado:
+  la temporada nueva arranca sin contrato y sin noticia. ¿El contrato cruza el verano (y
+  se renueva o no según la condición), o el verano lo corta y alcanza con decirlo en el
+  cierre? Recomiendo que cruce: "cumplilo y renueva" es la promesa de la acción.
+  (b) **"Que siga en cancha" contra el plan de cambios**: en las incidencias, "Hablarle desde
+  el banco", "Bancarlo y calmarlo", "Dejarlo, que juegue con cuidado" o "Que siga si aguanta"
+  lo dejan en cancha, pero con "Rota solo" el plan lo puede sacar al cuarto siguiente y el
+  riesgo (técnica, quinta, lesión) no corre, mientras que el costo de "con cuidado" (la
+  defensa más floja) sí. ¿El que decidiste dejar en cancha queda fijo ese cuarto, o se
+  aclara en la opción que el plan manda? Recomiendo lo primero.
+
 - **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
   urgente). Medido por primera vez (`npm run sim:carrera`, ver
   [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):

@@ -611,7 +611,8 @@ export interface PendingRefIncident {
  */
 export interface RiesgoPendiente {
   playerId: string;
-  kind: 'expulsion' | 'tecnica' | 'quinta';
+  /** 'roja': la expulsión directa, sin técnica previa en el partido (dic 2026). */
+  kind: 'expulsion' | 'roja' | 'tecnica' | 'quinta';
   chance: number;
 }
 

@@ -377,3 +377,33 @@ describe('la proyección de la caja sigue la regla del fiado (sep 2026, de jugar
     expect(projectedWeekClose(holgada).expenses).toBe(fijos + BALANCE.economy.debtInstallment);
   });
 });
+
+describe('las acciones hacen lo que dicen (dic 2026)', () => {
+  it('pasar la gorra cobra hasta tres semanas y lo que falta sigue anotado', () => {
+    let parciales = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s: GameState = { ...partidaNueva(5), week: 6 };
+      const p = s.players.find((x) => !x.leftClub)!;
+      for (const x of s.players) if (x.id !== p.id) x.feeStatus = 'pagada';
+      p.feeStatus = 'pendiente';
+      p.weeksUnpaid = 6;
+      p.commitment = 100; // paga casi seguro
+      const caja = s.club.money;
+      const texto = getAction('collect').apply(s, new Rng(seed));
+      if (s.club.money === caja) continue;
+      expect(s.club.money - caja).toBe(BALANCE.economy.feeWeekly * 3);
+      expect(p.weeksUnpaid).toBe(3);
+      expect(p.feeStatus).toBe('pendiente');
+      expect(texto).toContain('todavía debe 3 semanas');
+      parciales++;
+    }
+    expect(parciales).toBeGreaterThan(0);
+  });
+
+  it('entrenar y descansar la misma semana no se puede', () => {
+    const s: GameState = { ...partidaNueva(5), actionsChosen: ['training'] };
+    expect(getAction('rest').available(s).ok).toBe(false);
+    expect(getAction('training').available({ ...s, actionsChosen: ['rest'] }).ok).toBe(false);
+    expect(getAction('rest').available({ ...s, actionsChosen: [] }).ok).toBe(true);
+  });
+});
