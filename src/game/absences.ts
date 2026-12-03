@@ -166,7 +166,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
   {
     id: 'viaje',
     excuses: [
-      'Está de viaje por el laburo: vuelve el lunes. Avisó apenas le confirmaron el pasaje.',
+      'Está de viaje por el laburo: vuelve recién pasado el partido. Avisó apenas le confirmaron el pasaje.',
       'Se fue el finde largo con la familia. Lo tenía reservado hace meses y avisó con tiempo.',
     ],
     actions: [],

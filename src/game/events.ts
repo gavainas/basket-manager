@@ -2340,7 +2340,7 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `${PERSONAJES.cancheroLargo}, avisa el miércoles: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en ${r.lore?.cancha ?? 'la cancha de ellos'} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
+      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en ${r.lore?.cancha ?? 'la cancha de ellos'} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
