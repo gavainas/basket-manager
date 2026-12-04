@@ -509,6 +509,20 @@ abajo, "luce flojo para esta liga: la mayoría de los rivales tiene más"; en el
 azar de la temporada), así que es una lectura de escala, no un pronóstico. No toca el
 motor: `npm run sim` no cambia.
 
+## Los eventos del historial pasan adelante (dic 2026)
+
+`BALANCE.weekly.situacionalChance` (0,7). Los eventos marcados `situacional` en
+`events.ts` (la comisión tras tres derrotas, la racha de tres victorias, los
+finales perdidos por tres o menos) miran el historial y se pueden dar pocas
+semanas por temporada; con su peso común competían con unos 164 puntos de peso
+elegible por semana y salían en 0-3 de cada 100 temporadas. Ahora, si alguno se
+puede dar y no está en enfriamiento, es el evento de la semana con esa chance
+(dentro del 65% de semanas con evento). Medido en 100 temporadas de Partida
+directa: la comisión y la racha en 24, los finales en 7. `npm run sim -- 20`
+antes y después: victorias, abandonos y caja dentro del ruido en las nueve
+estrategias. Si se sienten repetidos, la perilla es esa; si se sienten raros,
+subirla a 0,9.
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets

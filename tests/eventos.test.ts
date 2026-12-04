@@ -772,3 +772,18 @@ describe('el reclamo de minutos vuelve a salir (dic 2026)', () => {
     expect(prometido.players.find((p) => p.id === chino.id)!.grievance).toBeNull();
   });
 });
+
+describe('los eventos del historial pasan adelante (dic 2026)', () => {
+  it('con tres derrotas al hilo, la comisión es el evento de la semana casi la mitad de las veces', async () => {
+    const { rollEvent } = await import('../src/game/events');
+    const s = conHistorial([true, false, false, false]);
+    let comision = 0;
+    const N = 300;
+    for (let seed = 1; seed <= N; seed++) {
+      const ev = rollEvent(structuredClone(s), new Rng(seed));
+      if (ev?.defId === 'comision_aprieta') comision++;
+    }
+    // Antes, con su peso entre cuarenta eventos, salía una de cada treinta.
+    expect(comision / N).toBeGreaterThan(0.35);
+  });
+});

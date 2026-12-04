@@ -32,6 +32,13 @@ export interface EventDef {
   canFire: (state: GameState) => boolean;
   /** Si es true, no entra en el sorteo semanal: solo se dispara encadenado. */
   chained?: boolean;
+  /**
+   * Mira el historial (la racha, los finales perdidos): cuando se da, es lo que
+   * se habla esa semana y pasa adelante del sorteo común
+   * (BALANCE.weekly.situacionalChance). Dic 2026: con peso común salían en 0 a
+   * 3 de cada 100 temporadas, porque competían con cuarenta eventos de siempre.
+   */
+  situacional?: boolean;
   /** Elige jugadores implicados. Devuelve null si no hay objetivo válido. */
   pickTargets?: (state: GameState, rng: Rng) => { playerId?: string; playerId2?: string; contactId?: string } | null;
   text: (state: GameState, ev: ActiveEvent) => string;
@@ -1174,6 +1181,7 @@ export const EVENTS: EventDef[] = [
        verdad. Las tres salidas se pagan en monedas distintas —organización,
        vestuario o el crédito con la comisión— y ninguna es gratis. */
     id: 'comision_aprieta',
+    situacional: true,
     title: 'La comisión pide explicaciones',
     weight: 9,
     canFire: (s) => {
@@ -1230,6 +1238,7 @@ export const EVENTS: EventDef[] = [
        usa para el que tira la última (`clutchConfidence` en match.ts), y
        ninguna sale gratis: piernas, nada concreto, o un ego. */
     id: 'finales_ajustados',
+    situacional: true,
     title: 'Los finales que se escapan',
     // Pesa más que el resto porque la condición es rara (una temporada de cada
     // cinco la cumple alguna semana) y, cuando se da, es lo que el plantel habla.
@@ -1306,6 +1315,7 @@ export const EVENTS: EventDef[] = [
        promesa pública, y el barrio la cobra tres fechas después en un evento
        encadenado que vuelve a mirar el historial (`racha_factura`). */
     id: 'racha_barrio',
+    situacional: true,
     title: 'El barrio se enteró de la racha',
     weight: 9,
     canFire: (s) => {
@@ -2713,6 +2723,10 @@ export function rollEvent(state: GameState, rng: Rng): ActiveEvent | null {
   // filtro antes que dejar la semana muda.
   const fresh = fireable.filter((e) => !onCooldown.has(e.id));
   let pool = fresh.length > 0 ? fresh : fireable;
+  // Lo que pasó en la cancha manda: si un evento del historial se puede dar,
+  // casi siempre es el de la semana.
+  const situacionales = fresh.filter((e) => e.situacional);
+  if (situacionales.length > 0 && rng.chance(BALANCE.weekly.situacionalChance)) pool = situacionales;
   // Si el sorteado no encuentra a quién tocarle (pickTargets null), no se
   // pierde la semana: sale del pool y se vuelve a sortear entre los demás.
   while (pool.length > 0) {
