@@ -237,6 +237,11 @@ export const BALANCE = {
     upsetWeeksToAlBorde: 2,
     eventChance: 0.65,
     eventCooldownWeeks: 4, // un evento no se repite hasta pasadas estas semanas
+    // Si un evento que mira el historial (la comisión tras tres derrotas, la
+    // racha de tres victorias, los finales perdidos) se puede dar, pasa adelante
+    // del sorteo común con esta chance (dic 2026; con peso común salían en 0-3
+    // de cada 100 temporadas).
+    situacionalChance: 0.7,
     // La deriva del clima hacia 55: un punto por semana, y más cuando está
     // muy arriba (el grupo hay que alimentarlo; a 99 no se queda solo).
     climateGravityOver70: 2,

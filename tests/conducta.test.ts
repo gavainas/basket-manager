@@ -279,6 +279,28 @@ describe('el aviso del fundido es para antes de pasar lista (nov 2026)', () => {
   });
 });
 
+describe('el momento del mundo llega al Tablero (dic 2026)', () => {
+  it('el recital del día del partido nombra a los pibes antes de pasar lista, y después ya no', () => {
+    const s = partidaNueva(15);
+    const conRecital: GameState = { ...s, phase: 'planning', weekMoment: { id: 'recital', title: 'Recital en el parque', text: 'x', day: 'lunes' } };
+    const aviso = (st: GameState) => watchItems(st).find((i) => i.kind === 'agenda' && i.text.startsWith('Recital en el parque'));
+    const a = aviso(conRecital);
+    expect(a).toBeDefined();
+    const pibes = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado' && p.age <= 25);
+    expect(a!.who?.sort()).toEqual(pibes.map((p) => p.id).sort());
+    expect(aviso({ ...conRecital, phase: 'callUp' })).toBeUndefined();
+    expect(aviso({ ...s, phase: 'planning', weekMoment: null })).toBeUndefined();
+  });
+
+  it('el finde largo, que le pega a cualquiera, no inventa nombres', () => {
+    const s = partidaNueva(15);
+    const finde: GameState = { ...s, phase: 'planning', weekMoment: { id: 'finde_largo', title: 'Finde largo', text: 'x', day: 'domingo' } };
+    const a = watchItems(finde).find((i) => i.kind === 'agenda' && i.text.startsWith('Finde largo'));
+    expect(a?.text).toMatch(/cualquiera del plantel/);
+    expect(a?.who ?? []).toEqual([]);
+  });
+});
+
 describe('la baja de último momento mira la agenda (nov 2026)', () => {
   it('el que "confirma temprano y no falla" se cae mucho menos que el que viene cuando puede', () => {
     let firmes = 0;

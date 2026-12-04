@@ -1,5 +1,5 @@
 import { BALANCE, clamp } from './balance';
-import { apellido, pesos } from './nombres';
+import { apellido, apodoOApellido, pesos } from './nombres';
 import { createInitialRoster } from '../data/players';
 import { RIVALS, SCHEDULE_ORDER } from '../data/rivals';
 import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../data/worldData';
@@ -226,7 +226,13 @@ export function weeklyGrievanceTriggers(s: GameState, rng: Rng): void {
         p,
         cause: 'plata',
         note: `Paga la cuota entera y juega ${minutesOf(p.id)}'; a ${otro.name} lo becan. Hizo cuentas.`,
-        news: `${p.name} se enteró de que a ${otro.name} lo becan. Él paga entera y carga con el equipo: "¿y lo mío?".`,
+        // Tres maneras de decirlo: con el plantel de arranque (Cardozo becado desde
+        // el primer día) salía casi dos veces por temporada, siempre igual (dic 2026).
+        news: rng.pick([
+          `${p.name} se enteró de que a ${otro.name} lo becan. Él paga entera y carga con el equipo: "¿y lo mío?".`,
+          `${p.name} sacó el tema de la cuota en el vestuario: "${apodoOApellido(otro.name)} ${otro.feeStatus === 'beca_total' ? 'no pone un peso' : 'paga la mitad'} y yo juego ${minutesOf(p.id)} minutos pagando entera".`,
+          `En el grupo del plantel, ${p.name} preguntó "cuánto hay que rendir para que te becen". Nadie contestó, pero todos entendieron por quién lo decía.`,
+        ]),
       });
     }
   }

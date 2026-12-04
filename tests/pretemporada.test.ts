@@ -3,7 +3,7 @@ import { BALANCE } from '../src/game/balance';
 import { weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
-import { userSeasonFate } from '../src/game/pyramid';
+import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
@@ -296,14 +296,22 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
   });
 
   it('el campeón vuelve con más ganas y menos ganas de irse', () => {
-    const campeon: GameState = structuredClone(fin);
+    // La base sin título tampoco puede venir de un ascenso (que también pesa):
+    // la primera temporada que termine sin subir.
+    let base = fin;
+    for (let seed = 9; seed <= 40 && applyPromotionRelegation({ ...base, playoffs: null }).userMoved === 'ascenso'; seed++) {
+      const a = partidaNueva(seed);
+      base = jugarTemporada({ ...a, club: { ...a.club, money: 3000 } });
+    }
+    const fin_ = base;
+    const campeon: GameState = structuredClone(fin_);
     campeon.playoffs = { qualified: true, userCup: 'oro', ties: [], champions: { oro: 'club' } };
     let conTitulo = 0;
     let sinTitulo = 0;
     let logs = 0;
     for (let seed = 1; seed <= 16; seed++) {
       const a = paso({ ...campeon, seed }, { type: 'NEW_SEASON' });
-      const b = paso({ ...fin, playoffs: null, seed }, { type: 'NEW_SEASON' });
+      const b = paso({ ...fin_, playoffs: null, seed }, { type: 'NEW_SEASON' });
       conTitulo += confirmados(a);
       sinTitulo += confirmados(b);
       if (a.preseason!.log.some((l) => /El título pesa/.test(l))) logs += 1;
@@ -472,13 +480,13 @@ describe('negociar con el plantel (nov 2026)', () => {
 
 describe('el ascenso es una historia (nov 2026)', () => {
   it('perder la final de Oro y subir deja el ascenso entre los momentos memorables', () => {
-    // Se busca la primera semilla en la que el club pierde la final de Oro (con el motor de
-    // nov 2026, la 17); en todas las que pasa, el ascenso queda.
+    // Se busca la primera semilla en la que el club juega y pierde la final de Oro (con el
+    // motor de nov 2026, la 17; si quiebra antes de jugarla, no cuenta); el ascenso queda.
     let vistas = 0;
     for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
       const s = jugarTemporada(partidaNueva(seed));
       const final = s.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
-      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
       vistas++;
       expect(userSeasonFate(s)?.kind).toBe('ascenso');
       expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
@@ -494,7 +502,7 @@ describe('la espina clavada cruza el verano con el club correcto (nov 2026)', ()
     for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
       const fin = jugarTemporada(partidaNueva(seed));
       const final = fin.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
-      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
       vistas++;
       const campeon = fin.rivals.find((r) => r.id === final.winnerId)!.name;
       expect(fin.nemesis?.rivalName).toBe(campeon);

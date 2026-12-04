@@ -8,6 +8,7 @@ import { BALANCE, clamp } from './balance';
 import { loreOf, type Rasgo } from '../data/clubLore';
 import { rivalryWith } from './leagueLife';
 import { clubIdentity, teamByLegacyRival, teamRoster, worldPlayerName, type ClubArchetype } from './world';
+import { conjuncionY } from './nombres';
 import type { BanterMessage, GameState, Player } from './types';
 import { Rng, seedFromString } from './rng';
 
@@ -117,31 +118,45 @@ function rivalOpeners(s: GameState, rivalName: string, rng: Rng): string[] {
 }
 
 /** La respuesta de tu vestuario, con la voz del que contesta. */
-function ownReply(p: Player, rng: Rng): string {
-  const pools: Partial<Record<Player['personality'], string[]>> = {
-    protagonista: [
-      'Que hablen ahora. En la cancha el que habla soy yo.',
-      'Guarden ese mensaje. Lo vamos a leer de nuevo después del partido.',
-    ],
-    competitivo: [
-      'Menos chat y más cancha. Ahí nos vemos.',
-      'Perfecto. Más leña para el partido.',
-    ],
-    social: [
-      'Jaja, buenísimo, después del partido asado igual, ¿no? Pero primero los pasamos por arriba.',
-      'Los queremos igual, muchachos. Igual en el partido ni un rebote les dejamos.',
-    ],
-    veterano: [
-      'Hace veinte años que escucho lo mismo. Después el partido lo juegan los nervios.',
-      'Bien, que gasten pólvora en el grupo. A la cancha se entra callado.',
-    ],
-    mercenario: ['Que aposten algo si están tan seguros.'],
-    talentoso_informal: ['Jaja, me colgué y recién leo. Igual les ganamos.'],
-    leal: ['Acá nadie se esconde. En el partido, con la nuestra.'],
-    cumplidor: ['Nosotros vamos a estar los doce, puntuales. Que ellos digan lo mismo.'],
-  };
-  const pool = pools[p.personality] ?? ['En el partido se contesta en la cancha.'];
-  return rng.pick(pool);
+const REPLIES: Partial<Record<Player['personality'], string[]>> = {
+  protagonista: [
+    'Que hablen ahora. En la cancha el que habla soy yo.',
+    'Guarden ese mensaje. Lo vamos a leer de nuevo después del partido.',
+    'Anotá la fecha. Después del partido te lo reenvío con el resultado.',
+    'Tranquilos, que la pelota la voy a tener yo. Vayan pensando quién me marca.',
+  ],
+  competitivo: [
+    'Menos chat y más cancha. Ahí nos vemos.',
+    'Perfecto. Más leña para el partido.',
+    'Captura de pantalla hecha. La pego en el vestuario.',
+    'Hablen todo lo que quieran. Nosotros entrenamos.',
+  ],
+  social: [
+    'Jaja, buenísimo, después del partido asado igual, ¿no? Pero primero los pasamos por arriba.',
+    'Los queremos igual, muchachos. Igual en el partido ni un rebote les dejamos.',
+    'Jaja, me encanta este grupo. Llevo la conservadora, ustedes el resultado.',
+  ],
+  veterano: [
+    'Hace veinte años que escucho lo mismo. Después el partido lo juegan los nervios.',
+    'Bien, que gasten pólvora en el grupo. A la cancha se entra callado.',
+    'Pibes, guarden energía. La van a necesitar en el último cuarto.',
+  ],
+  mercenario: ['Que aposten algo si están tan seguros.', 'Si hablan tanto, que la próxima cobren entrada.'],
+  talentoso_informal: ['Jaja, me colgué y recién leo. Igual les ganamos.', 'Recién me despierto. ¿Ya jugamos?'],
+  leal: ['Acá nadie se esconde. En el partido, con la nuestra.', 'Con esta camiseta no se habla, se juega.'],
+  cumplidor: ['Nosotros vamos a estar los doce, puntuales. Que ellos digan lo mismo.', 'Planilla lista desde el martes. Los esperamos.'],
+};
+
+/**
+ * La respuesta rota: la vez n de la temporada que contesta, la frase n de su
+ * pool (dic 2026: Silva contestaba cada semana con una de sus dos frases, y en
+ * nueve fechas las repetía). El azar se consume igual que antes, para que las
+ * temporadas con semilla no cambien.
+ */
+function ownReply(p: Player, rng: Rng, vez: number): string {
+  const pool = REPLIES[p.personality] ?? ['En el partido se contesta en la cancha.', 'Nos vemos el día del partido.'];
+  const base = Math.floor(rng.next() * pool.length);
+  return pool[(base + vez) % pool.length];
 }
 
 /**
@@ -167,7 +182,11 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
   const speaker = known.length > 0 && rng.chance(0.55) ? rng.pick(known) : sorted[Math.floor(rng.next() * Math.min(3, sorted.length))];
 
   const messages: BanterMessage[] = [];
-  const opener = rng.pick(rivalOpeners(s, rival.name, rng));
+  // Lo que ya se dijo en la temporada (queda citado en las noticias) no se
+  // repite mientras haya otra cosa para decir.
+  const todas = rivalOpeners(s, rival.name, rng);
+  const nuevas = todas.filter((o) => !(s.news ?? []).some((n) => n.text.includes(o.replace(/"/g, "'"))));
+  const opener = rng.pick(nuevas.length > 0 ? nuevas : todas);
   messages.push({
     side: 'rival',
     name: worldPlayerName(speaker),
@@ -177,13 +196,20 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
     text: opener,
   });
 
-  // Contesta el que nunca se calla: protagonista > competitivo > social.
+  // Contesta el que nunca se calla, pero no siempre el mismo: el protagonista
+  // dos veces de cada cuatro, y en las otras un competitivo, un social o un
+  // veterano (dic 2026: contestaba Silva todas las semanas).
   const active = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
-  const responder =
-    active.find((p) => p.personality === 'protagonista') ??
-    active.find((p) => p.personality === 'competitivo') ??
-    active.find((p) => p.personality === 'social') ??
-    active[0];
+  const deLaSemana = (s.news ?? []).filter((n) => n.text.startsWith('💬 La previa'));
+  const vez = deLaSemana.length;
+  const habladores = [
+    ...active.filter((p) => p.personality === 'protagonista'),
+    ...active.filter((p) => p.personality === 'protagonista'),
+    ...active.filter((p) => p.personality === 'competitivo'),
+    ...active.filter((p) => p.personality === 'social'),
+    ...active.filter((p) => p.personality === 'veterano'),
+  ];
+  const responder = habladores.length > 0 ? habladores[vez % habladores.length] : active[0];
   if (responder) {
     messages.push({
       side: 'own',
@@ -191,7 +217,7 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
       playerId: responder.id,
       personality: responder.personality,
       age: responder.age,
-      text: ownReply(responder, rng),
+      text: ownReply(responder, rng, vez),
     });
   }
   if (rivalry && rng.chance(0.6)) {
@@ -224,7 +250,9 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
   s.weekBanter = { week: s.week, messages };
   s.news.unshift({
     week: s.week,
-    text: `💬 La previa se picó: ${worldPlayerName(speaker)} (${rival.name}) anduvo hablando en los grupos. El vestuario ya contestó.`,
+    // La noticia cita lo que dijo: "La previa se picó: X anduvo hablando en los
+    // grupos" salía cinco o seis veces por temporada, siempre igual (dic 2026).
+    text: `💬 La previa, en los grupos: ${worldPlayerName(speaker)} (${rival.name}) tiró "${opener.replace(/"/g, "'")}"${responder ? ` ${conjuncionY(responder.name)} ${responder.name} ya le contestó.` : ''}`,
     tone: 'neutral',
   });
 }

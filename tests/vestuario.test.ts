@@ -353,3 +353,27 @@ describe('la charla baja la espuma, no cura (dic 2026)', () => {
     expect(probados).toBeGreaterThan(0);
   });
 });
+
+describe('nadie repite su frase en la temporada (dic 2026)', () => {
+  it('en cinco temporadas, las frases repetidas por el mismo jugador son la excepción', () => {
+    let repetidas = 0;
+    let frases = 0;
+    for (let seed = 1; seed <= 5; seed++) {
+      let s = partidaNueva(seed);
+      let guard = 0;
+      while (s.phase !== 'seasonEnd' && s.phase !== 'gameOver' && guard++ < 30) s = jugarFecha(s);
+      const dichas = new Map<string, number>();
+      for (const m of s.history) {
+        for (const x of m.moods ?? []) {
+          const k = `${x.playerId}|${x.text}`;
+          dichas.set(k, (dichas.get(k) ?? 0) + 1);
+          frases++;
+        }
+      }
+      for (const n of dichas.values()) repetidas += n - 1;
+    }
+    // Antes de recordar lo dicho, eran unas quince por temporada (75 en cinco).
+    expect(frases).toBeGreaterThan(200);
+    expect(repetidas).toBeLessThanOrEqual(10);
+  });
+});

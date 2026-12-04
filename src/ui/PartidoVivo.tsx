@@ -297,8 +297,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // hasta su última jugada para que se lea cómo terminó.
   const cierres = live?.quarters.length ?? 0;
   const sinReloj = reloj === null;
+  // Lo mismo al volver a una partida guardada con el cuarto a medio jugar (en
+  // la pelota muerta): el relato abría en el minuto 1 (dic 2026).
+  const tramosEnCurso = live?.enCurso?.tramos?.length ?? 0;
   useEffect(() => {
-    if (!sinReloj || cierres === 0) return;
+    if (!sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
     if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
@@ -307,7 +310,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
     const ultima = jugadas[jugadas.length - 1] ?? bloque;
     panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - panel.getBoundingClientRect().bottom;
-  }, [cierres, sinReloj]);
+  }, [cierres, sinReloj, tramosEnCurso]);
 
   const jugarCuarto = () => {
     if (!live) return;
@@ -625,9 +628,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const filaRival = (p: WorldPlayer, enCancha: boolean) => (
     <div key={p.id} className={`vivo-j rival${enCancha ? '' : ' banco'}`}>
       <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
-      <span className="vivo-j-nom">
+      {/* A 1280 el panel del rival cortaba los nombres largos ("Richard Perdo…",
+          "Cristian Herná…"): el apellido entero manda, y el nombre va en inicial
+          cuando no entra (dic 2026). El nombre completo queda en el title. */}
+      <span className="vivo-j-nom" title={`${p.firstName} ${p.lastName}`}>
         <WorldPlayerLink id={p.id}>
-          {p.firstName} {p.lastName}
+          {`${p.firstName} ${p.lastName}`.length > 14 ? `${p.firstName[0]}. ${p.lastName}` : `${p.firstName} ${p.lastName}`}
         </WorldPlayerLink>
       </span>
       <span className="vivo-j-pts">{enCancha ? (rivalPts[p.id] ?? 0) : '–'}</span>

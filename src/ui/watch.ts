@@ -6,6 +6,7 @@ import { refereeOfWeek } from '../game/leagueLife';
 import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
+import { momentById } from '../game/moments';
 import { listaY, pesos } from '../game/nombres';
 import { objectiveProgress, objectiveStatus } from '../game/objectives';
 import { buildSocialMap } from '../game/socialMap';
@@ -292,6 +293,31 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
+  // El momento del mundo (recital, paro, finde largo…) se anuncia al arrancar la
+  // semana "para planificar", pero sólo lo decía La semana: el Tablero quedaba
+  // en "Semana tranquila: nada urgente" con medio plantel con entradas para el
+  // recital del día del partido (dic 2026). Antes de pasar lista, el radar lo
+  // nombra con los que más chances tienen de faltar.
+  const momento = momentById(state.weekMoment?.id);
+  if (momento && state.weekMoment && planificando && state.week <= state.seasonLength) {
+    const enRiesgo = active
+      .filter((p) => p.status !== 'lesionado' && (p.suspendedWeeks ?? 0) === 0)
+      .filter((p) => momento.userChance(p) >= 0.15);
+    const nombres = enRiesgo.map((p) => p.name);
+    const quienes =
+      enRiesgo.length === 0
+        ? 'le puede pegar a cualquiera del plantel'
+        : enRiesgo.length <= 5
+          ? `${listaY(nombres)} ${enRiesgo.length === 1 ? 'es el que más chances tiene' : 'son los que más chances tienen'} de faltar`
+          : `${enRiesgo.length} del plantel tienen chances de faltar`;
+    items.push({
+      kind: 'agenda',
+      cls: 'warn',
+      text: `${momento.title} (${state.weekMoment.day}): ${quienes}. Largar la lista con tiempo deja margen para gestionar las bajas.`,
+      tile: 'lista',
+      who: enRiesgo.map((p) => p.id),
+    });
+  }
   const debtors = active.filter((x) => x.feeStatus === 'pendiente' && x.weeksUnpaid >= 2);
   if (debtors.length > 0) {
     items.push({
@@ -330,7 +356,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'social',
         cls: 'warn',
-        text: `${roce.a.name} y ${roce.b.name} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
+        text: `${listaY([roce.a.name, roce.b.name])} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
         tile: 'lista',
         who: [roce.a.id, roce.b.id],
       });

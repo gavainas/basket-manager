@@ -82,10 +82,22 @@ export function moodFor(p: Player, ctx: EmotionContext, salt = 0, used?: Set<str
 export function buildMoods(
   players: Player[],
   ctxOf: (p: Player) => EmotionContext,
-  salt = 0
+  salt = 0,
+  /** Lo que cada uno ya dijo en la temporada: no lo repite mientras le quede otra frase. */
+  yaDicho?: (p: Player) => Iterable<string>
 ): PlayerMood[] {
   const used = new Set<string>();
-  return players.map((p) => moodFor(p, ctxOf(p), salt, used));
+  return players.map((p) => {
+    // Medido en 30 temporadas (dic 2026): el mismo jugador repetía la misma frase
+    // unas quince veces por temporada ("Lo mío, correcto. Lo del equipo, a
+    // mejorar." dos veces en nueve fechas). Lo suyo de otras fechas cuenta como
+    // "ya dicho" para él solo; lo de esta pantalla, para todos.
+    const previas = yaDicho ? [...yaDicho(p)] : [];
+    const evitar = previas.length > 0 ? new Set([...used, ...previas]) : used;
+    const mood = moodFor(p, ctxOf(p), salt, evitar);
+    used.add(mood.text);
+    return mood;
+  });
 }
 
 /**

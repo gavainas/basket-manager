@@ -666,3 +666,124 @@ describe('el préstamo al que se le da más tiempo vuelve (dic 2026)', () => {
     expect(s.club.money).toBe(antes + 70);
   });
 });
+
+describe('los finales que se escapan (dic 2026)', () => {
+  const finales = getEvent('finales_ajustados');
+  /** Historial con marcadores a mano: [nuestros, de ellos]. */
+  const conMarcadores = (marcadores: [number, number][]): GameState => {
+    const s = partidaNueva(4);
+    return {
+      ...s,
+      week: marcadores.length + 1,
+      history: marcadores.map(([f, a], i) => ({ ...partido(i + 1, f > a), scoreFor: f, scoreAgainst: a })),
+    };
+  };
+
+  it('aparece con dos de las últimas tres perdidas por tres o menos, la última incluida', () => {
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65]]))).toBe(true);
+    expect(finales.canFire(conMarcadores([[62, 63], [70, 60], [61, 64]]))).toBe(true);
+    // Una paliza no es un final que se escapa.
+    expect(finales.canFire(conMarcadores([[62, 63], [50, 65]]))).toBe(false);
+    // Si la última se ganó, ya pasó.
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65], [70, 60]]))).toBe(false);
+    // En playoffs, no.
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    expect(finales.canFire({ ...s, week: s.seasonLength + 1 })).toBe(false);
+  });
+
+  it('una vez por temporada', () => {
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    const yaSalio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber, week: 2 }] };
+    expect(finales.canFire(yaSalio)).toBe(false);
+    const elAnio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber - 1, week: 2 }] };
+    expect(finales.canFire(elAnio)).toBe(true);
+  });
+
+  it('el texto nombra los marcadores y al que lo plantea; cada salida toca la confianza', () => {
+    const s = conMarcadores([[70, 60], [62, 63], [64, 65]]);
+    const ev = { defId: 'finales_ajustados', ...finales.pickTargets!(s, new Rng(1)) };
+    const texto = finales.text(s, ev);
+    expect(texto).toContain('62-63');
+    expect(texto).toContain('64-65');
+    expect(texto).not.toContain('70-60');
+    expect(texto).toContain(s.players.find((p) => p.id === ev.playerId)!.name);
+
+    const ensayo = structuredClone(s);
+    finales.resolve(ensayo, ev, 0, new Rng(1));
+    const sano = (st: GameState) => st.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
+    expect(sano(ensayo).every((p, i) => p.confidence >= sano(s)[i].confidence)).toBe(true);
+    expect(sano(ensayo).some((p, i) => p.physical < sano(s)[i].physical)).toBe(true);
+
+    const cerrador = structuredClone(s);
+    finales.resolve(cerrador, ev, 2, new Rng(1));
+    const figura = [...sano(s)].sort((a, b) => b.technique - a.technique)[0];
+    expect(cerrador.players.find((p) => p.id === figura.id)!.confidence).toBeGreaterThan(figura.confidence);
+  });
+});
+
+describe('pasar el partido de día esquiva el momento del mundo (dic 2026)', () => {
+  const ev = getEvent('cambio_de_dia');
+  it('el recital del lunes deja de pisar el partido del miércoles; la semana de parciales, no', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 2; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s0: GameState = { ...base, week };
+        if (!ev.canFire(s0)) continue;
+        const dia = userGameDay(s0);
+        const conRecital: GameState = { ...s0, weekMoment: { id: 'recital', title: 'Recital en el parque', text: 'x', day: dia } };
+        const opcion = ev.options(conRecital, { defId: 'cambio_de_dia' })[0];
+        expect(opcion.hint).toMatch(/esquiva el recital en el parque del/);
+        const firmado = structuredClone(conRecital);
+        const desenlace = ev.resolve(firmado, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(firmado.weekMoment).toBeNull();
+        expect(desenlace).toMatch(/De rebote, el partido esquiva el recital/);
+        // Sin firmar, el recital sigue.
+        const plantado = structuredClone(conRecital);
+        ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1));
+        expect(plantado.weekMoment?.id).toBe('recital');
+        // Los parciales duran toda la semana.
+        const conParciales: GameState = { ...s0, weekMoment: { id: 'parciales', title: 'Semana de parciales', text: 'x', day: dia } };
+        const p2 = structuredClone(conParciales);
+        ev.resolve(p2, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(p2.weekMoment?.id).toBe('parciales');
+        probados++;
+        break;
+      }
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});
+
+describe('el reclamo de minutos vuelve a salir (dic 2026)', () => {
+  const ev = getEvent('minutos');
+  it('lo encara el que viene masticando bronca por los minutos, aunque haya jugado un rato', () => {
+    const s = partidaNueva(4);
+    for (const p of s.players) { p.weeksBenched = 0; p.grievance = null; }
+    expect(ev.canFire(s)).toBe(false);
+    const chino = s.players.find((p) => !p.leftClub && p.status !== 'lesionado')!;
+    chino.grievance = { cause: 'minutos', level: 1, hits: 1, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: 1 };
+    expect(ev.canFire(s)).toBe(true);
+    const t = ev.pickTargets!(s, new Rng(1));
+    expect(t?.playerId).toBe(chino.id);
+    // Prometerle protagonismo baja la bronca: la promesa pasa a ser lo que está en juego.
+    const prometido = structuredClone(s);
+    ev.resolve(prometido, { defId: 'minutos', playerId: chino.id }, 0, new Rng(1));
+    expect(prometido.players.find((p) => p.id === chino.id)!.grievance).toBeNull();
+  });
+});
+
+describe('los eventos del historial pasan adelante (dic 2026)', () => {
+  it('con tres derrotas al hilo, la comisión es el evento de la semana casi la mitad de las veces', async () => {
+    const { rollEvent } = await import('../src/game/events');
+    const s = conHistorial([true, false, false, false]);
+    let comision = 0;
+    const N = 300;
+    for (let seed = 1; seed <= N; seed++) {
+      const ev = rollEvent(structuredClone(s), new Rng(seed));
+      if (ev?.defId === 'comision_aprieta') comision++;
+    }
+    // Antes, con su peso entre cuarenta eventos, salía una de cada treinta.
+    expect(comision / N).toBeGreaterThan(0.35);
+  });
+});

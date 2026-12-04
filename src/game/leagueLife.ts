@@ -168,7 +168,13 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
     news.push({
       prio: 2,
       tone: 'neutral',
-      text: `📰 Paliza en la fecha: ${paliza.winnerName} aplastó ${paliza.winScore}-${paliza.loseScore} a ${paliza.loserName}. Se habló en todos los grupos.`,
+      // Tres maneras de contarla, según la fecha (dic 2026: salía igual una y
+      // otra vez en la misma temporada). No toca el azar de la liga.
+      text: [
+        `📰 Paliza en la fecha: ${paliza.winnerName} aplastó ${paliza.winScore}-${paliza.loseScore} a ${paliza.loserName}. Se habló en todos los grupos.`,
+        `📰 Paliza en la fecha: ${paliza.winScore}-${paliza.loseScore} de ${paliza.winnerName} a ${paliza.loserName}. En el grupo de delegados mandaron la planilla con emojis.`,
+        `📰 Paliza en la fecha: ${paliza.loserName} se volvió con un ${paliza.loseScore}-${paliza.winScore} contra ${paliza.winnerName}. Dicen que el vestuario de ellos fue un velorio.`,
+      ][s.week % 3],
     });
   }
 
@@ -182,7 +188,12 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
       news.push({
         prio: 1,
         tone: 'neutral',
-        text: `📰 Figura de la fecha: ${worldPlayerName(star)} clavó ${rng.int(24, 34)} en la victoria de ${r.winnerName}.`,
+        text: ((pts: number) =>
+          [
+            `📰 Figura de la fecha: ${worldPlayerName(star)} clavó ${pts} en la victoria de ${r.winnerName}.`,
+            `📰 Figura de la fecha: ${pts} puntos de ${worldPlayerName(star)} para que ganara ${r.winnerName}.`,
+            `📰 Figura de la fecha: ${worldPlayerName(star)} (${r.winnerName}) terminó con ${pts}. En la liga no se habla de otro.`,
+          ][s.week % 3])(rng.int(24, 34)),
       });
     }
   }

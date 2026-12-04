@@ -317,6 +317,16 @@ function buildReasons(
   return top;
 }
 
+/**
+ * Una de las variantes según la fecha, sin tocar el azar del partido (las
+ * temporadas con semilla no cambian): de una fecha a la siguiente nunca sale la
+ * misma (dic 2026: "despidió a X con aplausos: partidazo" salía igual una y
+ * otra vez en la misma temporada).
+ */
+function rotar(state: GameState, variantes: string[]): string {
+  return variantes[(state.week + state.seasonNumber) % variantes.length];
+}
+
 function lockerRoomNotes(
   state: GameState,
   result: {
@@ -352,9 +362,21 @@ function lockerRoomNotes(
   } else if (result.comeback) {
     notes.push('El vestuario tardó en creerlo: la remontada se festejó dos veces.');
   } else if (result.clutch && result.won) {
-    notes.push('Ganada en la hora: gritos, abrazos y alguna lágrima disimulada.');
+    notes.push(
+      rotar(state, [
+        'Ganada en la hora: gritos, abrazos y alguna lágrima disimulada.',
+        'Ganada en la última: el vestuario retumbó y alguien se colgó del aro de la puerta.',
+        'En la hora y con el corazón en la boca: nadie se quería ir del vestuario.',
+      ])
+    );
   } else if (result.clutch && !result.won) {
-    notes.push('"La teníamos…", repetía el banco. La derrota en la hora es la que más cuesta dormir.');
+    notes.push(
+      rotar(state, [
+        '"La teníamos…", repetía el banco. La derrota en la hora es la que más cuesta dormir.',
+        'Nadie habló durante un rato largo. Perderla en la última pesa el doble.',
+        'Alguno repasaba la última jugada con las manos, en el aire. Ninguno la podía soltar.',
+      ])
+    );
   }
 
   const matchAbsent = matchAbsentIds(state);
@@ -378,7 +400,11 @@ function lockerRoomNotes(
     notes.push(
       result.mvpPartidazo === false
         ? `El grupo despidió a ${mvp.name} con un aplauso: fue lo mejor de la noche.`
-        : `El grupo despidió a ${mvp.name} con aplausos: partidazo.`
+        : rotar(state, [
+            `El grupo despidió a ${mvp.name} con aplausos: partidazo.`,
+            `Cuando entró ${mvp.name} al vestuario lo recibieron aplaudiendo: partidazo.`,
+            `"¡Que hable, que hable!", le pedían a ${mvp.name}. Partidazo, y lo sabe.`,
+          ])
     );
   }
   if (!result.won && result.margin > 15) {
@@ -388,7 +414,18 @@ function lockerRoomNotes(
   }
   if (!result.won) {
     const comps = starters.filter((p) => p.personality === 'competitivo');
-    if (comps.length > 0 && rng.chance(0.5)) notes.push(`${rng.pick(comps).name} pateó un bolso: no tolera perder.`);
+    // Variantes: "pateó un bolso" salía tres veces por temporada, igual (dic 2026).
+    if (comps.length > 0 && rng.chance(0.5)) {
+      const n = rng.pick(comps).name;
+      notes.push(
+        rotar(state, [
+          `${n} pateó un bolso: no tolera perder.`,
+          `${n} se sentó solo en el fondo del vestuario, con la toalla en la cabeza. Perder no le entra.`,
+          `${n} se fue sin bañarse y sin saludar: "mañana hablamos". No tolera perder.`,
+          `${n} le dio un manotazo a la puerta del locker. La puerta ganó; él sigue sin tolerar perder.`,
+        ])
+      );
+    }
   }
   if (result.won && rng.chance(0.4)) {
     // Las pizzas las organiza uno que estuvo: "Rodri Batista organizó unas pizzas" salía
@@ -396,7 +433,13 @@ function lockerRoomNotes(
     const socials = state.players.filter((p) => isSelectable(p) && !matchAbsent.has(p.id) && p.personality === 'social');
     if (socials.length > 0) {
       const host = rng.pick(socials);
-      notes.push(`${host.name} organizó unas pizzas post partido. Sumó al ambiente.`);
+      notes.push(
+        rotar(state, [
+          `${host.name} organizó unas pizzas post partido. Sumó al ambiente.`,
+          `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
+          `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
+        ])
+      );
       logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Organizó las pizzas post victoria para todo el grupo.');
     }
   }
@@ -2615,7 +2658,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     else if (p.grievance?.cause === 'minutos' && minutesOf(p.id) >= 15) sootheGrievance(s, p, 'hechos');
   }
 
-  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week);
+  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week, (p) =>
+    s.history.flatMap((m) => (m.moods ?? []).filter((x) => x.playerId === p.id).map((x) => x.text))
+  );
 
   const result: MatchResult = {
     week: s.week,

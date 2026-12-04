@@ -4,6 +4,7 @@
 
 import { clamp } from './balance';
 import { userGameDay } from './moments';
+import { listaY } from './nombres';
 import { affinity } from './relations';
 import { logPlayerEvent } from './timeline';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -124,7 +125,7 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
         .map((p) => ({ p, aff: affinity(f.player, p, s.affinityBonus) }))
         .sort((a, b) => b.aff - a.aff)[0];
       if (compa && compa.aff >= 60) {
-        text = `💬 ${friendName} (${f.team.name}) armó picado y pidió que vayan ${f.player.name} y ${compa.p.name}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
+        text = `💬 ${friendName} (${f.team.name}) armó picado y pidió que vayan ${listaY([f.player.name, compa.p.name])}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
         compa.p.motivation = clamp(compa.p.motivation + 2);
       } else {
         text = `💬 ${friendName} (${f.team.name}) invitó a ${f.player.name} a un picado del jueves: "sin roscas, juego y birra". Volvió enchufado.`;
@@ -136,7 +137,9 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
       text = `💬 Rumor vía ${f.player.name}: en ${f.team.name} se dijeron de todo después del último partido. Vestuario caliente el de ellos.`;
     } else if (roll < 0.55) {
       const pos = rng.pick(['base', 'escolta', 'alero', 'ala-pívot', 'pívot']);
-      text = `💬 Chisme de mercado vía ${f.player.name}: un ${pos} de ${f.team.name} está buscando equipo. "Te aviso antes que a nadie", le dijo ${friendName}.`;
+      // Es un rumor para el verano: en plena temporada nadie se cambia de club,
+      // y "te aviso antes que a nadie" prometía un fichaje que no llegaba.
+      text = `💬 Chisme de mercado vía ${f.player.name}: un ${pos} de ${f.team.name} no se ve el año que viene en su club. "En el verano se mueve", le dijo ${friendName}.`;
     } else if (roll < 0.7) {
       // Antes era "desde la costa: acá ni me acuerdo del básquet", con foto de
       // reposera: en plena temporada, y con su equipo jugando esa semana.
@@ -154,7 +157,8 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
         text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "la tabla no dice todo, eh. Un par de victorias y se dan vuelta".`;
       }
     } else {
-      text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del finde. "Aprendé", decía el mensaje.`;
+      // "Del finde" no: casi todas las ligas juegan entre semana (dic 2026).
+      text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del último partido. "Aprendé", decía el mensaje.`;
     }
   }
 

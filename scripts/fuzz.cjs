@@ -337,6 +337,7 @@ const patrones = [
   ['paréntesis vacío o mal cerrado', /\(\s|\s\)|\(\)/],
   ['palabra repetida', /\b(\w{3,}) \1\b/i],
   ['undefined/NaN/object', /undefined|NaN|\[object/],
+  ['"y" delante de un sonido i (va "e")', / y [hH]?[iíIÍ](?![aeiouáéóú])/],
   ['plantilla sin resolver', /\{[a-z]+\}|\$\{/],
   ['"de el"/"a el"', /(^|[\s(])(de|a) el\b/],
   // "Ir a saludar a La Colo Ramírez": el apodo con artículo a mitad de frase va en minúscula (nov 2026).

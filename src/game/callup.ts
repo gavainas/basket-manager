@@ -225,7 +225,16 @@ export function rollLateDrops(s: GameState, rng: Rng): void {
     entry.lastMinute = true;
     entry.reasonId = undefined; // ya no hay tiempo de gestionar nada
     logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `Se bajó a último momento. ${note}`);
-    s.news.unshift({ week: s.week, text: `Baja de último momento: ${player.name} avisó sobre la hora que no llega.`, tone: 'bad' });
+    s.news.unshift({
+      week: s.week,
+      // Variantes por fecha: salía igual dos o tres veces por temporada (dic 2026).
+      text: [
+        `Baja de último momento: ${player.name} avisó sobre la hora que no llega.`,
+        `Baja de último momento: ${player.name} mandó un audio a la tarde. No viene.`,
+        `Baja de último momento: ${player.name} se bajó cuando ya estaba la lista.`,
+      ][s.week % 3],
+      tone: 'bad',
+    });
     drops += 1;
   }
 }

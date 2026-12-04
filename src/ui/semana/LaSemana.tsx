@@ -19,13 +19,13 @@ import { RivalLink } from '../RivalLink';
 import { Crest } from '../Crest';
 import { Busto } from '../Busto';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
+import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
 import { actionIcon, Cara, SemanaStrip, shortName, type Props } from './comun';
 
 /** «a», «a y b», «a, b y c». */
 function enLista(items: string[]): string {
-  if (items.length <= 1) return items.join('');
-  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+  return listaY(items);
 }
 
 // ---------- La previa que se pica ----------

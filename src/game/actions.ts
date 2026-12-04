@@ -262,7 +262,7 @@ export const ACTIONS: ActionDef[] = [
     available: (s) => (worstPair(s) ? { ok: true } : { ok: false, reason: 'No hay dos que no se banquen' }),
     objetivo: (s) => {
       const par = worstPair(s);
-      return par ? `${par[0].name} y ${par[1].name}` : undefined;
+      return par ? `${listaY([par[0].name, par[1].name])}` : undefined;
     },
     apply: (s, rng) => {
       const M = A.mediate;
@@ -288,13 +288,13 @@ export const ACTIONS: ActionDef[] = [
         s.news.unshift({
           week,
           text: cerrado
-            ? `${a.name} y ${b.name} se sentaron a hablar con vos en el medio y terminaron pidiendo dos birras. El vestuario lo notó.`
-            : `${a.name} y ${b.name} se sentaron a hablar con vos en el medio. No son amigos, pero ya no se miran de reojo.`,
+            ? `${listaY([a.name, b.name])} se sentaron a hablar con vos en el medio y terminaron pidiendo dos birras. El vestuario lo notó.`
+            : `${listaY([a.name, b.name])} se sentaron a hablar con vos en el medio. No son amigos, pero ya no se miran de reojo.`,
           tone: 'good',
         });
         return cerrado
-          ? `Los sentaste a ${a.name} y ${b.name} en la cantina. Se dijeron lo que tenían que decirse, se dieron la mano y pidieron dos birras: el roce dejó de serlo.`
-          : `Los sentaste a ${a.name} y ${b.name} en la cantina. Se dijeron lo que tenían que decirse y se dieron la mano; amigos no van a ser, pero el vestuario respira.`;
+          ? `Los sentaste a ${listaY([a.name, b.name])} en la cantina. Se dijeron lo que tenían que decirse, se dieron la mano y pidieron dos birras: el roce dejó de serlo.`
+          : `Los sentaste a ${listaY([a.name, b.name])} en la cantina. Se dijeron lo que tenían que decirse y se dieron la mano; amigos no van a ser, pero el vestuario respira.`;
       }
       addPairBonus(s, a.id, b.id, M.failPairHit);
       s.club.socialClimate = clamp(s.club.socialClimate + M.climateHit);
@@ -308,10 +308,10 @@ export const ACTIONS: ActionDef[] = [
       }
       s.news.unshift({
         week,
-        text: `La mesa entre ${a.name} y ${b.name} duró cinco minutos: ${peor.name} se levantó y se fue. En el grupo no se habló de otra cosa.`,
+        text: `La mesa entre ${listaY([a.name, b.name])} duró cinco minutos: ${peor.name} se levantó y se fue. En el grupo no se habló de otra cosa.`,
         tone: 'bad',
       });
-      return `${a.name} y ${b.name} se sentaron de mala gana y ${peor.name} se levantó a los cinco minutos: "con ese no tengo nada que hablar". Quedaron peor que antes, y el grupo lo vio.`;
+      return `${listaY([a.name, b.name])} se sentaron de mala gana y ${peor.name} se levantó a los cinco minutos: "con ese no tengo nada que hablar". Quedaron peor que antes, y el grupo lo vio.`;
     },
   },
   {

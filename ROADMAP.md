@@ -157,6 +157,20 @@ fiado atrasado**, la Convocatoria **avisa la baja tapada** por el plantel de pie
 partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, con fecha
 03/12. Detalle en el changelog.
 
+**Bloque autónomo del 04/12/2026** (PR #49, apilado sobre #48, para revisar): Partida
+directa (T1 y T2) y "Armá el plantel" jugadas por la interfaz con un bot que elige al azar,
+más mediciones de qué se repite y qué no sale nunca. Lo más visible: **el Tablero avisa el
+momento del mundo** (el recital, el paro) con los que más chances tienen de faltar, y
+**pasar el partido de día lo esquiva**; **los eventos del historial salen** (la comisión y
+la racha del barrio pasan de 0-3 a 24 de cada 100 temporadas, con una perilla nueva) y el
+**"Reclamo de minutos" vuelve** (no salía nunca); un evento nuevo, **"Los finales que se
+escapan"**; **nadie repite su frase del vestuario en la temporada** (eran ~15 repeticiones
+por temporada) y la previa, el vestuario y las noticias tienen más de una voz; **un rival de
+cada seis** (era uno de cada cuatro) se apellida como los nuestros; "Silva **e** Ignacio
+Suárez"; el panel del rival no corta nombres a 1280. Medido: el guardado ronda los 500 kB
+después de quince temporadas. Lo que pide decisión, abajo (la escala de los niveles del
+rival). Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
@@ -203,7 +217,17 @@ partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, 
   compara la fuerza ya descontada por físico y ánimo ("el rival parece más fuerte") y el
   informe la técnica pura ("la diferencia de nivel estuvo a favor nuestro", y el batacazo):
   se pueden contradecir en el mismo partido. Recomiendo que el informe use la misma que
-  el Quinteto. (c) **El desgaste de la defensa agresiva** se cuenta por la defensa del
+  el Quinteto. *Medido el 04/12:* en 180 partidos de Partida directa, "la diferencia de
+  nivel estuvo a favor nuestro" sale en el 81% de las victorias, también contra "Rival
+  duro" (la técnica de los nuestros, ~75, contra la fuerza del rival, ~58, siempre da más
+  de 7 de diferencia). Y hay **una tercera escala a la vista en el partido**: el panel del
+  rival muestra el nivel de sus jugadores (≈45-60 contra un "Rival parejo") y el Quinteto
+  el de los nuestros (≈71-83), así que todo rival parece muy inferior; sin embargo, contra
+  "Rival parejo" se gana el 67%, contra "Rival duro" el 47% y contra "Candidato" el 15%
+  (las etiquetas están bien calibradas; los números no). Recomiendo mostrar los dos
+  equipos en la misma escala (la de la fuerza en cancha, con físico y ánimo) en el
+  Quinteto, el panel del rival y el informe; es un cambio de presentación, sin tocar el
+  motor ni el balance. (c) **El desgaste de la defensa agresiva** se cuenta por la defensa del
   arranque de cada cuarto y se reparte entre todos según sus minutos, no entre los que la
   corrieron, como dice el texto.
 
