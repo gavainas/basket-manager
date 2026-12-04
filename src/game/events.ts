@@ -2726,10 +2726,13 @@ export function rollEvent(state: GameState, rng: Rng): ActiveEvent | null {
   // Lo que pasó en la cancha manda: si un evento del historial se puede dar,
   // casi siempre es el de la semana.
   const situacionales = fresh.filter((e) => e.situacional);
+  const general = pool;
   if (situacionales.length > 0 && rng.chance(BALANCE.weekly.situacionalChance)) pool = situacionales;
+  const fallidos = new Set<EventDef>();
   // Si el sorteado no encuentra a quién tocarle (pickTargets null), no se
-  // pierde la semana: sale del pool y se vuelve a sortear entre los demás.
-  while (pool.length > 0) {
+  // pierde la semana: sale del pool y se vuelve a sortear entre los demás (y
+  // si eran los del historial, entre los de siempre).
+  while (pool.length > 0 || (pool !== general && (pool = general.filter((e) => !fallidos.has(e))).length > 0)) {
     const totalWeight = pool.reduce((sum, e) => sum + e.weight, 0);
     let roll = rng.range(0, totalWeight);
     let def = pool[pool.length - 1];
@@ -2745,6 +2748,7 @@ export function rollEvent(state: GameState, rng: Rng): ActiveEvent | null {
       state.eventLog = [...(state.eventLog ?? []), { id: def.id, season: state.seasonNumber, week: state.week }].slice(-24);
       return { defId: def.id, ...targets };
     }
+    fallidos.add(def);
     pool = pool.filter((e) => e !== def);
   }
   return null;
