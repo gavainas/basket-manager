@@ -666,3 +666,57 @@ describe('el préstamo al que se le da más tiempo vuelve (dic 2026)', () => {
     expect(s.club.money).toBe(antes + 70);
   });
 });
+
+describe('los finales que se escapan (dic 2026)', () => {
+  const finales = getEvent('finales_ajustados');
+  /** Historial con marcadores a mano: [nuestros, de ellos]. */
+  const conMarcadores = (marcadores: [number, number][]): GameState => {
+    const s = partidaNueva(4);
+    return {
+      ...s,
+      week: marcadores.length + 1,
+      history: marcadores.map(([f, a], i) => ({ ...partido(i + 1, f > a), scoreFor: f, scoreAgainst: a })),
+    };
+  };
+
+  it('aparece con dos de las últimas tres perdidas por tres o menos, la última incluida', () => {
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65]]))).toBe(true);
+    expect(finales.canFire(conMarcadores([[62, 63], [70, 60], [61, 64]]))).toBe(true);
+    // Una paliza no es un final que se escapa.
+    expect(finales.canFire(conMarcadores([[62, 63], [50, 65]]))).toBe(false);
+    // Si la última se ganó, ya pasó.
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65], [70, 60]]))).toBe(false);
+    // En playoffs, no.
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    expect(finales.canFire({ ...s, week: s.seasonLength + 1 })).toBe(false);
+  });
+
+  it('una vez por temporada', () => {
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    const yaSalio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber, week: 2 }] };
+    expect(finales.canFire(yaSalio)).toBe(false);
+    const elAnio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber - 1, week: 2 }] };
+    expect(finales.canFire(elAnio)).toBe(true);
+  });
+
+  it('el texto nombra los marcadores y al que lo plantea; cada salida toca la confianza', () => {
+    const s = conMarcadores([[70, 60], [62, 63], [64, 65]]);
+    const ev = { defId: 'finales_ajustados', ...finales.pickTargets!(s, new Rng(1)) };
+    const texto = finales.text(s, ev);
+    expect(texto).toContain('62-63');
+    expect(texto).toContain('64-65');
+    expect(texto).not.toContain('70-60');
+    expect(texto).toContain(s.players.find((p) => p.id === ev.playerId)!.name);
+
+    const ensayo = structuredClone(s);
+    finales.resolve(ensayo, ev, 0, new Rng(1));
+    const sano = (st: GameState) => st.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
+    expect(sano(ensayo).every((p, i) => p.confidence >= sano(s)[i].confidence)).toBe(true);
+    expect(sano(ensayo).some((p, i) => p.physical < sano(s)[i].physical)).toBe(true);
+
+    const cerrador = structuredClone(s);
+    finales.resolve(cerrador, ev, 2, new Rng(1));
+    const figura = [...sano(s)].sort((a, b) => b.technique - a.technique)[0];
+    expect(cerrador.players.find((p) => p.id === figura.id)!.confidence).toBeGreaterThan(figura.confidence);
+  });
+});

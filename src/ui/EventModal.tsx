@@ -38,6 +38,7 @@ const EVENT_ICONS: Record<string, IconName> = {
   sobrino_socio: 'plantel',
   libreta_vuelve: 'chat',
   comision_aprieta: 'inscripcion',
+  finales_ajustados: 'reloj',
   racha_barrio: 'social',
   racha_factura: 'historia',
   cena_propuesta: 'caja',

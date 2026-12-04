@@ -10,7 +10,7 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { listaY, pesos } from './nombres';
+import { apodoOApellido, conjuncionY, listaY, pesos } from './nombres';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
@@ -922,7 +922,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) =>
       // "La cara nueva" sólo si llegó esta temporada (dic 2026: se lo decía a
       // Facundo Silva, en el club desde el primer día).
-      `${byId(s, ev.playerId).name}, el más veterano, y ${byId(s, ev.playerId2).name}, ${
+      `${byId(s, ev.playerId).name}, el más veterano, ${conjuncionY(byId(s, ev.playerId2).name)} ${byId(s, ev.playerId2).name}, ${
         byId(s, ev.playerId2).joinedSeason === s.seasonNumber && s.seasonNumber > 1 ? 'la cara nueva' : 'el pibe'
       } que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
     options: () => [
@@ -1210,6 +1210,82 @@ export const EVENTS: EventDef[] = [
       s.news.unshift({ week: s.week, text: 'Se filtró lo que el manager dijo en la comisión: que el plantel no está a la altura.', tone: 'bad' });
       logClubEvent(s, 'animo', 'El manager le cargó la racha al plantel delante de la comisión, y el vestuario se enteró.');
       return 'La comisión se fue conforme. El problema es que en un club de barrio todo se sabe: para el jueves, el vestuario ya lo había leído en el grupo.';
+    },
+  },
+
+  {
+    /* Otro que mira el historial (dic 2026, "más eventos que dependan del
+       historial del club"): dos de los últimos tres partidos se perdieron por
+       un doble o un triple en el cierre, y el plantel lo habla. Una vez por
+       temporada. Las tres salidas tocan la confianza, que es lo que el motor
+       usa para el que tira la última (`clutchConfidence` en match.ts), y
+       ninguna sale gratis: piernas, nada concreto, o un ego. */
+    id: 'finales_ajustados',
+    title: 'Los finales que se escapan',
+    // Pesa más que el resto porque la condición es rara (una temporada de cada
+    // cinco la cumple alguna semana) y, cuando se da, es lo que el plantel habla.
+    weight: 24,
+    canFire: (s) => {
+      if (s.week > s.seasonLength) return false; // en playoffs se habla de la copa
+      if ((s.eventLog ?? []).some((e) => e.id === 'finales_ajustados' && e.season === s.seasonNumber)) return false;
+      const ultimos = s.history.filter((m) => !m.forfeit).slice(-3);
+      const ajustadas = ultimos.filter(perdidaEnElFinal);
+      return ultimos.length >= 2 && ajustadas.length >= 2 && perdidaEnElFinal(ultimos[ultimos.length - 1]);
+    },
+    pickTargets: (s) => {
+      // Lo plantea el que más se banca hablar delante de todos: un veterano o un
+      // leal, y si no hay, el de más compromiso entre los que entrenan.
+      const cands = enCancha(s);
+      if (cands.length < 5) return null;
+      const voz =
+        cands.find((p) => p.personality === 'veterano') ??
+        cands.find((p) => p.personality === 'leal') ??
+        [...cands].sort((a, b) => b.commitment - a.commitment)[0];
+      return { playerId: voz.id };
+    },
+    text: (s, ev) => {
+      const ajustadas = s.history.filter((m) => !m.forfeit).slice(-3).filter(perdidaEnElFinal);
+      const marcadores = listaY(ajustadas.map((m) => `${m.scoreFor}-${m.scoreAgainst} con ${m.rivalName}`));
+      const cuantas = ajustadas.length === 3 ? 'Las tres' : 'Las dos';
+      return `${byId(s, ev.playerId).name} lo dice en voz alta al terminar la práctica: "${marcadores}. ${cuantas} las tuvimos en la mano y en el último minuto se nos cayó la pelota. Esto no es suerte: en el cierre nos apuramos". Todos miran para tu lado.`;
+    },
+    options: () => [
+      { label: 'Quedarse media hora a ensayar los cierres', hint: 'El grupo gana confianza para el final; las piernas lo sienten' },
+      { label: '"Es mala racha: la próxima entra"', hint: 'Levanta el ánimo, pero no cambia nada en la cancha' },
+      { label: 'Que la última la tire el mejor, siempre', hint: 'Tu figura se agranda; algún otro que la quiere se ofende' },
+    ],
+    resolve: (s, ev, opt) => {
+      const voz = byId(s, ev.playerId);
+      const grupo = enCancha(s);
+      if (opt === 0) {
+        for (const p of grupo) {
+          p.confidence = clamp(p.confidence + 5);
+          p.physical = clamp(p.physical - 4);
+        }
+        s.club.organization = clamp(s.club.organization + 2);
+        logClubEvent(s, 'hito', 'Después de dos finales perdidos en el último minuto, el plantel se quedó a ensayar los cierres.');
+        return `Media hora más, con el reloj del tablero prendido: dos abajo, treinta segundos, una sola posesión. A la décima vez ya salía sin pensar. ${voz.name} se fue último. Las piernas, el lunes, van a pasar factura.`;
+      }
+      if (opt === 1) {
+        for (const p of grupo) {
+          p.motivation = clamp(p.motivation + 3);
+          p.confidence = clamp(p.confidence + 1);
+        }
+        return `"Es mala racha, la próxima entra." Algunos asintieron; ${voz.name} se quedó mirando el aro un rato largo, como quien no está tan seguro.`;
+      }
+      // El cerrador designado: el de más técnica de los que entrenan. Si hay
+      // otro protagonista, se lo toma como algo personal.
+      const figura = [...grupo].sort((a, b) => b.technique - a.technique)[0];
+      figura.confidence = clamp(figura.confidence + 10);
+      figura.motivation = clamp(figura.motivation + 4);
+      const celoso = grupo.find((p) => p.id !== figura.id && p.personality === 'protagonista');
+      logPlayerEvent(figura, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'El manager lo eligió para tirar la última de cada partido cerrado.');
+      if (celoso) {
+        celoso.motivation = clamp(celoso.motivation - 6);
+        upset(celoso);
+        return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
+      }
+      return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
     },
   },
 
@@ -1605,7 +1681,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) => {
       const p = byId(s, ev.playerId);
       return p.commitment >= 60
-        ? `Se cumplió el plazo y ${p.name} te devolvió los $70 en mano, agradecido: "El club me salvó, no me lo olvido más".`
+        ? `Se cumplió el plazo ${conjuncionY(p.name)} ${p.name} te devolvió los $70 en mano, agradecido: "El club me salvó, no me lo olvido más".`
         : `Se cumplió el plazo del préstamo, pero ${p.name} sigue corto de plata y no puede devolver los $70. Está muy incómodo.`;
     },
     options: (s, ev) => {
@@ -2323,7 +2399,7 @@ export const EVENTS: EventDef[] = [
     canFire: (s) => s.week <= s.seasonLength && s.club.organization < 60,
     text: (s) => {
       const venue = s.world.venues.find((v) => v.id === 'vn_user');
-      return `"Pasión Deportiva Zonal" publicó el ranking de canchas de la liga y ${venue?.name ?? 'nuestra cancha'} salió última: "vestuario con una ducha y olor a humedad". En el grupo ya circula la captura.`;
+      return `"Pasión Deportiva Zonal" publicó el ranking de canchas de la liga ${conjuncionY(venue?.name ?? 'nuestra')} ${venue?.name ?? 'nuestra cancha'} salió última: "vestuario con una ducha y olor a humedad". En el grupo ya circula la captura.`;
     },
     options: () => [
       { label: 'Arreglar el vestuario ($80)', hint: 'Caro, pero se nota todo el año', cost: 80 },
@@ -2538,6 +2614,11 @@ function figuraRivalSuelta(s: GameState): { wp: WorldPlayer } | null {
 /** Lo que cuesta ir a buscar a una figura del mundo a mitad de temporada. */
 function costoDeIrABuscar(wp: WorldPlayer): number {
   return 30 + Math.round(wp.level * 0.8);
+}
+
+/** Un partido que se escapó en el cierre: perdido por un doble o un triple. */
+function perdidaEnElFinal(m: MatchResult): boolean {
+  return !m.forfeit && !m.won && m.scoreAgainst - m.scoreFor <= 3;
 }
 
 /** El secretario de la liga: manda mails, no saluda. */
