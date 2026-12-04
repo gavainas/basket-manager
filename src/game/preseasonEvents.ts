@@ -1,5 +1,5 @@
 import { BALANCE, clamp } from './balance';
-import { pesos } from './nombres';
+import { listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer } from '../data/market';
 import { inscriptionOffer } from './preseason';
@@ -118,7 +118,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const a = marketById(s, ids[0]);
       const b = marketById(s, ids[1]);
       const cost = a.signingCost + b.signingCost;
-      return `${a.name} y ${b.name} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. Costaría $${cost} en total.`;
+      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. Costaría $${cost} en total.`;
     },
     options: (s, ids) => {
       const cost = marketById(s, ids[0]).signingCost + marketById(s, ids[1]).signingCost;
@@ -139,7 +139,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       if (s.club.money < cost) {
         return `No te alcanza la caja para los dos ($${cost}). El dúo sigue esperando… por ahora.`;
       }
-      if (cost > 0) spend(s, `Fichaje doble: ${a.name} y ${b.name}`, cost);
+      if (cost > 0) spend(s, `Fichaje doble: ${listaY([a.name, b.name])}`, cost);
       for (const mp of [a, b]) {
         const player = marketToPlayer(mp, mp.feeAttitude === 'completa' ? 'pagada' : mp.feeAttitude === 'parcial' ? 'beca_parcial' : 'beca_total', 'suplente', s.seasonNumber, rng);
         s.players.push(player);
@@ -150,8 +150,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       }
       // Vienen juntos: se potencian entre ellos.
       s.club.socialClimate = clamp(s.club.socialClimate + 3);
-      log(s, `Fichaje doble: ${a.name} y ${b.name} llegan juntos.`);
-      return `¡${a.name} y ${b.name} son del club! Llegaron juntos, con la química ya hecha.${rng.chance(0.5) ? ' En el primer picado se entendieron de memoria.' : ''}`;
+      log(s, `Fichaje doble: ${listaY([a.name, b.name])} llegan juntos.`);
+      return `¡${listaY([a.name, b.name])} son del club! Llegaron juntos, con la química ya hecha.${rng.chance(0.5) ? ' En el primer picado se entendieron de memoria.' : ''}`;
     },
   },
   {

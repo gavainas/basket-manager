@@ -356,7 +356,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'social',
         cls: 'warn',
-        text: `${roce.a.name} y ${roce.b.name} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
+        text: `${listaY([roce.a.name, roce.b.name])} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
         tile: 'lista',
         who: [roce.a.id, roce.b.id],
       });

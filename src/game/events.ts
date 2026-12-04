@@ -233,7 +233,7 @@ export const EVENTS: EventDef[] = [
         .reduce((w, p) => (affinity(first, p, s.affinityBonus) < affinity(first, w, s.affinityBonus) ? p : w));
       return { playerId: first.id, playerId2: worst.id };
     },
-    text: (s, ev) => `${byId(s, ev.playerId).name} y ${byId(s, ev.playerId2).name} se dijeron de todo por una marca mal hecha. El vestuario quedó cortado al medio.`,
+    text: (s, ev) => `${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} se dijeron de todo por una marca mal hecha. El vestuario quedó cortado al medio.`,
     options: () => [
       { label: 'Mediar entre los dos', hint: 'Funciona mejor si el club está organizado' },
       { label: 'Que lo arreglen entre ellos', hint: 'El ambiente puede resentirse' },
@@ -250,7 +250,7 @@ export const EVENTS: EventDef[] = [
           // Lo que se arregla entre dos queda entre los dos: el vestuario lo ve.
           addPairBonus(s, a.id, b.id, 6);
           later(s, 1, {
-            text: `${a.name} y ${b.name} se quedaron charlando después de entrenar: la pelea quedó oficialmente enterrada.`,
+            text: `${listaY([a.name, b.name])} se quedaron charlando después de entrenar: la pelea quedó oficialmente enterrada.`,
             tone: 'good',
             climate: 2,
           });
@@ -870,7 +870,7 @@ export const EVENTS: EventDef[] = [
       return { playerId: cands[0].id, playerId2: cands[1].id };
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name} y ${byId(s, ev.playerId2).name} te encaran juntos: "Los que rendimos deberíamos tener la cuota bonificada. Si no, cada uno verá dónde le conviene jugar".`,
+      `${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} te encaran juntos: "Los que rendimos deberíamos tener la cuota bonificada. Si no, cada uno verá dónde le conviene jugar".`,
     options: () => [
       { label: 'Becar parcialmente a los dos', hint: 'Se quedan tranquilos; la caja lo siente' },
       { label: '"Acá nadie está por encima del club"', hint: 'Firme, pero pueden calentarse' },
@@ -950,8 +950,11 @@ export const EVENTS: EventDef[] = [
         vet.social = clamp(vet.social + 4);
         star.social = clamp(star.social + 4);
         s.club.socialClimate = clamp(s.club.socialClimate + 6);
+        // Pasa en la semana, antes del partido: no "combinaron para una jugada
+        // que gritó todo el club" (la Historia lo contaba de una fecha que
+        // todavía no se había jugado), y el protagonista no siempre es joven.
         s.memorableMoments.push(
-          `${fechaLabel(s)}: el veterano ${vet.name} y el joven ${star.name} combinaron para una jugada que gritó todo el club.`,
+          `${fechaLabel(s)}: el veterano ${listaY([vet.name, star.name])} dejaron de pelearse por quién manda y arrancaron una sociedad en la cancha.`,
         );
         return 'Los sentaste a hablar y prendió: el veterano guía, el pibe brilla. La sociedad promete.';
       }
@@ -1697,7 +1700,7 @@ export const EVENTS: EventDef[] = [
       return { playerId: cands[0].id, playerId2: cands[1].id };
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name} y ${byId(s, ev.playerId2).name} pasaron del empujón al agarrón en pleno entrenamiento. Los separaron entre todos. El grupo quedó helado.`,
+      `${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} pasaron del empujón al agarrón en pleno entrenamiento. Los separaron entre todos. El grupo quedó helado.`,
     options: () => [
       { label: 'Sancionar a los dos por igual', hint: 'Autoridad, pero pueden sentirlo injusto' },
       { label: 'Reunión de los tres para limar asperezas', hint: 'Depende del ambiente: puede cerrar o abrir la herida' },
@@ -1742,7 +1745,7 @@ export const EVENTS: EventDef[] = [
     chained: true,
     canFire: () => false,
     text: (s, ev) =>
-      `Un par de semanas después, la interna entre ${byId(s, ev.playerId).name} y ${byId(s, ev.playerId2).name} volvió a estallar en el grupo. O se corta acá, o alguien se va.`,
+      `Un par de semanas después, la interna entre ${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} volvió a estallar en el grupo. O se corta acá, o alguien se va.`,
     options: () => [
       { label: 'Bancar a uno y pedirle al otro que afloje', hint: 'Tomás partido: uno queda dolido' },
       { label: 'Ultimátum: se arreglan o afuera los dos', hint: 'Firme y arriesgado' },
@@ -1780,7 +1783,7 @@ export const EVENTS: EventDef[] = [
         s.club.socialClimate = clamp(s.club.socialClimate + 7);
         // Enterrar el hacha se nota en el mapa: el roce deja de serlo.
         addPairBonus(s, a.id, b.id, 10);
-        s.memorableMoments.push(`${fechaLabel(s)}: ${a.name} y ${b.name} enterraron el hacha tras semanas de tensión.`);
+        s.memorableMoments.push(`${fechaLabel(s)}: ${listaY([a.name, b.name])} enterraron el hacha tras semanas de tensión.`);
         return 'Hablaste con cada uno y funcionó: se pidieron disculpas frente al grupo. El vestuario respiró.';
       }
       s.club.socialClimate = clamp(s.club.socialClimate - 5);

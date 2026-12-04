@@ -39,7 +39,19 @@ export function cortoEnPlantel(nombre: string, plantel: string[]): string {
 /** "Silva", "Silva y Pereyra", "Silva, Fernández y Viera". */
 export function listaY(nombres: string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  const ultimo = nombres[nombres.length - 1];
+  return `${nombres.slice(0, -1).join(', ')} ${conjuncionY(ultimo)} ${ultimo}`;
+}
+
+/**
+ * "y" o "e": delante de un sonido "i" va "e" ("Silva e Ignacio Suárez",
+ * "Lemos e Iván Píriz"), salvo "hie-"/"hia-" ("y hielo"). Dic 2026: el juego
+ * escribía "Facundo Silva y Ignacio Suárez".
+ */
+export function conjuncionY(siguiente: string): 'y' | 'e' {
+  const w = siguiente.replace(/^["'“«(]+/, '').toLowerCase();
+  if (/^h?i[aeiouáéíóú]/.test(w) && w.startsWith('h')) return 'y';
+  return /^h?[ií]/.test(w) && !/^[iy][aeiouáéó]/.test(w) ? 'e' : 'y';
 }
 
 /**

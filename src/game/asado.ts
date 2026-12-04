@@ -6,6 +6,7 @@ import { BALANCE, clamp } from './balance';
 import { recordAsado } from './conduct';
 import { affinity, pairKey, FRIEND_THRESHOLD } from './relations';
 import { fechaLabel, logPlayerEvent } from './timeline';
+import { listaY } from './nombres';
 import { pickVoicedRng, type VoicePools } from './voices';
 import type { AsadoPlan, AsadoReport, AsadoRsvp, AsadoTier, GameState, Player } from './types';
 import type { Rng } from './rng';
@@ -231,7 +232,7 @@ export function resolveAsado(s: GameState, rng: Rng): AsadoReport {
     for (let i = 0; i + 1 < shuffled.length && i / 2 < pairs; i += 2) {
       addPairBonus(s, shuffled[i].id, shuffled[i + 1].id, 3);
       if (big && i === 0) {
-        highlights.push(`${shuffled[i].name} y ${shuffled[i + 1].name} quedaron pegados en la sobremesa: nace una sociedad.`);
+        highlights.push(`${listaY([shuffled[i].name, shuffled[i + 1].name])} quedaron pegados en la sobremesa: nace una sociedad.`);
       }
     }
     if (big) {

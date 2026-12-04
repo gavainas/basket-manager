@@ -7,6 +7,7 @@ import { midSeasonObjectiveCheck } from '../src/game/objectives';
 import { watchItems } from '../src/ui/watch';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
+import { conjuncionY, listaY } from '../src/game/nombres';
 
 /** Un partido en la previa, con el juez que se pida y una incidencia de "casero" puesta a mano. */
 function conJuezCasero(refName: string): GameState {
@@ -214,5 +215,17 @@ describe('la llegada del DT en la historia (sep 2026)', () => {
     const conHonorario = hireCoach(s, honorario.id);
     expect(conHonorario.clubTimeline.at(-1)?.text).toBe(`${honorario.name} es el nuevo DT del club (honorario, sin sueldo).`);
     expect(JSON.stringify(conPago.clubTimeline)).not.toMatch(/\(dt /);
+  });
+});
+
+describe('"y" o "e" según lo que sigue (dic 2026)', () => {
+  it('delante de un sonido i va "e", salvo hie-/hia-', () => {
+    expect(listaY(['Facundo Silva', 'Ignacio Suárez'])).toBe('Facundo Silva e Ignacio Suárez');
+    expect(listaY(['Lemos', 'Pérez', 'Iván Píriz'])).toBe('Lemos, Pérez e Iván Píriz');
+    expect(listaY(['Lemos', 'Hipólito Díaz'])).toBe('Lemos e Hipólito Díaz');
+    expect(listaY(['Lemos', '"Indio" Cabral'])).toBe('Lemos e "Indio" Cabral');
+    expect(listaY(['Lemos', 'Agustín Silva'])).toBe('Lemos y Agustín Silva');
+    expect(conjuncionY('hielo')).toBe('y');
+    expect(conjuncionY('Yamandú')).toBe('y');
   });
 });

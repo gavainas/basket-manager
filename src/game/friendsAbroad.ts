@@ -4,6 +4,7 @@
 
 import { clamp } from './balance';
 import { userGameDay } from './moments';
+import { listaY } from './nombres';
 import { affinity } from './relations';
 import { logPlayerEvent } from './timeline';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -124,7 +125,7 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
         .map((p) => ({ p, aff: affinity(f.player, p, s.affinityBonus) }))
         .sort((a, b) => b.aff - a.aff)[0];
       if (compa && compa.aff >= 60) {
-        text = `💬 ${friendName} (${f.team.name}) armó picado y pidió que vayan ${f.player.name} y ${compa.p.name}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
+        text = `💬 ${friendName} (${f.team.name}) armó picado y pidió que vayan ${listaY([f.player.name, compa.p.name])}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
         compa.p.motivation = clamp(compa.p.motivation + 2);
       } else {
         text = `💬 ${friendName} (${f.team.name}) invitó a ${f.player.name} a un picado del jueves: "sin roscas, juego y birra". Volvió enchufado.`;
