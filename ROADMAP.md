@@ -158,13 +158,18 @@ partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, 
 03/12. Detalle en el changelog.
 
 **Bloque autónomo del 04/12/2026** (PR #49, apilado sobre #48, para revisar): Partida
-directa y "Armá el plantel" jugadas por la interfaz con un bot que elige al azar, más
-mediciones. Lo más visible: **el Tablero avisa el momento del mundo** (el recital, el paro,
-el finde largo) con los que más chances tienen de faltar; **un rival de cada seis** (era
-uno de cada cuatro) se apellida como los nuestros; **"Silva e Ignacio Suárez"**; y un
-**evento nuevo que mira el historial**, "Los finales que se escapan". Medido: el guardado
-ronda los 500 kB después de quince temporadas (lejos del tope del navegador). Lo que pide
-decisión, abajo (la escala de los niveles del rival). Detalle en el changelog.
+directa (T1 y T2) y "Armá el plantel" jugadas por la interfaz con un bot que elige al azar,
+más mediciones de qué se repite y qué no sale nunca. Lo más visible: **el Tablero avisa el
+momento del mundo** (el recital, el paro) con los que más chances tienen de faltar, y
+**pasar el partido de día lo esquiva**; **los eventos del historial salen** (la comisión y
+la racha del barrio pasan de 0-3 a 24 de cada 100 temporadas, con una perilla nueva) y el
+**"Reclamo de minutos" vuelve** (no salía nunca); un evento nuevo, **"Los finales que se
+escapan"**; **nadie repite su frase del vestuario en la temporada** (eran ~15 repeticiones
+por temporada) y la previa, el vestuario y las noticias tienen más de una voz; **un rival de
+cada seis** (era uno de cada cuatro) se apellida como los nuestros; "Silva **e** Ignacio
+Suárez"; el panel del rival no corta nombres a 1280. Medido: el guardado ronda los 500 kB
+después de quince temporadas. Lo que pide decisión, abajo (la escala de los niveles del
+rival). Detalle en el changelog.
 
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
