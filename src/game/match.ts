@@ -2626,7 +2626,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     else if (p.grievance?.cause === 'minutos' && minutesOf(p.id) >= 15) sootheGrievance(s, p, 'hechos');
   }
 
-  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week);
+  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week, (p) =>
+    s.history.flatMap((m) => (m.moods ?? []).filter((x) => x.playerId === p.id).map((x) => x.text))
+  );
 
   const result: MatchResult = {
     week: s.week,
