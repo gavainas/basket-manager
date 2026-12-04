@@ -10,6 +10,7 @@ import { LeagueLink } from './LeagueLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
 import { initials, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useTeclasModal } from './teclas';
+import { listaY } from '../game/nombres';
 
 interface Props {
   state: GameState;
@@ -106,7 +107,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
               <b className="bad">{h2hLosses}</b> derrota{h2hLosses !== 1 ? 's' : ''} nuestras.
             </>
           )}
-          {proximos.length > 0 && <> Nos toca <b>{proximos.join(' y ')}</b>.</>}
+          {proximos.length > 0 && <> Nos toca <b>{listaY(proximos)}</b>.</>}
         </p>
       </div>
     </>

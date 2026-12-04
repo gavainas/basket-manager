@@ -8,6 +8,7 @@ import { BALANCE, clamp } from './balance';
 import { loreOf, type Rasgo } from '../data/clubLore';
 import { rivalryWith } from './leagueLife';
 import { clubIdentity, teamByLegacyRival, teamRoster, worldPlayerName, type ClubArchetype } from './world';
+import { conjuncionY } from './nombres';
 import type { BanterMessage, GameState, Player } from './types';
 import { Rng, seedFromString } from './rng';
 
@@ -224,7 +225,9 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
   s.weekBanter = { week: s.week, messages };
   s.news.unshift({
     week: s.week,
-    text: `💬 La previa se picó: ${worldPlayerName(speaker)} (${rival.name}) anduvo hablando en los grupos. El vestuario ya contestó.`,
+    // La noticia cita lo que dijo: "La previa se picó: X anduvo hablando en los
+    // grupos" salía cinco o seis veces por temporada, siempre igual (dic 2026).
+    text: `💬 La previa, en los grupos: ${worldPlayerName(speaker)} (${rival.name}) tiró "${opener.replace(/"/g, "'")}"${responder ? ` ${conjuncionY(responder.name)} ${responder.name} ya le contestó.` : ''}`,
     tone: 'neutral',
   });
 }

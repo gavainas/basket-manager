@@ -22,6 +22,7 @@ import {
   leagueEntryOf,
 } from '../data/worldData';
 import { divisionStandings } from './world';
+import { listaY } from './nombres';
 import { Rng, seedFromString } from './rng';
 import type { Division, GameState, League, Rival } from './types';
 
@@ -339,14 +340,14 @@ export function applyPromotionRelegation(state: GameState): PromotionResult {
       const others = (keys: string[]) => keys.filter((k) => k !== 'club').map(nameOf);
       if (lower.id === userDivision) {
         const up = others(promoted);
-        if (up.length) notes.push(`Ascendieron a la ${upper.name}: ${up.join(' y ')}.`);
+        if (up.length) notes.push(`Ascendieron a la ${upper.name}: ${listaY(up)}.`);
         const down = others(relegated);
-        if (down.length) notes.push(`Bajan a la ${lower.name} y van a ser rivales nuestros: ${down.join(' y ')}.`);
+        if (down.length) notes.push(`Bajan a la ${lower.name} y van a ser rivales nuestros: ${listaY(down)}.`);
       } else if (upper.id === userDivision) {
         const down = others(relegated);
-        if (down.length) notes.push(`Descendieron a la ${lower.name}: ${down.join(' y ')}.`);
+        if (down.length) notes.push(`Descendieron a la ${lower.name}: ${listaY(down)}.`);
         const up = others(promoted);
-        if (up.length) notes.push(`Suben de la ${lower.name} y los vamos a tener enfrente: ${up.join(' y ')}.`);
+        if (up.length) notes.push(`Suben de la ${lower.name} y los vamos a tener enfrente: ${listaY(up)}.`);
       }
     }
   }

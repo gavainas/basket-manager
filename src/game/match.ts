@@ -388,7 +388,18 @@ function lockerRoomNotes(
   }
   if (!result.won) {
     const comps = starters.filter((p) => p.personality === 'competitivo');
-    if (comps.length > 0 && rng.chance(0.5)) notes.push(`${rng.pick(comps).name} pateó un bolso: no tolera perder.`);
+    // Variantes: "pateó un bolso" salía tres veces por temporada, igual (dic 2026).
+    if (comps.length > 0 && rng.chance(0.5)) {
+      const n = rng.pick(comps).name;
+      notes.push(
+        rng.pick([
+          `${n} pateó un bolso: no tolera perder.`,
+          `${n} se sentó solo en el fondo del vestuario, con la toalla en la cabeza. Perder no le entra.`,
+          `${n} se fue sin bañarse y sin saludar: "mañana hablamos". No tolera perder.`,
+          `${n} le dio un manotazo a la puerta del locker. La puerta ganó; él sigue sin tolerar perder.`,
+        ])
+      );
+    }
   }
   if (result.won && rng.chance(0.4)) {
     // Las pizzas las organiza uno que estuvo: "Rodri Batista organizó unas pizzas" salía
