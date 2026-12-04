@@ -720,3 +720,37 @@ describe('los finales que se escapan (dic 2026)', () => {
     expect(cerrador.players.find((p) => p.id === figura.id)!.confidence).toBeGreaterThan(figura.confidence);
   });
 });
+
+describe('pasar el partido de día esquiva el momento del mundo (dic 2026)', () => {
+  const ev = getEvent('cambio_de_dia');
+  it('el recital del lunes deja de pisar el partido del miércoles; la semana de parciales, no', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 2; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s0: GameState = { ...base, week };
+        if (!ev.canFire(s0)) continue;
+        const dia = userGameDay(s0);
+        const conRecital: GameState = { ...s0, weekMoment: { id: 'recital', title: 'Recital en el parque', text: 'x', day: dia } };
+        const opcion = ev.options(conRecital, { defId: 'cambio_de_dia' })[0];
+        expect(opcion.hint).toMatch(/esquiva el recital en el parque del/);
+        const firmado = structuredClone(conRecital);
+        const desenlace = ev.resolve(firmado, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(firmado.weekMoment).toBeNull();
+        expect(desenlace).toMatch(/De rebote, el partido esquiva el recital/);
+        // Sin firmar, el recital sigue.
+        const plantado = structuredClone(conRecital);
+        ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1));
+        expect(plantado.weekMoment?.id).toBe('recital');
+        // Los parciales duran toda la semana.
+        const conParciales: GameState = { ...s0, weekMoment: { id: 'parciales', title: 'Semana de parciales', text: 'x', day: dia } };
+        const p2 = structuredClone(conParciales);
+        ev.resolve(p2, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(p2.weekMoment?.id).toBe('parciales');
+        probados++;
+        break;
+      }
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});

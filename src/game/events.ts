@@ -11,9 +11,10 @@ import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, conjuncionY, listaY, pesos } from './nombres';
+import { momentById } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
-import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WorldPlayer } from './types';
+import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
 export interface EventOptionDef {
@@ -1936,10 +1937,11 @@ export const EVENTS: EventDef[] = [
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
       const pisados = actives(s).filter((p) => p.status !== 'lesionado' && p.agenda?.blockedDays.includes(alt));
+      const esquiva = momentoQueSeEsquiva(s, alt);
       return [
         {
           label: `Firmar el cambio al ${alt}`,
-          hint: pisados.length === 0 ? 'A nadie del plantel le pisa ese día' : `A ${listaY(pisados.map((p) => apellidoDe(p.name)))} le${pisados.length > 1 ? 's' : ''} pisa ese día`,
+          hint: `${pisados.length === 0 ? 'A nadie del plantel le pisa ese día' : `A ${listaY(pisados.map((p) => apellidoDe(p.name)))} le${pisados.length > 1 ? 's' : ''} pisa ese día`}${esquiva ? `, y el partido esquiva ${esquiva}` : ''}`,
         },
         { label: '"La fecha es la fecha": que se arreglen', hint: 'El delegado se lo anota, y los delegados hablan entre ellos' },
       ];
@@ -1956,12 +1958,19 @@ export const EVENTS: EventDef[] = [
           logPlayerEvent(p, s.seasonNumber, s.week, 'ausencia', `La fecha se pasó al ${alt} y ese día no puede: no está esta semana.`);
         }
         s.club.socialPrestige = clamp(s.club.socialPrestige + 1);
+        // El momento del mundo de la semana estaba pegado al día de partido (el
+        // recital del lunes, el paro del lunes): con el partido en otro día ya
+        // no lo pisa, y ni nuestra lista ni la de ellos lo sufren (dic 2026: el
+        // recital seguía sacando pibes con el partido pasado al miércoles).
+        const esquiva = momentoQueSeEsquiva(s, alt);
+        if (esquiva) s.weekMoment = null;
+        const deRebote = esquiva ? ` De rebote, el partido esquiva ${esquiva}.` : '';
         moverPartidoDelClub(s.world, s.week, alt);
         logClubEvent(s, 'social', `El club le firmó a ${r.rival.name} el cambio de la fecha al ${alt}.`);
         if (pisados.length === 0) {
-          return `Firmaste y ${r.team.delegate} te mandó tres emojis de aplauso. A nadie del plantel le pisaba el ${alt}: sale gratis, y en la liga se acuerdan de quién ayuda.`;
+          return `Firmaste y ${r.team.delegate} te mandó tres emojis de aplauso. A nadie del plantel le pisaba el ${alt}: sale gratis, y en la liga se acuerdan de quién ayuda.${deRebote}`;
         }
-        return `Firmaste. ${mayus(r.team.delegate)} te agradeció por audio, y ${listaY(pisados.map((p) => p.name))} ${pisados.length > 1 ? 'avisaron' : 'avisó'} enseguida: los ${dayLabel(alt)} no ${pisados.length > 1 ? 'pueden' : 'puede'}. Esta semana ${pisados.length > 1 ? 'no están' : 'no está'}.`;
+        return `Firmaste. ${mayus(r.team.delegate)} te agradeció por audio, y ${listaY(pisados.map((p) => p.name))} ${pisados.length > 1 ? 'avisaron' : 'avisó'} enseguida: los ${dayLabel(alt)} no ${pisados.length > 1 ? 'pueden' : 'puede'}. Esta semana ${pisados.length > 1 ? 'no están' : 'no está'}.${deRebote}`;
       }
       s.club.organization = clamp(s.club.organization + 2);
       later(s, 1, {
@@ -2614,6 +2623,32 @@ function figuraRivalSuelta(s: GameState): { wp: WorldPlayer } | null {
 /** Lo que cuesta ir a buscar a una figura del mundo a mitad de temporada. */
 function costoDeIrABuscar(wp: WorldPlayer): number {
   return 30 + Math.round(wp.level * 0.8);
+}
+
+/**
+ * Si pasar el partido a `dia` lo saca del momento del mundo de la semana (el
+ * recital o el paro del día de partido, el finde largo de la víspera), cómo
+ * nombrarlo ("el recital en el parque del lunes"); si no, null. La semana de
+ * parciales dura toda la semana: no se esquiva cambiando el día.
+ */
+function momentoQueSeEsquiva(s: GameState, dia: WeekDay): string | null {
+  const m = s.weekMoment;
+  const def = momentById(m?.id);
+  if (!m || !def || def.id === 'parciales') return null;
+  if (def.day(dia) === m.day) return null;
+  const nombre: Record<string, string> = {
+    seleccion: 'el partido de la Selección',
+    paro: 'el paro de ómnibus',
+    finde_largo: 'el finde largo',
+    recital: 'el recital en el parque',
+    mundialito: 'la final del Mundialito',
+    tormenta: 'el temporal',
+    clasico_futbol: 'el clásico del fútbol',
+    corte_luz: 'el corte de luz',
+    dia_de_la_madre: 'el almuerzo del Día de la Madre',
+  };
+  const quien = nombre[def.id] ?? `lo del ${m.day}`;
+  return def.id === 'finde_largo' || def.id === 'dia_de_la_madre' ? quien : `${quien} del ${m.day}`;
 }
 
 /** Un partido que se escapó en el cierre: perdido por un doble o un triple. */
