@@ -754,3 +754,21 @@ describe('pasar el partido de día esquiva el momento del mundo (dic 2026)', () 
     expect(probados).toBeGreaterThan(0);
   });
 });
+
+describe('el reclamo de minutos vuelve a salir (dic 2026)', () => {
+  const ev = getEvent('minutos');
+  it('lo encara el que viene masticando bronca por los minutos, aunque haya jugado un rato', () => {
+    const s = partidaNueva(4);
+    for (const p of s.players) { p.weeksBenched = 0; p.grievance = null; }
+    expect(ev.canFire(s)).toBe(false);
+    const chino = s.players.find((p) => !p.leftClub && p.status !== 'lesionado')!;
+    chino.grievance = { cause: 'minutos', level: 1, hits: 1, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: 1 };
+    expect(ev.canFire(s)).toBe(true);
+    const t = ev.pickTargets!(s, new Rng(1));
+    expect(t?.playerId).toBe(chino.id);
+    // Prometerle protagonismo baja la bronca: la promesa pasa a ser lo que está en juego.
+    const prometido = structuredClone(s);
+    ev.resolve(prometido, { defId: 'minutos', playerId: chino.id }, 0, new Rng(1));
+    expect(prometido.players.find((p) => p.id === chino.id)!.grievance).toBeNull();
+  });
+});

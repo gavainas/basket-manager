@@ -294,7 +294,8 @@ describe('la quiebra en dos pasos (sep 2026, decidido por Gabi): el primer rojo 
     expect(s.phase).toBe('planning');
     expect(s.week).toBe(s.seasonLength + 1);
     const tras = jugarFecha(conCaja(s, 0));
-    const aviso = tras.clubTimeline.find((e) => /La comisión avisó/.test(e.text));
+    // El último aviso (puede haber uno anterior de la fase regular).
+    const aviso = tras.clubTimeline.filter((e) => /La comisión avisó/.test(e.text)).at(-1);
     // Antes se clampeaba a la fase regular ("Sem 9") y quedaba delante del
     // resultado de la semifinal en la historia.
     expect(aviso?.week).toBe(s.seasonLength + 1);

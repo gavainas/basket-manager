@@ -6,7 +6,7 @@ import { clamp } from './balance';
 import { fragilityOf } from './injuries';
 import { refIncidentFactor } from './leagueLife';
 import { fueraDelPartido, reemplazar, rivalLineup } from './match';
-import { apellido, apellidoEnEquipo } from './nombres';
+import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
 import type { Rng } from './rng';
@@ -121,9 +121,9 @@ const REF_MOOD_NOTES_JUEZ = [
 ];
 
 const ROCES = [
-  '{n} y {r} se trabaron en un rebote y se dijeron de todo. Los separaron los compañeros.',
+  '{n} {yr} {r} se trabaron en un rebote y se dijeron de todo. Los separaron los compañeros.',
   '{r} le pegó un codazo a {n} sin pelota y {n} fue a buscarlo. Quedaron cara a cara.',
-  '{n} festejó una canasta en la cara de {r}, y {r} se lo cobró en la jugada siguiente. Se calentó la cosa.',
+  '{n} festejó una canasta en la cara de {r}, {yr} {r} se lo cobró en la jugada siguiente. Se calentó la cosa.',
 ];
 
 const RESENTIDOS = [
@@ -313,7 +313,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
       kind: 'roce',
       playerId: hothead.id,
       playerName: hothead.name,
-      text: freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{r\}/g, r),
+      text: freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{yr\}/g, conjuncionY(r)).replace(/\{r\}/g, r),
       options: [
         { label: 'Cambiarlo hasta que se enfríe', hint: 'Sale ahora; lo volvés a poner cuando quieras.' },
         {

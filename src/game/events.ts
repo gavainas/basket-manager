@@ -185,9 +185,13 @@ export const EVENTS: EventDef[] = [
     title: 'Reclamo de minutos',
     weight: 10,
     // El lesionado no reclama minutos "después del entrenamiento": no puede jugar.
-    canFire: (s) => enCancha(s).some((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo')),
+    // Dic 2026: con el banco que rota solo casi nadie se queda una fecha entera
+    // sin pisar la cancha, y el evento no salía nunca (0 de 60 temporadas)
+    // mientras el vestuario mostraba a dos o tres "masticando bronca por sus
+    // minutos". Ahora también lo encara el que ya viene con esa bronca.
+    canFire: (s) => enCancha(s).some(reclamaMinutos),
     pickTargets: (s, rng) => {
-      const cands = enCancha(s).filter((p) => p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo'));
+      const cands = enCancha(s).filter(reclamaMinutos);
       if (!cands.length) return null;
       // Si alguno ya viene masticando bronca por los minutos, es ÉL el que te
       // encara: el evento cae sobre la historia que ya venía, no sobre un
@@ -205,10 +209,14 @@ export const EVENTS: EventDef[] = [
       if (opt === 0) {
         p.motivation = clamp(p.motivation + 10);
         p.expectedRole = 'titular';
+        // La charla baja la bronca que traía (si era por los minutos): la
+        // promesa es la que ahora queda en juego.
+        if (p.grievance?.cause === 'minutos') sootheGrievance(s, p, 'charla');
         return `${p.name} se fue conforme. Ahora espera ser titular: si lo dejás en el banco, va a doler el doble.`;
       }
       p.motivation = clamp(p.motivation - 8);
       p.commitment = clamp(p.commitment + 3);
+      if (p.grievance?.cause === 'minutos') bumpGrievance(s, p, 'minutos');
       upset(p);
       later(s, 2, {
         playerId: p.id,
@@ -2649,6 +2657,12 @@ function momentoQueSeEsquiva(s: GameState, dia: WeekDay): string | null {
   };
   const quien = nombre[def.id] ?? `lo del ${m.day}`;
   return def.id === 'finde_largo' || def.id === 'dia_de_la_madre' ? quien : `${quien} del ${m.day}`;
+}
+
+/** El que te encara por los minutos: el que no jugó y quiere, o el que ya mastica esa bronca. */
+function reclamaMinutos(p: Player): boolean {
+  if (p.grievance?.cause === 'minutos') return true;
+  return p.weeksBenched >= 1 && (p.personality === 'protagonista' || p.personality === 'competitivo');
 }
 
 /** Un partido que se escapó en el cierre: perdido por un doble o un triple. */

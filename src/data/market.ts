@@ -339,17 +339,32 @@ const FUENTE_NEUTRA: Record<KnowledgeLevel, string[]> = {
     'Medio barrio lo vio jugar, vos incluido: se sabe lo que rinde.',
     'Hace años que anda por las canchas de la zona: se sabe bien lo que da.',
   ],
+  // Dic 2026: con cuatro "conocidos" sin historia en el mismo mercado de la T2,
+  // la tercera frase se repetía. Más frases por nivel.
   conocido: [
     'Lo viste jugar unas cuantas veces: te hiciste una idea bastante clara.',
     'Lo cruzaste en algún torneo: sabés más o menos lo que da.',
     'Tenés buenas referencias de cancha: se sabe lo que rinde.',
+    'Lo viste en un par de picados largos: tenés una idea de lo que da.',
+    'Un amigo jugó con él y te lo contó con detalle: se sabe bastante.',
+    'Lo miraste un par de veces desde la tribuna: lo tenés bastante calado.',
   ],
   referencias: [
     'Te pasaron referencias de gente que lo vio jugar: dicen que rinde.',
     'Un conocido lo recomienda: "cumple", dice. Nadie lo vio de cerca.',
+    'Dos o tres te hablaron bien de él, de oídas: habrá que verlo.',
+    'Su ex entrenador dice que es "de los que suman". Palabra de DT, nada más.',
   ],
-  poco_conocido: ['Apenas un par de datos sueltos de los que lo cruzaron alguna vez.'],
-  desconocido: ['No tenés referencias confiables: nadie de por acá lo vio jugar.'],
+  poco_conocido: [
+    'Apenas un par de datos sueltos de los que lo cruzaron alguna vez.',
+    'Lo poco que se sabe viene de segunda mano, y no coincide del todo.',
+    'Alguien lo vio jugar hace años. Desde entonces, nada.',
+  ],
+  desconocido: [
+    'No tenés referencias confiables: nadie de por acá lo vio jugar.',
+    'Ni el nombre te suena: es ir a ciegas.',
+    'Nadie de tu entorno lo conoce: lo que rinda, se verá en la cancha.',
+  ],
 };
 /** Las historias que dan por hecho un cruce con tu club, tu plantel o esta liga. */
 const CON_HISTORIA = /tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|de la liga|enfrentaste|cruces|marcándote|lo ves jugar|campeón/i;

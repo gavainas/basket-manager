@@ -3,7 +3,7 @@ import { BALANCE } from '../src/game/balance';
 import { weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
-import { userSeasonFate } from '../src/game/pyramid';
+import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
@@ -296,14 +296,22 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
   });
 
   it('el campeón vuelve con más ganas y menos ganas de irse', () => {
-    const campeon: GameState = structuredClone(fin);
+    // La base sin título tampoco puede venir de un ascenso (que también pesa):
+    // la primera temporada que termine sin subir.
+    let base = fin;
+    for (let seed = 9; seed <= 40 && applyPromotionRelegation({ ...base, playoffs: null }).userMoved === 'ascenso'; seed++) {
+      const a = partidaNueva(seed);
+      base = jugarTemporada({ ...a, club: { ...a.club, money: 3000 } });
+    }
+    const fin_ = base;
+    const campeon: GameState = structuredClone(fin_);
     campeon.playoffs = { qualified: true, userCup: 'oro', ties: [], champions: { oro: 'club' } };
     let conTitulo = 0;
     let sinTitulo = 0;
     let logs = 0;
     for (let seed = 1; seed <= 16; seed++) {
       const a = paso({ ...campeon, seed }, { type: 'NEW_SEASON' });
-      const b = paso({ ...fin, playoffs: null, seed }, { type: 'NEW_SEASON' });
+      const b = paso({ ...fin_, playoffs: null, seed }, { type: 'NEW_SEASON' });
       conTitulo += confirmados(a);
       sinTitulo += confirmados(b);
       if (a.preseason!.log.some((l) => /El título pesa/.test(l))) logs += 1;
