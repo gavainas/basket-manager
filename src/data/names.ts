@@ -16,6 +16,15 @@ export const LAST_NAMES = [
   'Bentancor', 'Píriz', 'Alonso', 'Sanguinetti', 'Camejo', 'Machado', 'Correa', 'Godín',
   'Suárez', 'Varela', 'Castro', 'Méndez', 'Britos', 'Larrosa', 'Umpiérrez', 'Da Silva',
   'Curbelo', 'Perdomo', 'Bermúdez', 'Aguirre', 'Barrios',
+  // Dic 2026: con 45 apellidos y doce del plantel sacados de la misma bolsa,
+  // uno de cada cuatro rivales se apellidaba como alguno de los nuestros y el
+  // relato se llenaba de iniciales ("F. Techera", "R. Batista", "E. Pereyra"
+  // en el mismo quinteto). Con más apellidos el choque baja a uno de cada seis.
+  // Ninguno es de un personaje fijo (jueces, delegados, la comisión).
+  'Cabral', 'Figueredo', 'Sena', 'Bonilla', 'Quintana', 'Sequeira', 'Dos Santos', 'Vidal',
+  'Clavijo', 'Fleitas', 'Ojeda', 'Gutiérrez', 'Díaz', 'Romero', 'Hernández', 'Sánchez',
+  'Muniz', 'Cuadrado', 'Arbiza', 'Cedrés', 'Nieves', 'Martirena', 'Albín', 'Báez',
+  'Villar', 'Escudero',
 ] as const;
 
 /** Ciudades del interior con su distancia aproximada a la capital (km). */

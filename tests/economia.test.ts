@@ -284,9 +284,13 @@ describe('la quiebra en dos pasos (sep 2026, decidido por Gabi): el primer rojo 
   });
 
   it('el rojo de las semifinales se anota en las semifinales, no en la última fecha de la liga', () => {
-    // Con la semilla 21 el club clasifica: la fase regular entera y a las semis.
-    let s = partidaNueva(21);
-    while (s.phase === 'planning' && s.week <= s.seasonLength) s = jugarFecha(s);
+    // La primera semilla en la que el club juega la fase regular entera y clasifica a las semis.
+    let s = partidaNueva(1);
+    for (let seed = 1; seed <= 40; seed++) {
+      s = partidaNueva(seed);
+      while (s.phase === 'planning' && s.week <= s.seasonLength) s = jugarFecha(s);
+      if (s.phase === 'planning' && s.playoffs?.qualified) break;
+    }
     expect(s.phase).toBe('planning');
     expect(s.week).toBe(s.seasonLength + 1);
     const tras = jugarFecha(conCaja(s, 0));

@@ -472,13 +472,13 @@ describe('negociar con el plantel (nov 2026)', () => {
 
 describe('el ascenso es una historia (nov 2026)', () => {
   it('perder la final de Oro y subir deja el ascenso entre los momentos memorables', () => {
-    // Se busca la primera semilla en la que el club pierde la final de Oro (con el motor de
-    // nov 2026, la 17); en todas las que pasa, el ascenso queda.
+    // Se busca la primera semilla en la que el club juega y pierde la final de Oro (con el
+    // motor de nov 2026, la 17; si quiebra antes de jugarla, no cuenta); el ascenso queda.
     let vistas = 0;
     for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
       const s = jugarTemporada(partidaNueva(seed));
       const final = s.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
-      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
       vistas++;
       expect(userSeasonFate(s)?.kind).toBe('ascenso');
       expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
@@ -494,7 +494,7 @@ describe('la espina clavada cruza el verano con el club correcto (nov 2026)', ()
     for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
       const fin = jugarTemporada(partidaNueva(seed));
       const final = fin.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
-      if (!final || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
       vistas++;
       const campeon = fin.rivals.find((r) => r.id === final.winnerId)!.name;
       expect(fin.nemesis?.rivalName).toBe(campeon);
