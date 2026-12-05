@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Masticando bronca por la plata" (05/12/2026)**: la nota del Plantel para una bronca leve decía "Masticando la plata · 3 semanas con lo mismo" (y "Masticando cómo lo trataron", "Masticando el nivel de la liga"), que se lee como si mascara billetes. Ahora es "Masticando bronca por la plata", como ya decía el vestuario ("Masticando bronca por sus minutos"); lo mismo en el globo de la fila de pie del Tablero. Visto en el Plantel a mitad de temporada.
+
 - **"La prueba del amigo" sin el paréntesis suelto (05/12/2026)**: "Se lo vio bien: entiende el juego y se movió con los demás. (rindió 6/10 en la práctica). ¿Lo sumás al plantel?" pasa a "…se movió con los demás. Nota de la práctica: 6/10. ¿Lo sumás al plantel?". El fuzz vigila el patrón (un paréntesis que abre después de un punto). Visto jugando.
 
 - **Pasar de semana en la pretemporada dice lo que cuesta (05/12/2026)**: el botón naranja de la pretemporada ("Pasar a la semana 2 →") tenía al lado "Las gestiones se renuevan cada semana", pero pasar cuesta $40 de mantenimiento (la caja bajaba de $200 a $160 sin que "Lo que pasó" dijera por qué) y las gestiones que quedan sin usar se pierden. Jugando la Carrera se podía pasar la semana 1 con las tres gestiones intactas y nadie confirmado sin enterarse. Ahora, si quedan gestiones, el pie lo dice en ámbar ("Quedan 3 gestiones sin usar: no se guardan. Pasar cuesta $40 de mantenimiento"); si no, "Pasar cuesta $40 de mantenimiento; las gestiones se renuevan". Visto en el navegador a 1280×720 en la Carrera y en "Armá el plantel".

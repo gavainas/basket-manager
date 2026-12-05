@@ -26,7 +26,7 @@ function playerSignals(p: Player): { cls: string; label: string }[] {
     p.status === 'al_borde' || (g && g.level >= 3)
       ? { cls: 'bad', label: g ? `Bronca por ${CAUSE_SHORT[g.cause]}` : 'Al borde de irse' }
       : p.status === 'molesto' || (g && g.level >= 1) || p.motivation < 45
-        ? { cls: 'warn', label: g ? `Masticando ${CAUSE_SHORT[g.cause]}` : 'Con la moral baja' }
+        ? { cls: 'warn', label: g ? `Masticando bronca por ${CAUSE_SHORT[g.cause]}` : 'Con la moral baja' }
         : { cls: 'good', label: 'De buen ánimo' };
 
   const cuota =
