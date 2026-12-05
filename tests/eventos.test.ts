@@ -807,3 +807,44 @@ describe('la bronca con el arbitraje es por un partido que se definió en el cie
     expect(ev.text(conUltimo(66, 70), { defId: 'arbitro_polemico' })).toContain('66-70 con Unión Vecinal');
   });
 });
+
+describe('después de la paliza (dic 2026)', () => {
+  const ev = getEvent('paliza_recibida');
+  const tras = (scoreFor: number, scoreAgainst: number, extra: Partial<GameState> = {}): GameState => {
+    const s = partidaNueva(4);
+    return { ...s, week: 4, history: [{ ...partido(3, scoreFor > scoreAgainst), scoreFor, scoreAgainst }], ...extra };
+  };
+
+  it('sale la semana siguiente a perder por quince o más, y no con una derrota corta', () => {
+    expect(ev.canFire(tras(52, 74))).toBe(true);
+    expect(ev.canFire(tras(60, 75))).toBe(true);
+    expect(ev.canFire(tras(60, 74))).toBe(false);
+    expect(ev.canFire(tras(80, 60))).toBe(false);
+    // La paliza de hace dos fechas ya no es tema.
+    expect(ev.canFire(tras(52, 74, { week: 5 }))).toBe(false);
+  });
+
+  it('una vez por temporada y nunca en playoffs', () => {
+    const s = tras(52, 74);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'paliza_recibida', season: s.seasonNumber, week: 2 }] })).toBe(false);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: [{ ...s.history[0], week: s.seasonLength }] })).toBe(false);
+  });
+
+  it('el que habla cita el marcador y la diferencia, y cada salida cobra algo', () => {
+    const s = tras(52, 74);
+    const targets = ev.pickTargets!(s, new Rng(1))!;
+    const texto = ev.text(s, { defId: 'paliza_recibida', ...targets });
+    expect(texto).toContain('52-74 con Unión Vecinal');
+    expect(texto).toContain('Por 22');
+    // Doble turno: piernas para todos los que entrenan.
+    const antes = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado').map((p) => p.physical);
+    const d = structuredClone(s);
+    ev.resolve(d, { defId: 'paliza_recibida', ...targets }, 1, new Rng(1));
+    const despues = d.players.filter((p) => !p.leftClub && p.status !== 'lesionado').map((p) => p.physical);
+    expect(despues.every((v, i) => v <= antes[i])).toBe(true);
+    // Pizza: cuesta plata.
+    const z = structuredClone(s);
+    ev.resolve(z, { defId: 'paliza_recibida', ...targets }, 2, new Rng(1));
+    expect(z.club.money).toBe(s.club.money - 25);
+  });
+});

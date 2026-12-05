@@ -1316,6 +1316,77 @@ export const EVENTS: EventDef[] = [
   },
 
   {
+    /* La paliza recibida (dic 2026, "más eventos que dependan del historial
+       del club"): perder por quince o más (el mismo umbral que el informe y la
+       moral usan para "paliza") deja al grupo mudo, y alguien lo dice. Una vez
+       por temporada y nunca en playoffs (ahí la paliza es quedar afuera). Las
+       tres salidas se pagan distinto: una noche incómoda que ordena, piernas
+       por orgullo, o plata para que el grupo respire. */
+    id: 'paliza_recibida',
+    situacional: true,
+    title: 'Después de la paliza',
+    weight: 9,
+    canFire: (s) => {
+      if (s.week > s.seasonLength) return false;
+      if ((s.eventLog ?? []).some((e) => e.id === 'paliza_recibida' && e.season === s.seasonNumber)) return false;
+      const ultimo = s.history.filter((m) => !m.forfeit).slice(-1)[0];
+      if (!ultimo || ultimo.won || ultimo.week !== s.week - 1) return false;
+      return ultimo.scoreAgainst - ultimo.scoreFor >= BALANCE.matchEffects.blowoutMargin && enCancha(s).length >= 5;
+    },
+    pickTargets: (s) => {
+      const cands = enCancha(s);
+      if (cands.length < 5) return null;
+      const voz =
+        cands.find((p) => p.personality === 'veterano') ??
+        cands.find((p) => p.personality === 'competitivo') ??
+        cands.find((p) => p.personality === 'leal') ??
+        [...cands].sort((a, b) => b.commitment - a.commitment)[0];
+      return { playerId: voz.id };
+    },
+    text: (s, ev) => {
+      const m = s.history.filter((x) => !x.forfeit).slice(-1)[0];
+      const marcador = m ? `${m.scoreFor}-${m.scoreAgainst} con ${m.rivalName}` : 'La última';
+      const margen = m ? m.scoreAgainst - m.scoreFor : 0;
+      return `En el grupo del club nadie escribió nada en todo el día, hasta que ${byId(s, ev.playerId).name} rompió el silencio: "${marcador}. Por ${margen}. Yo así no salgo más a una cancha. ¿Qué hacemos esta semana?"`;
+    },
+    options: () => [
+      { label: 'Juntarse a ver el partido entero', hint: 'Se aprende y el club se ordena; a los que se creen figura no les gusta mirarse' },
+      { label: 'Doble turno esta semana', hint: 'El orgullo vuelve; las piernas llegan cargadas al partido' },
+      { label: 'Pizza y a otra cosa: "una mala noche la tiene cualquiera"', hint: 'Cuesta $25; el grupo respira, los más competitivos esperaban otra cosa', cost: 25 },
+    ],
+    resolve: (s, ev, opt) => {
+      const voz = byId(s, ev.playerId);
+      const grupo = enCancha(s);
+      if (opt === 0) {
+        s.club.organization = clamp(s.club.organization + 4);
+        for (const p of grupo) p.confidence = clamp(p.confidence + 2);
+        const molestos = grupo.filter((p) => p.personality === 'protagonista' && p.id !== voz.id);
+        for (const p of molestos) p.motivation = clamp(p.motivation - 3);
+        logClubEvent(s, 'hito', 'Después de una paliza, el plantel se juntó a ver el partido entero.');
+        return `Proyector prestado, la pared del buffet de pantalla y el partido entero, sin cortar. Hubo silencios largos y alguna risa nerviosa; ${voz.name} paró la imagen cada vez que nos sacaron una ventaja.${molestos.length ? ` ${listaY(molestos.map((p) => apodoOApellido(p.name)))} ${molestos.length > 1 ? 'miraron' : 'miró'} el celular buena parte de la noche.` : ''}`;
+      }
+      if (opt === 1) {
+        for (const p of grupo) {
+          p.physical = clamp(p.physical - 5);
+          if (p.personality === 'competitivo' || p.personality === 'veterano' || p.personality === 'leal') p.motivation = clamp(p.motivation + 5);
+          else if (p.personality === 'social' || p.personality === 'talentoso_informal') p.motivation = clamp(p.motivation - 2);
+        }
+        logClubEvent(s, 'animo', 'Después de una paliza, el plantel metió doble turno toda la semana.');
+        return `Martes y jueves, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero el viernes más de uno subía la escalera del gimnasio agarrado de la baranda.`;
+      }
+      const cost = Math.min(25, Math.max(0, s.club.money));
+      s.club.money -= cost;
+      if (cost > 0) s.ledger.push({ week: s.week, concept: 'Pizzas después de la paliza', amount: -cost });
+      s.club.socialClimate = clamp(s.club.socialClimate + 5);
+      for (const p of grupo) {
+        if (p.personality === 'competitivo') p.motivation = clamp(p.motivation - 3);
+        else p.motivation = clamp(p.motivation + 3);
+      }
+      return `Cuatro pizzas grandes en el buffet y una regla: del partido no se habla. Se habló igual, pero riéndose. ${voz.name} se quedó hasta el final, aunque se le notaba que esperaba otra cosa.`;
+    },
+  },
+
+  {
     /* El espejo de la comisión: el segundo evento que mira el historial. Con
        tres victorias al hilo el barrio se entera, y hay que decidir qué hacer
        con eso. Se dispara una vez por racha (cuando la racha es exactamente
