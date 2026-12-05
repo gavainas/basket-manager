@@ -202,7 +202,10 @@ export function CallUpPanel({ state, dispatch }: Props) {
           fuera = true;
         }
       } else if (e.status === 'lesionado') {
-        estado = { cls: 'bad', label: 'Lesionado' };
+        // El que se lesionó esta semana (el picado, el laburo) lleva sus
+        // semanas como los que ya venían lesionados (dic 2026: decía
+        // "Lesionado" al lado de "Lesión · 1 sem").
+        estado = { cls: 'bad', label: p.injuryWeeks > 0 ? `Lesión · ${p.injuryWeeks} sem` : 'Lesionado' };
         fuera = true;
       } else if (e.status !== 'confirmado') {
         estado = { cls: 'bad', label: 'No viene' };
