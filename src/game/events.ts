@@ -821,7 +821,7 @@ export const EVENTS: EventDef[] = [
       return pool.length ? { playerId: rng.pick(pool).id } : null;
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name} junta al grupo: consiguió trabajo en otra ciudad y se muda en dos semanas. Esta es su última semana en el club.`,
+      `${byId(s, ev.playerId).name} junta al grupo: consiguió trabajo en otra ciudad y se muda en estos días. Ya no llega a jugar otra fecha con el club.`,
     options: () => [
       { label: 'Despedirlo con un asado', hint: 'Cuesta $40; el grupo lo va a recordar', cost: 40 },
       { label: 'Desearle suerte y seguir', hint: 'La vida sigue, el fixture también' },
