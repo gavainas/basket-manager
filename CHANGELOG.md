@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"La prueba del amigo" sin el paréntesis suelto (05/12/2026)**: "Se lo vio bien: entiende el juego y se movió con los demás. (rindió 6/10 en la práctica). ¿Lo sumás al plantel?" pasa a "…se movió con los demás. Nota de la práctica: 6/10. ¿Lo sumás al plantel?". El fuzz vigila el patrón (un paréntesis que abre después de un punto). Visto jugando.
+
 - **Pasar de semana en la pretemporada dice lo que cuesta (05/12/2026)**: el botón naranja de la pretemporada ("Pasar a la semana 2 →") tenía al lado "Las gestiones se renuevan cada semana", pero pasar cuesta $40 de mantenimiento (la caja bajaba de $200 a $160 sin que "Lo que pasó" dijera por qué) y las gestiones que quedan sin usar se pierden. Jugando la Carrera se podía pasar la semana 1 con las tres gestiones intactas y nadie confirmado sin enterarse. Ahora, si quedan gestiones, el pie lo dice en ámbar ("Quedan 3 gestiones sin usar: no se guardan. Pasar cuesta $40 de mantenimiento"); si no, "Pasar cuesta $40 de mantenimiento; las gestiones se renuevan". Visto en el navegador a 1280×720 en la Carrera y en "Armá el plantel".
 
 - **La bronca con el arbitraje es por un partido parejo (05/12/2026)**: "El grupo sigue caliente con el árbitro del último partido: dos fallos escandalosos en el cierre" salía después de cualquier derrota, también de una por veinte, donde dos fallos en el cierre no cambian nada y el reclamo formal a la liga quedaba ridículo. Ahora sale sólo si se perdió por seis o menos (el mismo umbral de "se definió por detalles"), y nombra el partido: "el árbitro del 66-70 con Ferro del Norte". Test en `tests/eventos.test.ts`.

@@ -429,7 +429,7 @@ export const EVENTS: EventDef[] = [
       const tc = s.trialCandidate;
       if (!tc) return 'La prueba ya se resolvió.';
       const f = tc.player;
-      return `Se probó ${f.name} (${f.position}, ${f.age} años), el amigo de ${tc.inviterName}. ${tc.practiceNote} (rindió ${tc.practiceRating}/10 en la práctica). ¿Lo sumás al plantel?`;
+      return `Se probó ${f.name} (${f.position}, ${f.age} años), el amigo de ${tc.inviterName}. ${tc.practiceNote ? `${tc.practiceNote} ` : ''}Nota de la práctica: ${tc.practiceRating}/10. ¿Lo sumás al plantel?`;
     },
     options: () => [
       { label: 'Sumarlo al plantel', hint: 'Refuerzo real, pero alguno puede celar minutos' },

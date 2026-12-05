@@ -348,6 +348,8 @@ const patrones = [
   ['"a La"/"con El" a mitad de frase', /[a-záéíóúñ] (a|con|de|por) (La|El) (Colo|Flaco|Negro|Tano|Gordo|Ruso|Pato|Chino)\b/],
   ['frase que empieza en minúscula con artículo', /^(el|la|los|las) [A-Z]/],
   ['punto sin espacio antes de mayúscula', /[a-záéíóúñ]\.[A-ZÁÉÍÓÚÑ]/],
+  // "…se movió con los demás. (rindió 6/10 en la práctica). ¿Lo sumás?": el paréntesis después del punto (dic 2026).
+  ['paréntesis después del punto', /\. \([a-záéíóúñ]/],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {
