@@ -44,7 +44,8 @@
 /* ---------- La barra de abajo: el único naranja ---------- */
 .pretemporada .recursos .recurso { flex: 0 0 auto; min-width: 150px; }
 .pretemporada .recursos .recurso.accion { flex: 1 0 auto; justify-content: flex-end; }
-.pretemporada .recursos .recurso.accion .s { max-width: 22ch; }
+.pretemporada .recursos .recurso.accion .s { max-width: 30ch; }
+.pretemporada .recursos .recurso.accion .s.warn { color: var(--warn); }
 .pretemporada .recursos button.avanzar.v1-cta { font-size: 1.15rem; padding: 0.7rem 1.5rem; margin: 0.35rem 0; }
 
 /* ---------- La pantalla ---------- */

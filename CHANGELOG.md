@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Pasar de semana en la pretemporada dice lo que cuesta (05/12/2026)**: el botón naranja de la pretemporada ("Pasar a la semana 2 →") tenía al lado "Las gestiones se renuevan cada semana", pero pasar cuesta $40 de mantenimiento (la caja bajaba de $200 a $160 sin que "Lo que pasó" dijera por qué) y las gestiones que quedan sin usar se pierden. Jugando la Carrera se podía pasar la semana 1 con las tres gestiones intactas y nadie confirmado sin enterarse. Ahora, si quedan gestiones, el pie lo dice en ámbar ("Quedan 3 gestiones sin usar: no se guardan. Pasar cuesta $40 de mantenimiento"); si no, "Pasar cuesta $40 de mantenimiento; las gestiones se renuevan". Visto en el navegador a 1280×720 en la Carrera y en "Armá el plantel".
+
 - **La bronca con el arbitraje es por un partido parejo (05/12/2026)**: "El grupo sigue caliente con el árbitro del último partido: dos fallos escandalosos en el cierre" salía después de cualquier derrota, también de una por veinte, donde dos fallos en el cierre no cambian nada y el reclamo formal a la liga quedaba ridículo. Ahora sale sólo si se perdió por seis o menos (el mismo umbral de "se definió por detalles"), y nombra el partido: "el árbitro del 66-70 con Ferro del Norte". Test en `tests/eventos.test.ts`.
 
 - **"Se muda de ciudad" no promete una semana que no hay (05/12/2026)**: el evento decía "se muda en dos semanas. Esta es su última semana en el club", pero el jugador se iba en el acto (antes del partido de esa semana: la Convocatoria y el Tablero ya no lo tenían). Ahora dice lo que pasa: "se muda en estos días. Ya no llega a jugar otra fecha con el club." Visto jugando una temporada en el navegador.
