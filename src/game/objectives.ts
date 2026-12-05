@@ -1,11 +1,27 @@
-import { clamp } from './balance';
+import { BALANCE, clamp } from './balance';
+import { projectedWeekClose } from './economy';
 import { activePlayers, clubPosition } from './match';
 import { listaY, pesos } from './nombres';
 import { logClubEvent, semanaDeCierre } from './timeline';
 import type { GameState, Objective } from './types';
 import type { Rng } from './rng';
 
-export type ObjectiveStatus = 'cumplido' | 'en_riesgo' | 'en_curso' | 'fallado';
+/**
+ * La caja al terminar la fase regular si cada semana que falta (la de hoy
+ * incluida: la economía se aplica al cerrarla) deja lo mismo que la que viene
+ * según Finanzas. El sponsor que se termina antes deja de sumar. Null cuando
+ * ya no quedan semanas por proyectar (los playoffs): ahí manda la caja de hoy.
+ */
+export function cajaAlFinDeLaFase(s: GameState): number | null {
+  const semanas = s.seasonLength - s.week + 1;
+  if (semanas <= 0) return null;
+  const neto = projectedWeekClose(s).close - s.club.money;
+  const sponsorSemanal = s.sponsor ? s.sponsor.weekly : s.sponsorWeeks > 0 ? BALANCE.economy.sponsorWeekly : 0;
+  const sponsorQueda = s.sponsor ? s.sponsor.weeksLeft : s.sponsorWeeks;
+  return s.club.money + neto * semanas - sponsorSemanal * Math.max(0, semanas - sponsorQueda);
+}
+
+export type ObjectiveStatus ='cumplido' | 'en_riesgo' | 'en_curso' | 'fallado';
 
 interface ObjectiveDef {
   id: string;
@@ -65,10 +81,19 @@ const DEFS: ObjectiveDef[] = [
     id: 'money',
     label: (t) => `Cerrar la temporada con al menos $${t} en caja`,
     makeTarget: (ambition, rng) => 300 + ambition * 100 + rng.int(0, 2) * 50,
-    progress: (s) => `hoy ${pesos(Math.round(s.club.money))}`,
+    progress: (s) => {
+      const hoy = `hoy ${pesos(Math.round(s.club.money))}`;
+      const proy = cajaAlFinDeLaFase(s);
+      return proy === null ? hoy : `${hoy}; a este ritmo, ${pesos(Math.round(proy))}`;
+    },
+    // Mira hacia dónde va la caja, no sólo dónde está (dic 2026): en la fecha
+    // 3, con $370 contra $500 y la semana cerrando +$40, el Tablero decía que
+    // "viene flojo" aunque a ese ritmo se llegaba sobrado; y al revés, con la
+    // meta pasada pero perdiendo plata cada semana, no avisaba nada.
     status: (s, t, over) => {
       if (over) return s.club.money >= t ? 'cumplido' : 'fallado';
-      return s.club.money >= t ? 'en_curso' : 'en_riesgo';
+      const proy = cajaAlFinDeLaFase(s) ?? s.club.money;
+      return proy >= t ? 'en_curso' : 'en_riesgo';
     },
   },
   {
