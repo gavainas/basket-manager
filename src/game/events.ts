@@ -577,16 +577,25 @@ export const EVENTS: EventDef[] = [
       sinExjugadores(s)
         ? 'Un comerciante del barrio, que te vio jugar antes de la rodilla, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.'
         : 'Un exjugador del club, hoy comerciante, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.',
+    // Las dos salidas daban los mismos $80 y una sumaba prestigio: "perfil
+    // bajo" no convenía nunca (dic 2026). Ahora es plata contra imagen: al que
+    // no quiere figurar le cae bien que no lo expongan, y a veces pone más.
     options: () => [
       { label: 'Agradecerle públicamente', hint: '+$80 y algo de prestigio social' },
-      { label: 'Aceptar con perfil bajo', hint: '+$80 sin ruido' },
+      { label: 'Aceptar con perfil bajo', hint: '+$80 sin ruido; a él le gusta no figurar, y capaz pone algo más' },
     ],
-    resolve: (s, _ev, opt) => {
+    resolve: (s, _ev, opt, rng) => {
+      const concepto = sinExjugadores(s) ? 'Donación de un comerciante del barrio' : 'Donación de un exjugador';
       s.club.money += 80;
-      s.ledger.push({ week: s.week, concept: sinExjugadores(s) ? 'Donación de un comerciante del barrio' : 'Donación de un exjugador', amount: 80 });
+      s.ledger.push({ week: s.week, concept: concepto, amount: 80 });
       if (opt === 0) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         return 'Se le agradeció con aplausos en el entrenamiento. La gente valora un club agradecido.';
+      }
+      if (rng.chance(0.5)) {
+        s.club.money += 40;
+        s.ledger.push({ week: s.week, concept: `${concepto} (otra vez)`, amount: 40 });
+        return 'La plata entró a la caja sin anuncios. Al hombre le gustó que nadie lo nombrara: a los dos días pasó otra vez y dejó $40 más, "para las pelotas".';
       }
       return 'La plata entró a la caja sin anuncios. A veces lo simple es mejor.';
     },
