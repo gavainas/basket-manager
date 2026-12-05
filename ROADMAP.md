@@ -171,6 +171,17 @@ Suárez"; el panel del rival no corta nombres a 1280. Medido: el guardado ronda 
 después de quince temporadas. Lo que pide decisión, abajo (la escala de los niveles del
 rival). Detalle en el changelog.
 
+**Bloque autónomo del 05/12/2026** (PR #50, apilado sobre #49, para revisar): Partida
+directa (una temporada entera y partidos con el reloj corriendo) y la pretemporada de la
+Carrera jugadas por la interfaz con un bot. Lo más visible: **la incidencia del partido con
+el reloj corriendo entra entera** (a 1280×720 la tercera opción quedaba debajo de la
+consola: React reusaba el `<div>` del relato y le dejaba su alto); **evento nuevo del
+historial, "Después de la paliza"**; **los amigos de afuera reciben respuesta según el
+arquetipo**; el pie de la pretemporada dice lo que cuesta pasar de semana; y coherencia de
+eventos ("Se muda de ciudad" ya no promete una última semana, la bronca con el arbitraje
+sólo tras una derrota ajustada, la donación con perfil bajo deja de ser la opción que no
+conviene nunca). Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
