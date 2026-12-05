@@ -724,8 +724,16 @@ export const EVENTS: EventDef[] = [
     id: 'arbitro_polemico',
     title: 'Bronca con el arbitraje',
     weight: 6,
-    canFire: (s) => s.lastMatch !== null && !s.lastMatch.won && !s.lastMatch.forfeit,
-    text: () => 'El grupo sigue caliente con el árbitro del último partido: dos fallos escandalosos en el cierre. Piden que el club haga un reclamo formal a la liga.',
+    // "Dos fallos en el cierre" sólo pesan si el partido se definió en el
+    // cierre: después de perder por veinte, el reclamo no tenía sentido (dic
+    // 2026). Seis puntos es el mismo umbral de "se definió por detalles".
+    canFire: (s) =>
+      s.lastMatch !== null && !s.lastMatch.won && !s.lastMatch.forfeit && s.lastMatch.scoreAgainst - s.lastMatch.scoreFor <= 6,
+    text: (s) => {
+      const m = s.lastMatch;
+      const cual = m ? `del ${m.scoreFor}-${m.scoreAgainst} con ${m.rivalName}` : 'del último partido';
+      return `El grupo sigue caliente con el árbitro ${cual}: dos fallos escandalosos en el cierre. Piden que el club haga un reclamo formal a la liga.`;
+    },
     options: () => [
       { label: 'Presentar el reclamo', hint: 'Cuesta $20; la liga puede darte la razón', cost: 20 },
       { label: 'Dar vuelta la página', hint: 'Los más competitivos no lo van a entender' },

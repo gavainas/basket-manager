@@ -787,3 +787,23 @@ describe('los eventos del historial pasan adelante (dic 2026)', () => {
     expect(comision / N).toBeGreaterThan(0.35);
   });
 });
+
+describe('la bronca con el arbitraje es por un partido que se definió en el cierre (dic 2026)', () => {
+  const ev = getEvent('arbitro_polemico');
+  const conUltimo = (scoreFor: number, scoreAgainst: number): GameState => ({
+    ...partidaNueva(4),
+    week: 3,
+    lastMatch: { ...partido(2, scoreFor > scoreAgainst), scoreFor, scoreAgainst },
+  });
+
+  it('sale con una derrota ajustada, no con una paliza ni con una victoria', () => {
+    expect(ev.canFire(conUltimo(66, 70))).toBe(true);
+    expect(ev.canFire(conUltimo(64, 70))).toBe(true);
+    expect(ev.canFire(conUltimo(55, 78))).toBe(false);
+    expect(ev.canFire(conUltimo(70, 66))).toBe(false);
+  });
+
+  it('nombra el partido del reclamo', () => {
+    expect(ev.text(conUltimo(66, 70), { defId: 'arbitro_polemico' })).toContain('66-70 con Unión Vecinal');
+  });
+});
