@@ -177,10 +177,14 @@ Carrera jugadas por la interfaz con un bot. Lo más visible: **la incidencia del
 el reloj corriendo entra entera** (a 1280×720 la tercera opción quedaba debajo de la
 consola: React reusaba el `<div>` del relato y le dejaba su alto); **evento nuevo del
 historial, "Después de la paliza"**; **los amigos de afuera reciben respuesta según el
-arquetipo**; el pie de la pretemporada dice lo que cuesta pasar de semana; y coherencia de
-eventos ("Se muda de ciudad" ya no promete una última semana, la bronca con el arbitraje
-sólo tras una derrota ajustada, la donación con perfil bajo deja de ser la opción que no
-conviene nunca). Detalle en el changelog.
+arquetipo**; **el encargo de caja mira hacia dónde va la caja** (no "viene flojo" en la
+fecha 3 si a ese ritmo se llega); el pie de la pretemporada dice lo que cuesta pasar de
+semana; **cinco decisiones con una opción que no convenía nunca** ahora tienen precio (la
+donación, la figura rival libre, la foto del almacén, la nota del barrio, el gimnasio
+prestado; el resto, abajo, para decidir); y coherencia ("Se muda de ciudad" ya no promete
+una última semana, la bronca con el arbitraje sólo tras una derrota ajustada, nadie pide
+cambiar "y rápido" después de la final, la lesión de la semana con sus semanas en la
+Convocatoria). Detalle en el changelog.
 
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
