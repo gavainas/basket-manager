@@ -171,10 +171,41 @@ Suárez"; el panel del rival no corta nombres a 1280. Medido: el guardado ronda 
 después de quince temporadas. Lo que pide decisión, abajo (la escala de los niveles del
 rival). Detalle en el changelog.
 
+**Bloque autónomo del 05/12/2026** (PR #50, apilado sobre #49, para revisar): Partida
+directa (una temporada entera y partidos con el reloj corriendo) y la pretemporada de la
+Carrera jugadas por la interfaz con un bot. Lo más visible: **la incidencia del partido con
+el reloj corriendo entra entera** (a 1280×720 la tercera opción quedaba debajo de la
+consola: React reusaba el `<div>` del relato y le dejaba su alto); **evento nuevo del
+historial, "Después de la paliza"**; **los amigos de afuera reciben respuesta según el
+arquetipo**; **el encargo de caja mira hacia dónde va la caja** (no "viene flojo" en la
+fecha 3 si a ese ritmo se llega); el pie de la pretemporada dice lo que cuesta pasar de
+semana; **cinco decisiones con una opción que no convenía nunca** ahora tienen precio (la
+donación, la figura rival libre, la foto del almacén, la nota del barrio, el gimnasio
+prestado; el resto, abajo, para decidir); y coherencia ("Se muda de ciudad" ya no promete
+una última semana, la bronca con el arbitraje sólo tras una derrota ajustada, nadie pide
+cambiar "y rápido" después de la final, la lesión de la semana con sus semanas en la
+Convocatoria). Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
 ## Decisiones que están en la cancha de Gabi
+
+- **Opciones de eventos que no convienen nunca** (05/12/2026, de una revisión de `events.ts`
+  y `preseasonEvents.ts`; cuatro ya salieron, ver el changelog). En estas, una opción es igual
+  o peor en todo que otra del mismo evento, así que la decisión no es tal: `quiere_abandonar`
+  ("Dejarlo ir" se va igual y baja el clima; convencerlo, en el peor caso, se va sin bajarlo),
+  `dos_mercenarios`, `grupo_caliente` ("que se desahoguen" sólo resta), `amigo_talentoso`
+  ("no hay lugar" pierde contra probarlo y descartarlo después), `racha_factura` con la
+  promesa rota ("hacerse el distraído"), `bronca_fuerte` ("mirar para otro lado" es peor que
+  el peor resultado de la reunión), `sponsor_hijo` ("decir que no"), `multa_duplicada` y
+  `multa_liga` (no pagar sale más caro y no posterga nada), y en la pretemporada
+  `ps_rifa_urgente` ("no hay tiempo" no ahorra nada) y `ps_confirmado_desaparece` ("darle
+  espacio"). Además, en `asamblea_liga` los "árbitros pagos" cobran los $40 a todos y "la liga
+  se pone seria" no hace nada. Algunas pueden ser a propósito (la salida cómoda que es peor),
+  pero hoy ni siquiera son cómodas: no ahorran plata, gestión ni riesgo. Recomiendo darle a
+  cada una lo que su texto promete (ahorrar plata, trabajo o el riesgo) con números chicos,
+  como se hizo con las cuatro de este bloque. ¿Va?
 
 - **Eventos que prometen algo que el motor no hace** (03/12/2026, de una revisión de
   `events.ts`; lo que era arreglo directo ya salió, ver el changelog: el horario de la

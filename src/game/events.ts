@@ -344,16 +344,21 @@ export const EVENTS: EventDef[] = [
     canFire: () => true,
     text: () => `${PERSONAJES.almaceneroLargo} de la esquina, ofrece $120 por única vez a cambio de que el equipo se saque fotos con la gorra de su negocio.`,
     options: () => [
-      { label: 'Aceptar y posar sonrientes', hint: '+$120, algo de prestigio social' },
-      { label: 'Rechazar con elegancia', hint: 'Sin plata, sin compromisos' },
+      // Rechazar no le ganaba a nada (dic 2026): aceptar era plata y prestigio
+      // sin costo. Ahora la foto con gorra de almacén tiene su precio en la
+      // liga, y decir que no cuida la imagen del club.
+      { label: 'Aceptar y posar sonrientes', hint: '+$120 y el barrio contento; en la liga se ríen de la gorra' },
+      { label: 'Rechazar con elegancia', hint: 'Sin plata; el club cuida su imagen' },
     ],
     resolve: (s, _ev, opt) => {
       if (opt === 0) {
         s.club.money += 120;
         s.ledger.push({ week: s.week, concept: 'Foto con la gorra del almacén', amount: 120 });
         s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
-        return `Fotos con gorra y sonrisa. $120 para la caja y ${PERSONAJES.almacenero} feliz.`;
+        s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+        return `Fotos con gorra y sonrisa. $120 para la caja y ${PERSONAJES.almacenero} feliz. En el grupo de delegados la foto circuló con más risas que aplausos.`;
       }
+      s.club.sportPrestige = clamp(s.club.sportPrestige + 1);
       return `Declinaste con respeto. ${PERSONAJES.almacenero} prometió volver "cuando sean primera".`;
     },
   },
@@ -429,7 +434,7 @@ export const EVENTS: EventDef[] = [
       const tc = s.trialCandidate;
       if (!tc) return 'La prueba ya se resolvió.';
       const f = tc.player;
-      return `Se probó ${f.name} (${f.position}, ${f.age} años), el amigo de ${tc.inviterName}. ${tc.practiceNote} (rindió ${tc.practiceRating}/10 en la práctica). ¿Lo sumás al plantel?`;
+      return `Se probó ${f.name} (${f.position}, ${f.age} años), el amigo de ${tc.inviterName}. ${tc.practiceNote ? `${tc.practiceNote} ` : ''}Nota de la práctica: ${tc.practiceRating}/10. ¿Lo sumás al plantel?`;
     },
     options: () => [
       { label: 'Sumarlo al plantel', hint: 'Refuerzo real, pero alguno puede celar minutos' },
@@ -577,16 +582,25 @@ export const EVENTS: EventDef[] = [
       sinExjugadores(s)
         ? 'Un comerciante del barrio, que te vio jugar antes de la rodilla, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.'
         : 'Un exjugador del club, hoy comerciante, se acercó a la cancha: "Muchachos, quiero colaborar". Deja $80 para el equipo.',
+    // Las dos salidas daban los mismos $80 y una sumaba prestigio: "perfil
+    // bajo" no convenía nunca (dic 2026). Ahora es plata contra imagen: al que
+    // no quiere figurar le cae bien que no lo expongan, y a veces pone más.
     options: () => [
       { label: 'Agradecerle públicamente', hint: '+$80 y algo de prestigio social' },
-      { label: 'Aceptar con perfil bajo', hint: '+$80 sin ruido' },
+      { label: 'Aceptar con perfil bajo', hint: '+$80 sin ruido; a él le gusta no figurar, y capaz pone algo más' },
     ],
-    resolve: (s, _ev, opt) => {
+    resolve: (s, _ev, opt, rng) => {
+      const concepto = sinExjugadores(s) ? 'Donación de un comerciante del barrio' : 'Donación de un exjugador';
       s.club.money += 80;
-      s.ledger.push({ week: s.week, concept: sinExjugadores(s) ? 'Donación de un comerciante del barrio' : 'Donación de un exjugador', amount: 80 });
+      s.ledger.push({ week: s.week, concept: concepto, amount: 80 });
       if (opt === 0) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         return 'Se le agradeció con aplausos en el entrenamiento. La gente valora un club agradecido.';
+      }
+      if (rng.chance(0.5)) {
+        s.club.money += 40;
+        s.ledger.push({ week: s.week, concept: `${concepto} (otra vez)`, amount: 40 });
+        return 'La plata entró a la caja sin anuncios. Al hombre le gustó que nadie lo nombrara: a los dos días pasó otra vez y dejó $40 más, "para las pelotas".';
       }
       return 'La plata entró a la caja sin anuncios. A veces lo simple es mejor.';
     },
@@ -724,8 +738,16 @@ export const EVENTS: EventDef[] = [
     id: 'arbitro_polemico',
     title: 'Bronca con el arbitraje',
     weight: 6,
-    canFire: (s) => s.lastMatch !== null && !s.lastMatch.won && !s.lastMatch.forfeit,
-    text: () => 'El grupo sigue caliente con el árbitro del último partido: dos fallos escandalosos en el cierre. Piden que el club haga un reclamo formal a la liga.',
+    // "Dos fallos en el cierre" sólo pesan si el partido se definió en el
+    // cierre: después de perder por veinte, el reclamo no tenía sentido (dic
+    // 2026). Seis puntos es el mismo umbral de "se definió por detalles".
+    canFire: (s) =>
+      s.lastMatch !== null && !s.lastMatch.won && !s.lastMatch.forfeit && s.lastMatch.scoreAgainst - s.lastMatch.scoreFor <= 6,
+    text: (s) => {
+      const m = s.lastMatch;
+      const cual = m ? `del ${m.scoreFor}-${m.scoreAgainst} con ${m.rivalName}` : 'del último partido';
+      return `El grupo sigue caliente con el árbitro ${cual}: dos fallos escandalosos en el cierre. Piden que el club haga un reclamo formal a la liga.`;
+    },
     options: () => [
       { label: 'Presentar el reclamo', hint: 'Cuesta $20; la liga puede darte la razón', cost: 20 },
       { label: 'Dar vuelta la página', hint: 'Los más competitivos no lo van a entender' },
@@ -791,14 +813,24 @@ export const EVENTS: EventDef[] = [
     canFire: (s) => s.club.sportPrestige >= 50 || s.club.socialPrestige >= 55,
     text: () => 'La página de Facebook del barrio ("Pasión Deportiva Zonal") quiere hacer una nota sobre el club. Piden fotos y una entrevista al manager.',
     options: () => [
-      { label: 'Dar la nota con todo el plantel', hint: 'Visibilidad para el club' },
+      // "Sin exposición, sin riesgos" prometía que la nota tenía riesgo, y no
+      // tenía ninguno (dic 2026): ahora el protagonista puede quedarse con la
+      // foto y el resto lo lee.
+      { label: 'Dar la nota con todo el plantel', hint: 'Visibilidad para el club; alguno puede querer la foto para él solo' },
       { label: 'Mantener perfil bajo', hint: 'Sin exposición, sin riesgos' },
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 4);
         s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
-        for (const p of actives(s).filter((x) => x.personality === 'protagonista')) p.motivation = clamp(p.motivation + 4);
+        const protas = actives(s).filter((x) => x.personality === 'protagonista');
+        for (const p of protas) p.motivation = clamp(p.motivation + 4);
+        if (protas.length > 0 && rng.chance(0.35)) {
+          const prota = protas[0];
+          s.club.socialClimate = clamp(s.club.socialClimate - 5);
+          for (const p of actives(s).filter((x) => x.id !== prota.id && (x.personality === 'leal' || x.personality === 'cumplidor'))) p.motivation = clamp(p.motivation - 2);
+          return `Salió la nota, pero la foto grande es de ${prota.name}, que habló media página en primera persona. El club suena en el barrio; en el grupo, más de uno la compartió sin comentario.`;
+        }
         if (rng.chance(0.25)) {
           s.memorableMoments.push(`${fechaLabel(s)}: la nota en "Pasión Deportiva Zonal" que compartió medio barrio.`);
           return 'La nota explotó en el barrio: cientos de compartidos. Los protagonistas están en su salsa.';
@@ -821,7 +853,7 @@ export const EVENTS: EventDef[] = [
       return pool.length ? { playerId: rng.pick(pool).id } : null;
     },
     text: (s, ev) =>
-      `${byId(s, ev.playerId).name} junta al grupo: consiguió trabajo en otra ciudad y se muda en dos semanas. Esta es su última semana en el club.`,
+      `${byId(s, ev.playerId).name} junta al grupo: consiguió trabajo en otra ciudad y se muda en estos días. Ya no llega a jugar otra fecha con el club.`,
     options: () => [
       { label: 'Despedirlo con un asado', hint: 'Cuesta $40; el grupo lo va a recordar', cost: 40 },
       { label: 'Desearle suerte y seguir', hint: 'La vida sigue, el fixture también' },
@@ -1304,6 +1336,77 @@ export const EVENTS: EventDef[] = [
         return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
       }
       return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
+    },
+  },
+
+  {
+    /* La paliza recibida (dic 2026, "más eventos que dependan del historial
+       del club"): perder por quince o más (el mismo umbral que el informe y la
+       moral usan para "paliza") deja al grupo mudo, y alguien lo dice. Una vez
+       por temporada y nunca en playoffs (ahí la paliza es quedar afuera). Las
+       tres salidas se pagan distinto: una noche incómoda que ordena, piernas
+       por orgullo, o plata para que el grupo respire. */
+    id: 'paliza_recibida',
+    situacional: true,
+    title: 'Después de la paliza',
+    weight: 9,
+    canFire: (s) => {
+      if (s.week > s.seasonLength) return false;
+      if ((s.eventLog ?? []).some((e) => e.id === 'paliza_recibida' && e.season === s.seasonNumber)) return false;
+      const ultimo = s.history.filter((m) => !m.forfeit).slice(-1)[0];
+      if (!ultimo || ultimo.won || ultimo.week !== s.week - 1) return false;
+      return ultimo.scoreAgainst - ultimo.scoreFor >= BALANCE.matchEffects.blowoutMargin && enCancha(s).length >= 5;
+    },
+    pickTargets: (s) => {
+      const cands = enCancha(s);
+      if (cands.length < 5) return null;
+      const voz =
+        cands.find((p) => p.personality === 'veterano') ??
+        cands.find((p) => p.personality === 'competitivo') ??
+        cands.find((p) => p.personality === 'leal') ??
+        [...cands].sort((a, b) => b.commitment - a.commitment)[0];
+      return { playerId: voz.id };
+    },
+    text: (s, ev) => {
+      const m = s.history.filter((x) => !x.forfeit).slice(-1)[0];
+      const marcador = m ? `${m.scoreFor}-${m.scoreAgainst} con ${m.rivalName}` : 'La última';
+      const margen = m ? m.scoreAgainst - m.scoreFor : 0;
+      return `En el grupo del club nadie escribió nada en todo el día, hasta que ${byId(s, ev.playerId).name} rompió el silencio: "${marcador}. Por ${margen}. Yo así no salgo más a una cancha. ¿Qué hacemos esta semana?"`;
+    },
+    options: () => [
+      { label: 'Juntarse a ver el partido entero', hint: 'Se aprende y el club se ordena; a los que se creen figura no les gusta mirarse' },
+      { label: 'Doble turno esta semana', hint: 'El orgullo vuelve; las piernas llegan cargadas al partido' },
+      { label: 'Pizza y a otra cosa: "una mala noche la tiene cualquiera"', hint: 'Cuesta $25; el grupo respira, los más competitivos esperaban otra cosa', cost: 25 },
+    ],
+    resolve: (s, ev, opt) => {
+      const voz = byId(s, ev.playerId);
+      const grupo = enCancha(s);
+      if (opt === 0) {
+        s.club.organization = clamp(s.club.organization + 4);
+        for (const p of grupo) p.confidence = clamp(p.confidence + 2);
+        const molestos = grupo.filter((p) => p.personality === 'protagonista' && p.id !== voz.id);
+        for (const p of molestos) p.motivation = clamp(p.motivation - 3);
+        logClubEvent(s, 'hito', 'Después de una paliza, el plantel se juntó a ver el partido entero.');
+        return `Proyector prestado, la pared del buffet de pantalla y el partido entero, sin cortar. Hubo silencios largos y alguna risa nerviosa; ${voz.name} paró la imagen cada vez que nos sacaron una ventaja.${molestos.length ? ` ${listaY(molestos.map((p) => apodoOApellido(p.name)))} ${molestos.length > 1 ? 'miraron' : 'miró'} el celular buena parte de la noche.` : ''}`;
+      }
+      if (opt === 1) {
+        for (const p of grupo) {
+          p.physical = clamp(p.physical - 5);
+          if (p.personality === 'competitivo' || p.personality === 'veterano' || p.personality === 'leal') p.motivation = clamp(p.motivation + 5);
+          else if (p.personality === 'social' || p.personality === 'talentoso_informal') p.motivation = clamp(p.motivation - 2);
+        }
+        logClubEvent(s, 'animo', 'Después de una paliza, el plantel metió doble turno toda la semana.');
+        return `Martes y jueves, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero el viernes más de uno subía la escalera del gimnasio agarrado de la baranda.`;
+      }
+      const cost = Math.min(25, Math.max(0, s.club.money));
+      s.club.money -= cost;
+      if (cost > 0) s.ledger.push({ week: s.week, concept: 'Pizzas después de la paliza', amount: -cost });
+      s.club.socialClimate = clamp(s.club.socialClimate + 5);
+      for (const p of grupo) {
+        if (p.personality === 'competitivo') p.motivation = clamp(p.motivation - 3);
+        else p.motivation = clamp(p.motivation + 3);
+      }
+      return `Cuatro pizzas grandes en el buffet y una regla: del partido no se habla. Se habló igual, pero riéndose. ${voz.name} se quedó hasta el final, aunque se le notaba que esperaba otra cosa.`;
     },
   },
 
@@ -2014,7 +2117,7 @@ export const EVENTS: EventDef[] = [
     },
     options: () => [
       { label: 'Prestar la cancha y abrir la cantina', hint: 'Entra plata del barrio; el club anda a las corridas' },
-      { label: 'Prestarla sin cobrarles nada', hint: 'Un favor que la liga anota' },
+      { label: 'Prestarla sin cobrarles nada', hint: 'Un favor que la liga anota; igual hay que abrir y limpiar' },
       { label: 'Que lo resuelva la liga', hint: 'Sin trabajo extra, y sin amigos nuevos' },
     ],
     resolve: (s, _ev, opt) => {
@@ -2032,6 +2135,9 @@ export const EVENTS: EventDef[] = [
       if (opt === 1) {
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
+        // "Que lo resuelva la liga" es "sin trabajo extra": prestarla gratis
+        // también es trabajo (antes no costaba nada y le ganaba en todo).
+        s.club.organization = clamp(s.club.organization - 1);
         later(s, 2, {
           text: `${mayus(r.team.delegate)} (${r.rival.name}) mandó al grupo del club una caja de alfajores "por la cancha". Se terminaron en un entrenamiento.`,
           tone: 'good',
@@ -2340,27 +2446,34 @@ export const EVENTS: EventDef[] = [
       const wp = s.world.players.find((x) => x.id === ev.contactId);
       if (!wp) return 'Cuando fuiste a preguntar, ya había arreglado en otro lado.';
       const club = wp.clubName ?? 'su club';
+      // El fichaje, igual venga porque lo fuiste a buscar o porque apareció solo.
+      const fichar = (cost: number): Player => {
+        if (cost > 0) {
+          s.club.money -= cost;
+          s.ledger.push({ week: s.week, concept: `Ficha y viáticos de ${worldPlayerName(wp)}`, amount: -cost });
+        }
+        const mp = worldToMarket(wp, club, rng);
+        const player = marketToPlayer(mp, wp.personality === 'mercenario' ? 'beca_total' : 'pagada', 'rotación', s.seasonNumber, rng);
+        const week = Math.min(s.week, s.seasonLength);
+        player.timeline = [{ season: s.seasonNumber, week, kind: 'llegada', text: `Llegó a mitad de temporada desde ${club}, después de pelearse con el DT de allá.` }];
+        s.players.push(player);
+        const reg = s.world.registrations.find((r) => r.playerId === wp.id && r.status === 'activa');
+        if (reg) {
+          reg.status = 'baja';
+          reg.endWeek = week;
+        }
+        mudarAlClub(s.world, mp);
+        s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
+        for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== player.id)) p.motivation = clamp(p.motivation - 2);
+        s.news.unshift({ week: s.week, text: `${player.name} se sumó al plantel a mitad de temporada: venía de ${club}. En la liga se habló toda la semana.`, tone: 'good' });
+        ev.playerId = player.id;
+        return player;
+      };
       if (opt === 0) {
         const cost = costoDeIrABuscar(wp);
         const chance = Math.max(0.2, Math.min(0.85, 0.45 + (s.club.sportPrestige - wp.prestige) / 200 + s.club.socialClimate / 400));
         if (rng.chance(chance)) {
-          s.club.money -= cost;
-          s.ledger.push({ week: s.week, concept: `Ficha y viáticos de ${worldPlayerName(wp)}`, amount: -cost });
-          const mp = worldToMarket(wp, club, rng);
-          const player = marketToPlayer(mp, wp.personality === 'mercenario' ? 'beca_total' : 'pagada', 'rotación', s.seasonNumber, rng);
-          const week = Math.min(s.week, s.seasonLength);
-          player.timeline = [{ season: s.seasonNumber, week, kind: 'llegada', text: `Llegó a mitad de temporada desde ${club}, después de pelearse con el DT de allá.` }];
-          s.players.push(player);
-          const reg = s.world.registrations.find((r) => r.playerId === wp.id && r.status === 'activa');
-          if (reg) {
-            reg.status = 'baja';
-            reg.endWeek = week;
-          }
-          mudarAlClub(s.world, mp);
-          s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
-          for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== player.id)) p.motivation = clamp(p.motivation - 2);
-          s.news.unshift({ week: s.week, text: `${player.name} se sumó al plantel a mitad de temporada: venía de ${club}. En la liga se habló toda la semana.`, tone: 'good' });
-          ev.playerId = player.id;
+          const player = fichar(cost);
           return `Fuiste, lo escuchaste despotricar contra su DT una hora, y firmó. ${player.name} ya es nuestro, y en ${club} no lo pueden creer. Algún protagonista ya cuenta minutos.`;
         }
         const gastado = Math.min(15, cost);
@@ -2368,7 +2481,13 @@ export const EVENTS: EventDef[] = [
         s.ledger.push({ week: s.week, concept: `Viáticos para ir a ver a ${worldPlayerName(wp)}`, amount: -gastado });
         return `Fuiste, tomaste un café con ${worldPlayerName(wp)} y a la semana se amigó con su DT. Quedaron $${gastado} de nafta y una historia para el grupo.`;
       }
+      // "Capaz aparece solo" (dic 2026): antes no aparecía nunca, y la opción
+      // era peor que "no meterse" en todo. Ahora a veces viene, gratis.
       if (opt === 1) {
+        if (rng.chance(0.2)) {
+          const player = fichar(0);
+          return `Le pasaste el dato a ${PERSONAJES.tesorera}, que lo anotó en el cuaderno. A los tres días ${player.name} apareció en el entrenamiento con el bolso: "Me dijeron que acá hay lugar". Ni un peso de viáticos.`;
+        }
         return `Le pasaste el dato a ${PERSONAJES.tesorera}, que lo anotó en el cuaderno. "Si viene solo, bienvenido". No vino.`;
       }
       s.club.sportPrestige = clamp(s.club.sportPrestige + 1);

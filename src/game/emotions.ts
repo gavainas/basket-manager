@@ -38,7 +38,7 @@ export interface EmotionContext {
 }
 
 /** Frases que dan por hecho que hay otro partido enseguida. */
-const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves/i;
+const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves|y rápido/i;
 
 const LABELS: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico',

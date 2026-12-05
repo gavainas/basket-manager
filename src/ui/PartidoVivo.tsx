@@ -888,8 +888,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
           <p className="v1-frase vivo-leyenda">{leyenda}</p>
 
+          {/* Las tres ramas llevan `key`: sin ella React reusaba el mismo <div>
+              del relato para la incidencia, y el alto que `ajustarRelato` le
+              pone a mano al relato (max-height) quedaba pegado. A 1280x720 la
+              caja medía 148 px, las opciones se salían por abajo y la tercera
+              quedaba debajo de la consola del DT (dic 2026). */}
           {live.pendingIncident && !reloj ? (
-            <div className="vivo-incidencia v1-planilla" role="alert" ref={incidenciaRef}>
+            <div key="incidencia" className="vivo-incidencia v1-planilla" role="alert" ref={incidenciaRef}>
               <div className="v1-eyebrow vivo-incidencia-k"><Icon name="alerta" size={15} /> Incidencia en la cancha</div>
               <p className="vivo-incidencia-txt">{live.pendingIncident.text}</p>
               <div className="vivo-opciones">
@@ -902,7 +907,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : played.length > 0 ? (
-            <div className="vivo-relato v1-planilla" style={colores} ref={relatoRef}>
+            <div key="relato" className="vivo-relato v1-planilla" style={colores} ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">El relato</h3>
                 <span className="segmented vivo-filtro">
@@ -977,7 +982,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : (
-            <div className="vivo-relato vivo-previa v1-planilla" ref={relatoRef}>
+            <div key="previa" className="vivo-relato vivo-previa v1-planilla" ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">La previa</h3>
               </div>

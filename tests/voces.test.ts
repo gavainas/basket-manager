@@ -223,7 +223,7 @@ describe('después del último partido nadie habla del próximo (nov 2026)', () 
   it('con la semifinal perdida o la final jugada, ninguna frase del vestuario promete otro partido', () => {
     // Visto en el navegador: la figura de una semifinal perdida (temporada
     // terminada) decía "Uno de esos días. Semana que viene, más."
-    const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo/i;
+    const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|y rápido/i;
     const base = partidaNueva(3).players[0];
     const contextos: Omit<EmotionContext, 'finDeTemporada'>[] = [];
     for (const won of [true, false])
@@ -259,5 +259,30 @@ describe('el citado que no entró no habla como el que quedó afuera (dic 2026)'
       expect(mood.label).toBe('Frustrado');
       expect(mood.text, mood.text).not.toMatch(afuera);
     }
+  });
+});
+
+describe('los amigos de afuera, contestados por arquetipo (dic 2026)', () => {
+  it('el video y la charla de madrugada se contestan distinto según quién sea el nuestro', () => {
+    const textos = (personality: Personality): string[] => {
+      const base = partidaNueva(3);
+      base.week = 4;
+      for (const p of base.players) p.personality = personality;
+      const out: string[] = [];
+      for (let seed = 1; seed <= 300; seed++) {
+        const s = structuredClone(base);
+        const antes = s.news.length;
+        maybeFriendMessage(s, new Rng(seed));
+        if (s.news.length > antes) out.push(s.news[0].text);
+      }
+      return out;
+    };
+    const comp = textos('competitivo');
+    const leal = textos('leal');
+    expect(comp.some((t) => t.includes('Aprendé') && t.includes('tapa suya'))).toBe(true);
+    expect(comp.some((t) => t.includes('tiro cien'))).toBe(true);
+    // El leal no agrega nada: el mensaje queda solo, como antes.
+    expect(leal.some((t) => t.endsWith('"Aprendé", decía el mensaje.'))).toBe(true);
+    expect(leal.some((t) => t.endsWith('Charla larga.'))).toBe(true);
   });
 });

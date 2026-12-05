@@ -441,3 +441,30 @@ describe('el radar y Finanzas cuentan el fiado como lo cobra el motor (dic 2026)
 function s0(): GameState {
   return partidaNueva(5);
 }
+
+describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
+  it('no viene flojo si a este ritmo se llega, y sí si la caja se va achicando', async () => {
+    const { objectiveStatus, objectiveProgress, cajaAlFinDeLaFase } = await import('../src/game/objectives');
+    const s = partidaNueva(4);
+    s.week = 3;
+    s.inscriptionDebt = null as unknown as GameState['inscriptionDebt'];
+    const neto = projectedWeekClose(s).close - s.club.money;
+    const obj = { id: 'money', label: 'caja', target: 0 };
+    // Con lo de hoy por debajo de la meta, pero alcanzándola a este ritmo.
+    s.club.money = 300;
+    const proy = cajaAlFinDeLaFase(s)!;
+    expect(proy).toBe(300 + neto * (s.seasonLength - 2));
+    expect(neto).toBeGreaterThan(0);
+    obj.target = 300 + neto;
+    expect(objectiveStatus(s, obj, false)).toBe('en_curso');
+    expect(objectiveProgress(s, obj)).toContain('a este ritmo');
+    // Con la meta pasada hoy pero cayendo cada semana, avisa.
+    s.club.money = 1000;
+    s.players.forEach((p) => (p.leftClub = p.leftClub || false));
+    const conGasto: GameState = { ...s, coach: { ...(s.coach ?? ({} as GameState['coach'])), weeklyWage: 400 } as GameState['coach'] };
+    obj.target = 900;
+    expect(objectiveStatus(conGasto, obj, false)).toBe('en_riesgo');
+    // Al cierre manda la caja real.
+    expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
+  });
+});
