@@ -848,3 +848,33 @@ describe('después de la paliza (dic 2026)', () => {
     expect(z.club.money).toBe(s.club.money - 25);
   });
 });
+
+describe('las opciones que no convenían nunca (dic 2026)', () => {
+  it('"pasarle el dato y esperar" a veces trae a la figura rival, y sin gastar', () => {
+    const ev = getEvent('figura_rival_libre');
+    const base = partidaNueva(4);
+    const wp = base.world.players.find((p) => p.clubName)!;
+    let vinieron = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = structuredClone(base);
+      const antes = s.players.length;
+      ev.resolve(s, { defId: 'figura_rival_libre', contactId: wp.id }, 1, new Rng(seed));
+      if (s.players.length > antes) {
+        vinieron++;
+        expect(s.club.money).toBe(base.club.money);
+      }
+    }
+    expect(vinieron).toBeGreaterThan(0);
+    expect(vinieron).toBeLessThan(30);
+  });
+
+  it('rechazar la foto del almacén cuida la imagen, y aceptarla tiene su costo', () => {
+    const ev = getEvent('sponsor_local');
+    const a = partidaNueva(4);
+    const b = structuredClone(a);
+    ev.resolve(a, { defId: 'sponsor_local' }, 0, new Rng(1));
+    ev.resolve(b, { defId: 'sponsor_local' }, 1, new Rng(1));
+    expect(b.club.sportPrestige).toBeGreaterThan(a.club.sportPrestige);
+    expect(a.club.money).toBeGreaterThan(b.club.money);
+  });
+});

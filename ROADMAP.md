@@ -187,6 +187,22 @@ conviene nunca). Detalle en el changelog.
 
 ## Decisiones que están en la cancha de Gabi
 
+- **Opciones de eventos que no convienen nunca** (05/12/2026, de una revisión de `events.ts`
+  y `preseasonEvents.ts`; cuatro ya salieron, ver el changelog). En estas, una opción es igual
+  o peor en todo que otra del mismo evento, así que la decisión no es tal: `quiere_abandonar`
+  ("Dejarlo ir" se va igual y baja el clima; convencerlo, en el peor caso, se va sin bajarlo),
+  `dos_mercenarios`, `grupo_caliente` ("que se desahoguen" sólo resta), `amigo_talentoso`
+  ("no hay lugar" pierde contra probarlo y descartarlo después), `racha_factura` con la
+  promesa rota ("hacerse el distraído"), `bronca_fuerte` ("mirar para otro lado" es peor que
+  el peor resultado de la reunión), `sponsor_hijo` ("decir que no"), `multa_duplicada` y
+  `multa_liga` (no pagar sale más caro y no posterga nada), y en la pretemporada
+  `ps_rifa_urgente` ("no hay tiempo" no ahorra nada) y `ps_confirmado_desaparece` ("darle
+  espacio"). Además, en `asamblea_liga` los "árbitros pagos" cobran los $40 a todos y "la liga
+  se pone seria" no hace nada. Algunas pueden ser a propósito (la salida cómoda que es peor),
+  pero hoy ni siquiera son cómodas: no ahorran plata, gestión ni riesgo. Recomiendo darle a
+  cada una lo que su texto promete (ahorrar plata, trabajo o el riesgo) con números chicos,
+  como se hizo con las cuatro de este bloque. ¿Va?
+
 - **Eventos que prometen algo que el motor no hace** (03/12/2026, de una revisión de
   `events.ts`; lo que era arreglo directo ya salió, ver el changelog: el horario de la
   asamblea, las canchas mudadas, el préstamo que vuelve, el bono que pasó a reconocimiento).
