@@ -223,7 +223,7 @@ describe('después del último partido nadie habla del próximo (nov 2026)', () 
   it('con la semifinal perdida o la final jugada, ninguna frase del vestuario promete otro partido', () => {
     // Visto en el navegador: la figura de una semifinal perdida (temporada
     // terminada) decía "Uno de esos días. Semana que viene, más."
-    const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo/i;
+    const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|y rápido/i;
     const base = partidaNueva(3).players[0];
     const contextos: Omit<EmotionContext, 'finDeTemporada'>[] = [];
     for (const won of [true, false])
