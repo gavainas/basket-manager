@@ -4,11 +4,11 @@
 
 import { clamp } from './balance';
 import { userGameDay } from './moments';
-import { listaY } from './nombres';
+import { apodoOApellido, listaY } from './nombres';
 import { affinity } from './relations';
 import { logPlayerEvent } from './timeline';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
-import type { GameState, Player, Team, WorldPlayer } from './types';
+import type { GameState, Personality, Player, Team, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
 /** Hash simple y estable a [0, 1) — mismo espíritu que el de relations.ts. */
@@ -86,6 +86,25 @@ export function friendshipsOf(state: GameState, playerId: string): AbroadFriends
   return friendshipsAbroad(state).filter((f) => f.player.id === playerId);
 }
 
+/* Cómo contesta el nuestro, según quién es (dic 2026, "más voces por
+   arquetipo en los mensajes de amigos de afuera"). Sólo donde el contraste se
+   lee: el leal, el cumplidor y el mercenario no le agregan nada a un video o a
+   una charla de madrugada, y ahí queda el mensaje solo. No usa el azar. */
+const RESPUESTA_VIDEO: Partial<Record<Personality, (apodo: string) => string>> = {
+  competitivo: (a) => `${a} le contestó con el video de una tapa suya.`,
+  protagonista: (a) => `${a} lo reenvió al grupo del club: "miren a quién le enseñé".`,
+  social: (a) => `${a} contestó con tres emojis y "el jueves birra y me lo explicás".`,
+  talentoso_informal: (a) => `${a} contestó con un audio de dos minutos que nadie terminó de escuchar.`,
+  veterano: (a) => `"Linda. Ahora hacela con dos encima", le contestó ${a}.`,
+};
+
+const RESPUESTA_INSOMNIO: Partial<Record<Personality, string>> = {
+  competitivo: '"Todas. Mañana tiro cien antes de ir a laburar", le contestó.',
+  veterano: '"Se pasa a los treinta y cinco. Mentira, no se pasa", le contestó.',
+  social: 'Terminaron hablando de cualquier cosa menos de básquet.',
+  protagonista: '"Yo no erré ninguna", le contestó, y después se quedó despierto igual.',
+};
+
 /**
  * Un mensaje de un amigo de otro cuadro durante la semana (a veces).
  * Si el amigo juega contra nosotros esta fecha, la data vale oro: cuenta
@@ -143,7 +162,7 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
     } else if (roll < 0.7) {
       // Antes era "desde la costa: acá ni me acuerdo del básquet", con foto de
       // reposera: en plena temporada, y con su equipo jugando esa semana.
-      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". Charla larga.`;
+      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". ${RESPUESTA_INSOMNIO[f.player.personality] ?? 'Charla larga.'}`;
     } else if (roll < 0.85) {
       // "Están para pelear arriba" se lo decía también al último de la tabla.
       const tabla = [...s.standings].sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
@@ -158,7 +177,8 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
       }
     } else {
       // "Del finde" no: casi todas las ligas juegan entre semana (dic 2026).
-      text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del último partido. "Aprendé", decía el mensaje.`;
+      const respuesta = RESPUESTA_VIDEO[f.player.personality]?.(apodoOApellido(f.player.name));
+      text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del último partido. "Aprendé", decía el mensaje.${respuesta ? ` ${respuesta}` : ''}`;
     }
   }
 
