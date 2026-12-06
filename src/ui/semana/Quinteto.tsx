@@ -44,17 +44,28 @@ const SLOT_POS = [
   { x: '74%', y: '27%' }, // Pívot
 ];
 
+/* La pizarra es más ancha que alta (≈410×300 a 1280×720) y las líneas se
+   estiraban con `preserveAspectRatio="none"`: el círculo de libres y el central
+   salían ovalados y el triple, chato (UI_V2_PENDIENTES §1). Ahora el borde se
+   estira con la caja y las líneas de adentro se dibujan en metros (FIBA: 15 m
+   de ancho, 1 unidad = 10 cm) con escala pareja: llenan el ancho, arrancan en
+   la línea de fondo y muestran la profundidad que entre. Con la pizarra baja,
+   el círculo central queda afuera, como en una foto desde el tablero. */
 function CourtLines() {
   return (
-    <svg className="court-lines" viewBox="0 0 300 340" preserveAspectRatio="none">
-      <rect x="4" y="4" width="292" height="332" rx="10" />
-      <rect x="110" y="4" width="80" height="106" />
-      <circle cx="150" cy="110" r="34" />
-      <line x1="132" y1="18" x2="168" y2="18" />
-      <circle cx="150" cy="28" r="6" />
-      <path d="M 30 4 L 30 62 A 128 128 0 0 0 270 62 L 270 4" />
-      <path d="M 110 336 A 40 40 0 0 1 190 336" />
-    </svg>
+    <>
+      <svg className="court-lines" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="4" y="4" width="292" height="332" rx="10" />
+      </svg>
+      <svg className="court-lines" viewBox="0 0 150 280" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <rect className="court-pintura" x="50.5" y="0" width="49" height="58" />
+        <circle cx="75" cy="58" r="18" />
+        <line x1="66" y1="12" x2="84" y2="12" />
+        <circle cx="75" cy="15.75" r="2.25" />
+        <path d="M 9 0 L 9 29.9 A 67.5 67.5 0 0 0 141 29.9 L 141 0" />
+        <circle cx="75" cy="140" r="18" />
+      </svg>
+    </>
   );
 }
 

@@ -16,7 +16,7 @@ Las escenas de la V1 son **arte que ya existía, reusado provisionalmente** (`ES
 | Tablero | `fondo-gimnasio` espejado | `bg-tablero-v01`: gimnasio a la tarde, izquierda y franja de abajo tranquilas, piso en plano bajo con una línea donde se paran los jugadores, luz centro-derecha |
 | La semana | gimnasio velado | escena propia de la semana (sede, cantina) |
 | Convocatoria | `vestuario-bg` | puede quedarse; revisar encuadre con la fila de pie |
-| Quinteto | `fondo-cancha` + cancha en CSS | ilustración de la pizarra/cancha del quinteto (hoy degradé; el círculo central se ve ovalado) |
+| Quinteto | `fondo-cancha` + cancha en CSS | ilustración de la pizarra/cancha del quinteto (hoy degradé; las líneas ya van en proporción desde el 06/12/2026) |
 | Partido | `cab-partido` | `bg-partido-v01` (tribuna, marcador de club) |
 | Informe | vestuario (victoria) / `cab-derrota` (derrota) | `bg-postpartido-victoria/derrota-v01`; la escena de derrota es cargada detrás del texto |
 | Plantel / Vestuario / CT | `vestuario-bg` | puede quedarse |

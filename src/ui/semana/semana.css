@@ -519,7 +519,7 @@
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-.semana-v1 .sem-court .court-lines rect:nth-of-type(2) { fill: rgba(70, 25, 5, 0.28); }
+.semana-v1 .sem-court .court-lines .court-pintura { fill: rgba(70, 25, 5, 0.28); }
 .semana-v1 .sem-slot {
   position: absolute;
   transform: translate(-50%, -50%);

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La pizarra del Quinteto deja de estar estirada (06/12/2026)**: las líneas de la cancha se dibujaban en una caja de 300×340 estirada a lo que midiera la pizarra (≈417×300 a 1280×720, 870×540 a 1920×1080), así que el círculo de libres y el central salían ovalados, la pintura angosta y el triple chato (anotado en `UI_V2_PENDIENTES.md` §1). Ahora el borde sigue estirándose con la caja y las líneas de adentro van en metros de verdad (15 m de ancho, pintura de 4,9 × 5,8, triple de 6,75) con escala pareja: llenan el ancho desde la línea de fondo y muestran la profundidad que entre. Verificado en capturas a 1280×720, 1366×768, 1920×1080 y 412×900; los cinco puestos no se movieron.
+
 - **El que se lesiona en la semana dice cuánto le falta en la Convocatoria (05/12/2026)**: en la fila de pie, el que se lesionó esa semana (el picado del barrio, "se pierde 2 semanas") llevaba el chip "Lesionado" al lado de los que ya venían rotos con "Lesión · 1 sem". Ahora lleva sus semanas igual que ellos. Visto jugando la final de la Copa de Plata.
 
 - **Después de la final nadie pide cambiar "y rápido" (05/12/2026)**: la figura de una final de la Copa de Plata perdida (el último partido del año) decía "Así no. Algo tenemos que cambiar, y rápido." La frase pasa a la lista de las que prometen otro partido y no salen después del último. Visto jugando una temporada entera hasta el cierre y la pretemporada de la T2 (sin otros problemas).
