@@ -3,7 +3,7 @@ import type { GameState, NewsItem, Personality } from '../game/types';
 import { clubByLegacyId } from '../game/world';
 import { Busto } from './Busto';
 import { Crest } from './Crest';
-import { Icon, type IconName } from './Icon';
+import { Icon, partirEmoji, type IconName } from './Icon';
 import './bloque-d.css';
 
 /*
@@ -90,28 +90,20 @@ export function plural(n: number, uno: string, varios: string): string {
 }
 
 /*
- * Un renglón de la crónica (El club, Historia). Las noticias se guardan con un
- * emoji adelante (📰 de la liga, 💬 de los grupos, 📅 del momento del mundo), y
- * el motor los usa para reconocerlas, así que se quedan en el guardado; acá se
- * cambian por el ícono de línea del juego, con el color del tono (dic 2026: era
- * lo último de la purga de emojis de cromo, ver Icon.tsx). Sin emoji, el punto.
+ * Un renglón de la crónica (El club, Historia): el emoji con que se guarda la
+ * noticia (📰 de la liga, 💬 de los grupos, 📅 del momento del mundo) se dibuja
+ * como el ícono de línea del juego, con el color del tono (ver partirEmoji en
+ * Icon.tsx). Sin emoji, el punto.
  */
-const NOTICIA_ICONO: Record<string, IconName> = { '📰': 'liga', '💬': 'chat', '📅': 'agenda' };
-const EMOJI_ADELANTE = /^(\p{Extended_Pictographic})️?\s*/u;
-
-export function partirNoticia(text: string): { icon: IconName | null; text: string } {
-  const m = text.match(EMOJI_ADELANTE);
-  if (!m) return { icon: null, text };
-  return { icon: NOTICIA_ICONO[m[1]] ?? null, text: text.slice(m[0].length) };
-}
+const DE_DONDE: Partial<Record<IconName, string>> = { liga: 'En la liga', chat: 'En los grupos', agenda: 'En el barrio' };
 
 export function RenglonNoticia({ n, semana }: { n: NewsItem; semana: string }) {
-  const { icon, text } = partirNoticia(n.text);
+  const { icon, text } = partirEmoji(n.text);
   return (
     <li className={`v1-renglon ${n.tone}`}>
       <span className="ec-sem">{semana}</span>
       {icon ? (
-        <span className="ec-icono" title={icon === 'liga' ? 'En la liga' : icon === 'chat' ? 'En los grupos' : 'En el barrio'}>
+        <span className="ec-icono" title={DE_DONDE[icon]}>
           <Icon name={icon} size={14} />
         </span>
       ) : (

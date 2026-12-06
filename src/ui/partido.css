@@ -521,3 +521,20 @@
   .vivo .vivo-mando-fila .segmented button { padding-top: 0.22rem; padding-bottom: 0.22rem; }
   .vivo .vivo-select { padding-top: 0.2rem; padding-bottom: 0.2rem; }
 }
+/* El parcial entre cuartos: arriba, en el marcador, en pantallas altas; en la
+   notebook, debajo de la cancha, al lado de la ayuda del cuarto que viene. */
+.vivo .vivo-drama-centro { display: none; }
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-drama-arriba { display: none; }
+  .vivo .vivo-centro .vivo-drama-centro {
+    display: flex;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 0.1rem 0.9rem;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  }
+  .vivo .vivo-centro .vivo-drama-centro + .vivo-leyenda { margin-top: -0.35rem; }
+}

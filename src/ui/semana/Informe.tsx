@@ -25,6 +25,7 @@ import { cortoEnPlantel } from '../../game/nombres';
 import { ES_CANASTA_DECISIVA } from '../../game/relato';
 import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
+import { TextoConIcono } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
@@ -374,7 +375,9 @@ export function MatchResultPanel({ state, dispatch }: Props) {
               <div className="inf-k">Consecuencias</div>
               <ul className="inf-lista">
                 {m.effects.map((e, i) => (
-                  <li key={i}>{e}</li>
+                  <li key={i}>
+                    <TextoConIcono text={e} />
+                  </li>
                 ))}
               </ul>
             </div>

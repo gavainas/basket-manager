@@ -45,7 +45,7 @@ import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Busto } from './Busto';
 import { Crest } from './Crest';
-import { Icon } from './Icon';
+import { Icon, TextoConIcono } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
@@ -710,6 +710,18 @@ export function PartidoVivo({ state, dispatch }: Props) {
     </>
   );
 
+  const parcialTxt = (
+    <>
+      {hotStreak && lastQ && <span>Parcial <b className="good">{lastQ.for}-{lastQ.against}</b>: estamos en racha.</span>}
+      {coldStreak && lastQ && <span>Nos metieron un <b className="bad">{lastQ.against}-{lastQ.for}</b>.</span>}
+      {comebackMode && <span><b className="warn">{-diff} abajo</b>: a morder cada pelota.</span>}
+      {holdMode && <span><b className="warn">Ojo</b>: {rival.name} sale a descontar.</span>}
+    </>
+  );
+  // Debajo de la cancha la lesión no se repite: ya la cuentan el relato y la
+  // planilla ("lesionado"), y ahí le comía dos renglones al relato.
+  const hayParcial = hotStreak || coldStreak || comebackMode || holdMode;
+
   return (
     <div className="partido-pantalla vivo">
       {/* ---------- El marcador: el héroe, sin caja ---------- */}
@@ -763,12 +775,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
           </div>
         </div>
         {hayDrama && (
-          <p className="v1-frase vivo-drama">
-            {hotStreak && lastQ && <span>Parcial <b className="good">{lastQ.for}-{lastQ.against}</b>: estamos en racha.</span>}
-            {coldStreak && lastQ && <span>Nos metieron un <b className="bad">{lastQ.against}-{lastQ.for}</b>.</span>}
-            {comebackMode && <span><b className="warn">{-diff} abajo</b>: a morder cada pelota.</span>}
-            {holdMode && <span><b className="warn">Ojo</b>: {rival.name} sale a descontar.</span>}
-            {injuryNote && <span className="vivo-drama-lesion">{injuryNote}</span>}
+          <p className="v1-frase vivo-drama vivo-drama-arriba">
+            {parcialTxt}
+            {injuryNote && <span className="vivo-drama-lesion"><TextoConIcono text={injuryNote} /></span>}
           </p>
         )}
       </header>
@@ -893,6 +902,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
             )}
           </div>
 
+          {/* En la notebook el parcial va acá y no en el marcador: allá empujaba
+              todo el cuerpo 25 px entre cuarto y cuarto y los mandos del DT
+              volvían a quedar detrás de la consola (dic 2026). */}
+          {hayParcial && <p className="v1-frase vivo-drama vivo-drama-centro">{parcialTxt}</p>}
           <p className="v1-frase vivo-leyenda">{leyenda}</p>
 
           {/* Las tres ramas llevan `key`: sin ella React reusaba el mismo <div>
@@ -966,7 +979,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                                 <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
                               )}
                               <span className="vivo-rj-texto">
-                                <b>{j.texto}</b>
+                                <b><TextoConIcono text={j.texto} /></b>
                                 {j.sub && <span>{j.sub}</span>}
                               </span>
                             </div>
@@ -977,7 +990,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                         <ul className="vivo-notas">
                           {notas.map((n, j) => (
                             <li key={j} className={n.startsWith('🚑') ? 'lesion' : /racha|prendió el aro/.test(n) ? 'racha' : ''}>
-                              {n}
+                              <TextoConIcono text={n} />
                             </li>
                           ))}
                         </ul>
@@ -1001,7 +1014,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 {live.pendingSubNotes.length > 0 && (
                   <ul className="vivo-notas">
                     {live.pendingSubNotes.map((n, i) => (
-                      <li key={i}>{n}</li>
+                      <li key={i}>
+                        <TextoConIcono text={n} />
+                      </li>
                     ))}
                   </ul>
                 )}
