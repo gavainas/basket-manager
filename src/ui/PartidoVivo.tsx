@@ -806,7 +806,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   Vos
                 </button>
                 <button className={live.autoRotation ? 'on' : ''} disabled={live.finished} title={state.coach ? `${state.coach.name} hace los cambios entre cuartos` : 'El DT hace los cambios entre cuartos'} onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: true })}>
-                  {state.coach ? `DT ${shortName(state.coach.name)}` : 'DT'}
+                  {state.coach ? (
+                    <>
+                      <span className="vivo-dt-largo">DT {shortName(state.coach.name)}</span>
+                      <span className="vivo-dt-corto">DT</span>
+                    </>
+                  ) : (
+                    'DT'
+                  )}
                 </button>
               </div>
             </div>

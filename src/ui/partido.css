@@ -507,7 +507,10 @@
   .vivo .vivo-lado { padding-top: 0.6rem; }
   .vivo .vivo-j { min-height: 1.5rem; }
   .vivo button.vivo-j-swap { height: 1.3rem; }
-  .vivo .vivo-mandos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.6rem; }
+  /* Cambios lleva lo justo ("Vos | DT", el nombre del DT queda en el título del
+     botón) y Plan o Directiva el resto: "Juegan todos" no entraba en la mitad. */
+  .vivo .vivo-mandos { grid-template-columns: minmax(6.6rem, auto) minmax(0, 1fr); column-gap: 0.6rem; }
+  .vivo .vivo-dt-largo { display: none; }
   .vivo .vivo-mando-fila { grid-column: 1 / -1; }
   .vivo .vivo-mando-fila.par { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 }
@@ -524,6 +527,10 @@
 /* El parcial entre cuartos: arriba, en el marcador, en pantallas altas; en la
    notebook, debajo de la cancha, al lado de la ayuda del cuarto que viene. */
 .vivo .vivo-drama-centro { display: none; }
+.vivo .vivo-dt-corto { display: none; }
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-dt-corto { display: inline; }
+}
 @media (max-height: 900px) and (min-width: 901px) {
   .vivo .vivo-drama-arriba { display: none; }
   .vivo .vivo-centro .vivo-drama-centro {

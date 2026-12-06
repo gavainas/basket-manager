@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Con DT contratado, "Juegan todos" entra en el panel del partido (06/12/2026)**: con el renglón compartido de Cambios y Directiva (ver "Los mandos del partido a la vista", más abajo), a 1280×720 "Juegan todos" se cortaba y "DT Hernández" iba apretado. En la notebook el botón dice "DT" (el nombre queda en su título) y Cambios ocupa lo justo; Plan o Directiva, el resto.
+
 - **Después de una incidencia en el descanso, el relato muestra cómo terminó el cuarto (06/12/2026)**: si al cerrar un cuarto saltaba una incidencia ("una falta dudosa encendió al banco"), la incidencia ocupaba el lugar del relato y, al resolverla, el relato volvía a armarse en el minuto 1 del cuarto que se acababa de jugar: para ver cómo terminó había que bajar a mano. Ahora baja hasta la última jugada, como sin incidencia. Verificado con un bot a 1366×768 con una incidencia real: después de resolverla se lee "20' · 29-39 · Tres de una para Lemos".
 
 - **El fixture del Calendario no se sale de su mes (06/12/2026)**: a 1280 y 1366 de ancho, el mes de la fecha en curso medía 419 px en una columna de 389 (la fecha, el rival, la "L" y "ESTA SEMANA" en una fila), y los resultados de ese mes quedaban pegados a la columna del mes siguiente. La marca de la semana es más angosta (la fila ya va marcada con la barra naranja y el fondo) y hay menos aire entre celdas; los nombres no se parten. Medido con un bot a 1280, 1366 y 1920.
