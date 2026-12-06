@@ -338,6 +338,25 @@
 }
 .semana-v1 .sem-cronica li::before { content: '—'; position: absolute; left: 0; color: var(--text-dim); }
 .semana-v1 .sem-cronica .v1-frase { margin-top: 0.25rem; }
+/* El asado, compacto: las caras en un renglón y los que faltaron en otro, con
+   el porqué de cada uno a pedido. */
+.semana-v1 .sem-cronica + .sem-cronica-asado { margin-top: 0.7rem; }
+.semana-v1 .sem-cronica-asado.en-lista .sem-caras-fila { margin: 0.3rem 0 0.1rem; }
+.semana-v1 .sem-cronica-asado.en-lista .v1-frase { font-size: 0.93rem; margin-top: 0.15rem; }
+.semana-v1 .sem-cronica + .sem-almanaque { margin-top: 1.1rem; }
+.semana-v1 .sem-caras-fila.solo-caras { gap: 0.3rem; margin-top: 0.35rem; }
+.semana-v1 button.sem-por-que {
+  padding: 0 0.2rem;
+  background: none;
+  border: none;
+  font: 600 0.72rem var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.semana-v1 button.sem-por-que:hover { color: var(--text); }
+.semana-v1 .sem-por-que-txt { font-size: 0.9rem; color: var(--text-dim); }
 .semana-v1 .sem-cita { font-style: italic; color: #dfe5e8; }
 
 /* La planilla de las bajas. */
