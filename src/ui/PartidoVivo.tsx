@@ -258,8 +258,15 @@ export function PartidoVivo({ state, dispatch }: Props) {
       return;
     }
     const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
+    // Con la página arriba, el relato llega hasta la consola aunque las
+    // planillas de los costados terminen antes (dic 2026: desde que los mandos
+    // entran en la notebook, a 1536x864 quedaba un hueco de 60 px). Se mide
+    // con la página arriba para no crecer con cada scroll.
+    const scroll = el.closest('.app-shell')?.scrollTop ?? 0;
     // El mínimo del CSS (230 px) le gana a un tope: acá manda el lugar que hay.
-    el.style.minHeight = `${RELATO_MIN_PX}px`;
+    // (Los 6 px de más son el margen de abajo de la página: sin ellos sobraban
+    // 3 o 4 px de scroll en una pantalla que entra entera.)
+    el.style.minHeight = `${Math.max(RELATO_MIN_PX, libre - scroll - 6)}px`;
     el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
   };
   useLayoutEffect(ajustarRelato);
@@ -779,7 +786,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {bench.length > 0 ? bench.map((p) => filaNuestra(p, 'bench')) : <p className="vivo-vacio">No citaste suplentes: no hay cambios posibles.</p>}
 
           <div className="vivo-mandos v1-renglon">
-            <div className="vivo-mando-fila">
+            <div className="vivo-mando-fila par">
               <span className="vivo-k">Cambios</span>
               <div className="segmented">
                 <button className={!live.autoRotation ? 'on' : ''} disabled={live.finished} title="Los cambios son tuyos" onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: false })}>
@@ -791,7 +798,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
             {!live.autoRotation && bench.length > 0 && (
-              <div className="vivo-mando-fila">
+              <div className="vivo-mando-fila par">
                 <span className="vivo-k">Plan</span>
                 <div className="segmented">
                   <button className={(live.plan ?? 'manual') === 'rotar' ? 'on' : ''} disabled={live.finished} title="Frescos en el 2° cuarto, titulares en el 3°, cerradores al final. Un cambio a mano manda por ese cuarto." onClick={() => dispatch({ type: 'SET_MATCH_PLAN', plan: 'rotar' })}>
@@ -804,7 +811,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             )}
             {live.autoRotation && (
-              <div className="vivo-mando-fila">
+              <div className="vivo-mando-fila par">
                 <span className="vivo-k">Directiva</span>
                 <div className="segmented">
                   <button className={(live.directive ?? 'ganar') === 'ganar' ? 'on' : ''} disabled={live.finished} title="Descansa fundidos y mete a los mejores para cerrar" onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: true, directive: 'ganar' })}>

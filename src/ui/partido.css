@@ -493,3 +493,31 @@
 @media (hover: none) {
   .vivo .vivo-opciones button { padding-left: 0.8rem; }
 }
+
+/* Los mandos del DT a la vista en la notebook (dic 2026). A 1280×720 la
+   planilla nuestra terminaba 110 px debajo de la consola: "Cambios" asomaba
+   cortado detrás de Defensa/Ataque, y Plan, Unidad y Referencia sólo
+   aparecían bajando la página. El nombre del club ya está en el marcador,
+   justo arriba, así que en la notebook los títulos de las dos planillas se
+   van; Cambios y Plan comparten renglón (la etiqueta arriba) y las filas de
+   jugadores bajan un poco. */
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-lado-tit { display: none; }
+  .vivo .vivo-lado .vivo-grupo:first-of-type { margin-top: 0; }
+  .vivo .vivo-lado { padding-top: 0.6rem; }
+  .vivo .vivo-j { min-height: 1.5rem; }
+  .vivo button.vivo-j-swap { height: 1.3rem; }
+  .vivo .vivo-mandos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.6rem; }
+  .vivo .vivo-mando-fila { grid-column: 1 / -1; }
+  .vivo .vivo-mando-fila.par { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+}
+/* A 720 de alto hacen falta 35 px más: filas y separaciones un poco más bajas. */
+@media (max-height: 740px) and (min-width: 901px) {
+  .vivo .vivo-lado { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+  .vivo .vivo-j { min-height: 1.34rem; }
+  .vivo button.vivo-j-swap { height: 1.2rem; }
+  .vivo .vivo-lado .vivo-grupo { margin: 0.3rem 0 0.1rem; }
+  .vivo .vivo-mandos { margin-top: 0.3rem; padding-top: 0.3rem; gap: 0.25rem; }
+  .vivo .vivo-mando-fila .segmented button { padding-top: 0.22rem; padding-bottom: 0.22rem; }
+  .vivo .vivo-select { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+}
