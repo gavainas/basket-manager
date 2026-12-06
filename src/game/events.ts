@@ -1411,6 +1411,110 @@ export const EVENTS: EventDef[] = [
   },
 
   {
+    /* La figura del momento (dic 2026, "más eventos que dependan del
+       historial del club"): el mismo jugador fue figura del partido en el
+       último y en tres de los últimos cuatro, la página del barrio lo sube y
+       el vestuario lo mira. Una
+       vez por temporada, nunca en playoffs. Cada salida cobra algo: inflarlo
+       ofende al que también quiere la pelota, bajarle el precio le pega a él,
+       y la foto con todos le da nombre al club pero no la foto que él quería. */
+    id: 'figura_tres_fechas',
+    situacional: true,
+    title: 'La figura del momento',
+    weight: 9,
+    canFire: (s) => {
+      if (s.week > s.seasonLength) return false;
+      if ((s.eventLog ?? []).some((e) => e.id === 'figura_tres_fechas' && e.season === s.seasonNumber)) return false;
+      // Figura del último partido y de dos de los tres anteriores: tres seguidas
+      // salía 2 temporadas de cada 100 (la figura rota más de lo que parece).
+      const ultimos = s.history.filter((m) => !m.forfeit).slice(-4);
+      const ultimo = ultimos[ultimos.length - 1];
+      if (!ultimo || ultimo.week !== s.week - 1 || !ultimo.mvpId) return false;
+      const id = ultimo.mvpId;
+      if (ultimos.filter((m) => m.mvpId === id).length < 3) return false;
+      const fig = s.players.find((p) => p.id === id);
+      return !!fig && !fig.leftClub && enCancha(s).length >= 5;
+    },
+    pickTargets: (s) => {
+      const id = s.history.filter((m) => !m.forfeit).slice(-1)[0]?.mvpId;
+      const fig = s.players.find((p) => p.id === id && !p.leftClub);
+      if (!fig) return null;
+      // El que pica es uno que también quiere la pelota; si no hay, nadie pica.
+      const celoso =
+        enCancha(s).find((p) => p.id !== fig.id && p.personality === 'protagonista') ??
+        enCancha(s).find((p) => p.id !== fig.id && p.personality === 'competitivo');
+      return { playerId: fig.id, playerId2: celoso?.id };
+    },
+    text: (s, ev) => {
+      const fig = byId(s, ev.playerId);
+      const suyos = s.history.filter((m) => !m.forfeit).slice(-4).filter((m) => m.mvpId === fig.id);
+      const seguidas = s.history.filter((m) => !m.forfeit).slice(-3).every((m) => m.mvpId === fig.id);
+      const ganados = suyos.filter((m) => m.won).length;
+      const n = suyos.length;
+      const cuantas = n === 4 ? 'Cuatro fechas seguidas' : seguidas ? 'Tres fechas seguidas' : 'Tres de las últimas cuatro fechas';
+      const cuenta =
+        ganados === n
+          ? `${n === 4 ? 'Cuatro' : 'Tres'} partidos, ${n === 4 ? 'cuatro' : 'tres'} victorias`
+          : ganados === 0
+            ? 'Sin ganar ninguno, pero él siempre arriba'
+            : `El equipo ganó ${['', 'uno', 'dos', 'tres'][ganados]} de esos ${n === 4 ? 'cuatro' : 'tres'}`;
+      const celoso = ev.playerId2 ? s.players.find((p) => p.id === ev.playerId2) : undefined;
+      const grupo = celoso
+        ? `En el grupo del club ${celoso.name} contestó con un "y los otros cuatro jugamos a la bolita". Nadie se rió.`
+        : 'En el grupo del club le llovieron los aplausos, y alguno ya le dice "la estrella", medio en broma.';
+      return `${cuantas} figura del partido: ${fig.name}. ${cuenta}. La página del barrio subió su foto con un título que le queda grande ("El crack de ${s.club.name}") y ${apodoOApellido(fig.name)} la compartió enseguida. ${grupo}`;
+    },
+    options: (s, ev) => {
+      const celoso = ev.playerId2 ? s.players.find((p) => p.id === ev.playerId2) : undefined;
+      return [
+        {
+          label: 'Felicitarlo delante de todos',
+          hint: celoso ? `Se agranda y rinde; a ${apodoOApellido(celoso.name)}, que también quiere la pelota, no le gusta` : 'Se agranda y rinde; el vestuario lo mira de reojo',
+        },
+        { label: '"Acá la figura es el equipo"', hint: 'El grupo lo agradece; a él no le cae bien que le bajen el precio' },
+        { label: 'Que la foto de la página sea con todo el plantel', hint: 'El club gana nombre en el barrio y todos salen; él quería la suya' },
+      ];
+    },
+    resolve: (s, ev, opt) => {
+      const fig = byId(s, ev.playerId);
+      const celoso = ev.playerId2 ? s.players.find((p) => p.id === ev.playerId2 && !p.leftClub) : undefined;
+      const otros = enCancha(s).filter((p) => p.id !== fig.id);
+      const semana = Math.min(s.week, s.seasonLength);
+      if (opt === 0) {
+        fig.confidence = clamp(fig.confidence + 6);
+        fig.motivation = clamp(fig.motivation + 5);
+        logPlayerEvent(fig, s.seasonNumber, semana, 'social', 'Figura del partido una fecha tras otra: el manager lo felicitó delante de todos.');
+        if (celoso) {
+          celoso.motivation = clamp(celoso.motivation - 6);
+          upset(celoso);
+          s.club.socialClimate = clamp(s.club.socialClimate - 2);
+          return `"Un aplauso para ${apodoOApellido(fig.name)}, que nos viene salvando." Aplaudieron todos, algunos más fuerte que otros. ${celoso.name} aplaudió dos veces y se fue a cambiar.`;
+        }
+        return `"Un aplauso para ${apodoOApellido(fig.name)}, que nos viene salvando." Aplaudieron todos. ${apodoOApellido(fig.name)} hizo como que no le importaba y se quedó tirando al aro media hora más.`;
+      }
+      if (opt === 1) {
+        const leGolpea = fig.personality === 'protagonista' || fig.personality === 'mercenario';
+        fig.motivation = clamp(fig.motivation - (leGolpea ? 8 : 3));
+        if (leGolpea) upset(fig);
+        for (const p of otros) {
+          if (p.personality === 'leal' || p.personality === 'cumplidor' || p.personality === 'social' || p.personality === 'veterano') p.motivation = clamp(p.motivation + 2);
+        }
+        if (celoso) celoso.motivation = clamp(celoso.motivation + 3);
+        s.club.socialClimate = clamp(s.club.socialClimate + 3);
+        return leGolpea
+          ? `"Acá la figura es el equipo." Lo dijiste mirando a todos, pero todos entendieron a quién. ${apodoOApellido(fig.name)} borró la foto de su perfil esa misma noche.`
+          : `"Acá la figura es el equipo." ${apodoOApellido(fig.name)} fue el primero en asentir; igual se le notó que la frase le pesó un poco.`;
+      }
+      s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
+      s.club.socialClimate = clamp(s.club.socialClimate + 2);
+      fig.motivation = clamp(fig.motivation - (fig.personality === 'protagonista' ? 5 : 1));
+      for (const p of otros) p.motivation = clamp(p.motivation + 1);
+      logClubEvent(s, 'hito', `La página del barrio subió la foto del plantel entero, con ${fig.name} en el medio.`);
+      return `La foto salió a los dos días: todo el plantel con la camiseta, ${apodoOApellido(fig.name)} en el medio con la pelota. En el barrio la compartieron más que la otra. ${fig.personality === 'protagonista' ? 'Él la compartió también, sin comentario.' : 'Él la puso de foto de perfil.'}`;
+    },
+  },
+
+  {
     /* El espejo de la comisión: el segundo evento que mira el historial. Con
        tres victorias al hilo el barrio se entera, y hay que decidir qué hacer
        con eso. Se dispara una vez por racha (cuando la racha es exactamente

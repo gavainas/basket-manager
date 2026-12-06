@@ -849,6 +849,64 @@ describe('después de la paliza (dic 2026)', () => {
   });
 });
 
+describe('la figura del momento (dic 2026)', () => {
+  const ev = getEvent('figura_tres_fechas');
+  const con = (mvps: (string | null)[], extra: Partial<GameState> = {}, ganados = [true, true, true]): GameState => {
+    const s = partidaNueva(4);
+    const history = mvps.map((id, i) => {
+      const name = s.players.find((p) => p.id === id)?.name ?? null;
+      return { ...partido(2 + i, ganados[i]), mvpId: id, mvpName: name };
+    });
+    return { ...s, week: 2 + mvps.length, history, ...extra };
+  };
+
+  it('sale cuando el mismo fue figura del último y de tres de los últimos cuatro', () => {
+    const s = partidaNueva(4);
+    const [a, b] = s.players.filter((p) => !p.leftClub);
+    expect(ev.canFire(con([a.id, a.id, a.id]))).toBe(true);
+    expect(ev.canFire(con([a.id, b.id, a.id, a.id]))).toBe(true);
+    expect(ev.canFire(con([b.id, a.id, a.id]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id, a.id, b.id]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id, null]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id]))).toBe(false);
+    // La racha de hace dos fechas ya no es tema.
+    expect(ev.canFire(con([a.id, a.id, a.id], { week: 6 }))).toBe(false);
+  });
+
+  it('una vez por temporada, nunca en playoffs, y no si la figura se fue del club', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players[0];
+    const s = con([a.id, a.id, a.id]);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'figura_tres_fechas', season: s.seasonNumber, week: 3 }] })).toBe(false);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: s.history.map((m, i) => ({ ...m, week: s.seasonLength - 2 + i })) })).toBe(false);
+    expect(ev.canFire({ ...s, players: s.players.map((p) => (p.id === a.id ? { ...p, leftClub: true } : p)) })).toBe(false);
+  });
+
+  it('nombra a la figura y cómo le fue al equipo; felicitarlo le pega al celoso', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players.find((p) => p.personality !== 'protagonista' && p.personality !== 'competitivo')!;
+    const celoso = s0.players.find((p) => p.id !== a.id && p.personality === 'protagonista');
+    const s = con([a.id, a.id, a.id], {}, [true, false, true]);
+    const targets = ev.pickTargets!(s, new Rng(1))!;
+    expect(targets.playerId).toBe(a.id);
+    const texto = ev.text(s, { defId: 'figura_tres_fechas', ...targets });
+    expect(texto).toContain(a.name);
+    expect(texto).toContain('Tres fechas seguidas figura del partido');
+    expect(texto).toContain('El equipo ganó dos de esos tres');
+    const d = structuredClone(s);
+    ev.resolve(d, { defId: 'figura_tres_fechas', ...targets }, 0, new Rng(1));
+    const figDespues = d.players.find((p) => p.id === a.id)!;
+    expect(figDespues.confidence).toBeGreaterThanOrEqual(a.confidence);
+    if (celoso && targets.playerId2 === celoso.id) {
+      expect(d.players.find((p) => p.id === celoso.id)!.motivation).toBeLessThan(celoso.motivation);
+    }
+    // La foto con todos: el club gana nombre en el barrio.
+    const f = structuredClone(s);
+    ev.resolve(f, { defId: 'figura_tres_fechas', ...targets }, 2, new Rng(1));
+    expect(f.club.socialPrestige).toBeGreaterThan(s.club.socialPrestige);
+  });
+});
+
 describe('las opciones que no convenían nunca (dic 2026)', () => {
   it('"pasarle el dato y esperar" a veces trae a la figura rival, y sin gastar', () => {
     const ev = getEvent('figura_rival_libre');
