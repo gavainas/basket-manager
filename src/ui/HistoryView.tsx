@@ -11,7 +11,7 @@ import { OpenProfileContext } from './PlayerLink';
 import { formatMoney, weekShort } from './helpers';
 import { largoDeTemporada } from './Timeline';
 import { apodoOApellido } from '../game/nombres';
-import { Planilla, plural } from './bloqueD';
+import { Planilla, plural, RenglonNoticia } from './bloqueD';
 import './club.css';
 
 const KIND_ICONS: Record<TimelineKind, IconName> = {
@@ -209,11 +209,7 @@ export function HistoryView({ state }: { state: GameState }) {
         ) : (
           <ul className="ec-lista">
             {(todaLaCronica ? state.news : state.news.slice(0, CRONICA_VISIBLE)).map((n, i) => (
-              <li key={i} className={`v1-renglon ${n.tone}`}>
-                <span className="ec-sem">{weekShort(n.week, state.seasonLength)}</span>
-                <span className="ec-punto" aria-hidden="true" />
-                <span>{n.text}</span>
-              </li>
+              <RenglonNoticia key={i} n={n} semana={weekShort(n.week, state.seasonLength)} />
             ))}
           </ul>
         )}

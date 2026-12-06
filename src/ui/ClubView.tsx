@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { Tip, TIPS } from './Tip';
 import { avgMotivation, weekShort } from './helpers';
-import { Cara, Planilla } from './bloqueD';
+import { Cara, Planilla, RenglonNoticia } from './bloqueD';
 import './club.css';
 
 /** Cómo va cada encargo de la comisión: la marca a mano y el estado sólo si no es «en curso». */
@@ -146,11 +146,7 @@ export function ClubView({ state }: { state: GameState }) {
         ) : (
           <ul className="ec-lista">
             {state.news.slice(0, 12).map((n, i) => (
-              <li key={i} className={`v1-renglon ${n.tone}`}>
-                <span className="ec-sem">{weekShort(n.week, state.seasonLength)}</span>
-                <span className="ec-punto" aria-hidden="true" />
-                <span>{n.text}</span>
-              </li>
+              <RenglonNoticia key={i} n={n} semana={weekShort(n.week, state.seasonLength)} />
             ))}
           </ul>
         )}

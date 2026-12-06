@@ -142,7 +142,7 @@
 :is(.elclub, .historia) .ec-lista { list-style: none; margin: 0; padding: 0; }
 :is(.elclub, .historia) .ec-lista li {
   display: grid;
-  grid-template-columns: 2rem 8px minmax(0, 1fr);
+  grid-template-columns: 2rem 14px minmax(0, 1fr);
   gap: 0.7rem;
   align-items: baseline;
   padding: 0.48rem var(--bd-pad) 0.48rem var(--bd-pad);
@@ -151,9 +151,13 @@
 }
 :is(.elclub, .historia) .ec-lista li:first-child { border-top: 0; }
 :is(.elclub, .historia) .ec-sem { font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; color: var(--text-dim); }
-:is(.elclub, .historia) .ec-punto { width: 8px; height: 8px; border-radius: 50%; background: rgba(174, 188, 196, 0.5); align-self: center; }
+:is(.elclub, .historia) .ec-punto { width: 8px; height: 8px; border-radius: 50%; background: rgba(174, 188, 196, 0.5); align-self: center; justify-self: center; }
 :is(.elclub, .historia) .ec-lista li.good .ec-punto { background: var(--good); }
 :is(.elclub, .historia) .ec-lista li.bad .ec-punto { background: var(--bad); }
+/* La noticia con su ícono de línea (liga, grupos, barrio) en vez del emoji. */
+:is(.elclub, .historia) .ec-icono { display: inline-flex; justify-self: center; align-self: start; margin-top: 0.2rem; width: 14px; color: rgba(174, 188, 196, 0.75); }
+:is(.elclub, .historia) .ec-lista li.good .ec-icono { color: var(--good); }
+:is(.elclub, .historia) .ec-lista li.bad .ec-icono { color: var(--bad); }
 
 @media (max-height: 820px) {
   .elclub { gap: 0.9rem 2.2rem; padding-top: 0.5rem; }
