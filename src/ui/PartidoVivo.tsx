@@ -307,8 +307,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // Lo mismo al volver a una partida guardada con el cuarto a medio jugar (en
   // la pelota muerta): el relato abría en el minuto 1 (dic 2026).
   const tramosEnCurso = live?.enCurso?.tramos?.length ?? 0;
+  // Y al resolver la incidencia del descanso: la incidencia ocupa el lugar del
+  // relato (tienen `key` propia) y el relato volvía a montarse en el minuto 1
+  // del cuarto que se acababa de cerrar (dic 2026).
+  const conIncidencia = !!live?.pendingIncident && sinReloj;
   useEffect(() => {
-    if (!sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
+    if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
     if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
@@ -317,7 +321,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
     const ultima = jugadas[jugadas.length - 1] ?? bloque;
     panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - panel.getBoundingClientRect().bottom;
-  }, [cierres, sinReloj, tramosEnCurso]);
+  }, [cierres, sinReloj, tramosEnCurso, conIncidencia]);
 
   const jugarCuarto = () => {
     if (!live) return;
