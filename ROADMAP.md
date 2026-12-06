@@ -186,6 +186,18 @@ una última semana, la bronca con el arbitraje sólo tras una derrota ajustada, 
 cambiar "y rápido" después de la final, la lesión de la semana con sus semanas en la
 Convocatoria). Detalle en el changelog.
 
+**Bloque autónomo del 06/12/2026** (PR #51, apilado sobre #50, para revisar): Partida
+directa, "Armá el plantel" y la Carrera jugadas por la interfaz con un bot, más mediciones
+de qué queda tapado en la notebook. Lo más visible: **los mandos del DT (Cambios, Plan,
+Unidad, Referencia) entran enteros** a 1280×720, 1366×768 y 1536×864 (quedaban detrás de la
+consola), también entre cuartos; **lo que dejaron tus decisiones se lee en la
+Convocatoria** (la crónica del entrenamiento y el asado quedaba debajo de la fila de pie);
+**la pizarra del Quinteto en proporción** (círculos ovalados, `UI_V2_PENDIENTES` §1);
+**evento nuevo del historial, "La figura del momento"**; **sin emoji de colores** en la
+crónica, el relato, el informe y la ficha (íconos de línea); la final de Plata perdida queda
+entre los momentos memorables; y la conducta ya no dice "Recién llega" del plantel de
+siempre. Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
@@ -440,6 +452,8 @@ Convocatoria). Detalle en el changelog.
   distintas ya está* (23/9): la cena del club (quién la lleva → qué hacer con las tarjetas →
   cómo cerrar la noche), con lo decidido viajando en `payload`; los números son de
   primera mano y están en `CENA` (`events.ts`) por si a Gabi le parecen fuertes o flojos.
+  *Del historial ya hay cinco* (dic 2026): a la comisión y la racha del barrio se sumaron
+  los finales que se escapan, la paliza y la figura del momento (11 de cada 100 temporadas).
 - **Mediano plazo**: clima liviano (suspensiones, público, recaudación), más profundidad
   táctica (matchups, ritmo), lesiones con recuperación progresiva, influencias entre
   jugadores (un líder que se va arrastra amigos), sponsors y actividades sociales.
