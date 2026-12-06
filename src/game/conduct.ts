@@ -195,7 +195,7 @@ export function conductLabel(p: Player): ConductReading {
 
   if (n < 3) {
     return {
-      label: 'Recién llega: no sabemos de qué palo es',
+      label: 'Pocas fechas: todavía no sabemos de qué palo es',
       short: 'No sabemos todavía',
       cls: '',
       detail: n === 0 ? 'Todavía no lo convocaste a ninguna fecha.' : detail,

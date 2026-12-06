@@ -15,7 +15,7 @@ import { PlayerLink } from './PlayerLink';
 import { largoDeTemporada, Timeline } from './Timeline';
 import { Tip, TIPS } from './Tip';
 import { decimal, feeChip, feeChipAlways, roleLabel, statusChip, statusChipAlways, weekShort } from './helpers';
-import { Icon } from './Icon';
+import { Icon, TextoConIcono } from './Icon';
 import { useTeclasModal } from './teclas';
 
 type ProfileTab = 'general' | 'deportiva' | 'relaciones' | 'historia' | 'social';
@@ -226,7 +226,7 @@ function DeportivaTab({ p, largo }: { p: Player; largo: (season: number) => numb
           </Renglon>
           <Renglon label="Proyección">{projection}</Renglon>
           <Renglon label="Durabilidad">
-            {fragilityHint(fragilityOf(p)).icon} {fragilityHint(fragilityOf(p)).text}
+            <TextoConIcono text={`${fragilityHint(fragilityOf(p)).icon} ${fragilityHint(fragilityOf(p)).text}`} />
           </Renglon>
         </div>
       </Seccion>

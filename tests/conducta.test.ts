@@ -17,10 +17,11 @@ function conFicha(record: Partial<ConductRecord> | undefined): Player {
 const entrada = (extra: Partial<CallUpEntry>): CallUpEntry => ({ playerId: 'x', playerName: 'X', status: 'ausente', note: null, ...extra });
 
 describe('la ficha de conducta (T2)', () => {
-  it('sin ficha, el club no sabe nada: recién llega', () => {
+  it('sin ficha, el club no sabe nada (y no dice "recién llega": puede ser del club de siempre)', () => {
     const c = conductLabel(conFicha(undefined));
     expect(c.nivel).toBe('nada');
-    expect(c.label).toMatch(/Recién llega/);
+    expect(c.label).toMatch(/todavía no sabemos/);
+    expect(c.label).not.toMatch(/Recién llega/);
     expect(recordOf(conFicha(undefined)).convocado).toBe(0);
     expect(conductScore(conFicha(undefined))).toBe(-1);
   });

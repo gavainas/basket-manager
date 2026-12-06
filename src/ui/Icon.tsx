@@ -195,6 +195,11 @@ export const EMOJI_ICONO: Record<string, IconName> = {
   '📋': 'pizarra',
   '🛡': 'pizarra',
   '🔥': 'rayo',
+  // La durabilidad de la ficha (injuries.ts).
+  '🩹': 'enfermeria',
+  '⚠': 'alerta',
+  '🪨': 'fisico',
+  '✔': 'fisico',
 };
 const EMOJI_ADELANTE = /^(\p{Extended_Pictographic})️?\s*/u;
 
