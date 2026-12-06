@@ -167,6 +167,15 @@ function closeCups(s: GameState): void {
       if (destino?.kind === 'ascenso') {
         s.memorableMoments.push(`El ascenso a la ${destino.division.name} de la temporada ${s.seasonNumber}: la final se escapó, pero el club sube.`);
       }
+      // La final de Plata perdida también es una historia (dic 2026): el cierre
+      // titulaba "Finalistas de la Copa de Plata" y "llegaron más lejos que casi
+      // todos", y en "Lo que queda" y en la nota de momentos no había final.
+      if (cup === 'plata') {
+        const nuestro = final.homeId === 'club' ? final.scoreHome : final.scoreAway;
+        const suyo = final.homeId === 'club' ? final.scoreAway : final.scoreHome;
+        const marcador = nuestro != null && suyo != null ? ` (${nuestro}-${suyo})` : '';
+        s.memorableMoments.push(`La final de la Copa de Plata de la temporada ${s.seasonNumber}: se escapó con ${champName}${marcador}, pero el club llegó hasta ahí.`);
+      }
       // La espina queda clavada: este rival se recuerda hasta la revancha.
       s.nemesis = {
         rivalId: final.winnerId,

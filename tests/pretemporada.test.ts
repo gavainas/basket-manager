@@ -496,6 +496,23 @@ describe('el ascenso es una historia (nov 2026)', () => {
   });
 });
 
+describe('la final de Plata perdida es una historia (dic 2026)', () => {
+  it('jugar y perder la final de la Copa de Plata la deja entre los momentos memorables', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 80 && vistas === 0; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      const final = s.playoffs?.ties.find((t) => t.cup === 'plata' && t.round === 'final');
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      const m = s.memorableMoments.find((x) => /^La final de la Copa de Plata de la temporada 1: se escapó con /.test(x));
+      expect(m).toBeDefined();
+      expect(m).toMatch(/\(\d+-\d+\)/);
+      expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
 describe('la espina clavada cruza el verano con el club correcto (nov 2026)', () => {
   it('al año siguiente la previa "Espina clavada" sale sólo contra el club que ganó la final', () => {
     let vistas = 0;
