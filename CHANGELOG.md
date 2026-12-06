@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El fixture del Calendario no se sale de su mes (06/12/2026)**: a 1280 y 1366 de ancho, el mes de la fecha en curso medía 419 px en una columna de 389 (la fecha, el rival, la "L" y "ESTA SEMANA" en una fila), y los resultados de ese mes quedaban pegados a la columna del mes siguiente. La marca de la semana es más angosta (la fila ya va marcada con la barra naranja y el fondo) y hay menos aire entre celdas; los nombres no se parten. Medido con un bot a 1280, 1366 y 1920.
+
 - **La final de Plata perdida queda entre los momentos memorables (06/12/2026)**: el cierre titulaba "Finalistas de la Copa de Plata" y decía que "llegaron más lejos que casi todos", pero en "Lo que queda" sólo aparecía un partido de la fecha 1 y la nota de momentos memorables salía "Mala". Ahora la final de Plata perdida deja su recuerdo ("La final de la Copa de Plata de la temporada 1: se escapó con Los Cardales (60-68), pero el club llegó hasta ahí"), como ya lo hacían el título y el ascenso con la final de Oro perdida (nov 2026). Suma a la nota de momentos memorables del cierre. Visto jugando una temporada entera hasta el cierre a 1280×720.
 
 - **La ficha: "Durabilidad" con ícono de línea y la conducta sin "Recién llega" (06/12/2026)**: la durabilidad de la ficha (pestaña Deportiva) llevaba 🩹 ⚠️ 🪨 ✔️ de colores; ahora usa los íconos del juego, como el resto de la purga. Y la conducta del que todavía tiene menos de tres convocatorias decía "Recién llega: no sabemos de qué palo es" también de los que eran del club de siempre en Partida directa y "Armá el plantel" (el que llega es el manager): ahora dice "Pocas fechas: todavía no sabemos de qué palo es".

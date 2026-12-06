@@ -312,6 +312,16 @@
 .liga .lg-cal-fixture .bd-tabla .bd-equipo:has(.lg-cal-etiqueta) { flex-wrap: wrap; row-gap: 0.2rem; }
 .liga .lg-cal-fixture .lg-cal-etiqueta.chica { white-space: nowrap; }
 .liga .lg-cal-fixture .bd-tabla td.num { white-space: nowrap; }
+/* El mes de la fecha en curso se salía 30 px de su columna a 1280 y 1366
+   ("6/4 · 22:00", "Deportivo La Curva", "L" y "ESTA SEMANA" en una fila de
+   389 px) y el resultado quedaba pegado al mes siguiente (dic 2026). La fila
+   ya va marcada (la barra naranja y el fondo): la marca de la semana puede ser
+   más angosta, y menos aire entre celdas. Sin partir los nombres. */
+.liga .lg-cal-fixture .lg-hoy { font-size: 0.64rem; letter-spacing: 0.04em; }
+.liga .lg-cal-fixture .bd-tabla td:not(:first-child) { padding-left: 0.55rem; }
+.liga .lg-cal-fixture .bd-tabla td:not(:last-child) { padding-right: 0.55rem; }
+.liga .lg-cal-fixture .bd-tabla td:first-child { padding-left: 0.95rem; }
+.liga .lg-cal-fixture .bd-tabla td:last-child { padding-right: 0.95rem; }
 @media (max-height: 820px) {
   .liga .lg-cal { gap: 0.8rem 2rem; }
   .liga .lg-cal-versus { margin-top: 0.6rem; }
