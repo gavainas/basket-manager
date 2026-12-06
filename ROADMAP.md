@@ -195,8 +195,9 @@ Convocatoria** (la crónica del entrenamiento y el asado quedaba debajo de la fi
 **la pizarra del Quinteto en proporción** (círculos ovalados, `UI_V2_PENDIENTES` §1);
 **evento nuevo del historial, "La figura del momento"**; **sin emoji de colores** en la
 crónica, el relato, el informe y la ficha (íconos de línea); la final de Plata perdida queda
-entre los momentos memorables; y la conducta ya no dice "Recién llega" del plantel de
-siempre. Detalle en el changelog.
+entre los momentos memorables; después de una incidencia en el descanso el relato muestra
+cómo terminó el cuarto; el fixture del Calendario no se sale de su mes; y la conducta ya no
+dice "Recién llega" del plantel de siempre. Detalle en el changelog.
 
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
