@@ -1484,13 +1484,18 @@ export const EVENTS: EventDef[] = [
         fig.confidence = clamp(fig.confidence + 6);
         fig.motivation = clamp(fig.motivation + 5);
         logPlayerEvent(fig, s.seasonNumber, semana, 'social', 'Figura del partido una fecha tras otra: el manager lo felicitó delante de todos.');
+        // "Nos viene salvando" sólo si de verdad se ganó: con una de tres el
+        // texto del evento acababa de decir "el equipo ganó uno de esos tres" (dic 2026).
+        const suyos = s.history.filter((m) => !m.forfeit).slice(-4).filter((m) => m.mvpId === fig.id);
+        const ganados = suyos.filter((m) => m.won).length;
+        const aplauso = ganados * 2 > suyos.length ? 'que nos viene salvando' : ganados === 0 ? 'que deja todo aunque no se nos dé' : 'que la pelea aunque no siempre alcance';
         if (celoso) {
           celoso.motivation = clamp(celoso.motivation - 6);
           upset(celoso);
           s.club.socialClimate = clamp(s.club.socialClimate - 2);
-          return `"Un aplauso para ${apodoOApellido(fig.name)}, que nos viene salvando." Aplaudieron todos, algunos más fuerte que otros. ${celoso.name} aplaudió dos veces y se fue a cambiar.`;
+          return `"Un aplauso para ${apodoOApellido(fig.name)}, ${aplauso}." Aplaudieron todos, algunos más fuerte que otros. ${celoso.name} aplaudió dos veces y se fue a cambiar.`;
         }
-        return `"Un aplauso para ${apodoOApellido(fig.name)}, que nos viene salvando." Aplaudieron todos. ${apodoOApellido(fig.name)} hizo como que no le importaba y se quedó tirando al aro media hora más.`;
+        return `"Un aplauso para ${apodoOApellido(fig.name)}, ${aplauso}." Aplaudieron todos. ${apodoOApellido(fig.name)} hizo como que no le importaba y se quedó tirando al aro media hora más.`;
       }
       if (opt === 1) {
         const leGolpea = fig.personality === 'protagonista' || fig.personality === 'mercenario';

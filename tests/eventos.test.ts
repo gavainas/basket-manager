@@ -905,6 +905,19 @@ describe('la figura del momento (dic 2026)', () => {
     ev.resolve(f, { defId: 'figura_tres_fechas', ...targets }, 2, new Rng(1));
     expect(f.club.socialPrestige).toBeGreaterThan(s.club.socialPrestige);
   });
+
+  it('"nos viene salvando" sólo si el equipo ganó la mayoría de esos partidos', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players.find((p) => !p.leftClub)!;
+    const aplauso = (ganados: boolean[]) => {
+      const s = con([a.id, a.id, a.id], {}, ganados);
+      const targets = ev.pickTargets!(s, new Rng(1))!;
+      return ev.resolve(structuredClone(s), { defId: 'figura_tres_fechas', ...targets }, 0, new Rng(1));
+    };
+    expect(aplauso([true, false, true])).toContain('que nos viene salvando');
+    expect(aplauso([false, false, true])).not.toContain('salvando');
+    expect(aplauso([false, false, false])).toContain('aunque no se nos dé');
+  });
 });
 
 describe('las opciones que no convenían nunca (dic 2026)', () => {
