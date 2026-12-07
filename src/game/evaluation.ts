@@ -37,7 +37,7 @@ function grade(score: number): Grade {
  * arrancaba con "Los dan ganar en la hora", que no se entendía.
  */
 export const QUE_LOS_ALIMENTA =
-  'ganar en la hora o remontar desde 10 abajo, de un batacazo o una paliza, de sacarse la espina con el rival que te eliminó, de un asado con la mesa llena, de la charla que hace que alguien se quede y de una despedida como se debe.';
+  'ganar en la hora o remontar desde 10 abajo, de un batacazo o de ganar por 25, de sacarse la espina con el rival que te eliminó, de un asado con la mesa llena, de la charla que hace que alguien se quede y de una despedida como se debe.';
 
 export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   const row = state.standings.find((r) => r.teamId === 'club')!;

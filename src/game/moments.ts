@@ -175,7 +175,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Clásico del fútbol',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
-      `El clásico del fútbol se juega el ${gameDay} a la tardecita, y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
+      `Se juega el ${gameDay} a la tardecita y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
     userChance: (p) => (p.social >= 60 ? 0.16 : 0.05),
     excuses: [
       'Va al clásico con el padre, como todos los años. "Esto no se negocia", avisó, y nadie discutió.',
