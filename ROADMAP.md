@@ -199,6 +199,21 @@ entre los momentos memorables; después de una incidencia en el descanso el rela
 cómo terminó el cuarto; el fixture del Calendario no se sale de su mes; y la conducta ya no
 dice "Recién llega" del plantel de siempre. Detalle en el changelog.
 
+**Bloque autónomo del 07/12/2026** (PR #52, apilado sobre #51, para revisar): Partida directa
+(en medio y en difícil, a 1280×720 y 1366×768), "Armá el plantel" y la Carrera jugadas por la
+interfaz con un bot, temporadas enteras con cierre y T2, más guardados inyectados para los
+casos raros. Lo más visible: **la decisión de una incidencia tiene respuesta enseguida** (lo
+que pasó con tu elección aparece debajo de la última jugada, "Para el 3er cuarto"; antes
+quedaba guardado hasta el cuarto siguiente); **la previa muestra primero lo de esta noche**;
+**la figura del partido no tiene menos nota que un compañero que aportó lo mismo**; **"Hablar
+con un jugador molesto" dice por qué todavía no** y **los avisos de bronca llevan a La
+semana**; **los avisos del Tablero tienen título corto** (el de la caja en rojo cortaba al
+tercero; un test lo vigila); **evento nuevo del historial, "Algunos vienen cuando hay sol"**;
+y coherencia de textos (la figura del momento que "nos viene salvando" con una de tres, la
+paliza que se da, títulos repetidos que ahora vigila el fuzz, la figura de una temporada
+cortada, la cancha del rival en el acto escolar). Lo que pide decisión, abajo (el clásico del
+barrio). Detalle en el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 
