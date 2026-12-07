@@ -180,6 +180,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const tramoPedidoRef = useRef<string>('');
 
   const live = state.live;
+  /** El primer partido de la partida: la previa explica cómo se juega. */
+  const primerPartido = state.history.length === 0 && state.pastSeasons.length === 0;
   const cuartos = live ? cuartosDe(live) : [];
   const cuartosJugados = cuartos.length;
   const relojCuarto = live && reloj ? cuartos[reloj.q] : undefined;
@@ -1018,10 +1020,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 <h3 className="v1-mano">La previa</h3>
               </div>
               <div className="vivo-relato-cuerpo">
-                <p className="vivo-previa-txt">
-                  Elegí la defensa y el ataque abajo, mirá quién sale y quién queda en el banco, y tocá{' '}
-                  <b>Jugar el 1er cuarto</b>. Entre cuarto y cuarto podés cambiar todo.
-                </p>
+                {/* Lo de esta noche primero (el juez, la revancha, el que llega
+                    tarde): con la instrucción arriba, a 1280×720 quedaba debajo
+                    del borde de la caja y había que bajarla para leerla (dic
+                    2026). La instrucción entera, sólo en el primer partido. */}
                 {live.pendingSubNotes.length > 0 && (
                   <ul className="vivo-notas">
                     {live.pendingSubNotes.map((n, i) => (
@@ -1030,6 +1032,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
                       </li>
                     ))}
                   </ul>
+                )}
+                {primerPartido || live.pendingSubNotes.length === 0 ? (
+                  <p className="vivo-previa-txt">
+                    Elegí la defensa y el ataque abajo, mirá quién sale y quién queda en el banco, y tocá{' '}
+                    <b>Jugar el 1er cuarto</b>. Entre cuarto y cuarto podés cambiar todo.
+                  </p>
+                ) : (
+                  <p className="vivo-previa-txt corto">Entre cuarto y cuarto podés cambiar todo.</p>
                 )}
               </div>
             </div>
