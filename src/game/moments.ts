@@ -6,6 +6,7 @@
 
 import { BALANCE } from './balance';
 import { DIVISIONS } from '../data/worldData';
+import { userFixtureOfWeek, weekDayOfDate } from './world';
 import type { GameState, Player, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 
@@ -88,7 +89,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     excuses: [
       'La familia reservó la escapada del finde largo hace meses. Perdió la pulseada sin pelearla.',
       'Se fue a la costa con los amigos: "lo tenía pago de antes del fixture", juró.',
-      'Aprovechó el feriado para visitar a los viejos al interior. Vuelve el lunes.',
+      'Aprovechó el feriado para visitar a los viejos al interior. Vuelve cuando se termine el feriado.',
     ],
     rivalChance: () => 0.13,
     rivalNote: (n) =>
@@ -156,7 +157,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Semana de parciales',
     day: (gameDay) => gameDay,
     announce: () =>
-      'Semana de parciales en la facultad. Los más pibes de todos los planteles están encerrados con los apuntes, y el que viene, viene con cara de no haber dormido.',
+      'Arrancaron los parciales en la facultad. Los más pibes de todos los planteles están encerrados con los apuntes, y el que viene, viene con cara de no haber dormido.',
     userChance: (p) => (p.age <= 24 ? 0.24 : 0.02),
     excuses: [
       'Rinde un parcial a las ocho de la mañana siguiente y está "en modo biblioteca". Mandó foto del resumen, por si no le creían.',
@@ -174,7 +175,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Clásico del fútbol',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
-      `El clásico del fútbol se juega el ${gameDay} a la tardecita, y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
+      `Se juega el ${gameDay} a la tardecita y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
     userChance: (p) => (p.social >= 60 ? 0.16 : 0.05),
     excuses: [
       'Va al clásico con el padre, como todos los años. "Esto no se negocia", avisó, y nadie discutió.',
@@ -232,6 +233,11 @@ export function momentById(id: string | undefined | null): WeekMomentDef | undef
 
 /** El día de partido de la divisional del club (para fechar el momento). */
 export function userGameDay(s: GameState): WeekDay {
+  // El partido de esta fecha pudo pasarse a otro día (el cambio que pidió el
+  // delegado rival): manda la fecha del fixture, si la hay.
+  const fx = s.world ? userFixtureOfWeek(s.world, s.week) : undefined;
+  const movido = fx?.date ? weekDayOfDate(fx.date) : null;
+  if (movido) return movido;
   return DIVISIONS.find((d) => d.id === s.divisionId)?.gameDay ?? 'lunes';
 }
 

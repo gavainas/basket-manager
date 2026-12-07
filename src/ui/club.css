@@ -118,6 +118,7 @@
 .elclub .ec-encargo.bad .ec-encargo-nro { color: #ff8a7e; }
 .elclub .ec-encargo-txt { font-size: 1rem; font-weight: 600; line-height: 1.3; }
 .elclub .ec-encargo-va { font: 600 0.72rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+.elclub .ec-encargo-prog { font-size: 0.9rem; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
 .elclub .ec-promesas-tit { border-top: 1px dashed var(--linea-suave) !important; }
 .elclub .ec-promesa {
   display: grid;
@@ -141,7 +142,7 @@
 :is(.elclub, .historia) .ec-lista { list-style: none; margin: 0; padding: 0; }
 :is(.elclub, .historia) .ec-lista li {
   display: grid;
-  grid-template-columns: 2rem 8px minmax(0, 1fr);
+  grid-template-columns: 2rem 14px minmax(0, 1fr);
   gap: 0.7rem;
   align-items: baseline;
   padding: 0.48rem var(--bd-pad) 0.48rem var(--bd-pad);
@@ -150,9 +151,13 @@
 }
 :is(.elclub, .historia) .ec-lista li:first-child { border-top: 0; }
 :is(.elclub, .historia) .ec-sem { font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; color: var(--text-dim); }
-:is(.elclub, .historia) .ec-punto { width: 8px; height: 8px; border-radius: 50%; background: rgba(174, 188, 196, 0.5); align-self: center; }
+:is(.elclub, .historia) .ec-punto { width: 8px; height: 8px; border-radius: 50%; background: rgba(174, 188, 196, 0.5); align-self: center; justify-self: center; }
 :is(.elclub, .historia) .ec-lista li.good .ec-punto { background: var(--good); }
 :is(.elclub, .historia) .ec-lista li.bad .ec-punto { background: var(--bad); }
+/* La noticia con su ícono de línea (liga, grupos, barrio) en vez del emoji. */
+:is(.elclub, .historia) .ec-icono { display: inline-flex; justify-self: center; align-self: start; margin-top: 0.2rem; width: 14px; color: rgba(174, 188, 196, 0.75); }
+:is(.elclub, .historia) .ec-lista li.good .ec-icono { color: var(--good); }
+:is(.elclub, .historia) .ec-lista li.bad .ec-icono { color: var(--bad); }
 
 @media (max-height: 820px) {
   .elclub { gap: 0.9rem 2.2rem; padding-top: 0.5rem; }
@@ -200,6 +205,22 @@
 
 .historia .hi-archivo { margin-top: 0.8rem; }
 .historia .hi-cronica { margin-top: 0.8rem; }
+/* "Ver las N anteriores": la crónica entera eran 64 renglones y 2800 px de scroll. */
+.historia button.hi-mas {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  border-top: 1px dashed var(--linea-suave);
+  padding: 0.65rem 1.4rem 0.8rem;
+  font: 600 0.78rem var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.historia button.hi-mas:hover { color: var(--text); }
+.historia button.hi-mas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .historia .hi-tramo { padding: 0.5rem var(--bd-pad) 0.4rem; }
 .historia .hi-tramo + .hi-tramo { border-top: 1px dashed var(--linea-suave); }
 .historia .hi-tramo-tit { margin: 0 0 0.3rem; font: 700 0.9rem var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); }
@@ -258,4 +279,15 @@
   .historia .hi-frase { margin-top: 0.6rem; font-size: 0.9rem; }
   .historia .v1-mano { font-size: 1.75rem; }
   .historia .hi-hito { padding: 0.25rem 0; }
+}
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   Finanzas, El club e Historia no tenían reglas para angosto: la segunda
+   columna quedaba fuera de la pantalla. El escritorio no cambia. */
+@media (max-width: 900px) {
+  .finanzas,
+  .elclub,
+  .historia,
+  .finanzas .fz-cuotas-grilla { grid-template-columns: minmax(0, 1fr); }
+  .elclub .ec-medidores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { computeRating } from '../src/game/rating';
-import { weeklyEstimate } from '../src/game/economy';
+import { cuotaAlDia, weeklyEstimate } from '../src/game/economy';
 import { moodFor, type EmotionContext } from '../src/game/emotions';
 import { hireCoach } from '../src/game/coach';
 import { midSeasonObjectiveCheck } from '../src/game/objectives';
 import { watchItems } from '../src/ui/watch';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
+import { conjuncionY, listaY } from '../src/game/nombres';
 
 /** Un partido en la previa, con el juez que se pida y una incidencia de "casero" puesta a mano. */
 function conJuezCasero(refName: string): GameState {
@@ -68,7 +69,37 @@ describe('los plurales con 1 (sep 2026)', () => {
     for (const p of activos.slice(1)) p.feeStatus = 'beca_total';
     activos[0].feeStatus = 'pagada';
     const est = weeklyEstimate(s);
-    expect(est.income[0].concept).toBe('Cuotas (1 jugador al día)');
+    expect(est.income[0].concept).toBe('Cuotas (1 jugador)');
+    // Con media beca se dice aparte: es plata, pero no entera (nov 2026).
+    activos[1].feeStatus = 'beca_parcial';
+    expect(weeklyEstimate(s).income[0].concept).toBe('Cuotas (1 jugador y 1 con media beca)');
+  });
+
+  it('el libro de caja anota las cuotas con el mismo texto que la cuenta prevista (nov 2026)', () => {
+    let s = partidaNueva(11);
+    const activos = s.players.filter((p) => !p.leftClub);
+    activos[1].feeStatus = 'beca_parcial';
+    const previsto = weeklyEstimate(s).income[0].concept;
+    expect(previsto).toMatch(/con media beca/);
+    s = resolverEventos(s);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    s = paso(s, { type: 'START_MATCH' });
+    while (s.live && !s.live.finished) s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+    s = paso(s, { type: 'FINISH_MATCH' });
+    s = paso(s, { type: 'NEXT_WEEK' });
+    const anotado = s.ledger.find((l) => l.concept.startsWith('Cuotas ('));
+    expect(anotado?.concept).toMatch(/con media beca/);
+  });
+
+  it('"al día" es lo mismo en la barra y en Finanzas: el que no debe, con beca o sin ella (nov 2026)', () => {
+    const s = partidaNueva(11);
+    const [a, b, c] = s.players.filter((p) => !p.leftClub);
+    a.feeStatus = 'pagada';
+    b.feeStatus = 'beca_parcial';
+    c.feeStatus = 'pendiente';
+    expect([a, b, c].map(cuotaAlDia)).toEqual([true, true, false]);
   });
 
   it('la bronca con memoria concuerda con una sola fecha o semana', () => {
@@ -184,5 +215,17 @@ describe('la llegada del DT en la historia (sep 2026)', () => {
     const conHonorario = hireCoach(s, honorario.id);
     expect(conHonorario.clubTimeline.at(-1)?.text).toBe(`${honorario.name} es el nuevo DT del club (honorario, sin sueldo).`);
     expect(JSON.stringify(conPago.clubTimeline)).not.toMatch(/\(dt /);
+  });
+});
+
+describe('"y" o "e" según lo que sigue (dic 2026)', () => {
+  it('delante de un sonido i va "e", salvo hie-/hia-', () => {
+    expect(listaY(['Facundo Silva', 'Ignacio Suárez'])).toBe('Facundo Silva e Ignacio Suárez');
+    expect(listaY(['Lemos', 'Pérez', 'Iván Píriz'])).toBe('Lemos, Pérez e Iván Píriz');
+    expect(listaY(['Lemos', 'Hipólito Díaz'])).toBe('Lemos e Hipólito Díaz');
+    expect(listaY(['Lemos', '"Indio" Cabral'])).toBe('Lemos e "Indio" Cabral');
+    expect(listaY(['Lemos', 'Agustín Silva'])).toBe('Lemos y Agustín Silva');
+    expect(conjuncionY('hielo')).toBe('y');
+    expect(conjuncionY('Yamandú')).toBe('y');
   });
 });

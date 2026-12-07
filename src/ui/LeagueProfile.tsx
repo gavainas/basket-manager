@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import type { Division, GameState } from '../game/types';
-import { divisionStandings, USER_TEAM_ID } from '../game/world';
+import { divisionStandings, horariosVigentes, USER_TEAM_ID } from '../game/world';
 import { ClubLink } from './ClubLink';
 import { Ficha, Seccion } from './Ficha';
 import { RivalLink } from './RivalLink';
@@ -115,7 +115,7 @@ export function LeagueProfile({ state, leagueId, onClose }: Props) {
         return (
           <Seccion key={d.id} titulo={d.name} extra={extra}>
             <p className="ficha-nota">
-              Se juega los {d.gameDay} a las {d.gameTimes.join(' o ')}
+              Se juega los {d.gameDay} a las {horariosVigentes(world, d).join(' o ')}
               {d.altDays.length > 0 ? ` (reprogramaciones: ${d.altDays.join(', ')})` : ''}.
             </p>
             {orderedTeams.length > 0 ? (

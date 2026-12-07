@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Hub, hubReadiness } from '../src/ui/Hub';
+import { Hub, hubReadiness, sugerenciaTranquila } from '../src/ui/Hub';
 import { partidaNueva, paso, resolverEventos } from './jugar';
+import { objectiveProgress } from '../src/game/objectives';
+import { partirAviso, watchItems } from '../src/ui/watch';
+import { jugarFecha } from './jugar';
+import type { GameState } from '../src/game/types';
 
 describe('tablero A', () => {
   it('no confunde sanos con confirmados ni arrastra la convocatoria anterior', () => {
@@ -69,5 +73,70 @@ describe('tablero A', () => {
     expect(viejo).toContain('Temporada 1</span>');
     expect(viejo).not.toContain('Subimos');
     expect(viejo).not.toContain('Bajamos');
+  });
+});
+
+describe('el que se rompió en el partido no "sigue" en la enfermería (dic 2026)', () => {
+  it('después del partido, el recién lesionado sale como tal y el de antes como siempre', () => {
+    const base = partidaNueva(11);
+    const s: GameState = structuredClone({ ...base, phase: 'matchResult' as const });
+    const [hoy, antes] = s.players.filter((p) => !p.leftClub);
+    for (const p of [hoy, antes]) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 2;
+      p.injuryReason = 'fisica';
+    }
+    hoy.timeline.push({ season: s.seasonNumber, week: s.week, kind: 'lesion', text: 'Se lesionó en pleno partido: se dobló el tobillo.' });
+    const textos = watchItems(s).map((i) => i.text).join(' | ');
+    expect(textos).toContain(`${hoy.name} salió lesionado del partido: 2 semanas afuera.`);
+    expect(textos).toContain(`${antes.name} sigue en la enfermería: le faltan 2 semanas.`);
+    expect(watchItems({ ...s, phase: 'planning' }).map((i) => i.text).join(' | ')).toContain(`${hoy.name} y ${antes.name} siguen en la enfermería`);
+  });
+});
+
+describe('la semana tranquila sugiere lo que la caja deja hacer (dic 2026)', () => {
+  it('no propone el asado si no alcanza, ni nada fuera de la planificación', () => {
+    const s = resolverEventos(partidaNueva(11));
+    expect(sugerenciaTranquila({ ...s, club: { ...s.club, money: 1000 } })).toMatch(/entrenar o hacer un asado/);
+    const justo = sugerenciaTranquila({ ...s, club: { ...s.club, money: 106 } });
+    expect(justo).toMatch(/entrenar/);
+    expect(justo).not.toMatch(/hacer un asado/);
+    expect(sugerenciaTranquila({ ...s, club: { ...s.club, money: 5 } })).toMatch(/sponsor/);
+    expect(sugerenciaTranquila({ ...s, phase: 'callUp' })).toBe('');
+  });
+});
+
+describe('lo que pide la comisión dice cómo va (dic 2026)', () => {
+  it('cada encargo tiene su número al lado, sin NaN ni undefined', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = partidaNueva(seed);
+      for (const obj of s.objectives) {
+        const p = objectiveProgress(s, obj);
+        expect(p, obj.id).toBeTruthy();
+        expect(p).not.toMatch(/NaN|undefined|\$-/);
+      }
+    }
+  });
+});
+
+describe('los avisos del Tablero tienen título corto (dic 2026)', () => {
+  it('ningún aviso largo queda entero en negrita: se parte antes del carácter 90', () => {
+    // "Así la semana cierra en rojo ($0 en caja, $210 de ingresos contra $245 de
+    // gastos) y la comisión te cita: …" no tenía dónde partirse y ocupaba cinco
+    // renglones en negrita: el tercer aviso quedaba cortado.
+    const largos: string[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      // Con la caja vacía salen también los avisos de plata.
+      if (seed % 3 === 0) s = { ...s, club: { ...s.club, money: 0 } };
+      for (let f = 0; f < 9 && s.phase !== 'seasonEnd' && s.phase !== 'gameOver'; f++) {
+        for (const i of watchItems(s)) {
+          const [titulo, bajada] = partirAviso(i.text);
+          if (!bajada && titulo.length > 90) largos.push(titulo);
+        }
+        s = resolverEventos(jugarFecha(s));
+      }
+    }
+    expect(largos).toEqual([]);
   });
 });

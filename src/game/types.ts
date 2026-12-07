@@ -446,6 +446,12 @@ export interface LiveMatchState {
   stats: Record<string, { pts: number; reb: number; ast: number }>;
   /** Cambios hechos en el descanso, para el relato del próximo cuarto. */
   pendingSubNotes: string[];
+  /**
+   * Las notas de la previa (quién no llega del rival, la revancha, el que
+   * arranca corto). Caen en el relato del 1er cuarto; el informe las nombra
+   * "La previa", no "1er cuarto" (nov 2026). Opcional: partidos guardados antes.
+   */
+  previa?: string[];
   rivalFreshness: number;
   /** Mejor jugador en cancha: el destinatario del ataque 'estrella'. */
   starId: string;
@@ -605,7 +611,8 @@ export interface PendingRefIncident {
  */
 export interface RiesgoPendiente {
   playerId: string;
-  kind: 'expulsion' | 'tecnica' | 'quinta';
+  /** 'roja': la expulsión directa, sin técnica previa en el partido (dic 2026). */
+  kind: 'expulsion' | 'roja' | 'tecnica' | 'quinta';
   chance: number;
 }
 
@@ -654,6 +661,8 @@ export interface PastSeason {
   moved?: { kind: 'ascenso' | 'descenso'; to: string };
   /** Cuántas fechas tuvo (7 en el Comercio, 9 en el resto): etiqueta sus semanas en la historia. Saves viejos: sin dato. */
   seasonLength?: number;
+  /** La figura del año (nov 2026): el nombre, para la vitrina. Saves viejos: sin dato. */
+  figura?: string;
 }
 
 export type NewsTone = 'good' | 'bad' | 'neutral';
@@ -1267,7 +1276,12 @@ export interface GameState {
   /** Ajustes vivos de afinidad entre pares (clave: ids ordenados "a|b"). Persiste entre temporadas. */
   affinityBonus?: Record<string, number>;
   /** La espina clavada: el rival que nos eliminó o nos ganó la final. Persiste hasta la revancha. */
-  nemesis?: { rivalId: string; reason: string } | null;
+  /**
+   * La espina clavada. `rivalName` (nov 2026) es lo que lo identifica entre temporadas:
+   * los ids de rival son lugares de la divisional (r1…r9 por fuerza) y se reasignan
+   * cada verano, así que el id solo apuntaba a otro club en la temporada siguiente.
+   */
+  nemesis?: { rivalId: string; reason: string; rivalName?: string } | null;
   /**
    * Momento del mundo de esta semana: algo que pasa en la ciudad (juega la
    * Selección, paro de ómnibus, finde largo) y golpea la convocatoria de LOS

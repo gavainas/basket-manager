@@ -1,6 +1,6 @@
 import type { GameState } from '../game/types';
 import { DEBUG_FULL_SCOUTING, perceivedLevel, scoutingLevel } from '../game/scouting';
-import { divisionOfTeam, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
+import { divisionOfTeam, horariosVigentes, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
 import { loreOf, RASGOS } from '../data/clubLore';
 import { ClubLink } from './ClubLink';
 import { Carita, Ficha, Renglon, Seccion } from './Ficha';
@@ -10,6 +10,7 @@ import { LeagueLink } from './LeagueLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
 import { initials, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useTeclasModal } from './teclas';
+import { listaY } from '../game/nombres';
 
 interface Props {
   state: GameState;
@@ -81,7 +82,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
         </div>
         <h2 className="ficha-nombre">{rival.name}</h2>
         <p className="ficha-clave">
-          <b className={difficulty.cls}>{difficulty.label}.</b> {style.label}: {style.desc}
+          <b className={difficulty.cls}>{difficulty.label}.</b> {style.label}. {style.desc}
         </p>
         <p className="v1-frase">{style.advice}</p>
         {lore && <p className="v1-frase">{lore.blurb}</p>}
@@ -106,7 +107,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
               <b className="bad">{h2hLosses}</b> derrota{h2hLosses !== 1 ? 's' : ''} nuestras.
             </>
           )}
-          {proximos.length > 0 && <> Nos toca <b>{proximos.join(' y ')}</b>.</>}
+          {proximos.length > 0 && <> Nos toca <b>{listaY(proximos)}</b>.</>}
         </p>
       </div>
     </>
@@ -119,7 +120,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
           <div className="data-grid">
             <Renglon label="Compite en">
               {league ? <span className="liga-link"><LeagueLink id={league.id}>{league.name}</LeagueLink></span> : '—'} · {division?.name}
-              {division ? ` (${division.gameDay} ${division.gameTimes.join(' / ')})` : ''}
+              {division ? ` (${division.gameDay} ${horariosVigentes(state.world, division).join(' / ')})` : ''}
             </Renglon>
             <Renglon label="Cancha">{venue ? `${venue.name} (${venue.neighborhood})` : '—'}</Renglon>
             <Renglon label="Delegado">{team.delegate}</Renglon>

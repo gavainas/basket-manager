@@ -18,6 +18,7 @@ import type {
   Personality,
   Position,
   Team,
+  Venue,
   WeekDay,
   WorldClub,
   WorldFixture,
@@ -181,6 +182,90 @@ function fixtureDate(year: number, week: number, day: WeekDay): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** El día de la semana de una fecha "AAAA-MM-DD". */
+export function weekDayOfDate(date: string): WeekDay | null {
+  const d = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  const idx = d.getUTCDay();
+  return (Object.keys(WEEKDAY_INDEX) as WeekDay[]).find((k) => WEEKDAY_INDEX[k] === idx) ?? null;
+}
+
+/**
+ * Pasa el partido del club de esta fecha a otro día de la misma semana (el
+ * delegado que pidió cambiar el día y se lo firmaste, dic 2026): antes el
+ * evento decía "jugamos el miércoles" y el Tablero, el Calendario y la tira
+ * de la semana seguían diciendo lunes.
+ */
+export function moverPartidoDelClub(world: WorldState, week: number, day: WeekDay): void {
+  const fx = userFixtureOfWeek(world, week);
+  if (fx) fx.date = fixtureDate(world.season.year, week, day);
+}
+
+/**
+ * Pasa el partido del club de esa fecha a otra cancha (dic 2026): el acto
+ * escolar que nos dejó sin gimnasio decía "se juega en la cancha de ellos" y
+ * el rival inundado "se jugó en casa", pero el Calendario y el Tablero seguían
+ * con la cancha de siempre. `cancha` es el id de una cancha del mundo o una
+ * nueva (un gimnasio alquilado, la plaza), que se agrega una sola vez.
+ * Quién es local en la planilla no cambia.
+ */
+export function cambiarCanchaDelClub(world: WorldState, week: number, cancha: string | Venue): void {
+  const fx = userFixtureOfWeek(world, week);
+  if (!fx) return;
+  if (typeof cancha !== 'string' && !world.venues.some((v) => v.id === cancha.id)) world.venues.push(cancha);
+  fx.venueId = typeof cancha === 'string' ? cancha : cancha.id;
+}
+
+/** "22:00" corrida `min` minutos: "21:00" con -60. */
+function correrHora(hora: string, min: number): string {
+  const [h, m] = hora.split(':').map(Number);
+  const total = (((h * 60 + m + min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function minutosDe(hora: string): number {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * Cuántos minutos se corrió el horario de la divisional en esta temporada
+ * (la asamblea de delegados que votó adelantarlo, dic 2026). Se lee del
+ * fixture, no de un campo aparte: el último partido de fase regular del club
+ * contra el horario de siempre. La temporada siguiente arma su fixture con
+ * el horario de la divisional y el corrimiento vuelve a cero.
+ */
+export function corrimientoDeHorario(world: WorldState, divisionId: string): number {
+  const division = world.divisions.find((d) => d.id === divisionId);
+  if (!division || division.gameTimes.length === 0) return 0;
+  const regulares = world.fixtures.filter(
+    (f) => f.isUserMatch && !f.label && f.seasonId === world.season.id && f.divisionId === divisionId
+  );
+  const ultimo = regulares.sort((a, b) => b.week - a.week)[0];
+  if (!ultimo) return 0;
+  return minutosDe(ultimo.time) - minutosDe(division.gameTimes[ultimo.week % division.gameTimes.length]);
+}
+
+/** Los horarios de la divisional en esta temporada, con el corrimiento si lo hubo. */
+export function horariosVigentes(world: WorldState, division: Division): string[] {
+  const corrido = corrimientoDeHorario(world, division.id);
+  return corrido ? division.gameTimes.map((t) => correrHora(t, corrido)) : division.gameTimes;
+}
+
+/**
+ * Adelanta (o atrasa) el horario de lo que queda de la temporada en la
+ * divisional, desde la fecha `desde` (dic 2026): la asamblea decía "se
+ * adelanta el horario de la fecha" y el fixture seguía a las 22:00, así que el
+ * que "solo llega a los de 22:00" no lo sufría como avisaba la opción.
+ */
+export function correrHorarioDeLaDivision(world: WorldState, divisionId: string, desde: number, min: number): void {
+  for (const f of world.fixtures) {
+    if (f.seasonId !== world.season.id || f.divisionId !== divisionId) continue;
+    if (f.week < desde || f.status !== 'programado') continue;
+    f.time = correrHora(f.time, min);
+  }
+}
+
 // ---------- Generación del mundo ----------
 
 export function emptyWorld(): WorldState {
@@ -306,7 +391,8 @@ function newWorldPlayer(
   role: 'estrella' | 'plantel' | 'juvenil',
   seasonNumber: number,
   rng: Rng,
-  takenNames?: Set<string>
+  takenNames?: Set<string>,
+  mates: WorldPlayer[] = []
 ): WorldPlayer {
   const identity = clubIdentity(clubName);
   let first = rng.pick(FIRST_NAMES);
@@ -314,7 +400,16 @@ function newWorldPlayer(
   // Dos "Diego Sosa" en el mismo vestuario confunden: se re-sortea. Con el
   // mundo entero en `takenNames` (unos 800 nombres de 2025 combinaciones),
   // ocho intentos dejaban casi un homónimo por mundo; con cuarenta, ninguno.
-  for (let guard = 0; takenNames?.has(`${first} ${last}`) && guard < 40; guard++) {
+  // Y dentro del mismo plantel tampoco se repite el nombre ni el apellido
+  // (nov 2026): la cancha y el relato nombran en corto, y Unión Vecinal salía
+  // con tres "Alejo" y la cancha decía "PÍRIZ" dos veces. Con 45 de cada uno
+  // y once por plantel siempre hay lugar; si alguna vez no, manda el nombre
+  // completo único, que es el que no se puede romper.
+  const nombresDelPlantel = new Set(mates.map((m) => m.firstName));
+  const apellidosDelPlantel = new Set(mates.map((m) => m.lastName));
+  const libre = (f: string, l: string, conPlantel: boolean) =>
+    !takenNames?.has(`${f} ${l}`) && (!conPlantel || (!nombresDelPlantel.has(f) && !apellidosDelPlantel.has(l)));
+  for (let guard = 0; !libre(first, last, guard < 80) && guard < 120; guard++) {
     first = rng.pick(FIRST_NAMES);
     last = rng.pick(LAST_NAMES);
   }
@@ -385,9 +480,11 @@ export function mudarAlClub(world: WorldState, mp: { worldPlayerId?: string }): 
 /** Plantel entero desde cero (club nuevo en el mundo, o primer arranque). */
 function genRosterFor(world: WorldState, clubName: string, strength: number, seasonNumber: number, rng: Rng, reservados: Set<string>): WorldPlayer[] {
   const taken = new Set(reservados);
-  return ROSTER_TEMPLATE.map((position, i) =>
-    newWorldPlayer(world, clubName, position, strength, i === 0 ? 'estrella' : 'plantel', seasonNumber, rng, taken)
+  const roster: WorldPlayer[] = [];
+  ROSTER_TEMPLATE.forEach((position, i) =>
+    roster.push(newWorldPlayer(world, clubName, position, strength, i === 0 ? 'estrella' : 'plantel', seasonNumber, rng, taken, roster))
   );
+  return roster;
 }
 
 /**
@@ -412,7 +509,7 @@ function refillRoster(
   while (current.length + added.length < target) {
     const position = missing.shift() ?? rng.pick(ROSTER_TEMPLATE);
     const role = rng.chance(0.7) ? 'juvenil' : 'plantel';
-    added.push(newWorldPlayer(world, clubName, position, strength, role, seasonNumber, rng, taken));
+    added.push(newWorldPlayer(world, clubName, position, strength, role, seasonNumber, rng, taken, [...current, ...added]));
   }
   return added;
 }
@@ -819,6 +916,17 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
 
   const clubNames = [...new Set(pool.map((p) => p.clubName).filter((n): n is string => !!n))];
   const survivors: WorldPlayer[] = [];
+  // El que llega a un club no puede llamarse (de nombre o de apellido) como
+  // uno que ya está ahí (nov 2026): la cancha y el relato nombran en corto.
+  // Se mira el pool tal como va quedando; si ningún club le cabe, va a
+  // cualquiera, como antes.
+  const destinoPara = (p: { firstName: string; lastName: string }, opciones: string[]): string => {
+    const caben = opciones.filter(
+      (club) => !pool.some((q) => q !== p && q.clubName === club && (q.firstName === p.firstName || q.lastName === p.lastName)) &&
+        !survivors.some((q) => q !== p && q.clubName === club && (q.firstName === p.firstName || q.lastName === p.lastName))
+    );
+    return rng.pick(caben.length > 0 ? caben : opciones);
+  };
 
   for (const p of pool) {
     p.injuryWeeks = 0;
@@ -840,7 +948,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
     // El libre que nadie fichó el verano pasado se acomoda solo, sin ruido.
     if (p.clubName === undefined) {
       if (clubNames.length > 0) {
-        p.clubName = rng.pick(clubNames);
+        p.clubName = destinoPara(p, clubNames);
         p.joinedSeason = finishedSeason + 1;
       }
       survivors.push(p);
@@ -858,7 +966,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
     }
     if (roll < 0.13 && clubNames.length > 1) {
       const from = p.clubName;
-      const dest = rng.pick(clubNames.filter((n) => n !== from));
+      const dest = destinoPara(p, clubNames.filter((n) => n !== from));
       p.clubName = dest;
       p.joinedSeason = finishedSeason + 1;
       if (isNotable(p)) news.push(noticiaDePase(p, from, dest));
@@ -874,10 +982,10 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
     const wpId = `wp_x_${ex.id}`;
     if (survivors.some((p) => p.id === wpId)) continue;
     if (ex.age + 1 >= 35 || clubNames.length === 0 || !rng.chance(0.6)) continue;
-    const dest = rng.pick(clubNames);
     const parts = ex.name.trim().split(' ');
     const lastName = parts.pop() ?? ex.name;
     const firstName = parts.join(' ') || lastName;
+    const dest = destinoPara({ firstName, lastName }, clubNames);
     survivors.push({
       id: wpId,
       firstName,
@@ -991,7 +1099,8 @@ export function addCupFixture(
     divisionId: state.divisionId,
     week: opts.week,
     date: fixtureDate(world.season.year, opts.week, division.gameDay),
-    time: division.gameTimes[opts.week % division.gameTimes.length],
+    // Si la asamblea corrió el horario, los playoffs también.
+    time: horariosVigentes(world, division)[opts.week % division.gameTimes.length],
     homeTeamId: homeTeam.id,
     awayTeamId: awayTeam.id,
     venueId: homeTeam.venueId,
@@ -1012,27 +1121,35 @@ export function timeMattersOn(day: WeekDay): boolean {
   return day !== 'sábado' && day !== 'domingo';
 }
 
+/**
+ * Si el horario del partido le pisa el turno: sólo cuenta en día de semana y
+ * cuando el partido no es a la hora a la que llega. Al de "solo llega a los de
+ * 22:00" un partido de las 22:00 no le pisa nada.
+ */
+export function timeClashes(p: WorldPlayer, day: WeekDay, time: string): boolean {
+  return timeMattersOn(day) && p.availability.onlyTimes.length > 0 && !p.availability.onlyTimes.includes(time);
+}
+
 /** Probabilidad de que un jugador del mundo esté para un partido dado. */
 export function attendChance(p: WorldPlayer, division: Division, time: string): number {
   if (p.injuryWeeks > 0) return 0;
   let c = p.availability.baseChance;
   if (p.availability.blockedDays.includes(division.gameDay)) c *= 0.15;
-  if (
-    timeMattersOn(division.gameDay) &&
-    p.availability.onlyTimes.length > 0 &&
-    !p.availability.onlyTimes.includes(time)
-  )
-    c *= 0.35;
+  if (timeClashes(p, division.gameDay, time)) c *= 0.35;
   if (p.availability.distanceKm > 50) c *= 0.5;
   return Math.max(0.02, Math.min(0.98, c));
 }
 
-/** Motivo legible por el que un jugador puede faltar. */
-function absenceReason(p: WorldPlayer, division: Division): string {
+/**
+ * Motivo legible por el que un jugador puede faltar. Mira el partido de verdad:
+ * el horario sólo es motivo si se lo pisa (antes la previa decía "solo llega a
+ * los de 22:00" de la figura que faltaba a un partido de las 22:00).
+ */
+function absenceReason(p: WorldPlayer, division: Division, time: string): string {
   if (p.injuryWeeks > 0) return 'lesionado';
   if (p.availability.distanceKm > 50) return `vive en ${p.availability.residence}`;
   if (p.availability.blockedDays.includes(division.gameDay)) return `los ${dayLabel(division.gameDay)} no puede`;
-  if (p.availability.onlyTimes.length > 0) return 'solo llega a los de 22:00';
+  if (timeClashes(p, division.gameDay, time)) return `solo llega a los de ${p.availability.onlyTimes.join(' o ')}`;
   if (p.availability.baseChance < 0.6) return 'poco confiable';
   return 'compromiso de último momento';
 }
@@ -1063,12 +1180,14 @@ export function rollRivalMatchday(state: GameState, rivalLegacyId: string, rng: 
   // rival también se le baja gente — mismo motivo, misma semana, otra camiseta.
   const notes: string[] = [];
   const moment = momentById(state.weekMoment?.id);
+  const momentOutIds = new Set<string>();
   if (moment) {
     let momentOut = 0;
     present = present.filter((p) => {
       if (momentOut >= BALANCE.moments.rivalMaxExtraOut) return true;
       if (rng.chance(moment.rivalChance(p) * BALANCE.moments.rivalChanceFactor)) {
         momentOut += 1;
+        momentOutIds.add(p.id);
         return false;
       }
       return true;
@@ -1095,7 +1214,12 @@ export function rollRivalMatchday(state: GameState, rivalLegacyId: string, rng: 
 
   const star = roster[0];
   if (!present.some((p) => p.id === star.id)) {
-    notes.unshift(`No vino su figura, ${worldPlayerName(star)} (${absenceReason(star, division)}).`);
+    // Si se lo llevó el momento de la semana, el motivo es ése y no el de siempre.
+    const reason =
+      moment && momentOutIds.has(star.id)
+        ? `${moment.title.charAt(0).toLowerCase()}${moment.title.slice(1)}: también le tocó a él`
+        : absenceReason(star, division, time);
+    notes.unshift(`No vino su figura, ${worldPlayerName(star)} (${reason}).`);
   }
   // Es el rival el que llega corto: sin el sujeto, la nota se leía como nuestra.
   if (present.length <= 6) {

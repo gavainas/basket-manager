@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/game/balance';
+import { weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
-import { computeSeasonEvaluation } from '../src/game/evaluation';
-import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer } from '../src/game/preseason';
+import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
+import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
+import { rivalryWith } from '../src/game/leagueLife';
+import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { marketToPlayer, worldToMarket } from '../src/data/market';
+import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -293,14 +296,22 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
   });
 
   it('el campeón vuelve con más ganas y menos ganas de irse', () => {
-    const campeon: GameState = structuredClone(fin);
+    // La base sin título tampoco puede venir de un ascenso (que también pesa):
+    // la primera temporada que termine sin subir.
+    let base = fin;
+    for (let seed = 9; seed <= 40 && applyPromotionRelegation({ ...base, playoffs: null }).userMoved === 'ascenso'; seed++) {
+      const a = partidaNueva(seed);
+      base = jugarTemporada({ ...a, club: { ...a.club, money: 3000 } });
+    }
+    const fin_ = base;
+    const campeon: GameState = structuredClone(fin_);
     campeon.playoffs = { qualified: true, userCup: 'oro', ties: [], champions: { oro: 'club' } };
     let conTitulo = 0;
     let sinTitulo = 0;
     let logs = 0;
     for (let seed = 1; seed <= 16; seed++) {
       const a = paso({ ...campeon, seed }, { type: 'NEW_SEASON' });
-      const b = paso({ ...fin, playoffs: null, seed }, { type: 'NEW_SEASON' });
+      const b = paso({ ...fin_, playoffs: null, seed }, { type: 'NEW_SEASON' });
       conTitulo += confirmados(a);
       sinTitulo += confirmados(b);
       if (a.preseason!.log.some((l) => /El título pesa/.test(l))) logs += 1;
@@ -353,10 +364,48 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     }
     expect(ascensos).toBeGreaterThan(0);
     // Sin movimiento, la de siempre sigue siendo la de siempre.
-    const quieto = paso({ ...fin, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
+    // A mitad de tabla y sin playoffs: ni sube ni baja. (Antes usaba la tabla de `fin` tal
+    // cual, y si la semilla dejaba al club entre los dos últimos, el "quieto" descendía.)
+    const rivalesOrdenados = fin.standings
+      .filter((r) => r.teamId !== 'club')
+      .sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
+    const medio = rivalesOrdenados[4];
+    const mitad = fin.standings.map((r) => (r.teamId === 'club' ? { ...medio, teamId: 'club' } : r));
+    const quieto = paso({ ...fin, standings: mitad, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
     expect(quieto.preseason!.movido).toBeUndefined();
     expect(inscriptionOffer(quieto).find((o) => o.isCurrent)!.note).toMatch(/de siempre/);
     expect(quieto.pastSeasons[quieto.pastSeasons.length - 1].moved).toBeUndefined();
+  });
+
+  it('el que desciende no lee "el club está mejor que como lo encontraste" (nov 2026)', () => {
+    // Último de la tabla, sin playoffs, con caja sana y nadie que se fue: antes
+    // titulaba "Club ordenado y sostenible" al lado del sello del descenso.
+    const ultimo: GameState = structuredClone(fin);
+    ultimo.playoffs = null;
+    ultimo.club.money = 3000;
+    ultimo.standings = ultimo.standings.map((r) =>
+      r.teamId === 'club' ? { ...r, wins: 0, losses: r.wins + r.losses, pointsFor: 0 } : r
+    );
+    expect(userSeasonFate(ultimo)?.kind).toBe('descenso');
+    const ev = computeSeasonEvaluation(ultimo);
+    expect(ev.outcomeTitle).toMatch(/descenso|más abajo/);
+    expect(ev.outcomeText).not.toMatch(/mejor que como lo encontraste/);
+  });
+
+  it('con la caja más flaca que al arrancar no dice "caja sana" (dic 2026)', () => {
+    // $213 → $137, nadie se fue, mitad de tabla: leía "Club ordenado y
+    // sostenible. Caja sana…" al lado del aviso de que no llegaba a la ficha.
+    const flaca: GameState = structuredClone(fin);
+    flaca.playoffs = null;
+    flaca.playersLeftCount = 0;
+    flaca.memorableMoments = [];
+    flaca.startingMoney = 213;
+    flaca.club.money = 137;
+    const ev = computeSeasonEvaluation(flaca);
+    expect(ev.outcomeText).not.toMatch(/Caja sana|mejor que como lo encontraste/);
+    const sana: GameState = structuredClone(flaca);
+    sana.club.money = 400;
+    expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
   });
 });
 
@@ -378,5 +427,239 @@ describe('el id del fichado es único entre temporadas (sep 2026)', () => {
     // Y dos lugares distintos del mismo mercado tampoco se pisan.
     const otro = marketToPlayer(s.preseason!.market[1], 'pagada', 'suplente', 1, new Rng(1));
     expect(otro.id).not.toBe(t1.id);
+  });
+});
+
+describe('la figura del año en el cierre (nov 2026)', () => {
+  it('es el que más veces fue figura del partido, jugó la mitad o más y tiene promedios de verdad', () => {
+    for (const seed of [3, 7, 21]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      const f = figuraDeLaTemporada(fin);
+      expect(f).not.toBeNull();
+      const jugados = fin.history.filter((m) => !m.forfeit);
+      const mvps = new Map<string, number>();
+      for (const m of jugados) if (m.mvpId) mvps.set(m.mvpId, (mvps.get(m.mvpId) ?? 0) + 1);
+      expect(f!.mvps).toBe(mvps.get(f!.playerId) ?? 0);
+      expect(f!.partidos).toBeGreaterThanOrEqual(Math.ceil(jugados.length / 2));
+      // Nadie que haya jugado la mitad tiene más figuras que él.
+      for (const [id, n] of mvps) {
+        const partidos = jugados.filter((m) => m.box.some((l) => l.playerId === id && l.minutes > 0)).length;
+        if (partidos >= Math.ceil(jugados.length / 2)) expect(n).toBeLessThanOrEqual(f!.mvps);
+      }
+      for (const v of [f!.pts, f!.reb, f!.ast]) expect(Number.isFinite(v) && v >= 0).toBe(true);
+    }
+  });
+
+  it('la vitrina de la Historia la guarda con la temporada', () => {
+    const fin = jugarTemporada(partidaNueva(3));
+    const siguiente = paso({ ...fin, seed: 1 }, { type: 'NEW_SEASON' });
+    expect(siguiente.pastSeasons.at(-1)!.figura).toBe(figuraDeLaTemporada(fin)!.name);
+  });
+
+  it('sin partidos jugados no hay figura', () => {
+    expect(figuraDeLaTemporada({ ...partidaNueva(4), history: [] })).toBeNull();
+  });
+});
+
+describe('negociar con el plantel (nov 2026)', () => {
+  it('con alguien que no pide nada no se abre ni se gasta la gestión', () => {
+    const s = createPreseasonNewGame(5);
+    const ps = s.preseason!;
+    const sinPedido = s.players.find((p) => !ps.playerDemands[p.id])!;
+    const despues = paso(s, { type: 'PS_OPEN_NEGOTIATION', id: sinPedido.id, isMarket: false });
+    expect(despues.preseason!.negotiation).toBeNull();
+    expect(despues.preseason!.gestionesLeft).toBe(ps.gestionesLeft);
+    const conPedido = Object.keys(ps.playerDemands)[0];
+    if (conPedido) {
+      const abierta = paso(s, { type: 'PS_OPEN_NEGOTIATION', id: conPedido, isMarket: false });
+      expect(abierta.preseason!.negotiation?.targetId).toBe(conPedido);
+      expect(abierta.preseason!.gestionesLeft).toBe(ps.gestionesLeft - 1);
+    }
+  });
+});
+
+describe('el ascenso es una historia (nov 2026)', () => {
+  it('perder la final de Oro y subir deja el ascenso entre los momentos memorables', () => {
+    // Se busca la primera semilla en la que el club juega y pierde la final de Oro (con el
+    // motor de nov 2026, la 17; si quiebra antes de jugarla, no cuenta); el ascenso queda.
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      const final = s.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      expect(userSeasonFate(s)?.kind).toBe('ascenso');
+      expect(s.memorableMoments.some((m) => /^El ascenso a la Divisional A de la temporada 1/.test(m))).toBe(true);
+      expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
+describe('la final de Plata perdida es una historia (dic 2026)', () => {
+  it('jugar y perder la final de la Copa de Plata la deja entre los momentos memorables', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 80 && vistas === 0; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      const final = s.playoffs?.ties.find((t) => t.cup === 'plata' && t.round === 'final');
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      const m = s.memorableMoments.find((x) => /^La final de la Copa de Plata de la temporada 1: se escapó con /.test(x));
+      expect(m).toBeDefined();
+      expect(m).toMatch(/\(\d+-\d+\)/);
+      expect(computeSeasonEvaluation(s).dimensions.find((d) => /memorables/i.test(d.label))!.detail).not.toMatch(/sin grandes historias/);
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
+describe('la espina clavada cruza el verano con el club correcto (nov 2026)', () => {
+  it('al año siguiente la previa "Espina clavada" sale sólo contra el club que ganó la final', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 60 && vistas === 0; seed++) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      const final = fin.playoffs?.ties.find((t) => t.cup === 'oro' && t.round === 'final');
+      if (!final?.winnerId || !(final.homeId === 'club' || final.awayId === 'club') || final.winnerId === 'club') continue;
+      vistas++;
+      const campeon = fin.rivals.find((r) => r.id === final.winnerId)!.name;
+      expect(fin.nemesis?.rivalName).toBe(campeon);
+      const t2 = paso(fin, { type: 'NEW_SEASON' });
+      expect(t2.nemesis?.rivalName).toBe(campeon);
+      // Los ids se reasignan por fuerza: la espina no puede caer en otro club por tener su id viejo.
+      for (const r of t2.rivals) {
+        const riv = rivalryWith(t2, r.id);
+        if (r.name === campeon) expect(riv?.text).toMatch(/Espina clavada/);
+        else expect(riv?.text ?? '').not.toMatch(/Espina clavada/);
+      }
+    }
+    expect(vistas).toBe(1);
+  });
+});
+
+describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () => {
+  it('los del pool no vienen de un club del mundo ni dicen haberte cruzado; en la T1 sí pueden', () => {
+    const t1 = createPreseasonNewGame(4);
+    // En la primera temporada de un club en marcha, la prehistoria vale.
+    expect(t1.preseason!.market.some((m) => MARKET_SEED_NAMES.includes(m.name) && /Viene de|tu club|el año pasado|liga|campeón|enfrentaste/i.test(`${m.previousTeam} ${m.knowledgeSource}`))).toBe(true);
+
+    for (const seed of [9, 11, 21]) {
+      const arranque = partidaNueva(seed);
+      const fin = jugarTemporada({ ...arranque, club: { ...arranque.club, money: 3000 } });
+      const ps = paso(fin, { type: 'NEW_SEASON' });
+      const clubesDelMundo = new Set(ps.world.clubs.map((c) => c.name));
+      const delPool = ps.preseason!.market.filter((m) => MARKET_SEED_NAMES.includes(m.name));
+      expect(delPool.length).toBeGreaterThan(0);
+      // Y no hay dos con la misma frase (salvo "Lo enfrentaste…", que es un dato).
+      const frases = ps.preseason!.market.map((m) => m.knowledgeSource ?? '').filter((f) => !f.startsWith('Lo enfrentaste'));
+      expect(frases.filter((f, i) => frases.indexOf(f) !== i)).toEqual([]);
+      for (const m of delPool) {
+        expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
+        expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
+      }
+    }
+  });
+});
+
+describe('el cierre avisa si las cuotas no llegan a los gastos (nov 2026)', () => {
+  it('con cuotas entre el 60% y el 100% de los gastos, "Ojo con" lo dice; si cubren, "A favor"', () => {
+    const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+    let cortas = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      // Uno becado por semilla par: las cuotas quedan un poco por debajo de los gastos.
+      if (seed % 2 === 0) s.players.filter((p) => !p.leftClub).slice(0, 2).forEach((p) => { p.feeStatus = 'beca_total'; });
+      s = paso(s, { type: 'PS_CLOSE' });
+      const sum = s.preseason!.summary!;
+      const fees = s.players.filter((p) => !p.leftClub).reduce((t, p) => t + weeklyFee(p), 0);
+      if (fees >= costs) expect(sum.strengths).toContain('Las cuotas cubren los gastos fijos semanales.');
+      else {
+        expect(sum.risks.some((r) => /cuotas/i.test(r))).toBe(true);
+        if (fees >= costs * 0.6) cortas++;
+      }
+    }
+    expect(cortas).toBeGreaterThan(0);
+  });
+});
+
+describe('el Griego vuelve una sola vez, y sólo a un club con historia (nov 2026)', () => {
+  it('no sale en la Carrera ni con el Griego ya en el plantel', () => {
+    const evento = PRESEASON_EVENTS.find((e) => e.id === 'ps_veterano_vuelve')!;
+    const enMarcha = createPreseasonNewGame(5);
+    expect(evento.canFire(enMarcha)).toBe(true);
+    // La Carrera: el club tiene semanas, no "históricos".
+    expect(evento.canFire({ ...enMarcha, mode: 'carrera' })).toBe(false);
+    // Ya volvió (o volvió y se fue): no hay un segundo Griego.
+    const conGriego = structuredClone(enMarcha);
+    conGriego.players[0].name = '"Griego" Kalitis';
+    conGriego.players[0].leftClub = true;
+    expect(evento.canFire(conGriego)).toBe(false);
+  });
+});
+
+describe('el cierre lee al quinteto contra la liga donde se anotó (dic 2026)', () => {
+  it('el plantel de arranque en la Divisional B no "pelea arriba"; contra rivales mucho más fuertes, luce flojo', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const base = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      // Todos los de arranque siguen (sin confirmar, al cierre se van).
+      for (const p of base.players) base.preseason!.continuity[p.id] = 'confirmado';
+      // El de arranque, en su liga de siempre: rinde para la mitad de la tabla.
+      const mitad = paso(base, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(mitad.strengths.join(' ')).not.toMatch(/pelear/);
+      expect(mitad.risks.join(' ')).not.toMatch(/flojo/);
+      // Los mismos contra rivales diez puntos más fuertes (un recién ascendido).
+      const arriba = structuredClone(base);
+      arriba.rivals = arriba.rivals.map((r) => ({ ...r, strength: r.strength + 12 }));
+      const flojo = paso(arriba, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(flojo.risks.join(' ')).toMatch(/flojo para esta liga/);
+      // Y contra rivales mucho más débiles, sí pelea arriba.
+      const abajo = structuredClone(base);
+      abajo.rivals = abajo.rivals.map((r) => ({ ...r, strength: r.strength - 12 }));
+      const fuerte = paso(abajo, { type: 'PS_CLOSE' }).preseason!.summary!;
+      expect(fuerte.strengths.join(' ')).toMatch(/pelear arriba en esta liga/);
+    }
+  });
+});
+
+describe('el pase libre no pide caja (dic 2026)', () => {
+  it('con la caja en rojo se puede fichar a uno que no cuesta nada, y no al que cuesta', () => {
+    const s = createPreseasonNewGame(3);
+    s.club.money = -20;
+    const libre = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    const r = signMarketPlayer(s, libre, new Rng(1), { demandApplied: null, cost: 0 });
+    expect(r.ok).toBe(true);
+    expect(r.text).not.toMatch(/necesitás \$0/);
+    expect(s.players.some((p) => p.name === libre.name)).toBe(true);
+    const otro = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    expect(signMarketPlayer(s, otro, new Rng(1), { demandApplied: null, cost: 40 }).ok).toBe(false);
+  });
+});
+
+describe('negociar con uno del plantel (dic 2026)', () => {
+  it('nadie pide la beca que ya tiene', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = createPreseasonNewGame(seed);
+      for (const [id, d] of Object.entries(s.preseason!.playerDemands)) {
+        const p = s.players.find((x) => x.id === id)!;
+        if (p.feeStatus === 'beca_parcial') expect(d).not.toBe('beca_parcial');
+        if (p.feeStatus === 'beca_total') expect(['beca', 'beca_parcial']).not.toContain(d);
+      }
+    }
+  });
+
+  it('dejarla pendiente devuelve la gestión (lo que pide ya estaba a la vista)', () => {
+    let probadas = 0;
+    for (let seed = 1; seed <= 20 && probadas < 3; seed++) {
+      const s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+      const id = Object.keys(s.preseason!.playerDemands)[0];
+      if (!id) continue;
+      probadas++;
+      const abierta = paso(s, { type: 'PS_OPEN_NEGOTIATION', id, isMarket: false });
+      expect(abierta.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft - 1);
+      const despues = paso(abierta, { type: 'PS_NEGOTIATE', decision: 'later' });
+      expect(despues.preseason!.negotiation).toBeNull();
+      expect(despues.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft);
+      expect(despues.preseason!.continuity[id]).toBe('pide_condicion');
+    }
+    expect(probadas).toBeGreaterThan(0);
   });
 });

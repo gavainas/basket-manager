@@ -431,6 +431,35 @@ De paso: en las tres políticas que llegan, la inscripción sale de fiado (50 de
 57 de 60) porque los $200 del arranque no alcanzan para la ficha, que es lo que se
 buscaba en T3.
 
+### La primera temporada de la Carrera (nov 2026, medida por primera vez)
+
+Desde el 30/11 `sim:carrera` también juega **la T1 que sigue** a la pretemporada, por el
+reducer, con los clubes que se inscribieron "con cabeza" y tres políticas de caja
+(sin gestión, una rifa por semana, rifa y sponsor por semana). Hasta ahora nadie la
+medía: la quiebra en dos pasos (sep 2026) se midió en el club en marcha, y el changelog
+de entonces ya decía que `sim:carrera` "no cambia (mide la pretemporada, no la
+temporada)".
+
+| 40 clubes inscriptos (dificultad medio) | Se retiran por caja en la T1 | Cuándo |
+| --- | --- | --- |
+| Sin gestión | 83% | 17 de 33 en la fecha 2 |
+| Una rifa por semana | 83% | ídem |
+| Rifa y sponsor todas las semanas | 23% | repartido |
+
+Por qué: la entrega a cuenta del fiado se lleva toda la caja (arranca en $0), el margen
+semanal es finito (diez fichas a $30, con becas y medias cuotas de la libreta, contra
+$245 de cancha y árbitros), y con un moroso o un imprevisto la semana cierra en rojo; dos
+seguidas y el club se retira. La rifa no salva: con organización 35 sale "un caos" el
+40% de las veces y repetida todas las semanas el barrio se cansa.
+
+Tres variantes probadas y **no aplicadas** (cambian el balance; es una decisión, ver el
+roadmap): dejarle al club una semana de gastos en caja al fiarle la ficha corre el retiro
+de la fecha 2 a la 6 pero no lo baja (83%); sumarle cobrar la cuota del fiado sólo si
+después queda esa semana en caja lo baja a 60% sin gestión y 18% con rifa y sponsor; una
+cancha de $120 en vez de $165 (medida para todos los clubes del harness, que en la Carrera
+son todos de la T1) lo baja a 38% sin gestión, 30% con rifa y 3% con rifa y sponsor. El
+club en marcha, con gestión mínima, quiebra 0 de 60.
+
 ## El banco sugerido cubre los puestos (septiembre 2026, 10ª pasada)
 
 De jugarlo: con once confirmados y diez lugares, "Sugerir" armaba el banco con los cinco
@@ -463,6 +492,36 @@ entre todos lo juega entero; y cuando no lee la pizarra, el frío que mete no re
 puesto, así que la cobertura no lo ayuda. Está dentro del ruido (1.4σ en las dos cifras)
 pero las dos van para el mismo lado: anotado para vigilar. Abandonos, lesiones y minutos
 por suplente no se movieron.
+
+## La lectura del quinteto al cierre de la pretemporada (dic 2026)
+
+"Cómo arrancamos" decía "El quinteto de arriba tiene nivel para pelear la liga" si el
+promedio visible de los cinco mejores llegaba a 66, sin mirar la liga. El plantel de
+arranque promedia ~73, así que la frase salía casi siempre: también al club recién
+ascendido que terminó 0-9 en la Divisional A. Medido en 40 temporadas del plantel de
+arranque en la Divisional B (rivales de 48 a 78, mediana 62): termina en promedio a mitad
+de tabla (4,7 victorias de 9), o sea que **un promedio visible de ~73 rinde como un rival
+de ~62**. Esa diferencia es `BALANCE.preseason.quintetoVsRival` (11): el cierre resta eso
+al promedio de los cinco y lo compara con la fuerza de los rivales de la divisional donde
+se anotó. En el tercio de arriba, "tiene nivel para pelear arriba en esta liga"; en el de
+abajo, "luce flojo para esta liga: la mayoría de los rivales tiene más"; en el medio, nada
+(es la mitad de la tabla). Dentro del mismo plantel el promedio no predice el puesto (es
+azar de la temporada), así que es una lectura de escala, no un pronóstico. No toca el
+motor: `npm run sim` no cambia.
+
+## Los eventos del historial pasan adelante (dic 2026)
+
+`BALANCE.weekly.situacionalChance` (0,7). Los eventos marcados `situacional` en
+`events.ts` (la comisión tras tres derrotas, la racha de tres victorias, los
+finales perdidos por tres o menos) miran el historial y se pueden dar pocas
+semanas por temporada; con su peso común competían con unos 164 puntos de peso
+elegible por semana y salían en 0-3 de cada 100 temporadas. Ahora, si alguno se
+puede dar y no está en enfriamiento, es el evento de la semana con esa chance
+(dentro del 65% de semanas con evento). Medido en 100 temporadas de Partida
+directa: la comisión y la racha en 24, los finales en 7. `npm run sim -- 20`
+antes y después: victorias, abandonos y caja dentro del ruido en las nueve
+estrategias. Si se sienten repetidos, la perilla es esa; si se sienten raros,
+subirla a 0,9.
 
 ## Pendiente (ver ROADMAP)
 

@@ -138,6 +138,7 @@
 .informe-v1 .inf-momentos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
 .informe-v1 .inf-momentos li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.5rem; align-items: baseline; font-size: 0.93rem; line-height: 1.4; }
 .informe-v1 .inf-nro { font: 700 1.35rem / 1 var(--font-mano); color: var(--warn); text-align: center; }
+.informe-v1 .inf-cuando { margin-right: 0.15rem; font: 700 0.68rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
 .informe-v1 .inf-parrafo { margin: 0; font-size: 0.93rem; line-height: 1.5; color: #dfe5e8; }
 .informe-v1 .inf-lista { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.45; color: var(--text-dim); }
 .informe-v1 .inf-lista li + li { margin-top: 0.15rem; }
@@ -193,7 +194,7 @@
 .informe-v1 .inf-voz-txt b { font-weight: 600; font-size: 0.95rem; }
 .informe-v1 .inf-voz-txt b .plink { color: var(--text); }
 .informe-v1 .inf-voz-txt > span { font-size: 0.9rem; font-style: italic; line-height: 1.4; color: #dfe5e8; }
-.informe-v1 .inf-voz-est { margin-left: 0.35rem; font: 700 0.66rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.informe-v1 .inf-voz-est { margin-left: 0.35rem; font: 700 0.66rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); display: inline-block; white-space: nowrap; }
 .informe-v1 .inf-voz-est.good { color: var(--good); }
 .informe-v1 .inf-voz-est.warn { color: var(--warn); }
 .informe-v1 .inf-voz-est.bad { color: #ff8a7e; }

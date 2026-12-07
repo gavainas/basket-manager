@@ -316,7 +316,7 @@ export const CLUB_LORE: Record<string, ClubLore> = {
     rasgos: ['nunca_faltan', 'piso_resbaloso'],
   },
   'Torre Ejecutiva': {
-    cancha: 'Polideportivo del Ministerio', barrio: 'Centro', delegado: 'Licenciada Ramos',
+    cancha: 'Polideportivo del Ministerio', barrio: 'Centro', delegado: 'la Licenciada Ramos',
     blurb: 'Funcionarios que juegan en el polideportivo de un ministerio, con credencial para entrar. Corren hasta las diez y media; después hay que entregar la cancha.',
     rasgos: ['de_traje', 'cancha_chica'],
   },
@@ -348,7 +348,7 @@ export const CLUB_LORE: Record<string, ClubLore> = {
     rasgos: ['cancha_chica', 'delegado_pesado'],
   },
   'Los Fiscales': {
-    cancha: 'Gimnasio de la Fiscalía', barrio: 'Centro', delegado: 'Doctor Olivera',
+    cancha: 'Gimnasio de la Fiscalía', barrio: 'Centro', delegado: 'el Doctor Olivera',
     blurb: 'Equilibrados y litigiosos: apelan los fallos por escrito al día siguiente. El Doctor Olivera tiene el reglamento subrayado.',
     rasgos: ['delegado_pesado', 'planilla_tarde'],
   },
@@ -368,7 +368,7 @@ export const CLUB_LORE: Record<string, ClubLore> = {
     rasgos: ['delegado_pesado', 'piso_resbaloso'],
   },
   'Tribunales Basket': {
-    cancha: 'Gimnasio de Tribunales', barrio: 'Centro', delegado: 'Doctora Sanguinetti',
+    cancha: 'Gimnasio de Tribunales', barrio: 'Centro', delegado: 'la Doctora Sanguinetti',
     blurb: 'Abogados equilibrados que juegan de traje hasta el entretiempo, se cambian y vuelven de traje. Nadie les discute un fallo: lo pierde.',
     rasgos: ['de_traje', 'historico'],
   },

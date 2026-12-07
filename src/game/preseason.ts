@@ -1,4 +1,5 @@
 import { BALANCE, clamp } from './balance';
+import { apellido, listaY, pesos } from './nombres';
 import { buildMarket, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../data/market';
 import { createInitialRoster } from '../data/players';
 import { createRecruit } from '../data/recruits';
@@ -23,14 +24,14 @@ import {
   scheduleFor,
 } from './pyramid';
 import { rollWeekBanter } from './banter';
-import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar } from './carrera';
+import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar, relacionEnFrase } from './carrera';
 import { rollWeekMoment } from './moments';
 import { weeklyFee } from './economy';
 import { CAUSE_SHORT } from './mood';
 import { generateObjectives } from './objectives';
 import { clubPosition, suggestRotation, suggestStarters } from './match';
 import { buildCoachMarket } from './coach';
-import { computeSeasonEvaluation } from './evaluation';
+import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, semanaDeCierre } from './timeline';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
@@ -142,6 +143,20 @@ export function broncaQueCruza(p: Player, seasonNumber: number): Grievance | nul
 
 /** Lo que el verano tiene para recordar: una copa, el ascenso sin copa, o nada. */
 type Titulo = false | 'titulo' | 'ascenso';
+
+/**
+ * El pedido de plata mirado contra lo que el jugador ya tiene (dic 2026): el
+ * de media beca que "pide pagar media cuota" ya la paga, así que aceptar no
+ * cambiaba nada y la contraoferta ("ofrecerle media beca") tampoco. El que ya
+ * tiene media beca pide la entera; el becado del todo no tiene qué pedir
+ * (null). Los demás pedidos pasan como vienen.
+ */
+function pedidoDePlata(p: Player, demand: DemandType): DemandType | null {
+  if (demand !== 'beca' && demand !== 'beca_parcial') return demand;
+  if (p.feeStatus === 'beca_total') return null;
+  if (p.feeStatus === 'beca_parcial') return 'beca';
+  return demand;
+}
 
 function assignContinuity(
   p: Player,
@@ -261,6 +276,15 @@ function buildPreseasonState(
   const porTitulo: string[] = [];
   for (const p of active) {
     const r = assignContinuity(p, club, rng, firstSeason, seasonNumber, inPlaza, titulo);
+    if (r.demand) {
+      const d = pedidoDePlata(p, r.demand);
+      if (d) r.demand = d;
+      else {
+        // Ya tiene la beca que iba a pedir: no hay nada que negociar.
+        r.status = 'confirmado';
+        delete r.demand;
+      }
+    }
     continuity[p.id] = r.status;
     if (r.demand) playerDemands[p.id] = r.demand;
     if (r.memoria === 'titulo') porTitulo.push(p.name);
@@ -277,7 +301,7 @@ function buildPreseasonState(
   }
   if (porTitulo.length > 0) {
     // El subcampeón que subió no ganó nada: lo que pesa es el ascenso.
-    log.push(`${titulo === 'ascenso' ? 'El ascenso' : 'El título'} pesa: ${porTitulo.join(', ')} ${porTitulo.length === 1 ? 'confirmó' : 'confirmaron'} antes de que preguntes.`);
+    log.push(`${titulo === 'ascenso' ? 'El ascenso' : 'El título'} pesa: ${listaY(porTitulo)} ${porTitulo.length === 1 ? 'confirmó' : 'confirmaron'} antes de que preguntes.`);
   }
 
   // Red de seguridad: que siempre quede una base de confirmados.
@@ -300,7 +324,7 @@ function buildPreseasonState(
     chosenDivisionId: null,
     continuity,
     playerDemands,
-    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name) }),
+    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), sinHistoriaPrevia: !firstSeason }),
     negotiation: null,
     counterUsed: {},
     actionOutcome: null,
@@ -559,7 +583,7 @@ export function createPreseasonNewGame(seed: number, difficulty: AbsenceDifficul
     world: emptyWorld(),
     playoffs: null,
     coach: null,
-    coachMarket: buildCoachMarket(1, seed),
+    coachMarket: buildCoachMarket(1, seed, players.map((p) => apellido(p.name))),
     trialCandidate: null,
     divisionId: USER_DIVISION_ID,
     worldDivisions: initialWorldDivisions(USER_DIVISION_ID),
@@ -711,6 +735,7 @@ export function startPreseason(state: GameState): GameState {
       ? { kind: promo.userMoved, to: divisionById(promo.nextDivisionId)?.name ?? 'otra divisional' }
       : undefined,
     seasonLength: state.seasonLength,
+    figura: figuraDeLaTemporada(state)?.name,
   };
   const titulo: Titulo =
     champions.oro === 'club' || champions.plata === 'club' ? 'titulo' : promo.userMoved === 'ascenso' ? 'ascenso' : false;
@@ -844,7 +869,7 @@ export function startPreseason(state: GameState): GameState {
     playoffs: null,
     // El DT sigue en el club entre temporadas (si no se fue antes).
     coach: state.coach,
-    coachMarket: buildCoachMarket(seasonNumber, state.seed),
+    coachMarket: buildCoachMarket(seasonNumber, state.seed, players.filter((p) => !p.leftClub).map((p) => apellido(p.name))),
     trialCandidate: null,
     divisionId: promo.nextDivisionId,
     worldDivisions: promo.nextWorldDivisions,
@@ -857,7 +882,10 @@ export function startPreseason(state: GameState): GameState {
     // Lo vivido entre compañeros (asados, sociedades, peleas) no se resetea.
     affinityBonus: state.affinityBonus ?? {},
     // La espina clavada tampoco: la revancha puede esperar un año entero.
-    nemesis: state.nemesis ?? null,
+    // Con el nombre del club: el id es un lugar de la divisional y el verano lo reasigna.
+    nemesis: state.nemesis
+      ? { ...state.nemesis, rivalName: state.nemesis.rivalName ?? state.rivals.find((r) => r.id === state.nemesis!.rivalId)?.name }
+      : null,
   };
   if (promo.userMoved) {
     const fromName = divisionById(state.divisionId)?.name ?? 'su divisional';
@@ -924,8 +952,8 @@ export function talkToPlayer(state: GameState, playerId: string): GameState {
       p.continuity[playerId] = 'confirmado';
       p.actionOutcome = `Charla larga con ${player.name}. Al final aflojó: "Está bien, me quedo por el grupo".`;
       psLog(s, `${player.name} se quedó después de una charla a corazón abierto.`);
-    } else if (roll < 0.5) {
-      const demand: DemandType = rng.chance(0.5) ? 'beca' : 'beca_parcial';
+    } else if (roll < 0.5 && pedidoDePlata(player, 'beca_parcial')) {
+      const demand: DemandType = pedidoDePlata(player, rng.chance(0.5) ? 'beca' : 'beca_parcial')!;
       p.continuity[playerId] = 'pide_condicion';
       p.playerDemands[playerId] = demand;
       p.actionOutcome = `${player.name} lo piensa, pero pone una condición: ${DEMAND_LABELS[demand].toLowerCase()}.`;
@@ -967,6 +995,10 @@ export function openNegotiation(state: GameState, targetId: string, isMarket: bo
   const s: GameState = structuredClone(state);
   const p = ps(s);
   if (p.gestionesLeft <= 0) return state;
+  // Con alguien del plantel sólo se negocia si pide una condición (es lo único
+  // que la UI ofrece): sin pedido, la negociación quedaba abierta sin nada que
+  // aceptar ni rechazar, con la gestión gastada (lo encontró el fuzz, nov 2026).
+  if (!isMarket && (!p.playerDemands[targetId] || !s.players.some((x) => x.id === targetId))) return state;
   p.gestionesLeft -= 1;
   if (isMarket) {
     const mp = p.market.find((m) => m.id === targetId);
@@ -1013,7 +1045,9 @@ export function signMarketPlayer(
   terms: { demandApplied: DemandType | null; cost: number; promiseLabel?: string }
 ): { ok: boolean; text: string } {
   const p = ps(s);
-  if (s.club.money < terms.cost) {
+  // El pase libre no pide caja: con la caja en rojo, "necesitás $0" bloqueaba a un
+  // jugador que no costaba nada (dic 2026, lo encontró el fuzz).
+  if (terms.cost > 0 && s.club.money < terms.cost) {
     return { ok: false, text: `No te alcanza la caja para cerrar este fichaje (necesitás $${terms.cost}).` };
   }
   if (terms.cost > 0) psSpend(s, `Fichaje de ${mp.name}`, terms.cost);
@@ -1041,10 +1075,12 @@ export function signMarketPlayer(
     // Ni el nombre de uno de los nuestros, ni el de alguien que ya juega en
     // otro club del mundo (en la temporada 2 el mundo ya existe).
     const taken = [...s.players.map((x) => x.name), ...p.market.map((m) => m.name), ...(s.world.players ?? []).map(worldPlayerName)];
-    const nuevos = abrirAgenda(mp, rng, taken);
+    // Los propios (plantel y libreta) además no repiten nombre de pila ni apellido.
+    const propios = [...s.players.filter((x) => !x.leftClub).map((x) => x.name), ...p.market.map((m) => m.name)];
+    const nuevos = abrirAgenda(mp, rng, taken, propios);
     if (nuevos.length > 0) {
       p.market.push(...nuevos);
-      const lista = nuevos.map((n) => `${n.name} (${(n.relacion ?? '').toLowerCase()})`).join(', ');
+      const lista = listaY(nuevos.map((n) => `${n.name} (${relacionEnFrase(n.relacion ?? '')})`));
       psLog(s, `${mp.name} abrió su agenda: te pasó a ${lista}.`);
       extra += ` Y abrió su agenda: ${nuevos.length === 1 ? 'un contacto nuevo' : `${nuevos.length} contactos nuevos`} en la libreta.`;
     }
@@ -1078,6 +1114,10 @@ export function resolveNegotiation(
 
   if (decision === 'later') {
     p.negotiation = null;
+    // Con uno del plantel lo que pide ya estaba a la vista antes de abrir la
+    // charla: dejarla para después no compró nada, así que la gestión vuelve
+    // (dic 2026). En el mercado, en cambio, abrir es lo que revela el pedido.
+    if (!neg.isMarket) p.gestionesLeft += 1;
     s.seed = rng.nextSeed();
     return s;
   }
@@ -1126,7 +1166,7 @@ export function resolveNegotiation(
           mp.demand = originalDemand;
           mp.feeAttitude = originalAttitude;
         }
-        p.actionOutcome = result.ok ? `Aceptó venir sin condiciones. ${result.text}` : result.text;
+        p.actionOutcome = result.ok ? `${result.text} Viene sin condiciones: paga la cuota entera y no se le prometió nada.` : result.text;
       } else {
         mp.status = 'rechazo';
         p.actionOutcome = `${mp.name} se lo tomó a mal: "Si no valoran lo que pido, no voy". No va a venir.`;
@@ -1322,8 +1362,17 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
 
   const top5 = [...roster].sort((a, b) => b.visibleRating - a.visibleRating).slice(0, 5);
   const avgTop = top5.reduce((sum, p) => sum + p.visibleRating, 0) / Math.max(1, top5.length);
-  if (avgTop >= 66) strengths.push('El quinteto de arriba tiene nivel para pelear la liga.');
-  else if (avgTop < 55) risks.push('El quinteto luce flojo frente a los rivales fuertes.');
+  // Contra los rivales de la divisional donde se anotó, no contra un número
+  // fijo (dic 2026: con 66 de umbral la frase salía casi siempre, y un club
+  // recién ascendido leía "tiene nivel para pelear la liga" y terminaba 0-9).
+  const fuerzas = s.rivals.map((r) => r.strength).sort((a, b) => a - b);
+  if (fuerzas.length >= 3) {
+    const equivalente = avgTop - BALANCE.preseason.quintetoVsRival;
+    const tercioDeArriba = fuerzas[Math.floor((fuerzas.length * 2) / 3)];
+    const tercioDeAbajo = fuerzas[Math.floor(fuerzas.length / 3)];
+    if (equivalente >= tercioDeArriba) strengths.push('El quinteto de arriba tiene nivel para pelear arriba en esta liga.');
+    else if (equivalente < tercioDeAbajo) risks.push('El quinteto luce flojo para esta liga: la mayoría de los rivales tiene más.');
+  }
 
   if (roster.length >= 11) strengths.push('Plantel largo: hay recambio para lesiones y ausencias.');
   else if (roster.length <= 9) risks.push('Plantel corto: dos lesiones y quedás al borde del forfeit.');
@@ -1335,6 +1384,9 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
   if (fees >= costs) strengths.push('Las cuotas cubren los gastos fijos semanales.');
   else if (fees < costs * 0.6) risks.push('Las cuotas no cubren ni el 60% de los gastos: la caja se achica sola.');
+  // Entre el 60% y el 100% no se decía nada: el cierre podía anotar "$240 por
+  // semana contra $245 de gastos" sin un solo aviso (nov 2026).
+  else risks.push(`Las cuotas no llegan a los gastos fijos: cada semana sale ${pesos(costs - fees)} más de lo que entra.`);
 
   const unknowns = roster.filter((p) => p.description.includes('No tenés referencias') || p.description.includes('datos sueltos')).length;
   if (unknowns >= 2) risks.push(`Fichaste ${unknowns} jugadores casi sin referencias: pueden ser cualquier cosa.`);
@@ -1469,7 +1521,7 @@ export function closePreseason(state: GameState): GameState {
     if (target.fee > 0) fee += BALANCE.preseason.lateInscriptionFee;
     s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.lateInscriptionPrestigeHit);
     consequences.push(
-      `Nadie eligió liga a tiempo: la comisión te anotó a último momento en ${target.leagueName}${
+      `No elegiste liga a tiempo: la comisión te anotó a último momento en ${target.leagueName}${
         target.fee > 0 ? ` con recargo ($${BALANCE.preseason.lateInscriptionFee})` : ''
       }. El apuro se notó (prestigio social -${BALANCE.preseason.lateInscriptionPrestigeHit}).`
     );
@@ -1497,7 +1549,7 @@ export function closePreseason(state: GameState): GameState {
         s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
         s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
         consequences.push(
-          `${target.leagueName} cobra contado: acá no te conocen. La comisión puso $${needed} de su bolsillo y el club arranca debiendo favores (prestigio -${BALANCE.preseason.bailoutSocialHit}).`
+          `${target.leagueName} cobra contado: acá no te conocen. La comisión puso $${needed} de su bolsillo y el club arranca debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
         );
       }
       psSpend(s, `Inscripción a ${target.leagueName}`, fee);
@@ -1513,7 +1565,7 @@ export function closePreseason(state: GameState): GameState {
     s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
     s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
     consequences.push(
-      `La caja quedó en rojo y la comisión tapó el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio -${BALANCE.preseason.bailoutSocialHit}).`
+      `La caja quedó en rojo y la comisión tapó el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
     );
   }
 

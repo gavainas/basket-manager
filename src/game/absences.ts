@@ -2,7 +2,7 @@
 // probabilidad de éxito, costo, efecto en la relación y consecuencias sociales.
 // Estructura de datos reutilizable: agregar un motivo es agregar una entrada.
 
-import { clamp } from './balance';
+import { BALANCE, clamp } from './balance';
 import { recordTurnaround } from './conduct';
 import { bumpGrievance } from './mood';
 import { affinity, coachAffinity, FRIEND_THRESHOLD } from './relations';
@@ -80,7 +80,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
     voices: {
       social: ['Cumpleaños familiar con asado propio. Mandó foto de la mesa y la leyenda: "el próximo lo hago para el plantel".'],
       leal: ['Compromiso familiar sin escapatoria. Pidió disculpas dos veces y preguntó el resultado antes de que terminara el partido.'],
-      cumplidor: ['Avisó el lunes: "el sábado tengo el cumpleaños de mi hija, no voy a estar". Puntual hasta para faltar.'],
+      cumplidor: ['Avisó con una semana de anticipación: "el día del partido es el cumpleaños de mi hija, no voy a estar". Puntual hasta para faltar.'],
       protagonista: ['Evento familiar impostergable. "Sin mí van a sufrir", avisó, medio en broma.'],
     },
     actions: ['segundo_tiempo', 'convencer', 'importancia'],
@@ -166,7 +166,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
   {
     id: 'viaje',
     excuses: [
-      'Está de viaje por el laburo: vuelve el lunes. Avisó apenas le confirmaron el pasaje.',
+      'Está de viaje por el laburo: vuelve recién pasado el partido. Avisó apenas le confirmaron el pasaje.',
       'Se fue el finde largo con la familia. Lo tenía reservado hace meses y avisó con tiempo.',
     ],
     actions: [],
@@ -250,7 +250,12 @@ export function attemptAbsenceAction(
   let friend: Player | undefined;
   let friendAdj = 0;
   if (actionId === 'companero') {
-    const candidates = s.players.filter((x) => !x.leftClub && x.id !== player.id && x.status !== 'lesionado');
+    // El que va a buscarlo tiene que venir él mismo (dic 2026): "lo pasó a
+    // buscar y llegaron juntos" lo decía uno que también faltaba.
+    const vieneAlPartido = (id: string) => s.callUp.some((c) => c.playerId === id && c.status === 'confirmado');
+    const candidates = s.players.filter(
+      (x) => !x.leftClub && x.id !== player.id && x.status !== 'lesionado' && (x.suspendedWeeks ?? 0) === 0 && vieneAlPartido(x.id)
+    );
     friend = candidates
       .map((x) => ({ x, aff: affinity(player, x, s.affinityBonus) }))
       .sort((a, b) => b.aff - a.aff)
@@ -288,6 +293,16 @@ export function attemptAbsenceAction(
       entry.resolution = 'Funcionó: viene al partido. Excusa archivada hasta la próxima.';
     }
     player.motivation = clamp(player.motivation + 2);
+    // El que diste vuelta entra al banco si hay lugar. El banco se armó sin él (estaba de
+    // baja) y quedaba "sin lugar" con un hueco libre: la pizarra después decía "Techera se
+    // va a calentar mirando desde afuera" del que habías ido a buscar.
+    if (
+      !s.starters.includes(player.id) &&
+      !s.rotation.includes(player.id) &&
+      s.rotation.length < BALANCE.rotation.maxPlayers
+    ) {
+      s.rotation = [...s.rotation, player.id];
+    }
     logPlayerEvent(player, s.seasonNumber, s.week, 'animo', `Iba a faltar y lo diste vuelta (${action.label.toLowerCase()}).`);
     // La ficha de conducta lo anota: vino, pero porque alguien fue a buscarlo.
     if (actionId !== 'segundo_tiempo') recordTurnaround(player, actionId === 'companero' && friend ? 'companero' : 'charla');

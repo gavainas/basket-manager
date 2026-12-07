@@ -337,10 +337,23 @@ const patrones = [
   ['paréntesis vacío o mal cerrado', /\(\s|\s\)|\(\)/],
   ['palabra repetida', /\b(\w{3,}) \1\b/i],
   ['undefined/NaN/object', /undefined|NaN|\[object/],
+  ['"y" delante de un sonido i (va "e")', / y [hH]?[iíIÍ](?![aeiouáéóú])/],
   ['plantilla sin resolver', /\{[a-z]+\}|\$\{/],
   ['"de el"/"a el"', /(^|[\s(])(de|a) el\b/],
+  // "Ir a saludar a La Colo Ramírez": el apodo con artículo a mitad de frase va en minúscula (nov 2026).
+  // "…contra la zona: y la meten": dos puntos seguidos de "y" (nov 2026).
+  ['dos puntos antes de "y"', /: y /],
+  // "La caja cerró la semana en rojo ($-55)": el signo va antes del peso (nov 2026).
+  ['plata con el signo después del peso', /\$-\d/],
+  ['"a La"/"con El" a mitad de frase', /[a-záéíóúñ] (a|con|de|por) (La|El) (Colo|Flaco|Negro|Tano|Gordo|Ruso|Pato|Chino)\b/],
   ['frase que empieza en minúscula con artículo', /^(el|la|los|las) [A-Z]/],
   ['punto sin espacio antes de mayúscula', /[a-záéíóúñ]\.[A-ZÁÉÍÓÚÑ]/],
+  // "…se movió con los demás. (rindió 6/10 en la práctica). ¿Lo sumás?": el paréntesis después del punto (dic 2026).
+  ['paréntesis después del punto', /\. \([a-záéíóúñ]/],
+  // "Clásico del fútbol: El clásico del fútbol se juega…": el título repetido después de los dos puntos (dic 2026).
+  ['título repetido después de los dos puntos', /^(?:\p{Extended_Pictographic}\s*)?([^:]{6,40}): (?:(?:el|la|los|las) )?\1/iu],
+  // "2DO CUARTO · Cuarto ganado con claridad: 18-11 en el 2do cuarto": el momento clave ya lleva su cuarto (dic 2026).
+  ['momento clave que repite su cuarto', /^(1er|2do|3er|4to) cuarto: .*\b(en el|del) \1 cuarto/i],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {
@@ -353,7 +366,9 @@ for (const [nombre, re] of patrones) {
 
 const sorteables = EVENTS.filter((e) => !e.chained && e.weight > 0);
 const nuncaSalieron = sorteables.filter((e) => !eventosVistos.has(e.id)).map((e) => e.id);
-console.log(`\neventos distintos que salieron: ${eventosVistos.size} de ${sorteables.length} sorteables${nuncaSalieron.length ? ` (nunca: ${nuncaSalieron.join(', ')})` : ''}`);
+// Sólo los sorteables: `eventosVistos` también junta los encadenados, y el total llegaba a decir "46 de 44".
+const sorteablesVistos = sorteables.filter((e) => eventosVistos.has(e.id)).length;
+console.log(`\neventos distintos que salieron: ${sorteablesVistos} de ${sorteables.length} sorteables (más ${eventosVistos.size - sorteablesVistos} encadenados)${nuncaSalieron.length ? ` (nunca: ${nuncaSalieron.join(', ')})` : ''}`);
 console.log(`\nfechas jugadas: ${jugadas} · problemas del motor: ${problemas.length} · textos distintos: ${textos.size} · textos rotos: ${rotos}`);
 for (const p of [...new Set(problemas)].slice(0, 40)) console.log('- ' + p);
 process.exit(problemas.length + rotos > 0 ? 1 : 0);

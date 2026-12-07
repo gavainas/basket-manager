@@ -1,7 +1,7 @@
 import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
-import { projectedWeekClose, weeklyEstimate } from '../game/economy';
-import { condicionTexto } from '../game/sponsors';
+import { cuotaAlDia, projectedWeekClose, weeklyEstimate } from '../game/economy';
+import { condicionTexto, sponsorEnFrase } from '../game/sponsors';
 import { feeChipAlways, formatMoney, weekLabel, weekShort } from './helpers';
 import { PlayerLink } from './PlayerLink';
 import { Cara, Planilla, plural } from './bloqueD';
@@ -30,11 +30,20 @@ export function FinancesView({ state }: { state: GameState }) {
   // La suma de los renglones de la planilla (la cuota del fiado cuenta
   // siempre; la proyección del héroe sigue la regla del cobro, ver economy.ts).
   const sumaSemana = [...estimate.income, ...estimate.expenses].reduce((t, e) => t + e.amount, 0);
+  // La cuenta y el héroe dicen lo mismo (dic 2026: con la caja corta el héroe
+  // decía "sobran $10" y la cuenta de al lado "−$70"). Si la cuota del fiado
+  // no se va a poder cobrar, el renglón lo dice y no suma; si la liga se
+  // cobra lo atrasado antes del partido, va como renglón aparte.
+  const fiadoRow = estimate.expenses.find((e) => e.concept.startsWith('Cuota del fiado'));
+  const diferencia = sumaSemana - neto;
+  const fiadoImpago = !!fiadoRow && diferencia > 0 && diferencia === -fiadoRow.amount;
+  const atrasadoAntes = diferencia < 0 ? -diferencia : 0;
   const enRojo = state.semanasEnRojo ?? 0;
   const recentLedger = [...state.ledger].reverse().slice(0, 12);
-  const alDia = active.filter((p) => p.feeStatus === 'pagada').length;
-  const deben = active.filter((p) => p.feeStatus === 'pendiente').length;
-  const becados = active.length - alDia - deben;
+  // Al día es el que no debe, con beca o sin ella: la misma cuenta que la barra de abajo.
+  const alDia = active.filter(cuotaAlDia).length;
+  const deben = active.length - alDia;
+  const becados = active.filter((p) => p.feeStatus === 'beca_parcial' || p.feeStatus === 'beca_total').length;
   const semana = state.week <= state.seasonLength ? `Semana ${state.week}` : weekLabel(state.week, state.seasonLength);
 
   return (
@@ -75,7 +84,7 @@ export function FinancesView({ state }: { state: GameState }) {
         <p className="v1-frase fz-frase">
           {state.sponsor ? (
             <span title={`${state.sponsor.name}: pide ${condicionTexto(state.sponsor)}. Si cumplís, renueva y sube el aporte.`}>
-              El sponsor, <b>{state.sponsor.name}</b>, pone <b className="good">{formatMoney(state.sponsor.weekly)}</b> por semana:
+              El sponsor, <b>{sponsorEnFrase(state.sponsor.name)}</b>, pone <b className="good">{formatMoney(state.sponsor.weekly)}</b> por semana:
               quedan {plural(state.sponsor.weeksLeft, 'semana', 'semanas')} y pide {condicionTexto(state.sponsor)}
               {state.sponsor.renovaciones > 0 ? ` (ya renovó ${state.sponsor.renovaciones === 1 ? 'una vez' : `${state.sponsor.renovaciones} veces`})` : ''}.
             </span>
@@ -97,21 +106,34 @@ export function FinancesView({ state }: { state: GameState }) {
           </div>
         ))}
         <h4 className="bd-sub">Sale</h4>
-        {estimate.expenses.map((e, i) => (
-          <div className="fz-linea" key={`e${i}`}>
-            <span>{e.concept}</span>
-            <b className="bad">{conSigno(e.amount)}</b>
+        {estimate.expenses.map((e, i) =>
+          e === fiadoRow && fiadoImpago ? (
+            <div className="fz-linea" key={`e${i}`} title="El fiado se cobra sólo si la caja llega después de la cancha y los árbitros: si no, queda impago y suma una semana sin pagar.">
+              <span>{e.concept} · no llega: queda impaga</span>
+              <b className="muted">{conSigno(0)}</b>
+            </div>
+          ) : (
+            <div className="fz-linea" key={`e${i}`}>
+              <span>{e.concept}</span>
+              <b className="bad">{conSigno(e.amount)}</b>
+            </div>
+          )
+        )}
+        {atrasadoAntes > 0 && (
+          <div className="fz-linea">
+            <span>Fiado atrasado: la liga lo cobra antes del partido</span>
+            <b className="bad">{conSigno(-atrasadoAntes)}</b>
           </div>
-        ))}
+        )}
         <div className="fz-total">
           <span>Queda en la semana</span>
-          <b className={sumaSemana >= 0 ? 'good' : 'bad'}>{conSigno(sumaSemana)}</b>
+          <b className={neto >= 0 ? 'good' : 'bad'}>{conSigno(neto)}</b>
         </div>
       </Planilla>
 
       <Planilla
         titulo="Las cuotas del plantel"
-        nota={`${alDia} de ${active.length} al día${deben > 0 ? ` · ${deben} ${deben === 1 ? 'debe' : 'deben'}` : ''}${becados > 0 ? ` · ${becados} con beca` : ''}`}
+        nota={`${alDia} de ${active.length} al día${becados > 0 ? ` (${becados} con beca)` : ''}${deben > 0 ? ` · ${deben} ${deben === 1 ? 'debe' : 'deben'}` : ''}`}
         className="fz-cuotas"
         focus="cuotas"
       >

@@ -76,7 +76,326 @@ sigue viva en la temporada y la Carrera tiene su `npm run sim:carrera`.
 es el arte cuando Gabi diga (la prueba de registro destraba T5 y la UI V2), y mientras
 tanto coherencia, contenido o partir el chunk del juego (701 kB en oct 2026).
 
+**Bloque autónomo del 27/11/2026** (PR #42, para revisar): nombres sin confusión entre
+rivales y con el plantel, la final ganada que se celebra, atajos numéricos en todas las
+decisiones, coherencia de Finanzas y de la Liga después de la fase regular (detalle en el
+changelog). Quedó anotado y sin hacer: la pregunta del vestuario campeón (abajo).
+
+**Bloque autónomo del 28/11/2026** (PR #43, apilado sobre #42, para revisar): jugando
+temporadas enteras en el navegador. El cierre que nombra el descenso y la **figura del año**
+(cierre y vitrina, de `UI_V2_PENDIENTES.md` §3); la incidencia del partido que entra entera
+a 1366×768 y 1280×720; el evento que avisa si la caja no alcanza; el juez casero que no
+perjudica al local; los playoffs que nombran su copa y su destino; dos del plantel con el
+mismo apellido que se distinguen (y la libreta de la Carrera que ya no arma planteles con
+tres "Alejo"); la crónica de la Historia recortada; y una tanda de textos (dos puntos
+encadenados, plurales, artículos, decimales con coma, el "conforme" que decía "bien" tras
+perder una final). El fuzz encontró una negociación sin salida en el motor, arreglada.
+Detalle en el changelog.
+
+**Bloque autónomo del 29/11/2026** (PR #44, apilado sobre #43, para revisar): cuatro
+temporadas de "Armá el plantel" (subcampeón y ascenso, descenso desde la A, campeón de
+Plata, quiebra en la T4) y dos de Partida directa, jugadas por la interfaz. El partido: el
+que llega para el segundo tiempo juega, sacar al resentido no frena el plan de cambios y el
+que diste vuelta en la convocatoria entra al banco. El informe: momentos clave sin los
+cambios de rutina y con la canasta que definió un partido parejo (visible aunque esté
+plegado), la figura es la que más aportó en la planilla, "parejo" y "demoledor" según el
+margen. El vestuario no le hace decir "no jugué" al que jugó diez minutos, ni masticar
+bronca al que salió resentido, ni organizar las pizzas al que faltó, ni chicanear al que
+estaba enfermo. La espina clavada recuerda al club (los ids de rival se reasignan cada
+verano), el ascenso sin título es un momento memorable y el club que quebró no "desciende".
+Y textos: "−$55" en vez de "$-55", sponsor en minúscula, ningún sábado de más, plurales.
+Detalle en el changelog.
+
+**Bloque autónomo del 30/11/2026** (PR #45, apilado sobre #44, para revisar): la Carrera
+jugada más allá de la intro (libreta, inscripción, la T1 y la T2), una T2 de Partida directa
+con segundo equipo y una temporada en la Liga de la Plaza, por la interfaz. Lo más grande es
+una **medición**: la primera temporada de la Carrera se pierde por caja el 83% de las veces
+sin gestión (decisión arriba de todo, con perillas medidas). Lo arreglado: la Convocatoria
+muestra la fila entera a 1280×720 (el pie tapaba nombres y "2° tiempo"), el banco del
+partido dice quién todavía no llegó, el que "no falla" casi no se cae a último momento, el
+mercado de la T2 no inventa historias con el mundo ni repite frases, el vestuario no dice
+dos cosas del mismo jugador y lleva caras en sus frases, nadie dice "semana que viene"
+después del último partido, el cierre nombra al segundo equipo, lo de la previa no es del
+1er cuarto, y la Carrera no tiene "históricos" ni "exjugadores". Detalle en el changelog.
+
+**Bloque autónomo del 01/12/2026** (PR #46, apilado sobre #45, para revisar): una T1 y una
+T2 de Partida directa (subcampeón y ascenso; después 0-9 en la Divisional A), la
+pretemporada de la T2 y la T3, partidos con DT y a mano, y un barrido automático de
+desbordes por todas las pantallas a 1280×720, 1366×768 y 412×900. Lo más visible: **el
+relato del partido ya no queda tapado por la consola** en la notebook (la última jugada a la
+vista), el partido **avisa el puesto sin cubrir** antes del cuarto, Espacio también en el
+Tablero, y el cierre de la pretemporada lee al quinteto contra la liga elegida (perilla
+nueva medida). Coherencia: la figura rival que falta con su motivo real, peleas y reclamos
+de entrenamiento sin lesionados, el veredicto del jugador a prueba que ya no se pierde en el
+verano, nombres casi iguales. Y el celular: Tablero, la semana, Plantel, Liga, Finanzas, El
+club, Historia y la pretemporada en una columna, el marcador y el relato del partido. Del
+§3 de la UI V2: el que pasa a titular entra con un paso y el marcador late. Detalle en el changelog.
+
+**Bloque autónomo del 02/12/2026** (PR #47, apilado sobre #46, para revisar): una T1 y una
+T2 de "Armá el plantel" en difícil (pretemporadas de la T1, T2 y T3 incluidas), una T1 de
+Partida directa y la fundación de la Carrera, por la interfaz, más una lectura de los
+textos del fuzz. Lo más visible: **negociar con uno del plantel** ya no se come la gestión
+al dejarla pendiente ni le hace pedir la media beca que ya tiene; **cerrar la lista avisa a
+quién se deja afuera**; **El club dice cómo va cada encargo** ("3 de 5"); el lesionado del
+partido queda marcado en el banco; firmarle el cambio de día al delegado **mueve el partido**;
+"Sentar a los dos que no se bancan" sienta a los que mostró La semana aunque también haya
+asado; el vestuario del informe nunca queda mudo y los momentos clave llevan su cuándo como
+rótulo; el cierre no dice "caja sana" si la caja bajó; el diálogo de cierre de la
+pretemporada lista un riesgo por renglón. Y el celular: lo que quedaba
+pendiente (cabecera de la pretemporada, fixture del Calendario, "Pasarla sobre la hora").
+Detalle en el changelog.
+
+**Bloque autónomo del 03/12/2026** (PR #48, apilado sobre #47, para revisar): Partidas
+directas en medio y fácil hasta el cierre, "Armá el plantel" con la Liga del Comercio y la
+fundación de la Carrera, por la interfaz, y cuatro revisiones de "el texto promete algo que
+el motor no hace" (eventos; acciones, bajas e incidencias; pretemporada y cierre; radar y
+Finanzas). Lo más visible: **la charla ya no cura lesiones**, **la gorra no borra la deuda**,
+**"Salir campeones" es ganar la copa**, la asamblea que adelanta el horario **corre el
+fixture**, el acto escolar y el rival inundado **mudan la cancha**, el roce con juez severo
+es **roja directa** (no una "segunda técnica" inventada), el radar y Finanzas **cuentan el
+fiado atrasado**, la Convocatoria **avisa la baja tapada** por el plantel de pie, y el
+partido simulado se lee hasta la chicharra. Lo que pide decisión quedó abajo, con fecha
+03/12. Detalle en el changelog.
+
+**Bloque autónomo del 04/12/2026** (PR #49, apilado sobre #48, para revisar): Partida
+directa (T1 y T2) y "Armá el plantel" jugadas por la interfaz con un bot que elige al azar,
+más mediciones de qué se repite y qué no sale nunca. Lo más visible: **el Tablero avisa el
+momento del mundo** (el recital, el paro) con los que más chances tienen de faltar, y
+**pasar el partido de día lo esquiva**; **los eventos del historial salen** (la comisión y
+la racha del barrio pasan de 0-3 a 24 de cada 100 temporadas, con una perilla nueva) y el
+**"Reclamo de minutos" vuelve** (no salía nunca); un evento nuevo, **"Los finales que se
+escapan"**; **nadie repite su frase del vestuario en la temporada** (eran ~15 repeticiones
+por temporada) y la previa, el vestuario y las noticias tienen más de una voz; **un rival de
+cada seis** (era uno de cada cuatro) se apellida como los nuestros; "Silva **e** Ignacio
+Suárez"; el panel del rival no corta nombres a 1280. Medido: el guardado ronda los 500 kB
+después de quince temporadas. Lo que pide decisión, abajo (la escala de los niveles del
+rival). Detalle en el changelog.
+
+**Bloque autónomo del 05/12/2026** (PR #50, apilado sobre #49, para revisar): Partida
+directa (una temporada entera y partidos con el reloj corriendo) y la pretemporada de la
+Carrera jugadas por la interfaz con un bot. Lo más visible: **la incidencia del partido con
+el reloj corriendo entra entera** (a 1280×720 la tercera opción quedaba debajo de la
+consola: React reusaba el `<div>` del relato y le dejaba su alto); **evento nuevo del
+historial, "Después de la paliza"**; **los amigos de afuera reciben respuesta según el
+arquetipo**; **el encargo de caja mira hacia dónde va la caja** (no "viene flojo" en la
+fecha 3 si a ese ritmo se llega); el pie de la pretemporada dice lo que cuesta pasar de
+semana; **cinco decisiones con una opción que no convenía nunca** ahora tienen precio (la
+donación, la figura rival libre, la foto del almacén, la nota del barrio, el gimnasio
+prestado; el resto, abajo, para decidir); y coherencia ("Se muda de ciudad" ya no promete
+una última semana, la bronca con el arbitraje sólo tras una derrota ajustada, nadie pide
+cambiar "y rápido" después de la final, la lesión de la semana con sus semanas en la
+Convocatoria). Detalle en el changelog.
+
+**Bloque autónomo del 06/12/2026** (PR #51, apilado sobre #50, para revisar): Partida
+directa, "Armá el plantel" y la Carrera jugadas por la interfaz con un bot, más mediciones
+de qué queda tapado en la notebook. Lo más visible: **los mandos del DT (Cambios, Plan,
+Unidad, Referencia) entran enteros** a 1280×720, 1366×768 y 1536×864 (quedaban detrás de la
+consola), también entre cuartos; **lo que dejaron tus decisiones se lee en la
+Convocatoria** (la crónica del entrenamiento y el asado quedaba debajo de la fila de pie);
+**la pizarra del Quinteto en proporción** (círculos ovalados, `UI_V2_PENDIENTES` §1);
+**evento nuevo del historial, "La figura del momento"**; **sin emoji de colores** en la
+crónica, el relato, el informe y la ficha (íconos de línea); la final de Plata perdida queda
+entre los momentos memorables; después de una incidencia en el descanso el relato muestra
+cómo terminó el cuarto; el fixture del Calendario no se sale de su mes; y la conducta ya no
+dice "Recién llega" del plantel de siempre. Detalle en el changelog.
+
+**Bloque autónomo del 07/12/2026** (PR #52, apilado sobre #51, para revisar): Partida directa
+(en medio y en difícil, a 1280×720 y 1366×768), "Armá el plantel" y la Carrera jugadas por la
+interfaz con un bot, temporadas enteras con cierre y T2, más guardados inyectados para los
+casos raros. Lo más visible: **la decisión de una incidencia tiene respuesta enseguida** (lo
+que pasó con tu elección aparece debajo de la última jugada, "Para el 3er cuarto"; antes
+quedaba guardado hasta el cuarto siguiente); **la previa muestra primero lo de esta noche**;
+**la figura del partido no tiene menos nota que un compañero que aportó lo mismo**; **"Hablar
+con un jugador molesto" dice por qué todavía no** y **los avisos de bronca llevan a La
+semana**; **los avisos del Tablero tienen título corto** (el de la caja en rojo cortaba al
+tercero; un test lo vigila); **evento nuevo del historial, "Algunos vienen cuando hay sol"**;
+y coherencia de textos (la figura del momento que "nos viene salvando" con una de tres, la
+paliza que se da, títulos repetidos que ahora vigila el fuzz, la figura de una temporada
+cortada, la cancha del rival en el acto escolar). Lo que pide decisión, abajo (el clásico del
+barrio). Detalle en el changelog.
+
+**Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
+(tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
+
 ## Decisiones que están en la cancha de Gabi
+
+- **"El clásico del barrio" no sale nunca en la liga del arranque** (07/12/2026, medido en 100
+  temporadas de Partida directa). El evento pide un rival del mismo barrio que el club (Parque
+  Batlle), y en la Liga Universitaria · Divisional B no hay ninguno (Bohemios del Parque es de
+  Parque Rodó): sólo puede salir si el club se muda de liga (en la Nocturna, la Plaza o
+  Veteranos hay clubes de Parque Batlle). ¿Se le da un vecino al club en la B (por ejemplo,
+  pasar a Bohemios del Parque a Parque Batlle, que el nombre ya lo pide) o el clásico queda para
+  cuando el club cambie de liga? Es un dato de `clubLore.ts`, de la revisión del mundo de
+  octubre: por eso no lo toqué. (Los otros que no salieron, `dos_mercenarios` y `sponsor_hijo`,
+  piden dos mercenarios o un sponsor, y `libreta_vuelve` es de la Carrera: están bien.)
+
+- **Opciones de eventos que no convienen nunca** (05/12/2026, de una revisión de `events.ts`
+  y `preseasonEvents.ts`; cuatro ya salieron, ver el changelog). En estas, una opción es igual
+  o peor en todo que otra del mismo evento, así que la decisión no es tal: `quiere_abandonar`
+  ("Dejarlo ir" se va igual y baja el clima; convencerlo, en el peor caso, se va sin bajarlo),
+  `dos_mercenarios`, `grupo_caliente` ("que se desahoguen" sólo resta), `amigo_talentoso`
+  ("no hay lugar" pierde contra probarlo y descartarlo después), `racha_factura` con la
+  promesa rota ("hacerse el distraído"), `bronca_fuerte` ("mirar para otro lado" es peor que
+  el peor resultado de la reunión), `sponsor_hijo` ("decir que no"), `multa_duplicada` y
+  `multa_liga` (no pagar sale más caro y no posterga nada), y en la pretemporada
+  `ps_rifa_urgente` ("no hay tiempo" no ahorra nada) y `ps_confirmado_desaparece` ("darle
+  espacio"). Además, en `asamblea_liga` los "árbitros pagos" cobran los $40 a todos y "la liga
+  se pone seria" no hace nada. Algunas pueden ser a propósito (la salida cómoda que es peor),
+  pero hoy ni siquiera son cómodas: no ahorran plata, gestión ni riesgo. Recomiendo darle a
+  cada una lo que su texto promete (ahorrar plata, trabajo o el riesgo) con números chicos,
+  como se hizo con las cuatro de este bloque. ¿Va?
+
+- **Eventos que prometen algo que el motor no hace** (03/12/2026, de una revisión de
+  `events.ts`; lo que era arreglo directo ya salió, ver el changelog: el horario de la
+  asamblea, las canchas mudadas, el préstamo que vuelve, el bono que pasó a reconocimiento).
+  Quedan tres que piden elegir entre hacer la mecánica o cambiar el texto: (1) la asamblea
+  de delegados aprueba "multa al que juega con seis" y nadie la cobra nunca; (2) el jugador
+  que se va con el DT rival (`dt_rival_tienta`, `oferta_rival`) "lo vas a tener enfrente",
+  pero no pasa al plantel de ese club (el verano lo manda a uno al azar); (3) en
+  `arbitro_de_la_fecha`, "va a jugar con la boca cerrada" no baja sus chances de técnica.
+  Recomiendo hacer las tres mecánicas, que son chicas y coherentes: multa de $20 al que
+  presenta seis, mudar al que se va al plantel del rival, sacarlo del sorteo de técnicas
+  ese partido. (1) y (3) piden un dato nuevo en el guardado (con su migración y su test).
+
+- **Dos que encontró la revisión de acciones e incidencias** (03/12/2026; lo directo ya
+  salió, ver el changelog). (a) **El sponsor se pierde en el verano** aunque haya renovado:
+  la temporada nueva arranca sin contrato y sin noticia. ¿El contrato cruza el verano (y
+  se renueva o no según la condición), o el verano lo corta y alcanza con decirlo en el
+  cierre? Recomiendo que cruce: "cumplilo y renueva" es la promesa de la acción.
+  (b) **"Que siga en cancha" contra el plan de cambios**: en las incidencias, "Hablarle desde
+  el banco", "Bancarlo y calmarlo", "Dejarlo, que juegue con cuidado" o "Que siga si aguanta"
+  lo dejan en cancha, pero con "Rota solo" el plan lo puede sacar al cuarto siguiente y el
+  riesgo (técnica, quinta, lesión) no corre, mientras que el costo de "con cuidado" (la
+  defensa más floja) sí. ¿El que decidiste dejar en cancha queda fijo ese cuarto, o se
+  aclara en la opción que el plan manda? Recomiendo lo primero.
+
+- **Dos de la revisión de pretemporada y cierre** (03/12/2026; lo directo ya salió).
+  (a) **El cierre no mira el fiado**: "Cerrar la temporada con al menos $X en caja" y la
+  nota de "Salud financiera" se juzgan con la caja cruda, y la deuda de la inscripción se
+  cobra recién al abrir la pretemporada: se puede leer "Cumplido" con $400 y arrancar el
+  verano con $160. ¿La caja del cierre descuenta lo que se debe? Recomiendo que sí, y que
+  el cierre lo diga ("$400 en caja, $240 después de saldar la ficha"). (b) **La promesa "No entrenar regularmente"** (una condición del mercado)
+  no tiene efecto: el jugador entrena y mejora igual y entrenarlo no cuesta nada. ¿Se
+  cumple (no suma con el entrenamiento y se queja si lo hacés ir) o la condición se saca?
+
+- **Tres del informe del partido** (03/12/2026; lo directo ya salió). (a) **"Terminó
+  fundido"**: el informe lo dice de todo el que jugó los 40, y el Quinteto avisa que "llegan
+  fundidos al final", pero con zona y colectivo termina con ~54 de piernas y la convocatoria
+  siguiente no lo marca (fundido es ≤46). ¿El texto mira las piernas reales o jugar los 40
+  tiene que fundir de verdad? (b) **Dos escalas para "quién es más fuerte"**: el Quinteto
+  compara la fuerza ya descontada por físico y ánimo ("el rival parece más fuerte") y el
+  informe la técnica pura ("la diferencia de nivel estuvo a favor nuestro", y el batacazo):
+  se pueden contradecir en el mismo partido. Recomiendo que el informe use la misma que
+  el Quinteto. *Medido el 04/12:* en 180 partidos de Partida directa, "la diferencia de
+  nivel estuvo a favor nuestro" sale en el 81% de las victorias, también contra "Rival
+  duro" (la técnica de los nuestros, ~75, contra la fuerza del rival, ~58, siempre da más
+  de 7 de diferencia). Y hay **una tercera escala a la vista en el partido**: el panel del
+  rival muestra el nivel de sus jugadores (≈45-60 contra un "Rival parejo") y el Quinteto
+  el de los nuestros (≈71-83), así que todo rival parece muy inferior; sin embargo, contra
+  "Rival parejo" se gana el 67%, contra "Rival duro" el 47% y contra "Candidato" el 15%
+  (las etiquetas están bien calibradas; los números no). Recomiendo mostrar los dos
+  equipos en la misma escala (la de la fuerza en cancha, con físico y ánimo) en el
+  Quinteto, el panel del rival y el informe; es un cambio de presentación, sin tocar el
+  motor ni el balance. (c) **El desgaste de la defensa agresiva** se cuenta por la defensa del
+  arranque de cada cuarto y se reparte entre todos según sus minutos, no entre los que la
+  corrieron, como dice el texto.
+
+- **Cuatro de la ficha y el segundo equipo** (03/12/2026; la lesión del partido ya salió).
+  (a) "Lleva N semanas **sin ser titular**" cuenta en realidad las semanas **sin jugar un
+  minuto**: el que entra 10' del banco nunca tiene la nota. ¿Se cambia el texto ("sin
+  entrar") o el contador? (b) "**Al borde: una semana más así y busca otro club**": se va
+  seguro sólo con la motivación bajo 18; si no, es una chance por semana, y si la bronca
+  se enfría puede quedar "al borde" para siempre. (c) La ficha cuenta como "**movidas del
+  grupo**" cualquier cosa social (también peleas y reclamos) y como **ausencias** las que
+  se dieron vuelta con una gestión. (d) **El segundo equipo** "juega toda la temporada",
+  pero su torneo es de 7 fechas sin fecha límite de inscripción: anotado en la semana 4 de
+  9, no termina (sin podio ni prestigio). ¿Se cierra la inscripción o el torneo se ajusta?
+
+- **La primera temporada de la Carrera se pierde por caja casi siempre** (30/11/2026, la más
+  urgente). Medido por primera vez (`npm run sim:carrera`, ver
+  [`design/BALANCE.md`](design/BALANCE.md#la-primera-temporada-de-la-carrera-nov-2026-medida-por-primera-vez)):
+  de 40 clubes que se inscriben bien, **33 se retiran por caja en la T1 sin gestión, 17 de
+  ellos en la fecha 2**; con una rifa por semana, igual; con rifa y sponsor todas las semanas,
+  9. Jugándolo en el navegador pasó lo mismo: inscripto con $38 y la fecha 2 fue la última.
+  La quiebra en dos pasos (22/9) se decidió justamente por "una Carrera que perdía el club en
+  la fecha 2 por dos pesos", pero el motivo de fondo sigue: la entrega a cuenta del fiado deja
+  la caja en $0 y diez fichas a $30 con becas y medias cuotas apenas tocan los $245 de cancha
+  y árbitros. ¿Cuánto tiene que apretar la caja en la Carrera? Si la respuesta es "que se
+  pueda sobrevivir haciendo algo", las perillas medidas (40 clubes, sin gestión / rifa
+  semanal / rifa y sponsor) son: (a) que la liga deje una semana de gastos en caja al fiar y
+  cobre la cuota del fiado sólo si después queda esa semana: 60% / 60% / 18%; (b) una cancha
+  más barata para el club recién fundado en su primera temporada (el "galpón del barrio",
+  $120 en vez de $165): 38% / 30% / 3%; (c) más plata de arranque (no medida: el fiado se la
+  lleva). Recomiendo (b): sin hacer nada todavía se pierde más de un tercio de las veces,
+  pero el que busca sponsor y hace la rifa se salva, como en el club en marcha (0 de 60
+  quiebras con gestión mínima). Es una perilla nueva en `BALANCE.carrera` y una línea en la
+  economía semanal.
+
+- **¿Quién paga el pase de un fichaje?** (01/12/2026) En el mercado, el club paga siempre el
+  pase del que ficha ("Ficharlo ($140)"). Algunos piden como condición "que el club pague su
+  pase" (`fichaje_pagado`), que entonces no pide nada nuevo; y al revés: si le decís "vení
+  igual, sin condiciones" y acepta, el pase lo paga él y el club no pone un peso. O sea, el
+  que pone esa condición sale **más barato** que el que no pone ninguna. Visto jugando la
+  pretemporada de la T3 (Walter Giménez, base, pase de $110). Dos salidas: (a) el pase lo
+  paga el jugador salvo que pida lo contrario: sin condición el fichaje no le cuesta pase al
+  club, y "que el club pague su pase" pasa a ser una condición de verdad (abarata el mercado:
+  hay que medirlo con `npm run sim` y en la pretemporada); (b) la condición pasa a ser otra
+  cosa que sí cueste (por ejemplo, el pase y además la cuota becada) y el "sin condiciones"
+  sigue pagando el club. Recomiendo (a), que es lo que dice la palabra, midiendo la caja de
+  la pretemporada antes y después.
+  *Lo mismo con las becas (02/12/2026):* en el mercado y la libreta hay quienes "exigen" lo
+  que ya iban a hacer: el primo de la Carrera "pagaría media cuota · exige pagar media
+  cuota", y varios del mercado "no piensan pagar cuota · exigen no pagar cuota". Aceptar no
+  cuesta nada y negarse los puede ofender. En el plantel propio ya se arregló (el de media
+  beca pide la entera); en el mercado conviene decidirlo junto con el pase: o la actitud
+  pasa a ser "pagaría entera" cuando la condición es la beca (la condición cuesta), o la
+  condición se va y queda sólo la actitud.
+
+- **¿Cómo se llama "la comisión" en la primera temporada de la Carrera?** (30/11/2026) El
+  diseño dice que el club recién fundado "no tiene una comisión: tiene a los que pusieron
+  plata" (`objectives.ts`, y así lo dice la noticia del arranque), pero el resto del juego
+  sigue diciendo comisión: "Lo que pide la comisión" en El club, "La nota de la comisión" en
+  el cierre, "La comisión ya avisó" en el radar de la caja (que en la Carrera sale casi
+  siempre, ver la decisión de arriba) y "La comisión ya había avisado" en la quiebra. Son una
+  docena de textos; el cambio es mecánico, lo que falta es el nombre. "Los que pusieron
+  plata" obliga a pasar los verbos a plural ("ya avisaron"); un colectivo en singular ("la
+  barra fundadora", "la mesa chica") los deja como están. ¿Cuál va? ¿Y en la T2 ya hay
+  comisión?
+
+- **¿El quinteto sugerido respeta las promesas de titularidad?** (29/11/2026) Cada semana,
+  al largar la lista, el juego vuelve a armar el quinteto por nivel y no mira lo prometido.
+  Jugando la T1, a Ferrari se le prometió ser titular en la pretemporada; Techera (≈73) le
+  gana el puesto de escolta (≈70), así que cada semana la Convocatoria lo deja en el banco
+  y el Quinteto avisa "Le prometiste titularidad a Nico Ferrari y hoy no arranca". Si no lo
+  cambiás a mano todas las semanas, la promesa se rompe sola ("sigue con la promesa
+  incumplida atragantada"), y lo que armaste la semana anterior no se guarda. Dos salidas:
+  (a) la sugerencia pone de titular al prometido si está disponible y puede arrancar (romper
+  la promesa pasa a ser algo que hacés a propósito); (b) se deja como está y la decisión
+  sigue siendo semanal. Recomiendo (a): la tensión de la promesa sigue (el prometido puede
+  ser peor que el otro), pero deja de ser un trámite que se olvida.
+
+- **¿Tantos "se ven titulares"?** (28/11/2026) Con el plantel de arranque, 6 a 8 de 12 se
+  ven titulares, en cancha entran 5, y en cada temporada jugada en el navegador hubo 2 o 3
+  "masticando bronca por sus minutos" de punta a punta (Pereyra llegó a 6 semanas). Es
+  coherente con el diseño (la bronca regula el plantel largo), pero hace que el aviso sea
+  casi permanente en el Tablero. Si se quiere menos ruido, la perilla es cuántos esperan
+  ser titulares (`expectedRole`), no la bronca; si está bien así, no se toca.
+
+- **La barra de secciones de la maqueta v4** (texto con subrayado naranja, sin íconos ni
+  teclas) sigue pendiente en `UI_V2_PENDIENTES.md` §2. No la hice: cambia el chrome de todo
+  el juego y saca las teclas y los avisos de cada sección. ¿Va como en la maqueta, o se
+  queda la de ahora?
+
+- **La Carrera arranca en "Inscripción"**: la semana 1 abre en "¿Dónde jugamos?" con 0
+  confirmados, y lo que hay que hacer primero es abrir la libreta. ¿Que la Carrera abra en
+  La libreta mientras no haya nadie confirmado? (Es un cambio de una línea.)
+
+- **¿Salir campeón tiene que aflojar las broncas por minutos?** (27/11/2026) Después de
+  ganar la Copa de Plata, dos del plantel siguieron "masticando bronca por sus minutos" en
+  el informe de la final. Es coherente con el motor (la bronca es por minutos, no por
+  resultado), pero se lee frío en el mejor momento de la temporada. Si va, es un
+  `easeGrievance` chico para los que tienen bronca por `minutos` al ganar una final; si no,
+  queda así.
 
 - **¿La pretemporada de la Carrera tiene que apretar?** `npm run sim:carrera` mide que
   pidiendo favores al azar se llega a inscribirse el 90% de las veces, y con cabeza (el
@@ -159,6 +478,9 @@ tanto coherencia, contenido o partir el chunk del juego (701 kB en oct 2026).
   distintas ya está* (23/9): la cena del club (quién la lleva → qué hacer con las tarjetas →
   cómo cerrar la noche), con lo decidido viajando en `payload`; los números son de
   primera mano y están en `CENA` (`events.ts`) por si a Gabi le parecen fuertes o flojos.
+  *Del historial ya hay seis* (dic 2026): a la comisión y la racha del barrio se sumaron
+  los finales que se escapan, la paliza, la figura del momento (11 de cada 100 temporadas) y
+  el que falta seguido (15 de cada 100).
 - **Mediano plazo**: clima liviano (suspensiones, público, recaudación), más profundidad
   táctica (matchups, ritmo), lesiones con recuperación progresiva, influencias entre
   jugadores (un líder que se va arrastra amigos), sponsors y actividades sociales.

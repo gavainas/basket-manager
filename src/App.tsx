@@ -22,6 +22,7 @@ import { ClubLink, OpenClubContext } from './ui/ClubLink';
 import { ClubProfile } from './ui/ClubProfile';
 import { USER_CLUB_ID } from './game/world';
 import { activePlayers, clubRecord } from './game/match';
+import { cuotaAlDia } from './game/economy';
 import { NavigateTabContext, type AppFocus, type AppTab } from './ui/nav';
 import { SeasonEndScreen } from './ui/SeasonEndScreen';
 import { HistoryView } from './ui/HistoryView';
@@ -346,6 +347,20 @@ export default function App() {
               ? 'Terminó el partido: mirá el informe'
               : 'Dirigí el partido cuarto a cuarto'
             : 'Mirá el resultado del partido';
+  /* El botón de la barra lleva a la etapa en curso: con el partido en juego
+     decía "Ir a la semana" mientras el Tablero decía "Volver al partido". */
+  const irA =
+    state.phase === 'callUp'
+      ? 'Ir a la convocatoria'
+      : state.phase === 'lineup'
+        ? 'Ir al quinteto'
+        : state.phase === 'match'
+          ? matchOver
+            ? 'Ver el informe'
+            : 'Volver al partido'
+          : state.phase === 'matchResult'
+            ? 'Ver el informe'
+            : 'Ir a la semana';
   const recordSub = record.today
     ? `${record.today.finished ? 'hoy' : 'en juego'} ${score?.f ?? record.today.scoreFor}-${score?.a ?? record.today.scoreAgainst}`
     : 'en la liga';
@@ -356,7 +371,7 @@ export default function App() {
      "12 / 13 jugadores" mientras El club decía "8 activos" y la Plantilla
      listaba 8 renglones. Un solo denominador en todo el juego. */
   const enElPlantel = activePlayers(state.players);
-  const alDia = enElPlantel.filter((p) => p.weeksUnpaid === 0).length;
+  const alDia = enElPlantel.filter(cuotaAlDia).length;
   const semanaLabel =
     state.week <= state.seasonLength
       ? `${Math.min(state.week, state.seasonLength)}`
@@ -540,7 +555,7 @@ export default function App() {
               className="avanzar primary"
               onClick={() => navigate('semana')}
             >
-              Ir a la semana →
+              {irA} →
             </button>}
           </div>
         </div>

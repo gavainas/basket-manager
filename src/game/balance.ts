@@ -237,6 +237,11 @@ export const BALANCE = {
     upsetWeeksToAlBorde: 2,
     eventChance: 0.65,
     eventCooldownWeeks: 4, // un evento no se repite hasta pasadas estas semanas
+    // Si un evento que mira el historial (la comisión tras tres derrotas, la
+    // racha de tres victorias, los finales perdidos) se puede dar, pasa adelante
+    // del sorteo común con esta chance (dic 2026; con peso común salían en 0-3
+    // de cada 100 temporadas).
+    situacionalChance: 0.7,
     // La deriva del clima hacia 55: un punto por semana, y más cuando está
     // muy arriba (el grupo hay que alimentarlo; a 99 no se queda solo).
     climateGravityOver70: 2,
@@ -368,6 +373,12 @@ export const BALANCE = {
     weeks: 4,
     gestionesPerWeek: 3, // contactos/charlas por semana
     minPlayers: 8, // mínimo para inscribir al equipo
+    // La lectura del cierre ("el quinteto tiene nivel para pelear arriba"): el
+    // promedio visible de los cinco mejores se lee contra la fuerza de los
+    // rivales de la divisional, que va en otra escala. Medido (dic 2026, 40
+    // temporadas): el plantel de arranque promedia ~73 y rinde como un rival
+    // de 62 (termina a mitad de tabla). Ver design/BALANCE.md.
+    quintetoVsRival: 11,
     marketSize: 16, // fichables visibles por pretemporada
     weeklyUpkeep: 40, // mantenimiento del club por semana de pretemporada
     eventChance: 0.75,

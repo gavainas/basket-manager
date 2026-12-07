@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { canEnterCourt } from '../src/game/match';
-import { esCalenton } from '../src/game/narrative';
+import { esCalenton, rollRefIncident } from '../src/game/narrative';
+import { Rng } from '../src/game/rng';
+import { USER_TEAM_ID, userFixtureOfWeek } from '../src/game/world';
 import type { GameState, PendingRefIncident } from '../src/game/types';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
@@ -161,5 +163,58 @@ describe('las incidencias del partido (sep 2026)', () => {
     let s = jugarPartidoEntero(hastaElPartido(7));
     s = paso(s, { type: 'FINISH_MATCH' });
     expect(s.phase).toBe('matchResult');
+  });
+});
+
+describe('el juez casero cobra para el local (nov 2026)', () => {
+  it('"cobra todo en contra y el gimnasio festeja" sólo sale de visitante', () => {
+    const base = hastaElPartido(11);
+    const fx = userFixtureOfWeek(base.world, base.week)!;
+    const conLocalia = (local: boolean): GameState => {
+      const s: GameState = structuredClone(base);
+      const f = s.world.fixtures.find((x) => x.id === fx.id)!;
+      const otro = f.homeTeamId === USER_TEAM_ID ? f.awayTeamId : f.homeTeamId;
+      f.homeTeamId = local ? USER_TEAM_ID : otro;
+      f.awayTeamId = local ? otro : USER_TEAM_ID;
+      // Desde dic 2026 la localía es la cancha (la fecha mudada por el acto escolar).
+      f.venueId = local ? 'vn_user' : s.world.teams.find((t) => t.id === otro)!.venueId;
+      s.live = { ...s.live!, refStyle: 'casero', refName: 'Cacho Ferreira', refTension: 0, pendingIncident: undefined };
+      return s;
+    };
+    const caseros = (local: boolean) => {
+      let n = 0;
+      for (let seed = 1; seed <= 300; seed++) {
+        const s = conLocalia(local);
+        const enCancha = s.players.filter((p) => s.live!.onCourt.includes(p.id));
+        rollRefIncident(s, s.live!, enCancha, 1, new Rng(seed));
+        if (s.live!.pendingIncident?.kind === 'casero') n += 1;
+      }
+      return n;
+    };
+    expect(caseros(true)).toBe(0);
+    expect(caseros(false)).toBeGreaterThan(0);
+  });
+});
+
+describe('el roce con juez severo es roja directa, no "segunda técnica" (dic 2026)', () => {
+  it('dejar que se calienten deja un riesgo de roja; si se cumple, el relato no inventa una primera técnica', () => {
+    let rojas = 0;
+    for (let seed = 1; seed <= 24; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_MATCH_PLAN', plan: 'manual' });
+      const p = s.live!.onCourt[0];
+      s = conIncidencia(s, { kind: 'roce', playerId: p }, 'estricto');
+      s = paso(s, { type: 'INCIDENT_CHOICE', index: 2 });
+      expect(s.live!.riesgos?.some((r) => r.playerId === p && r.kind === 'roja')).toBe(true);
+      expect(s.live!.riesgos?.some((r) => r.playerId === p && r.kind === 'expulsion')).toBe(false);
+      s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+      s = paso(s, { type: 'PLAY_QUARTER' });
+      const notas = (s.live!.quarters[1].tramos ?? []).flatMap((t) => t.notes ?? []);
+      expect(notas.some((n) => /Segunda técnica/.test(n))).toBe(false);
+      if (notas.some((n) => /roja directa/.test(n))) {
+        rojas += 1;
+        expect(s.live!.fueraDelPartido).toContain(p);
+      }
+    }
+    expect(rojas).toBeGreaterThan(0);
   });
 });

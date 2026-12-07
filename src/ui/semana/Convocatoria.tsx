@@ -8,11 +8,13 @@
 // que se puede hacer con cada una. Abajo, el plantel de pie sobre el parquet:
 // los que vienen adelante, los que no, en gris después del corte.
 
-import { useContext, type CSSProperties } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player, Position } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
-import { Icon, type IconName } from '../Icon';
+import { getAction } from '../../game/actions';
+import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
@@ -29,48 +31,67 @@ const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: stri
 
 const POS_CORTO: Record<Position, string> = { Base: 'BAS', Escolta: 'ESC', Alero: 'ALE', 'Ala-Pívot': 'ALA', Pívot: 'PIV' };
 
-/** En la fila de pie entra el apodo si lo tiene, y si no el apellido (como en el Tablero). */
-function nombreCorto(name: string): string {
-  const nick = name.match(/"([^"]+)"/);
-  return nick ? nick[1] : shortName(name);
-}
-
-/** Crónica del asado: quiénes estuvieron en la mesa y qué dejó la noche. */
-function AsadoCronica({ state }: { state: GameState }) {
+/**
+ * Crónica del asado: quiénes estuvieron en la mesa y qué dejó la noche.
+ * `enLista`: va colgada del renglón "Organizar asado" de lo que dejaron tus
+ * decisiones, que ya dice cuántos fueron y cómo salió; sin título propio.
+ */
+function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: boolean }) {
+  const [verPorQue, setVerPorQue] = useState(false);
   const report = state.lastAsado;
   if (!report || report.week !== state.week) return null;
   const info = ASADO_TIER_INFO[report.tier];
   const byId = (id: string) => state.players.find((p) => p.id === id);
   const attended = report.attended.map(byId).filter((p): p is Player => !!p);
   const total = state.players.filter((p) => !p.leftClub).length;
+  const faltaron = report.missed.map((m) => ({ m, p: byId(m.playerId) })).filter((x): x is { m: (typeof report.missed)[number]; p: Player } => !!x.p);
+  // Con mesa llena las caras van solas (el nombre, al pasar el mouse): lo que
+  // cuenta es quién faltó, y con los nombres la crónica ocupaba dos renglones
+  // de caras más uno o dos por cada ausente, todo debajo de la fila de pie en
+  // la notebook (dic 2026). Con poca gente, cada cara con su nombre.
+  const conNombre = attended.length <= 5;
   return (
-    <section className="sem-cronica" aria-label="El asado">
-      <div className="v1-eyebrow">
-        <Icon name={info.icon} size={13} /> <b className={info.cls}>{info.title}</b> · {attended.length} de {total} en la mesa
-        {report.rained && ' · con lluvia'}
-      </div>
+    <section className={enLista ? 'sem-cronica-asado en-lista' : 'sem-cronica sem-cronica-asado'} aria-label="El asado">
+      {!enLista && (
+        <div className="v1-eyebrow">
+          <Icon name={info.icon} size={13} /> <b className={info.cls}>{info.title}</b> · {attended.length} de {total} en la mesa
+          {report.rained && ' · con lluvia'}
+        </div>
+      )}
       {attended.length > 0 && (
-        <div className="sem-caras-fila">
+        <div className={`sem-caras-fila${conNombre ? '' : ' solo-caras'}`}>
           {attended.map((p) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
-              <Cara p={p} size={30} />
-              <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>
+              <Cara p={p} size={conNombre ? 30 : 28} />
+              {conNombre && <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>}
             </span>
           ))}
         </div>
       )}
-      {report.missed.map((m) => {
-        const p = byId(m.playerId);
-        if (!p) return null;
-        return (
-          <p key={m.playerId} className="v1-frase">
-            <PlayerLink id={p.id}>{p.name}</PlayerLink> no fue: {m.reason}
+      {faltaron.length > 0 && (
+        <p className="v1-frase">
+          {faltaron.length === 1 ? 'No fue ' : 'No fueron '}
+          {faltaron.map(({ p }, i) => (
+            <span key={p.id}>
+              {i > 0 && (i === faltaron.length - 1 ? ` ${conjuncionY(shortName(p.name))} ` : ', ')}
+              <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>
+            </span>
+          ))}
+          .{' '}
+          <button className="sem-por-que" aria-expanded={verPorQue} onClick={() => setVerPorQue((v) => !v)}>
+            {verPorQue ? 'Ocultar' : 'Por qué'} {verPorQue ? '▴' : '▾'}
+          </button>
+        </p>
+      )}
+      {verPorQue &&
+        faltaron.map(({ m, p }) => (
+          <p key={m.playerId} className="v1-frase sem-por-que-txt">
+            <PlayerLink id={p.id}>{p.name}</PlayerLink>: {m.reason}
           </p>
-        );
-      })}
+        ))}
       {report.highlights.map((h, i) => (
         <p key={i} className="v1-frase sem-cita">
-          {h}
+          <TextoConIcono text={h} />
         </p>
       ))}
     </section>
@@ -86,13 +107,78 @@ function estadoEntrada(e: CallUpEntry): { cls: 'good' | 'warn' | 'bad'; label: s
   return { cls: 'bad', label: 'No viene' };
 }
 
+/** Donde empieza lo que tapa: las cabezas del plantel de pie, no el degradé de arriba. */
+function bordeQueTapa(base: HTMLElement): number {
+  return (base.querySelector('.fila-depie') ?? base).getBoundingClientRect().top;
+}
+
+/**
+ * Las bajas con algo para decidir que quedan tapadas por el pie (dic 2026).
+ * A 1280×720, con dos bajas, el plantel de pie (que viaja pegado al pie) tapaba
+ * los botones de la segunda: "Aceptar que no viene" no se veía, y "Armar el
+ * quinteto" sí, así que la baja se podía pasar sin enterarse de que había algo
+ * para hacer. Cuentan las que tienen algo para intentar (la gripe de cama sólo
+ * se acepta, como en "por resolver"). Devuelve los nombres de las que tienen sus botones debajo del
+ * plantel de pie, para que el pie lo diga y lleve hasta ellas.
+ */
+function usePendientesTapadas(panel: RefObject<HTMLElement>, pie: RefObject<HTMLElement>) {
+  const [tapadas, setTapadas] = useState<string[]>([]);
+  const medir = () => {
+    const p = panel.current;
+    const base = pie.current;
+    if (!p || !base) return;
+    // En el celular el pie no es fijo (ver styles.css): nada queda tapado.
+    if (getComputedStyle(base).position !== 'sticky') {
+      setTapadas((t) => (t.length ? [] : t));
+      return;
+    }
+    const borde = bordeQueTapa(base);
+    const nombres = [...p.querySelectorAll<HTMLElement>('[data-pendiente]')]
+      .filter((el) => (el.querySelector('.sem-botones') ?? el).getBoundingClientRect().bottom > borde)
+      .map((el) => el.dataset.pendiente!);
+    setTapadas((t) => (t.join('|') === nombres.join('|') ? t : nombres));
+  };
+  useLayoutEffect(medir);
+  useEffect(() => {
+    // El scroll es el de `.app-shell` y no burbujea: se escucha en captura.
+    window.addEventListener('resize', medir);
+    window.addEventListener('scroll', medir, true);
+    return () => {
+      window.removeEventListener('resize', medir);
+      window.removeEventListener('scroll', medir, true);
+    };
+    // medir sólo lee refs y el DOM: alcanza con la primera.
+  }, []);
+  const mostrar = () => {
+    const destino = [...(panel.current?.querySelectorAll<HTMLElement>('[data-pendiente]') ?? [])].find(
+      (x) => x.dataset.pendiente === tapadas[0]
+    );
+    const base = pie.current;
+    const scroller = destino?.closest<HTMLElement>('.app-shell');
+    if (!destino || !base || !scroller) return;
+    // scrollIntoView no sabe del pie fijo (centra detrás de él): se baja a mano
+    // lo justo para que los botones queden arriba del plantel de pie.
+    const botones = destino.querySelector('.sem-botones') ?? destino;
+    const falta = botones.getBoundingClientRect().bottom - (bordeQueTapa(base) - 16);
+    // Sin pasarle el foco a un botón: con Espacio, el segundo toque
+    // elegiría esa gestión sin querer.
+    scroller.scrollBy({ top: falta, behavior: 'smooth' });
+  };
+  return { tapadas, mostrar };
+}
+
 export function CallUpPanel({ state, dispatch }: Props) {
   const open = useContext(OpenProfileContext);
   /* Espacio sigue el camino de la semana donde no hay nada que decidir: pasar
      de la convocatoria al quinteto, del quinteto al partido y del informe a la
      semana siguiente. En "La semana" NO, a propósito: ahí Espacio elegiría por
      vos entre largar la lista temprano o sobre la hora, que es la decisión. */
-  useEspacio(() => dispatch({ type: 'PROCEED_TO_LINEUP' }));
+  const bajasRef = useRef<HTMLElement>(null);
+  const pieRef = useRef<HTMLDivElement>(null);
+  const { tapadas, mostrar } = usePendientesTapadas(bajasRef, pieRef);
+  // Con una baja por decidir tapada, el pie no dice "Espacio también sigue":
+  // Espacio la muestra primero (como el aviso), y con todo a la vista, sigue.
+  useEspacio(() => (tapadas.length > 0 ? mostrar() : dispatch({ type: 'PROCEED_TO_LINEUP' })));
   const rival = state.rivals.find((r) => r.id === state.schedule[state.week - 1])!;
   const entries = state.callUp;
   // En la planilla va todo lo que pide atención o tiene historia que contar:
@@ -109,10 +195,24 @@ export function CallUpPanel({ state, dispatch }: Props) {
   const enElPlantel = state.players.filter((p) => !p.leftClub).length;
   const tarde = state.callUpTiming === 'tarde';
   const nadaQueVer = outs.length === 0 && stillInjured.length === 0 && suspended.length === 0;
-  const pendientes = outs.filter(
-    (e) => (e.exhausted && !e.resolved) || (e.status === 'ausente' && !e.resolved && !tarde && e.reasonId)
+  // El renglón del asado elegido en La semana lleva colgada su crónica.
+  const asadoEnLog = state.lastAsado?.week === state.week ? state.actionsLog.findIndex((l) => l.startsWith(`${getAction('asado').name}:`)) : -1;
+  /* Las bajas que todavía se pueden gestionar son las mismas bajas, no "cosas" aparte:
+     antes decía "2 bajas y 2 cosas para resolver" con dos renglones en la planilla. Las
+     otras cosas (el fundido que vino igual) sí se suman. */
+  const bajasPorResolver = outs.filter(
+    // Sólo las que tienen algo para intentar: la gripe de cama no se "resuelve", se acepta.
+    (e) =>
+      e.status === 'ausente' &&
+      !e.resolved &&
+      !tarde &&
+      !!e.reasonId &&
+      (reasonById(e.reasonId)?.actions.length ?? 0) > 0 &&
+      !(e.exhausted && !e.resolved)
   ).length;
+  const otrasPorResolver = outs.filter((e) => e.exhausted && !e.resolved).length;
 
+  const nombresDelPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
   // El plantel de pie: por puesto, los que no vienen al final y en gris.
   const personas: PersonaDePie[] = state.players
     .filter((p) => !p.leftClub)
@@ -130,7 +230,10 @@ export function CallUpPanel({ state, dispatch }: Props) {
           fuera = true;
         }
       } else if (e.status === 'lesionado') {
-        estado = { cls: 'bad', label: 'Lesionado' };
+        // El que se lesionó esta semana (el picado, el laburo) lleva sus
+        // semanas como los que ya venían lesionados (dic 2026: decía
+        // "Lesionado" al lado de "Lesión · 1 sem").
+        estado = { cls: 'bad', label: p.injuryWeeks > 0 ? `Lesión · ${p.injuryWeeks} sem` : 'Lesionado' };
         fuera = true;
       } else if (e.status !== 'confirmado') {
         estado = { cls: 'bad', label: 'No viene' };
@@ -144,7 +247,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
       }
       return {
         id: p.id,
-        nombre: nombreCorto(p.name),
+        nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
         sub: POS_CORTO[p.position],
         estado,
@@ -179,10 +282,25 @@ export function CallUpPanel({ state, dispatch }: Props) {
                   <b className={bajas > 0 ? 'bad' : 'good'}>
                     {bajas === 0 ? 'Ninguna baja' : bajas === 1 ? '1 baja' : `${bajas} bajas`}
                   </b>
-                  {pendientes > 0 && (
+                  {bajasPorResolver > 0 && (
+                    <>
+                      ,{' '}
+                      <b className="warn">
+                        {bajasPorResolver === bajas
+                          ? bajas === 1
+                            ? 'por resolver'
+                            : bajas === 2
+                              ? 'las dos por resolver'
+                              : `las ${bajas} por resolver`
+                          : `${bajasPorResolver} por resolver`}
+                      </b>
+                    </>
+                  )}
+                  {otrasPorResolver > 0 && (
                     <>
                       {' '}
-                      y <b className="warn">{pendientes === 1 ? '1 cosa' : `${pendientes} cosas`}</b> para resolver
+                      y <b className="warn">{otrasPorResolver === 1 ? '1 cosa' : `${otrasPorResolver} cosas`}</b>{' '}
+                      {bajasPorResolver > 0 ? 'más ' : ''}para resolver
                     </>
                   )}
                   .{' '}
@@ -192,7 +310,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
                 </>
               )}{' '}
               <span title="Dificultad de faltas elegida al crear la partida">
-                Faltas: {BALANCE.absenceDifficulty[state.absenceDifficulty ?? 'medio'].label.toLowerCase()}.
+                Faltas y lesiones: nivel {BALANCE.absenceDifficulty[state.absenceDifficulty ?? 'medio'].label.toLowerCase()}.
               </span>
             </p>
           </div>
@@ -201,22 +319,28 @@ export function CallUpPanel({ state, dispatch }: Props) {
               <b className="bad">Sólo {availableCount} disponibles: no llega a 5.</b> Si se juega así, se pierde por forfeit.
             </p>
           )}
-          <SemanaStrip state={state} />
-
+          {/* Lo que dejaron tus decisiones va antes que la tira de días (dic
+              2026): con la fila de pie pegada al pie, a 1280x720 y 1366x768 la
+              crónica caía debajo de los jugadores y la respuesta a lo que
+              elegiste en La semana no se leía sin bajar la página. */}
           {state.actionsLog.length > 0 && (
             <section className="sem-cronica" aria-label="Lo que dejó la semana">
               <div className="v1-eyebrow">Lo que dejaron tus decisiones</div>
               <ul>
                 {state.actionsLog.map((log, i) => (
-                  <li key={i}>{log}</li>
+                  <li key={i}>
+                    {log}
+                    {i === asadoEnLog && <AsadoCronica state={state} enLista />}
+                  </li>
                 ))}
               </ul>
             </section>
           )}
-          <AsadoCronica state={state} />
+          {asadoEnLog < 0 && <AsadoCronica state={state} />}
+          <SemanaStrip state={state} />
         </section>
 
-        <aside className="sem-bajas v1-planilla" aria-label="Las bajas">
+        <aside className="sem-bajas v1-planilla" aria-label="Las bajas" ref={bajasRef}>
           <i className="v1-cinta a" />
           <i className="v1-cinta b" />
           <h3 className="v1-mano">
@@ -235,7 +359,11 @@ export function CallUpPanel({ state, dispatch }: Props) {
                 const pl = state.players.find((p) => p.id === e.playerId);
                 const est = estadoEntrada(e);
                 return (
-                  <div key={e.playerId} className={`sem-baja ${est.cls}`}>
+                  <div
+                    key={e.playerId}
+                    className={`sem-baja ${est.cls}`}
+                    data-pendiente={(canAct && reason.actions.length > 0) || (e.exhausted && !e.resolved) ? cortoEnPlantel(e.playerName, nombresDelPlantel) : undefined}
+                  >
                     {pl ? <Cara p={pl} size={48} cls={est.cls} /> : <span />}
                     <div className="sem-baja-txt">
                       <div className="sem-baja-nom">
@@ -322,18 +450,30 @@ export function CallUpPanel({ state, dispatch }: Props) {
         </aside>
       </div>
 
-      <section className="sem-convoca-fila" aria-label="El plantel, de pie" style={{ '--n': personas.length } as CSSProperties}>
+      {/* La fila viaja pegada al pie: aunque arriba haya cinco bajas y no
+          entre todo, quién viene (con su "2° tiempo") se ve siempre. */}
+      <div className="sem-convoca-base pie-fijo" ref={pieRef} style={{ '--n': personas.length } as CSSProperties}>
+      <section className="sem-convoca-fila" aria-label="El plantel, de pie">
         <FilaDePie personas={personas} />
       </section>
 
-      <div className="sem-pie pie-fijo">
+      <div className="sem-pie">
         <p className="v1-frase">
           <b>{availableCount}</b> {availableCount === 1 ? 'confirmado' : 'confirmados'} para el partido.{' '}
-          <span className="sem-tecla">Espacio</span> también sigue.
+          {tapadas.length > 0 ? (
+            <button className="sem-falta" onClick={mostrar} title="Bajar hasta la baja que espera una decisión">
+              ↓ Falta decidir qué hacer con {listaY(tapadas)}
+            </button>
+          ) : (
+            <>
+              <span className="sem-tecla">Espacio</span> también sigue.
+            </>
+          )}
         </p>
         <button className="primary v1-cta" onClick={() => dispatch({ type: 'PROCEED_TO_LINEUP' })}>
           Armar el quinteto →
         </button>
+      </div>
       </div>
     </div>
   );

@@ -303,6 +303,11 @@
 .semana-v1 .sem-accion.off .sem-accion-nombre,
 .semana-v1 .sem-accion.off .sem-accion-desc { opacity: 0.5; }
 .semana-v1 .sem-accion.off .sem-accion-tilde { opacity: 0.35; }
+/* A quién le toca (nov 2026): la acción que elige sola dice a quién. */
+.semana-v1 .sem-accion-quien { grid-column: 2 / -1; font: 600 0.8rem / 1.3 var(--font-ui); color: var(--text); }
+.semana-v1 .sem-accion-quien::before { content: '→ '; color: var(--accent); }
+.semana-v1 .sem-accion.off .sem-accion-quien { opacity: 0.5; }
+.semana-v1 .sem-accion-porque { grid-column: 2 / -1; font: 400 0.8rem / 1.35 var(--font-ui); color: var(--text-dim, var(--text)); font-style: italic; }
 
 /* ================= 2 · Convocatoria ================= */
 .semana-v1 .sem-convoca-arriba {
@@ -334,6 +339,25 @@
 }
 .semana-v1 .sem-cronica li::before { content: '—'; position: absolute; left: 0; color: var(--text-dim); }
 .semana-v1 .sem-cronica .v1-frase { margin-top: 0.25rem; }
+/* El asado, compacto: las caras en un renglón y los que faltaron en otro, con
+   el porqué de cada uno a pedido. */
+.semana-v1 .sem-cronica + .sem-cronica-asado { margin-top: 0.7rem; }
+.semana-v1 .sem-cronica-asado.en-lista .sem-caras-fila { margin: 0.3rem 0 0.1rem; }
+.semana-v1 .sem-cronica-asado.en-lista .v1-frase { font-size: 0.93rem; margin-top: 0.15rem; }
+.semana-v1 .sem-cronica + .sem-almanaque { margin-top: 1.1rem; }
+.semana-v1 .sem-caras-fila.solo-caras { gap: 0.3rem; margin-top: 0.35rem; }
+.semana-v1 button.sem-por-que {
+  padding: 0 0.2rem;
+  background: none;
+  border: none;
+  font: 600 0.72rem var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.semana-v1 button.sem-por-que:hover { color: var(--text); }
+.semana-v1 .sem-por-que-txt { font-size: 0.9rem; color: var(--text-dim); }
 .semana-v1 .sem-cita { font-style: italic; color: #dfe5e8; }
 
 /* La planilla de las bajas. */
@@ -358,15 +382,38 @@
 .semana-v1 .sem-baja .tarjeta-roja { display: inline-block; vertical-align: -1px; }
 
 /* El plantel de pie: quién viene, literalmente. */
-.semana-v1 .sem-convoca-fila { padding: 0 0.5rem; margin-top: auto; }
-/* Todos entran a lo ancho, sean 10 o 15: el busto se achica con la cantidad
-   (--n la pone Convocatoria.tsx) y nunca pasa del tamaño del Tablero. */
-.semana-v1 .sem-convoca-fila .fila-depie {
+.semana-v1 .sem-convoca-fila { padding: 0 0.5rem; }
+/* La fila se apoya sobre el pie, como el plantel del Tablero sobre la barra, y
+   viaja con él (nov 2026): a 1280×720, con tres bajas, el pie fijo tapaba los
+   nombres y el "2° tiempo" de la fila y sólo se veían las cabezas. El fondo
+   del pie sube detrás de las caras (una banda oscura, como un banco), para
+   que lo que scrollea por detrás no se lea entre ellas. Todos entran a lo ancho, sean 10
+   o 15: el busto se achica con la cantidad (--n la pone Convocatoria.tsx) y
+   nunca pasa del tamaño del Tablero. */
+.semana-v1 .sem-convoca-base {
   --busto-ancho: min(100px, calc((min(100vw, var(--ancho-app)) - 8rem) / var(--n, 12)));
   --busto-alto: min(122px, 13.5vh, calc(var(--busto-ancho) * 1.22));
+  padding-top: 2.2rem;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--chrome) 75%, transparent) 1.4rem,
+    var(--chrome) 2.6rem
+  );
 }
-/* La fila se apoya sobre el pie, como el plantel del Tablero sobre la barra. */
-.semana-v1 .sem-convoca > .sem-convoca-fila + .pie-fijo { margin-top: 0; }
+.semana-v1 .sem-convoca-base .sem-convoca-fila .fila-depie { --busto-ancho: inherit; --busto-alto: inherit; }
+.semana-v1 .sem-convoca-base .sem-pie { padding-left: 1.5rem; padding-top: 0.2rem; }
+/* La baja con algo para decidir que quedó debajo del plantel de pie (dic 2026):
+   el pie lo dice y baja hasta ella. Es texto con su flecha, no un segundo CTA. */
+.semana-v1 .sem-falta {
+  all: unset;
+  cursor: pointer;
+  color: var(--warn);
+  font-weight: 700;
+  border-bottom: 1px dashed currentColor;
+}
+.semana-v1 .sem-falta:hover { color: var(--text); }
+.semana-v1 .sem-falta:focus-visible { outline: 2px solid var(--warn); outline-offset: 3px; }
 
 /* ================= 3 · Quinteto ================= */
 .semana-v1 .sem-q-cuerpo {
@@ -492,7 +539,7 @@
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-.semana-v1 .sem-court .court-lines rect:nth-of-type(2) { fill: rgba(70, 25, 5, 0.28); }
+.semana-v1 .sem-court .court-lines .court-pintura { fill: rgba(70, 25, 5, 0.28); }
 .semana-v1 .sem-slot {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -645,4 +692,35 @@
   .semana-v1 .sem-q-grupo-tit { padding-top: 0.3rem; }
   .semana-v1 .sem-slot .sem-cara { width: 52px !important; height: 52px !important; }
   .semana-v1 .sem-slot-vacio { width: 52px; height: 52px; }
+}
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   La semana, la Convocatoria y el Quinteto no tenían reglas para angosto: a
+   412 px las columnas fijas (la planilla de acciones de 440 px, la de bajas de
+   400, las tres del Quinteto) quedaban fuera de la pantalla, y la tira de los
+   cinco pasos también. El Informe ya tenía la suya (informe.css). */
+@media (max-width: 900px) {
+  .semana-v1 .sem-pasos { overflow-x: auto; scrollbar-width: none; }
+  .semana-v1 .sem-pasos > * { flex: none; }
+  .semana-v1 .sem-semana,
+  .semana-v1 .sem-convoca-arriba,
+  .semana-v1 .sem-q-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  /* Las dos maneras de largar la lista, una abajo de la otra: lado a lado,
+     "Pasarla sobre la hora" se salía 35 px (dic 2026). */
+  .semana-v1 .sem-decision { grid-template-columns: minmax(0, 1fr); }
+  .semana-v1 .sem-semana-hero { padding-left: 0; }
+}
+
+/* ---------- El que entra a la pizarra o al banco (dic 2026, UI_V2 §3) ----------
+   Pasar a uno a titular o al banco no tenía respuesta visual más que el
+   cambio de lugar: la cara entra con un paso corto. */
+@keyframes sem-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.86); }
+  to { opacity: 1; transform: none; }
+}
+.semana-v1 .sem-slot.lleno .sem-cara,
+.semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: sem-entra 240ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) {
+  .semana-v1 .sem-slot.lleno .sem-cara,
+  .semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: none; }
 }

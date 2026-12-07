@@ -10,6 +10,7 @@ export function weekTimeline(state: Pick<GameState, 'phase' | 'callUpTiming' | '
     callUpOffset,
     callUpLabel: state.phase === 'planning' ? 'Pasar lista' : 'Lista enviada',
     asadoOffset: state.actionsChosen.includes('asado') || asadoDone ? -3 : null,
-    asadoLabel: asadoDone ? 'Asado realizado' : 'Asado previsto',
+    // Cortas: la columna de un día común no tiene lugar para "Asado previsto" (se leía "previst").
+    asadoLabel: asadoDone ? 'Hubo asado' : 'Asado',
   };
 }

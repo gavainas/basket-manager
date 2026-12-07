@@ -8,15 +8,21 @@ import { affinity, FRIEND_THRESHOLD, pairKey, RIVALRY_THRESHOLD } from '../src/g
 import type { GameState } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 
-/** Ids de los que el mapa nombra en las mesas, entre los sueltos y entre los aislados. */
+/**
+ * Ids de los que el mapa nombra en las mesas, entre los sueltos, entre los
+ * aislados y, si no tienen mesa, entre los puentes (nov 2026: el puente sin
+ * mesa ya no se repite entre los sueltos).
+ */
 function nombrados(s: GameState) {
   const map = buildSocialMap(s);
+  const enMesa = new Set(map.groups.flatMap((g) => g.members.map((m) => m.id)));
   return {
     map,
     ids: [
-      ...map.groups.flatMap((g) => g.members.map((m) => m.id)),
+      ...enMesa,
       ...map.sueltos.map((e) => e.p.id),
       ...map.loners.map((e) => e.p.id),
+      ...map.bridges.filter((b) => !enMesa.has(b.p.id)).map((b) => b.p.id),
     ],
   };
 }
@@ -57,7 +63,8 @@ describe('el vestuario por dentro (sep 2026: cuenta a todo el plantel)', () => {
       expect(v).toBeLessThan(77);
       if (e.mesa) {
         expect(e.mesa.members.some((m) => m.id === e.closest.id)).toBe(true);
-        expect(e.text).toContain(e.mesa.label);
+        // A mitad de frase va en minúscula ("se arrima a la banda de Batista").
+        expect(e.text).toContain(e.mesa.label.charAt(0).toLowerCase() + e.mesa.label.slice(1));
       }
       if (v >= FRIEND_THRESHOLD) expect(e.text).toMatch(/Amigo de|Se junta con/);
     }
@@ -226,5 +233,167 @@ describe('"Sentar a los dos que no se bancan" (sep 2026, decidido por Gabi): la 
     expect(elegida.actionsChosen).toContain('mediate');
     const lista = paso(elegida, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
     expect(lista.actionsLog.some((l) => l.startsWith('Sentar a los dos que no se bancan: '))).toBe(true);
+  });
+});
+
+describe('la acción que elige sola dice a quién (nov 2026)', () => {
+  it('con el asado elegido antes, la mesa sienta a la pareja que se mostró (dic 2026)', () => {
+    for (const seed of [1, 2, 3]) {
+      const { s } = conRoce(seed);
+      const linea = getAction('mediate').objetivo!(s)!;
+      let t = paso({ ...s, pendingEvent: null, club: { ...s.club, money: 1000 } }, { type: 'TOGGLE_ACTION', id: 'asado' });
+      t = paso(t, { type: 'TOGGLE_ACTION', id: 'mediate' });
+      expect(t.actionsChosen).toEqual(['asado', 'mediate']);
+      const lista = paso(t, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const log = lista.actionsLog.find((l) => l.startsWith('Sentar a los dos que no se bancan: '))!;
+      for (const n of linea.split(' y ')) expect(log).toContain(n);
+      // La mesa va antes que el asado: el asado mueve lo vivido entre los que
+      // fueron, y con eso podía cambiar quiénes son "los dos que no se bancan".
+      expect(lista.actionsLog.findIndex((l) => l.startsWith('Sentar'))).toBeLessThan(lista.actionsLog.findIndex((l) => l.startsWith('Organizar asado')));
+    }
+  });
+
+  it('la mesa nombra a la misma pareja que después sienta', () => {
+    const { s, a, b } = conRoce(1);
+    const nombres = [a, b].map((id) => s.players.find((p) => p.id === id)!.name);
+    const linea = getAction('mediate').objetivo!(s)!;
+    for (const n of nombres) expect(linea).toContain(n);
+  });
+
+  it('la beca nombra al que después queda becado', () => {
+    const s = partidaNueva(5);
+    const linea = getAction('scholarship').objetivo!(s)!;
+    const t: GameState = structuredClone(s);
+    getAction('scholarship').apply(t, new Rng(1));
+    const becado = t.players.find((p) => p.feeStatus === 'beca_total' && s.players.find((q) => q.id === p.id)!.feeStatus !== 'beca_total')!;
+    expect(linea).toBe(`Sería para ${becado.name}`);
+  });
+
+  it('la gorra nombra a los que deben, y sin deudores no dice nada', () => {
+    const s = partidaNueva(6);
+    for (const p of s.players) p.feeStatus = 'pagada';
+    expect(getAction('collect').objetivo!(s)).toBeUndefined();
+    s.players[0].feeStatus = 'pendiente';
+    expect(getAction('collect').objetivo!(s)).toBe(`Deben: ${s.players[0].name}`);
+  });
+});
+
+describe('la banda lleva el artículo que corresponde (nov 2026)', () => {
+  it('"del" con apodo ("del Chino") y "de" con apellido ("de Acosta"), nunca al revés', () => {
+    let bandas = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = partidaNueva(seed);
+      for (let f = 0; f < 3 && s.phase === 'planning'; f++) s = jugarFecha(s);
+      const mapa = buildSocialMap(s);
+      // A mitad de frase el rótulo va en minúscula: "se arrima a la mesa del asado".
+      for (const x of mapa.sueltos) expect(x.text).not.toMatch(/ (a|de|con) (La|Los|Las) /);
+      for (const g of mapa.groups) {
+        const m = g.label.match(/^La banda (del|de) (.+)$/);
+        if (!m) continue;
+        bandas += 1;
+        const lider = s.players.find((p) => p.name.includes(`"${m[2]}"`) || p.name.endsWith(` ${m[2]}`));
+        expect(lider).toBeDefined();
+        expect(m[1]).toBe(/"[^"]+"/.test(lider!.name) ? 'del' : 'de');
+      }
+    }
+    expect(bandas).toBeGreaterThan(0);
+  });
+});
+
+describe('el puente sin mesa no se contradice (nov 2026)', () => {
+  it('el que tiende puente entre dos mesas sin tener la suya se nombra una sola vez, como puente', () => {
+    // Visto en la T2 de una Partida directa: Chino "se sienta en cualquier mesa"
+    // entre los puentes y, abajo, "saluda a todos y no se queda con nadie".
+    // Se arma a mano: dos parejas íntimas (dos mesas) y uno con buena onda
+    // (60) con alguien de cada una; el resto, lejos.
+    const s = structuredClone(partidaNueva(1));
+    const ps = s.players.filter((p) => !p.leftClub);
+    const objetivo = (a: number, b: number, v: number) => {
+      const base = affinity(ps[a], ps[b], {});
+      s.affinityBonus[pairKey(ps[a].id, ps[b].id)] = v - base;
+    };
+    s.affinityBonus = {};
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) objetivo(i, j, 40);
+    objetivo(0, 1, 90);
+    objetivo(2, 3, 90);
+    objetivo(4, 0, 60);
+    objetivo(4, 2, 60);
+    const map = buildSocialMap(s);
+    expect(map.groups.map((g) => g.members.length)).toEqual([2, 2]);
+    const puente = map.bridges.find((b) => b.p.id === ps[4].id);
+    expect(puente?.text).toMatch(/^No tiene mesa fija/);
+    expect(map.sueltos.some((e) => e.p.id === ps[4].id)).toBe(false);
+    // Y en cualquier vestuario, nadie está a la vez entre los puentes y los sueltos.
+    for (const seed of [1, 7, 42]) {
+      let t = partidaNueva(seed);
+      for (let i = 0; i < 3; i++) t = jugarFecha(t);
+      const m = buildSocialMap(t);
+      const sueltos = new Set(m.sueltos.map((e) => e.p.id));
+      for (const b of m.bridges) expect(sueltos.has(b.p.id)).toBe(false);
+    }
+  });
+});
+
+describe('la charla baja la espuma, no cura (dic 2026)', () => {
+  it('el lesionado con bronca sigue lesionado aunque la charla salga bien', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s: GameState = { ...partidaNueva(2), week: 4 };
+      const p = s.players.find((x) => !x.leftClub)!;
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+      p.grievance = { cause: 'minutos', level: 3, hits: 9, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: 3 };
+      const motivacion = p.motivation;
+      getAction('talk').apply(s, new Rng(seed));
+      if (p.motivation <= motivacion) continue; // la charla salió mal: no es el caso
+      expect(p.status).toBe('lesionado');
+      expect(p.injuryWeeks).toBe(3);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});
+
+describe('la charla dice por qué todavía no (dic 2026)', () => {
+  it('con bronca recién empezada, no dice "No hay jugadores molestos": nombra a quién y cuándo sirve', () => {
+    const s: GameState = { ...partidaNueva(3), week: 3 };
+    for (const x of s.players) x.grievance = undefined;
+    for (const x of s.players) if (x.status === 'molesto' || x.status === 'al_borde') x.status = 'disponible';
+    expect(getAction('talk').available(s)).toEqual({ ok: false, reason: 'No hay jugadores molestos' });
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.grievance = { cause: 'minutos', level: 1, hits: 1, season: s.seasonNumber, sinceWeek: 2, lastHitWeek: 2 };
+    const r = getAction('talk').available(s);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('Nadie caliente todavía');
+    expect(r.detalle).toContain(p.name);
+    expect(r.detalle).toMatch(/mastica bronca, todavía tibia: si lo que le molesta se repite, se calienta/);
+    // Cuando se calienta, la charla se habilita y va con él.
+    p.grievance.level = 2;
+    expect(getAction('talk').available(s).ok).toBe(true);
+    expect(getAction('talk').objetivo?.(s)).toContain(p.name);
+  });
+});
+
+describe('nadie repite su frase en la temporada (dic 2026)', () => {
+  it('en cinco temporadas, las frases repetidas por el mismo jugador son la excepción', () => {
+    let repetidas = 0;
+    let frases = 0;
+    for (let seed = 1; seed <= 5; seed++) {
+      let s = partidaNueva(seed);
+      let guard = 0;
+      while (s.phase !== 'seasonEnd' && s.phase !== 'gameOver' && guard++ < 30) s = jugarFecha(s);
+      const dichas = new Map<string, number>();
+      for (const m of s.history) {
+        for (const x of m.moods ?? []) {
+          const k = `${x.playerId}|${x.text}`;
+          dichas.set(k, (dichas.get(k) ?? 0) + 1);
+          frases++;
+        }
+      }
+      for (const n of dichas.values()) repetidas += n - 1;
+    }
+    // Antes de recordar lo dicho, eran unas quince por temporada (75 en cinco).
+    expect(frases).toBeGreaterThan(200);
+    expect(repetidas).toBeLessThanOrEqual(10);
   });
 });

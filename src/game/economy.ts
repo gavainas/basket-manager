@@ -4,15 +4,16 @@ import { condicionTexto, semanaDelSponsor } from './sponsors';
 import type { GameState, Player } from './types';
 import type { Rng } from './rng';
 
-/** Gastos sorpresa: mantener un club de barrio es una gotera atrás de otra. */
+/** Gastos sorpresa: mantener un club de barrio es una gotera atrás de otra.
+ * Sin dos puntos adentro: la noticia les suma ": se fueron $N de la caja". */
 const MISHAPS = [
   'Se rompió un tablero y hubo que soldarlo de apuro',
   'Multa de la liga por la planilla mal cerrada',
   'Se quemó un reflector del gimnasio',
-  'Desaparecieron las llaves: cerradura nueva en el vestuario',
-  'Canilla rota en los baños: plomero de urgencia',
+  'Desaparecieron las llaves y hubo que cambiar la cerradura del vestuario',
+  'Se rompió una canilla de los baños y hubo que llamar al plomero',
   'Hubo que reponer dos pelotas que quedaron lisas',
-  'El aro quedó flojo tras una volcada ajena: soldadura y bulones',
+  'El aro quedó flojo tras una volcada ajena y hubo que ponerle bulones nuevos',
 ];
 
 export function weeklyFee(p: Player): number {
@@ -26,15 +27,35 @@ export function weeklyFee(p: Player): number {
   }
 }
 
+/**
+ * ¿Está al día con la cuota? El que no debe: paga entera, tiene media beca o
+ * beca total. Es la definición de todo el juego (nov 2026): la barra decía
+ * "11 / 12" al día, Finanzas "10 de 12 al día · 1 debe · 1 con beca" y la
+ * cuenta de la semana "Cuotas (11 jugadores al día)", tres números para la
+ * misma pregunta.
+ */
+export function cuotaAlDia(p: Player): boolean {
+  return p.feeStatus !== 'pendiente';
+}
+
 /** "1 jugador" / "N jugadores": en una Carrera corta se cobra a uno solo. */
 const plantelTxt = (n: number) => `${n} jugador${n === 1 ? '' : 'es'}`;
+
+/** Quiénes ponen plata esta semana: "11 jugadores", o "10 jugadores y 1 con media beca". */
+function cuotasTxt(active: Player[]): string {
+  const entera = active.filter((p) => p.feeStatus === 'pagada').length;
+  const media = active.filter((p) => p.feeStatus === 'beca_parcial').length;
+  if (media === 0) return plantelTxt(entera);
+  if (entera === 0) return `${media} con media beca`;
+  return `${plantelTxt(entera)} y ${media} con media beca`;
+}
 
 /** Estimación de ingresos/gastos semanales para mostrar en Finanzas. */
 export function weeklyEstimate(state: GameState): { income: { concept: string; amount: number }[]; expenses: { concept: string; amount: number }[] } {
   const active = state.players.filter((p) => !p.leftClub);
   const fees = active.reduce((sum, p) => sum + weeklyFee(p), 0);
   const income: { concept: string; amount: number }[] = [
-    { concept: `Cuotas (${plantelTxt(active.filter((p) => weeklyFee(p) > 0).length)} al día)`, amount: fees },
+    { concept: `Cuotas (${cuotasTxt(active)})`, amount: fees },
   ];
   if (state.sponsor) {
     income.push({ concept: `${state.sponsor.name} (${state.sponsor.weeksLeft} sem. · pide ${condicionTexto(state.sponsor)})`, amount: state.sponsor.weekly });
@@ -86,9 +107,19 @@ export function projectedWeekClose(state: GameState): { close: number; income: n
   // con el fiado sin pagar: la proyección sigue la misma regla que el cobro.
   const fiado = est.expenses.find((e) => e.concept.startsWith('Cuota del fiado'));
   const fijos = -est.expenses.filter((e) => e !== fiado).reduce((t, e) => t + e.amount, 0);
-  const antesDelFiado = state.club.money + income - fijos;
+  // Con la sanción del fiado encima, antes del partido la liga se cobra lo
+  // atrasado si la caja llega (match.ts): la proyección lo descontaba sólo
+  // como la cuota de $80 y prometía cerrar arriba una semana que cerraba en
+  // rojo (dic 2026).
+  const debt = state.inscriptionDebt;
+  const atrasado =
+    debt?.sanctionPending && state.week <= state.seasonLength
+      ? Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks))
+      : 0;
+  const sobreLaHora = atrasado > 0 && state.club.money >= atrasado ? atrasado : 0;
+  const antesDelFiado = state.club.money - sobreLaHora + income - fijos;
   const cuotaFiado = fiado && antesDelFiado >= -fiado.amount ? -fiado.amount : 0;
-  const expenses = fijos + cuotaFiado;
+  const expenses = fijos + cuotaFiado + sobreLaHora;
   return { close: antesDelFiado - cuotaFiado, income, expenses };
 }
 
@@ -127,7 +158,9 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
   const feeIncome = payers.reduce((sum, p) => sum + weeklyFee(p), 0);
   if (feeIncome > 0) {
     s.club.money += feeIncome;
-    s.ledger.push({ week: s.week, concept: `Cuotas (${plantelTxt(payers.length)})`, amount: feeIncome });
+    // El mismo texto que la cuenta prevista de Finanzas: decía "Cuotas (9
+    // jugadores y 1 con media beca)" arriba y "Cuotas (10 jugadores)" en el libro.
+    s.ledger.push({ week: s.week, concept: `Cuotas (${cuotasTxt(payers)})`, amount: feeIncome });
   }
 
   if (s.sponsor) {

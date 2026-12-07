@@ -26,7 +26,19 @@ export interface EmotionContext {
   grievanceLevel?: number;
   /** Semanas que lleva con esa bronca, para que el reclamo tenga memoria. */
   grievanceWeeks?: number;
+  /** Alguien del plantel salió lesionado del partido: nadie dice "salimos todos enteros". */
+  huboLesion?: boolean;
+  /** Salió del partido antes de tiempo (resentido, lesionado, expulsado): sus pocos minutos no son una decisión del DT. */
+  salioAntes?: boolean;
+  /**
+   * Fue el último partido del club en la temporada (la semifinal perdida, la
+   * final): nadie dice "semana que viene, más" ni "a revisarlo el martes".
+   */
+  finDeTemporada?: boolean;
 }
+
+/** Frases que dan por hecho que hay otro partido enseguida. */
+const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves|y rápido/i;
 
 const LABELS: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico',
@@ -70,10 +82,22 @@ export function moodFor(p: Player, ctx: EmotionContext, salt = 0, used?: Set<str
 export function buildMoods(
   players: Player[],
   ctxOf: (p: Player) => EmotionContext,
-  salt = 0
+  salt = 0,
+  /** Lo que cada uno ya dijo en la temporada: no lo repite mientras le quede otra frase. */
+  yaDicho?: (p: Player) => Iterable<string>
 ): PlayerMood[] {
   const used = new Set<string>();
-  return players.map((p) => moodFor(p, ctxOf(p), salt, used));
+  return players.map((p) => {
+    // Medido en 30 temporadas (dic 2026): el mismo jugador repetía la misma frase
+    // unas quince veces por temporada ("Lo mío, correcto. Lo del equipo, a
+    // mejorar." dos veces en nueve fechas). Lo suyo de otras fechas cuenta como
+    // "ya dicho" para él solo; lo de esta pantalla, para todos.
+    const previas = yaDicho ? [...yaDicho(p)] : [];
+    const evitar = previas.length > 0 ? new Set([...used, ...previas]) : used;
+    const mood = moodFor(p, ctxOf(p), salt, evitar);
+    used.add(mood.text);
+    return mood;
+  });
 }
 
 /**
@@ -97,9 +121,11 @@ function pickEmotion(p: Player, ctx: EmotionContext): PlayerEmotion {
   const wantsMinutes =
     p.personality === 'protagonista' || p.expectedRole === 'titular' || ctx.promisedMinutes;
 
-  // Jugó poco (o nada) y esperaba más: el resultado no lo tapa.
-  if (ctx.inSquad && ctx.minutes === 0 && wantsMinutes) return 'molesto_minutos';
-  if (ctx.inSquad && ctx.minutes > 0 && ctx.minutes < 15 && wantsMinutes) return 'molesto_minutos';
+  // Jugó poco (o nada) y esperaba más: el resultado no lo tapa. Salvo que haya salido
+  // por el cuerpo o por los jueces: Viera se resintió en el 1er cuarto, lo sacaste, y
+  // después "masticaba bronca por sus minutos: no me banco perder mirando".
+  if (ctx.inSquad && !ctx.salioAntes && ctx.minutes === 0 && wantsMinutes) return 'molesto_minutos';
+  if (ctx.inSquad && !ctx.salioAntes && ctx.minutes > 0 && ctx.minutes < 15 && wantsMinutes) return 'molesto_minutos';
   if (!ctx.inSquad && wantsMinutes) return 'frustrado';
 
   if (ctx.mvp && ctx.won) return 'orgulloso';
@@ -126,7 +152,14 @@ function moodText(
   used: Set<string> | undefined,
   personality: Personality
 ): string {
-  const pick = (options: string[]) => {
+  // Después del último partido de la temporada, fuera lo que promete otro (si queda algo).
+  const sinProximo = (options: string[]) => {
+    if (!ctx.finDeTemporada) return options;
+    const quedan = options.filter((o) => !HAY_PROXIMO.test(o));
+    return quedan.length > 0 ? quedan : options;
+  };
+  const pick = (todas: string[]) => {
+    const options = sinProximo(todas);
     const start = seed % options.length;
     for (let i = 0; i < options.length; i++) {
       const opt = options[(start + i) % options.length];
@@ -138,7 +171,13 @@ function moodText(
     return options[start]; // pool agotado: alguien va a repetir, y está bien
   };
   const voiced = (pools: VoicePools, generic: string[]) =>
-    pickVoiced(personality, pools, generic, seed, used);
+    pickVoiced(
+      personality,
+      ctx.finDeTemporada ? { ...pools, [personality]: sinProximo(pools[personality] ?? []) } : pools,
+      sinProximo(generic),
+      seed,
+      used
+    );
   const weeks = ctx.grievanceWeeks ?? 0;
   switch (e) {
     case 'euforico':
@@ -178,7 +217,7 @@ function moodText(
         '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
         '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
         '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
-        '"Salimos todos enteros y ganamos. ¿Qué más querés?"',
+        ...(ctx.huboLesion ? [] : ['"Salimos todos enteros y ganamos. ¿Qué más querés?"']),
       ]);
     case 'conforme':
       // El que no jugó no puede hablar del partido como si lo hubiera jugado.
@@ -190,14 +229,18 @@ function moodText(
             '"Alentando también se suma. Hoy me tocó eso."',
             '"Tranquilo, ya va a llegar mi partido. Hoy jugaron bien los que jugaron."',
           ])
-        : pick([
-            '"Se hizo lo que había que hacer. Semana que viene, más."',
-            '"Partido cumplido. Ahora a casa, que mañana madrugo."',
-            '"Bien. Sin mucho más para decir: bien."',
-            '"Ni para enmarcar ni para quemar: un partido más."',
-            '"Contento por el grupo. Lo mío, correcto: hice mi trabajo."',
-            '"Ni lo mejor ni lo peor. Se jugó y listo."',
-            '"Lo importante es que no se lesionó nadie."',
+        : // Con minutos, "conforme" sólo sale en la derrota (ganando es
+          // "contento"): decía "Bien. Sin mucho más para decir: bien." o
+          // "Contento por el grupo" después de perder una final por 18.
+          // Con un 8 o más (la figura de una derrota) no dice "ni lo mejor ni lo peor de mí".
+          pick([
+            '"Se perdió. Yo hice lo mío; lo demás, a revisarlo el martes."',
+            '"Hoy no alcanzó. Me voy tranquilo con lo que di, no con el resultado."',
+            '"Uno de esos días. Semana que viene, más."',
+            '"Ni para enmarcar ni para quemar. Se perdió y hay que seguir."',
+            '"Lo mío, correcto. Lo del equipo, a mejorar."',
+            ...((ctx.rating ?? 0) >= 8 ? [] : ['"Ni lo mejor ni lo peor de mí. Y el resultado tampoco ayudó."']),
+            ...(ctx.huboLesion ? [] : ['"Lo importante es que no se lesionó nadie. Lo otro se arregla entrenando."']),
           ]);
     case 'indiferente':
       return pick([
@@ -230,15 +273,31 @@ function moodText(
       // el que quedó afuera ("de saco y corbata", "miré perder"). Si pisó la
       // cancha, la bronca es por el partido, no por los minutos.
       if (!ctx.won && ctx.minutes > 0) {
+        // "El camión que nos pasó por arriba" es para la paliza, no para una de tres puntos.
         return pick([
           '"Así no. Algo tenemos que cambiar, y rápido."',
           '"Perder se pierde, pero así duele el doble."',
           '"Me voy caliente. Mejor no me hablen hasta el jueves."',
           '"Hoy no me consuela nadie. Mañana sí, hoy no."',
-          '"¿Alguien anotó la patente del camión que nos pasó por arriba?"',
+          ...(ctx.margin >= 12 ? ['"¿Alguien anotó la patente del camión que nos pasó por arriba?"'] : []),
           '"Esto no se arregla hablando, se arregla entrenando."',
           '"No me molesta perder. Me molesta perder así."',
         ]);
+      }
+      // Citado y sin entrar (el competitivo que perdió mirando desde el banco,
+      // dic 2026): las voces de abajo son del que quedó afuera de la lista ("de
+      // saco y corbata", "ni figuré en la planilla") y él figuraba y estaba cambiado.
+      if (ctx.inSquad && ctx.minutes === 0) {
+        return ctx.won
+          ? pick([
+              '"Ganamos y yo con la pechera puesta los cuatro cuartos. Bárbaro."',
+              '"Me alegro por el grupo. Igual calentar todo el partido para nada cansa."',
+            ])
+          : pick([
+              '"Perdimos y yo con la pechera puesta los cuatro cuartos. Doble bronca."',
+              '"Ver perder al equipo desde el banco, cambiado y sin entrar: lo peor que hay."',
+              '"Ni un minuto para cambiar el aire. Y así se nos fue."',
+            ]);
       }
       return ctx.won
         ? voiced(FRUSTRADO_GANANDO, [
@@ -268,23 +327,21 @@ function moodText(
           '"Me estás usando de bulto para llenar la planilla. Bárbaro."',
         ]);
       }
+      // El que jugó poco no puede decir que no jugó: con minutos, fuera las frases
+      // de cero ("Ganamos, sí. Yo no gané nada: no jugué." después de 10 minutos).
+      if (ctx.minutes > 0) {
+        const pools = ctx.won ? MOLESTO_GANANDO : MOLESTO_PERDIENDO;
+        const conMinutos: VoicePools = Object.fromEntries(
+          Object.entries(pools).map(([k, v]) => [k, (v ?? []).filter((t) => !SOLO_SIN_MINUTOS.has(t))])
+        );
+        return voiced(
+          conMinutos,
+          (ctx.won ? MOLESTO_GANANDO_GENERICO : MOLESTO_PERDIENDO_GENERICO)(ctx.minutes).filter((t) => !SOLO_SIN_MINUTOS.has(t))
+        );
+      }
       return ctx.won
-        ? voiced(MOLESTO_GANANDO, [
-            `"Ganamos, pero para jugar ${ctx.minutes || 'cero'} minutos no sé para qué vengo."`,
-            '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
-            '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
-            '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
-            '"El banco cómodo, eso sí. Ya me hice amigo de los de la tribuna."',
-            '"Me alegro, de verdad. Igual me voy con un gustito raro."',
-          ])
-        : voiced(MOLESTO_PERDIENDO, [
-            '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
-            '"Ni cuando va perdiendo el equipo me miran al banco. Tomo nota."',
-            '"Para mirar desde afuera me quedo en casa, que la silla es más cómoda."',
-            '"Perdimos por poco. Capaz con alguien fresco desde el banco… no sé, digo."',
-            '"Yo vine a jugar. Para mirar tengo el sillón de casa, y con mate."',
-            '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
-          ]);
+        ? voiced(MOLESTO_GANANDO, MOLESTO_GANANDO_GENERICO(ctx.minutes))
+        : voiced(MOLESTO_PERDIENDO, MOLESTO_PERDIENDO_GENERICO(ctx.minutes));
     case 'decepcionado':
       return voiced(DECEPCIONADO, [
         '"Hoy no estuve. El equipo merecía más de mí."',
@@ -304,6 +361,47 @@ function moodText(
 // protagonista del partido: la figura y el que se comió la noche. Misma
 // emoción, ocho registros: si tapás el nombre, tenés que poder decir quién
 // habló. Lo que no está acá cae en el genérico.
+
+const MOLESTO_GANANDO_GENERICO = (minutes: number): string[] => [
+  `"Ganamos, pero para jugar ${minutes || 'cero'} minutos no sé para qué vengo."`,
+  '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
+  '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
+  '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
+  '"El banco cómodo, eso sí. Ya me hice amigo de los de la tribuna."',
+  '"Me alegro, de verdad. Igual me voy con un gustito raro."',
+];
+
+const MOLESTO_PERDIENDO_GENERICO = (_minutes: number): string[] => [
+  '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
+  '"Ni cuando va perdiendo el equipo me miran al banco. Tomo nota."',
+  '"Para mirar desde afuera me quedo en casa, que la silla es más cómoda."',
+  '"Perdimos por poco. Capaz con alguien fresco desde el banco… no sé, digo."',
+  '"Yo vine a jugar. Para mirar tengo el sillón de casa, y con mate."',
+  '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
+];
+
+/**
+ * Frases de la bronca por minutos que sólo dice el que no pisó la cancha. La bronca
+ * también le llega al que jugó diez minutos, y ése no puede decir "no jugué" (nov 2026).
+ */
+const SOLO_SIN_MINUTOS = new Set<string>([
+  '"Ganamos, sí. Yo no gané nada: no jugué."',
+  '"Me alegro por ellos. Yo vine a competir, no a aplaudir."',
+  '"Felicitaciones a los que jugaron. Yo vine a hidratarme, parece."',
+  '"Buenísimo el triunfo. Yo de espectador lo disfruté igual, eh."',
+  '"Gran victoria. Yo hice el precalentamiento más largo de mi vida."',
+  '"Perdimos y ni siquiera me dieron la chance de ayudar. Doble bronca."',
+  '"Perder así, sin siquiera despeinarme, es lo peor que hay."',
+  '"Perdimos y encima no jugué. Menos mal que después hay birra."',
+  '"Vine, alenté, perdimos. Linda tarde, eh."',
+  '"Duele doble: perder y no haber podido dar una mano."',
+  '"Yo estoy para cuando se complica. Hoy ni eso me dejaste."',
+  '"Perdimos, no jugué y la ficha la pagué igual. Buen negocio."',
+  '"Llegué primero al gimnasio para mirar el partido entero. Bien ahí."',
+  '"Hice todo lo que había que hacer menos jugar, que era lo único que no dependía de mí."',
+  '"Perder sin despeinarme ya no lo aguanto. Estoy grande para esto."',
+  '"Perdimos. Yo miré. Podría haber mirado desde casa, con mate."',
+]);
 
 const MOLESTO_GANANDO: VoicePools = {
   competitivo: [
@@ -332,7 +430,7 @@ const MOLESTO_GANANDO: VoicePools = {
   ],
   veterano: [
     '"Yo ya jugué mil partidos, tranquilo. Pero si no me vas a usar, decímelo de frente."',
-    '"A mi edad los sábados se cuentan distinto. No me los hagas perder."',
+    '"A mi edad los partidos se cuentan distinto. No me los hagas perder."',
   ],
   talentoso_informal: [
     '"¿Jugué? Ah, sí, esos minutos. Casi que era más cómodo no venir."',
@@ -381,7 +479,7 @@ const FRUSTRADO_GANANDO: VoicePools = {
   protagonista: ['"Ganaron sin mí. Bueno: que se acostumbren, entonces."'],
   leal: ['"Aplaudo de verdad. Pero me hubiera gustado estar en la foto."'],
   mercenario: ['"Ni citado. ¿Y la ficha la pago igual? Pregunto, nomás."'],
-  cumplidor: ['"Entreno toda la semana para quedar afuera de la lista del sábado."'],
+  cumplidor: ['"Entreno toda la semana para quedar afuera de la lista."'],
   veterano: ['"Cuando ganan sin vos, empezás a entender el mensaje."'],
   talentoso_informal: ['"Ah, ¿era hoy? Buenísimo, ganamos igual."'],
 };
@@ -461,7 +559,7 @@ const ORGULLOSO: VoicePools = {
    qué hace con la culpa — el competitivo la guarda, el mercenario la suelta. */
 const DECEPCIONADO: VoicePools = {
   competitivo: [
-    '"Esto no me lo perdono hasta el sábado que viene."',
+    '"Esto no me lo perdono hasta el partido que viene."',
     '"No quiero hablar. Quiero el video y la llave del gimnasio."',
   ],
   social: [

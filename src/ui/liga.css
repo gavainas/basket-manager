@@ -196,7 +196,7 @@
   gap: 1.1rem 2.6rem;
   align-items: start;
 }
-.liga .lg-ligas > :is(.lg-inscribir, .lg-segundo) { grid-column: 1 / -1; }
+.liga .lg-ligas > :is(.lg-inscribir, .lg-inscribir-ancla, .lg-segundo) { grid-column: 1 / -1; }
 .liga .lg-ligas-frase { margin-top: 0.8rem; max-width: 44ch; }
 .liga .lg-ligas-lista { margin-top: 0.7rem; }
 .liga .lg-liga {
@@ -306,6 +306,22 @@
   color: var(--text-dim);
 }
 .liga .lg-cal-fixture .bd-tabla td { padding-top: 0.32rem; padding-bottom: 0.32rem; }
+/* La etiqueta de playoffs ("Semifinal · Copa de Plata") baja de renglón si no
+   entra (nov 2026): en la columna de junio ensanchaba la fila y el resultado
+   quedaba afuera del panel. */
+.liga .lg-cal-fixture .bd-tabla .bd-equipo:has(.lg-cal-etiqueta) { flex-wrap: wrap; row-gap: 0.2rem; }
+.liga .lg-cal-fixture .lg-cal-etiqueta.chica { white-space: nowrap; }
+.liga .lg-cal-fixture .bd-tabla td.num { white-space: nowrap; }
+/* El mes de la fecha en curso se salía 30 px de su columna a 1280 y 1366
+   ("6/4 · 22:00", "Deportivo La Curva", "L" y "ESTA SEMANA" en una fila de
+   389 px) y el resultado quedaba pegado al mes siguiente (dic 2026). La fila
+   ya va marcada (la barra naranja y el fondo): la marca de la semana puede ser
+   más angosta, y menos aire entre celdas. Sin partir los nombres. */
+.liga .lg-cal-fixture .lg-hoy { font-size: 0.64rem; letter-spacing: 0.04em; }
+.liga .lg-cal-fixture .bd-tabla td:not(:first-child) { padding-left: 0.55rem; }
+.liga .lg-cal-fixture .bd-tabla td:not(:last-child) { padding-right: 0.55rem; }
+.liga .lg-cal-fixture .bd-tabla td:first-child { padding-left: 0.95rem; }
+.liga .lg-cal-fixture .bd-tabla td:last-child { padding-right: 0.95rem; }
 @media (max-height: 820px) {
   .liga .lg-cal { gap: 0.8rem 2rem; }
   .liga .lg-cal-versus { margin-top: 0.6rem; }
@@ -382,4 +398,40 @@
   .liga .lg-rk-hero-cifras .lg-rk-chica { font-size: 1.9rem; }
   .liga .lg-rk { padding: 0.55rem var(--bd-pad) 0.6rem; }
   .liga .lg-rk-lista li { padding: 0.12rem 0; }
+}
+
+/* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
+   La Liga no tenía reglas para angosto: a 412 px la tabla quedaba al lado del
+   hero, fuera de la pantalla. El escritorio no cambia. */
+@media (max-width: 900px) {
+  /* Las cinco pestañas no entran: la tira se desliza de costado (como en
+     cualquier app de teléfono) en vez de ensanchar toda la pantalla. */
+  .liga { grid-template-columns: minmax(0, 1fr); }
+  .liga .lg-tabs { overflow-x: auto; scrollbar-width: none; }
+  .liga .lg-tabs button { flex: none; }
+  /* El goleador del Rankings: la frase debajo de las cifras, no al costado. */
+  .liga .lg-rk-hero-fila { flex-wrap: wrap; gap: 0.8rem 2rem; }
+  /* El estilo del rival (está en su ficha) le dejaba sin lugar a P y DIF. */
+  .liga .lg-estilo { display: none; }
+  .liga .lg-tabla-pantalla {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'tabla' 'fix';
+    grid-template-rows: auto;
+  }
+  .liga .lg-piramide,
+  .liga .lg-ligas,
+  .liga .lg-cal,
+  .liga .lg-segundo-cuerpo,
+  .liga .lg-copas,
+  .liga .lg-cal-meses,
+  .liga .lg-liga { grid-template-columns: minmax(0, 1fr); }
+  .liga .lg-rk-grilla.c4,
+  .liga .lg-rk-grilla.c3 { grid-template-columns: minmax(0, 1fr); }
+  /* El Calendario: el resultado ("G 74-60", "ESTA SEMANA") se salía unos 20 px
+     a la derecha. Menos aire entre columnas, la fecha en dos renglones y los
+     nombres que bajan de línea si hace falta (dic 2026). */
+  .liga .lg-cal .bd-tabla td { padding-left: 0.35rem; padding-right: 0.35rem; }
+  .liga .lg-cal .bd-tabla td:not(.num) { white-space: normal; }
+  .liga .lg-cal .bd-tabla td.lg-cal-hora { width: 3.4rem; }
+  .liga .lg-cal .lg-hoy { font-size: 0.66rem; letter-spacing: 0.06em; }
 }

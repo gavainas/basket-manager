@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
-import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { aporteEnPlanilla } from '../src/game/rating';
+import { jugarFecha, jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
 function hastaElPartido(seed = 11) {
@@ -112,5 +113,211 @@ describe('el informe nombra a los que vinieron y no entraron (sep 2026)', () => 
       if (sinEntrar.length > 1) expect(linea).toMatch(/ y [^,]+ no entraron\.$/);
     }
     expect(nombrados).toBeGreaterThan(0);
+  });
+});
+
+describe('los momentos clave son del partido (nov 2026)', () => {
+  it('la presentación del juez queda en el relato, no en "Momentos clave"', () => {
+    let s = jugarPartidoEntero(hastaElPartido(11));
+    // El relato sí la tiene: es la previa.
+    expect(s.live!.quarters[0].notes.some((n) => n.startsWith('Dirige '))).toBe(true);
+    s = paso(s, { type: 'FINISH_MATCH' });
+    const m = s.history[s.history.length - 1];
+    expect(m.highlights.some((h) => /: Dirige /.test(h))).toBe(false);
+  });
+});
+
+describe('los momentos clave cuentan el partido (nov 2026)', () => {
+  it('sin cambios de rutina del plan, y en un partido parejo con la canasta que lo definió', () => {
+    let parejos = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      // "1er cuarto: ↺ Plan de cambios: …" pasa todos los partidos: no es un momento clave.
+      expect(m.highlights.some((h) => /: ↺/.test(h))).toBe(false);
+      // El puesto sin cubrir, una vez por partido.
+      expect(m.highlights.filter((h) => /natural y se nota|de oficio en cancha/.test(h)).length).toBeLessThanOrEqual(1);
+      const decisivas = m.highlights.filter((h) => /(Fue la que (lo ganó|nos ganó)|Desde ahí no (nos|los) alcanza(ron|mos) más)\.$/.test(h));
+      if (Math.abs(m.scoreFor - m.scoreAgainst) <= 3) {
+        parejos++;
+        expect(decisivas).toHaveLength(1);
+        expect(decisivas[0]).toMatch(m.won ? /lo ganó|nos alcanzaron/ : /nos ganó|los alcanzamos/);
+        // El marcador de esa canasta deja adelante al ganador.
+        const [, f, a] = decisivas[0].match(/, (\d+)-(\d+)\./)!.map(Number);
+        expect(m.won ? f > a : a > f).toBe(true);
+      } else {
+        expect(decisivas).toHaveLength(0);
+      }
+    }
+    expect(parejos).toBeGreaterThan(0);
+  });
+});
+
+describe('la figura es el que más aportó en la planilla (nov 2026)', () => {
+  it('nadie del plantel aportó más que la figura (puntos, rebotes y asistencias por puesto)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      const pos = (id: string) => s.players.find((p) => p.id === id)!.position;
+      const aporte = (b: (typeof m.box)[number]) => Math.round(aporteEnPlanilla(pos(b.playerId), b.points, b.rebounds, b.assists));
+      const figura = m.box.find((b) => b.mvp)!;
+      expect(figura).toBeDefined();
+      // La figura está entre los que más aportaron (dentro del 10% del mejor)…
+      const mejor = Math.max(...m.box.map(aporte));
+      expect(aporte(figura), `semilla ${seed}`).toBeGreaterThanOrEqual(mejor * 0.9 - 1);
+      // …y ninguno de ellos tiene mejor nota que ella (dic 2026).
+      for (const b of m.box) {
+        if (aporte(b) >= mejor * 0.9) expect(b.rating, `semilla ${seed}: ${b.name}`).toBeLessThanOrEqual(figura.rating);
+      }
+    }
+  });
+});
+
+describe('el vestuario habla de los que estuvieron (nov 2026)', () => {
+  it('las pizzas post partido no las organiza uno que faltó', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const social = s.players.find((p) => !p.leftClub && p.personality === 'social');
+      if (!social) continue;
+      // El social del plantel avisa que no viene.
+      s = {
+        ...s,
+        callUp: s.callUp.map((c) => (c.playerId === social.id ? { ...c, status: 'ausente' as const, note: 'Gripe.', reasonId: undefined } : c)),
+      };
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+      expect(m.lockerRoom.some((n) => n.startsWith(`${social.name} organizó unas pizzas`))).toBe(false);
+    }
+  });
+});
+
+describe('el vestuario nunca queda mudo (dic 2026)', () => {
+  it('todo partido deja al menos una línea, y la de un partido sin historia no contradice el resultado', () => {
+    let tranquilos = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      expect(m.lockerRoom.length, `semilla ${seed}`).toBeGreaterThan(0);
+      if (/Festejo corto|Se ganó sin|Vestuario contento/.test(m.lockerRoom[0])) {
+        tranquilos++;
+        expect(m.won).toBe(true);
+      }
+      if (/Se escapó por poco|se perdió por poco|Bolsos al hombro|Derrota sin drama|Autocrítica/.test(m.lockerRoom[0])) {
+        tranquilos++;
+        expect(m.won).toBe(false);
+      }
+    }
+    expect(tranquilos).toBeGreaterThan(0);
+  });
+});
+
+describe('el aplauso a la figura no contradice su comentario (nov 2026)', () => {
+  it('si la figura fue "lo mejor de un partido sin brillos", el vestuario no dice "partidazo"', () => {
+    let sinBrillo = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const figura = m.box.find((b) => b.mvp);
+      if (!m.won || !figura || !/^Lo mejor de /.test(figura.comment ?? '')) continue;
+      sinBrillo++;
+      expect(m.lockerRoom.some((n) => /partidazo/.test(n))).toBe(false);
+    }
+    expect(sinBrillo).toBeGreaterThan(0);
+  });
+});
+
+describe('el "por qué" no llama parejo a una paliza (nov 2026)', () => {
+  it('"se escapó por detalles" / "se definió por detalles" sólo con 6 puntos o menos', () => {
+    for (let seed = 1; seed <= 120; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      if (Math.abs(m.scoreFor - m.scoreAgainst) > 6) expect(m.reasons.join(' ')).not.toMatch(/por detalles/);
+    }
+  });
+});
+
+describe('la chicana del vestuario es para el que faltó por flojo (nov 2026)', () => {
+  it('"para el picado nunca falta" no se dice del que estaba enfermo', () => {
+    for (const [reasonId, puede] of [['enfermo', false], ['vago', true]] as const) {
+      let dicho = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = resolverEventos(partidaNueva(seed));
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        const p = s.players.find((x) => !x.leftClub && !s.starters.includes(x.id) && x.status !== 'lesionado')!;
+        s = { ...s, callUp: s.callUp.map((c) => (c.playerId === p.id ? { ...c, status: 'ausente' as const, note: 'x', reasonId } : c)) };
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+        if (m.lockerRoom.some((n) => n.includes(`la ausencia de ${p.name}`))) dicho++;
+      }
+      if (puede) expect(dicho).toBeGreaterThan(0);
+      else expect(dicho).toBe(0);
+    }
+  });
+});
+
+describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
+  it('los momentos clave nombran "La previa" para la revancha, el rival corto y el que arranca corto', () => {
+    const DE_PREVIA = /llega corto|refuerza al rival|también les sacó|^🔥|Arrancamos con \d/;
+    let vistos = 0;
+    for (const seed of [3, 8, 21, 34]) {
+      let s = partidaNueva(seed);
+      s = { ...s, club: { ...s.club, money: 3000 } };
+      for (let i = 0; i < 9 && s.phase === 'planning'; i++) {
+        s = jugarFecha(s);
+        for (const h of s.lastMatch?.highlights ?? []) {
+          const [etiqueta, ...resto] = h.split(': ');
+          if (!DE_PREVIA.test(resto.join(': '))) continue;
+          vistos++;
+          expect(etiqueta).toBe('La previa');
+        }
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
+describe('el informe dice lo que pasó (dic 2026)', () => {
+  it('los "por qué" de un cuarto no contradicen ese cuarto, y la moral del informe es la que se movió', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const antes = hastaElPartido(seed);
+      const s = paso(jugarPartidoEntero(antes), { type: 'FINISH_MATCH' });
+      const m = s.lastMatch ?? s.history[s.history.length - 1];
+      const q = m.quarters;
+      if (m.reasons.some((r) => /frescura física se notó en el último cuarto/.test(r))) {
+        expect(q[q.length - 1].for).toBeGreaterThanOrEqual(q[q.length - 1].against);
+      }
+      if (m.reasons.some((r) => /salió enchufado desde el arranque/.test(r))) {
+        expect(q[0].for).toBeGreaterThanOrEqual(q[0].against);
+      }
+      const linea = m.effects.find((e) => e.startsWith('Motivación del plantel'));
+      expect(linea).toMatch(/en promedio/);
+      // Paliza: el resumen y la moral usan el mismo umbral.
+      if (/paliza/.test(linea ?? '')) expect(m.summary).toMatch(/amplia/);
+      if (/amplia/.test(m.summary)) expect(linea).toMatch(/paliza/);
+    }
+  });
+});
+
+describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
+  it('"1 semana de baja" en el partido es perderse la fecha que viene', () => {
+    let s = hastaElPartido(4);
+    s = paso(jugarPartidoEntero(s), { type: 'FINISH_MATCH' });
+    // Uno que jugó se rompe en el partido, una semana.
+    const p = s.players.find((x) => !x.leftClub && s.starters.includes(x.id))!;
+    s = {
+      ...s,
+      players: s.players.map((x) =>
+        x.id === p.id
+          ? { ...x, status: 'lesionado' as const, injuryWeeks: 1, timeline: [...x.timeline, { season: s.seasonNumber, week: s.week, kind: 'lesion' as const, text: 'Se lesionó en pleno partido: prueba.' }] }
+          : x
+      ),
+    };
+    const siguiente = paso(s, { type: 'NEXT_WEEK' });
+    const q = siguiente.players.find((x) => x.id === p.id)!;
+    expect(q.status).toBe('lesionado');
+    expect(q.injuryWeeks).toBe(1);
+    // Y una semana después, el alta.
+    const despues = jugarFecha(siguiente);
+    expect(despues.players.find((x) => x.id === p.id)!.status).not.toBe('lesionado');
   });
 });

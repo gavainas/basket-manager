@@ -2,7 +2,7 @@ import { BALANCE } from '../game/balance';
 import { marketReference } from '../game/conduct';
 import { weeklyFee } from '../game/economy';
 import { CAUSE_SHORT } from '../game/mood';
-import { apodoOApellido, listaY } from '../game/nombres';
+import { cortoEnPlantel, listaY, pesos } from '../game/nombres';
 import {
   CONTINUITY_LABELS,
   COUNTER_OFFERS,
@@ -32,7 +32,7 @@ import { dayLabel } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTeclasModal } from './teclas';
+import { useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
 import './pretemporada.css';
 
 /**
@@ -135,9 +135,20 @@ function agendaFit(state: GameState, mp: MarketPlayer): { cls: string; text: str
   const missed =
     mp.agenda.onlyTimes.length > 0 ? d.gameTimes.filter((t) => !mp.agenda!.onlyTimes.includes(t)) : [];
   if (missed.length > 0) {
-    return { cls: 'warn', text: `A los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
+    return { cls: 'warn', text: `Por el trabajo, a los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
   }
   return { cls: 'good', text: `Puede los ${dayLabel(d.gameDay)}, nuestro día de partido` };
+}
+
+/**
+ * Las notas de agenda sin lo que el cruce con nuestro día ya dijo (dic 2026):
+ * el renglón del mercado decía "A los partidos de 20:00 llegaría para el 2do
+ * tiempo" y al lado "Por el trabajo solo llega a los partidos de 22:00".
+ */
+function notasSinRepetir(mp: MarketPlayer, fit: { cls: string } | null): string[] {
+  const notas = mp.agenda?.notes ?? [];
+  if (!fit || fit.cls === 'good') return notas;
+  return notas.filter((n) => !(fit.cls === 'warn' ? /solo llega a los partidos de/ : /no puede: compromiso fijo/).test(n));
 }
 
 /** Nombre del club de origen: clickeable cuando es un rival real de la liga. */
@@ -184,14 +195,20 @@ function closingRisks(state: GameState): ClosingRisk[] {
     ps.chosenDivisionId === undefined
       ? offer.find((o) => o.isCurrent)!
       : (offer.find((o) => o.divisionId === ps.chosenDivisionId) ?? null);
-  const fee = chosenOpt ? chosenOpt.fee : BALANCE.economy.inscriptionFee;
+  // Sin liga elegida, al cerrar la comisión te anota en la de siempre, con
+  // recargo: el aviso de la caja habla de esa (antes usaba la ficha genérica y
+  // decía "la comisión tendría que pasar la gorra" de una liga que fía).
+  const efectiva = chosenOpt ?? offer.find((o) => o.isCurrent) ?? null;
+  const recargo = chosenOpt === null && efectiva && efectiva.fee > 0 ? BALANCE.preseason.lateInscriptionFee : 0;
+  const fee = efectiva ? efectiva.fee + recargo : BALANCE.economy.inscriptionFee;
+  const conRecargo = recargo > 0 ? ' con recargo' : '';
 
   const risks: ClosingRisk[] = [];
   const carrera = state.mode === 'carrera' && !!ps.libreta;
   if (state.club.money < 0)
     risks.push({
       short: `Caja en rojo (${formatMoney(state.club.money)})`,
-      long: `La caja está en rojo ($${state.club.money}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
+      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
     });
   if (confirmed.length < min) {
     const faltan = min - confirmed.length;
@@ -200,7 +217,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
     const faltanJug = faltan === 1 ? 'Falta 1 jugador' : `Faltan ${faltan} jugadores`;
     risks.push({
       short: carrera
-        ? `${faltanTxt} de los ${min}: sin eso no hay temporada`
+        ? `${faltan === min ? `Faltan los ${min}` : `${faltanTxt} de los ${min}`}: sin eso no hay temporada`
         : `${faltanTxt} para el mínimo de ${min}`,
       long: carrera
         ? `${faltanJug} para los ${min} que pide la liga. Acá no hay jugadores de emergencia: si cerrás así, no hay temporada.`
@@ -209,10 +226,10 @@ function closingRisks(state: GameState): ClosingRisk[] {
   }
   if (fee > 0 && state.club.money < fee)
     risks.push(
-      chosenOpt?.trusts
+      efectiva?.trusts
         ? {
-            short: `La inscripción ($${fee}) va fiada`,
-            long: `La caja no cubre la inscripción ($${fee}): en tu liga te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
+            short: `La inscripción ($${fee}${conRecargo}) va fiada`,
+            long: `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,
@@ -224,10 +241,26 @@ function closingRisks(state: GameState): ClosingRisk[] {
       short: `Las cuotas ($${fees}) no cubren los gastos ($${costs})`,
       long: `Las cuotas proyectadas ($${fees}/sem) no cubren los gastos fijos ($${costs}/sem).`,
     });
+  // Los del plantel que todavía no dijeron que sí: al cierre no juegan. Con un
+  // evento de la última semana (la figura que pide beca y queda dudando) se
+  // perdía a un titular con un click y sin aviso (dic 2026).
+  const sinConfirmar = state.players.filter((p) => {
+    const st = ps.continuity[p.id];
+    return !p.leftClub && st && st !== 'confirmado' && st !== 'retirado';
+  });
+  if (sinConfirmar.length > 0) {
+    const nombres = listaY(sinConfirmar.map((p) => p.name));
+    const uno = sinConfirmar.length === 1;
+    risks.push({
+      short: uno ? `${sinConfirmar[0].name} sin confirmar` : `${sinConfirmar.length} del plantel sin confirmar`,
+      long: `${nombres} ${uno ? 'todavía no confirmó' : 'todavía no confirmaron'}: si cerrás la lista así, ${uno ? 'no juega' : 'no juegan'} la temporada.${ps.gestionesLeft > 0 ? ` Te ${ps.gestionesLeft === 1 ? 'queda una gestión' : `quedan ${ps.gestionesLeft} gestiones`} para hablar.` : ''}`,
+    });
+  }
   if (chosenOpt === null)
     risks.push({
       short: 'Sin liga elegida',
-      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (recargo $${BALANCE.preseason.lateInscriptionFee} y mala imagen).`,
+      // Sin recargo si la de siempre es gratis (la Plaza): sólo la mala imagen.
+      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
     });
   return risks;
 }
@@ -269,6 +302,16 @@ function PreseasonTopbar({
 }: Props & { items: PsNavItem[]; tab: PsTab; onTab: (t: PsTab) => void }) {
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
   const userClub = state.world.clubs.find((c) => c.id === USER_CLUB_ID);
+  // Los números eligen la parte de la pretemporada, como las secciones de la
+  // temporada (nov 2026, UI_V2_PENDIENTES §3). Escape no hace nada: acá no
+  // hay Tablero al que volver.
+  useTeclasSecciones({
+    onSeccion: (n) => {
+      const it = items[n - 1];
+      if (it) onTab(it.id);
+    },
+    onEscape: () => {},
+  });
 
   return (
     <header className="topbar">
@@ -291,7 +334,7 @@ function PreseasonTopbar({
         </div>
 
         <nav className="secciones ps-secciones" aria-label="La pretemporada">
-          {items.map((it) => {
+          {items.map((it, i) => {
             const on = tab === it.id;
             return (
               <button
@@ -299,7 +342,7 @@ function PreseasonTopbar({
                 className={`seccion${on ? ' on' : ''}`}
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onTab(it.id)}
-                title={it.badge?.title ?? it.label}
+                title={`${it.badge?.title ?? it.label} · tecla ${i + 1}`}
               >
                 <span className="seccion-punto" />
                 <span className="seccion-label">
@@ -307,6 +350,7 @@ function PreseasonTopbar({
                   {it.badge && <span className={`ps-marca ${it.badge.cls}`}>{it.badge.text}</span>}
                 </span>
                 <Icon name={it.icon} size={22} />
+                <kbd className="seccion-tecla" aria-hidden="true">{i + 1}</kbd>
               </button>
             );
           })}
@@ -367,7 +411,10 @@ function PreseasonRecursos({ state, dispatch }: Props) {
     const sinTemporada = carrera && confirmed.length < min;
     setConfirmReq({
       title: sinTemporada ? 'Si cerrás así, no hay temporada' : '¿Cerrar la lista así?',
-      message: `${risks.map((r) => r.long).join(' ')} Después del cierre no se vuelve atrás.`,
+      // Un riesgo por renglón: con cuatro, el párrafo era una pared de texto.
+      ...(risks.length > 1
+        ? { items: risks.map((r) => r.long), message: 'Después del cierre no se vuelve atrás.' }
+        : { message: `${risks[0].long} Después del cierre no se vuelve atrás.` }),
       confirmLabel: sinTemporada ? 'Cerrar igual' : 'Cerrar e inscribir igual',
       danger: sinTemporada,
       icon: 'alerta',
@@ -392,7 +439,7 @@ function PreseasonRecursos({ state, dispatch }: Props) {
           <div className={`v ${ps.gestionesLeft > 0 ? '' : 'warn'}`}>
             {ps.gestionesLeft} / {BALANCE.preseason.gestionesPerWeek}
           </div>
-          <div className="s">charlas de esta semana</div>
+          <div className="s">le quedan a esta semana</div>
         </div>
         <div className="recurso">
           <span className="k">
@@ -402,8 +449,17 @@ function PreseasonRecursos({ state, dispatch }: Props) {
           <div className="s">por semana · gastos ${costs}</div>
         </div>
         <div className="recurso accion">
-          <span className="s">
-            {isLastWeek ? 'Se cierra la lista y se paga la inscripción' : 'Las gestiones se renuevan cada semana'}
+          {/* Pasar de semana tiene dos costos que no se veían: el
+              mantenimiento del club ($40, la caja bajaba sin explicación) y
+              las gestiones que quedan sin usar, que no se guardan (dic 2026:
+              en la Carrera se podía pasar la semana 1 con las tres gestiones
+              y nadie confirmado sin enterarse de lo que se perdía). */}
+          <span className={`s${!isLastWeek && ps.gestionesLeft > 0 ? ' warn' : ''}`}>
+            {isLastWeek
+              ? 'Se cierra la lista y se paga la inscripción'
+              : ps.gestionesLeft > 0
+                ? `${ps.gestionesLeft === 1 ? 'Queda 1 gestión sin usar' : `Quedan ${ps.gestionesLeft} gestiones sin usar`}: no se guardan. Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento`
+                : `Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento; las gestiones se renuevan`}
           </span>
           <button
             className="avanzar primary v1-cta"
@@ -479,7 +535,7 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
           <span className={`ps-dato-v ${faltan > 0 ? 'bad' : 'good'}`}>{confirmed}</span>
           <span className="ps-dato-s">
             {confirmed === 1 ? 'confirmado' : 'confirmados'} ·{' '}
-            {faltan > 0 ? `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}` : `el mínimo es ${min}`}
+            {faltan > 0 ? (faltan === min ? `hacen falta ${min}` : `${faltan === 1 ? 'falta 1' : `faltan ${faltan}`} para los ${min}`) : `el mínimo es ${min}`}
           </span>
         </div>
         <div className="ps-dato">
@@ -614,16 +670,18 @@ function InscriptionSection({ state, dispatch }: Props) {
             {opt.prize && (
               <>
                 {' '}
-                · premio al campeón <b className="good">${opt.prize.champion}</b>
+                · premio de <b className="good">${opt.prize.champion}</b> al campeón (${opt.prize.runnerUp} al finalista, $
+                {opt.prize.silver} al de la Copa de Plata)
               </>
             )}
             .
           </p>
           <p className="ps-liga-nota">{opt.note}</p>
-          {((opt.fee > 0 && !opt.trusts) || opt.isPlaza || opt.isHeld) && (
+          {((opt.fee > 0 && !opt.trusts) || (opt.isPlaza && !opt.isCurrent) || opt.isHeld) && (
             <div className="ps-liga-marcas">
               {opt.fee > 0 && !opt.trusts && <span className="v1-est warn">Se paga contado: no fían</span>}
-              {opt.isPlaza && (
+              {/* El golpe es al pasarse a la Plaza: el que ya juega ahí no lo paga de nuevo. */}
+              {opt.isPlaza && !opt.isCurrent && (
                 <span className="v1-est warn">Prestigio deportivo −{BALANCE.preseason.plazaPrestigeHit}</span>
               )}
               {opt.isHeld && <span className="v1-est good">Te guardan el lugar</span>}
@@ -633,20 +691,22 @@ function InscriptionSection({ state, dispatch }: Props) {
         <div className="ps-liga-gente">
           {blocked.length > 0 && (
             <p className="bad">
-              No podrían los {dayLabel(opt.gameDay)}: {blocked.map((p) => p.name).join(', ')}
+              No podrían los {dayLabel(opt.gameDay)}: {listaY(blocked.map((p) => p.name))}
             </p>
           )}
           {late.length > 0 && (
             <p className="warn">
               Llegarían tarde a los de{' '}
               {opt.gameTimes.filter((t) => late.some((p) => !p.agenda!.onlyTimes.includes(t))).join(' y ')}:{' '}
-              {late.map((p) => p.name).join(', ')}
+              {listaY(late.map((p) => p.name))}
             </p>
           )}
           {blocked.length === 0 && late.length === 0 && (
             <p className={confirmed.length > 0 ? 'good' : 'dim'}>
               {confirmed.length > 0
-                ? `Todos los confirmados pueden los ${dayLabel(opt.gameDay)}`
+                ? confirmed.length === 1
+                  ? `${confirmed[0].name} puede los ${dayLabel(opt.gameDay)}`
+                  : `Los ${confirmed.length} confirmados pueden los ${dayLabel(opt.gameDay)}`
                 : `Nadie confirmado todavía: el día se cruza con cada uno que diga que sí`}
             </p>
           )}
@@ -660,7 +720,7 @@ function InscriptionSection({ state, dispatch }: Props) {
           >
             {opt.locked ? 'No nos aceptan todavía' : chosen ? '✓ Anotados acá' : 'Anotarse acá'}
           </button>
-          {chosen && <span className="ps-liga-pago">se paga al cierre</span>}
+          {chosen && opt.fee > 0 && <span className="ps-liga-pago">se paga al cierre</span>}
         </div>
       </div>
     );
@@ -671,8 +731,13 @@ function InscriptionSection({ state, dispatch }: Props) {
       <PlanCab titulo="La oferta de ligas" derecha={`${offer.length} ${offer.length === 1 ? 'opción' : 'opciones'}`}>
         <p className="v1-frase">
           Elegir liga es elegir el día de partido: mirá qué día puede tu gente antes de firmar. Se puede cambiar hasta el
-          cierre; si no elegís, la comisión te anota a último momento en la de siempre (recargo{' '}
-          <b>${BALANCE.preseason.lateInscriptionFee}</b> y mala imagen).
+          cierre; si no elegís, la comisión te anota a último momento en la de siempre (
+          {(offer.find((o) => o.isCurrent)?.fee ?? 0) > 0 && (
+            <>
+              recargo <b>${BALANCE.preseason.lateInscriptionFee}</b> y{' '}
+            </>
+          )}
+          mala imagen).
         </p>
       </PlanCab>
       {offer.map(renderOption)}
@@ -693,7 +758,6 @@ const POS_ABBR: Record<string, string> = {
 };
 
 /** En la fila de pie entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
-const shortName = apodoOApellido;
 
 /** El estado de continuidad dicho con las clases del semáforo (sin el acento). */
 function contCls(cls: string): 'good' | 'warn' | 'bad' {
@@ -783,7 +847,7 @@ function RosterSection({ state, dispatch }: Props) {
       const fee = playerFeeLabel(p);
       return {
         id: p.id,
-        nombre: shortName(p.name),
+        nombre: cortoEnPlantel(p.name, roster.map((x) => x.name)),
         personality: p.personality,
         sub: POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase(),
         estado:
@@ -927,7 +991,8 @@ function MarketSection({ state, dispatch }: Props) {
     }
     if (partes.length > 0) partes[0] = { ...partes[0], txt: partes[0].txt.replace(/^./, (c) => c.toUpperCase()) };
 
-    const notas = (mp.contacted || mp.knowledge === 'muy_conocido') && (mp.agenda?.notes.length ?? 0) > 0 ? mp.agenda!.notes.join(' ') : null;
+    const sinRepetir = notasSinRepetir(mp, fit);
+    const notas = (mp.contacted || mp.knowledge === 'muy_conocido') && sinRepetir.length > 0 ? sinRepetir.join(' ') : null;
 
     return (
       <div key={mp.id} className={`ps-fila ps-fila-mercado${active ? '' : ' apagada'}`} style={{ '--fila': indice } as CSSProperties}>
@@ -1275,6 +1340,10 @@ const CONTRA_FAVOR: Partial<Record<DemandType, string>> = {
 function NegotiationModal({ state, dispatch }: Props) {
   const ps = state.preseason!;
   const neg = ps.negotiation;
+  // Los números eligen el renglón, como en los eventos (nov 2026). Los
+  // renglones dependen de la charla (contraoferta, agenda, "vení igual"), así
+  // que se cuentan en pantalla; el número de cada uno lo pone el CSS.
+  useTeclasOpciones(9, neg ? (i) => document.querySelectorAll<HTMLButtonElement>('.modal.negociacion .options > button')[i]?.click() : null);
   if (!neg) return null;
 
   if (neg.isMarket) {
@@ -1286,7 +1355,7 @@ function NegotiationModal({ state, dispatch }: Props) {
     const contacto = !!ps.libreta && !!mp.relacion;
     return (
       <div className="modal-backdrop">
-        <div className="modal">
+        <div className="modal negociacion">
           <h2>{contacto ? `Pedirle a ${mp.name} que venga a jugar` : `Negociación con ${mp.name}`}</h2>
           <p className="event-text">
             {contacto && (
@@ -1307,9 +1376,9 @@ function NegotiationModal({ state, dispatch }: Props) {
                 ? `El pase cuesta $${mp.signingCost}.`
                 : 'El pase es libre.'}
             <br />
-            {(mp.agenda?.notes.length ?? 0) > 0 && (
+            {notasSinRepetir(mp, fit).length > 0 && (
               <>
-                {mp.agenda!.notes.join(' ')}
+                {notasSinRepetir(mp, fit).join(' ')}
                 <br />
               </>
             )}
@@ -1392,9 +1461,15 @@ function NegotiationModal({ state, dispatch }: Props) {
   const bronca = broncaQueCruza(player, state.seasonNumber);
   const counter = COUNTER_OFFERS[demand];
   const canCounter = counter && counter.result !== 'medio_pase' && !ps.counterUsed[player.id];
+  // Lo que cuesta decir que sí a un pedido de plata, en la cuota de cada semana.
+  const cuotaAhora = weeklyFee(player.feeStatus === 'pendiente' ? { ...player, feeStatus: 'pagada' } : player);
+  const cuotaMenos =
+    demand === 'beca' || demand === 'beca_parcial'
+      ? cuotaAhora - weeklyFee({ ...player, feeStatus: demand === 'beca' ? 'beca_total' : 'beca_parcial' })
+      : 0;
   return (
     <div className="modal-backdrop">
-      <div className="modal">
+      <div className="modal negociacion">
         <h2><PlayerLink id={player.id}>{player.name}</PlayerLink> pide una condición</h2>
         <p className="event-text">
           {player.name} ({player.position}, {player.age} años) quiere seguir en el club, pero pide:{' '}
@@ -1402,24 +1477,27 @@ function NegotiationModal({ state, dispatch }: Props) {
           {hasGrudge && (
             <>
               {' '}
-              🧨 Y esta vez lo quiere en serio: <strong>el año pasado le prometiste y no cumpliste</strong>. "Palabra va, palabra viene, yo ya puse la mía", te dice.
+              <span className="txt-ico"><Icon name="rayo" size={13} /></span> Y esta vez lo quiere en serio: <strong>el año pasado le prometiste y no cumpliste</strong>. "Palabra va, palabra viene, yo ya puse la mía", te dice.
             </>
           )}
           {!hasGrudge && bronca && (
             <>
               {' '}
-              🧨 Se fue de vacaciones masticando bronca por <strong>{CAUSE_SHORT[bronca.cause]}</strong> y volvió con la cuenta hecha: "Este año, así no".
+              <span className="txt-ico"><Icon name="rayo" size={13} /></span> Se fue de vacaciones masticando bronca por <strong>{CAUSE_SHORT[bronca.cause]}</strong> y volvió con la cuenta hecha: "Este año, así no".
             </>
           )}
         </p>
         <div className="options">
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'accept' })}>
             Aceptar y prometérselo
-            <span className="opt-hint">{hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}</span>
+            <span className="opt-hint">
+              {hasGrudge ? 'Confirma y salda la deuda… mientras cumplas' : 'Confirma, y la promesa queda registrada'}
+              {cuotaMenos > 0 && ` · la caja cobra $${cuotaMenos} menos por semana`}
+            </span>
           </button>
           {canCounter && (
             <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'counter' })}>
-              {counter.label}
+              {counter.result === 'beca_parcial' && player.feeStatus === 'beca_parcial' ? 'Que siga con su media beca' : counter.label}
               <span className="opt-hint">{hasGrudge ? 'Con la deuda del año pasado, ni la va a escuchar' : 'Puede aceptar o mantenerse firme (una sola vez)'}</span>
             </button>
           )}
@@ -1429,6 +1507,7 @@ function NegotiationModal({ state, dispatch }: Props) {
           </button>
           <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'later' })}>
             Dejar la negociación pendiente
+            <span className="opt-hint">No gasta la gestión: lo que pide ya lo sabías</span>
           </button>
         </div>
       </div>
@@ -1436,37 +1515,69 @@ function NegotiationModal({ state, dispatch }: Props) {
   );
 }
 
+/**
+ * Lo que pasa en la pretemporada se cuenta igual que en la temporada (nov
+ * 2026): la planilla con cinta, el rótulo de cuándo pasó y el título a mano,
+ * con las opciones en renglones que se eligen también con el número. Antes
+ * era la caja gris de los diálogos del sistema.
+ */
 function PreseasonModals({ state, dispatch }: Props) {
   const ps = state.preseason!;
+  const evento = !ps.negotiation && !ps.actionOutcome ? ps.pendingEvent : null;
+  const def = evento ? getPreseasonEvent(evento.defId) : null;
+  const opciones = def && evento ? def.options(state, evento.targetIds) : [];
+  useTeclasOpciones(opciones.length, evento ? (i) => dispatch({ type: 'PS_RESOLVE_EVENT', optionIndex: i }) : null);
 
   if (ps.negotiation) return <NegotiationModal state={state} dispatch={dispatch} />;
 
-  if (ps.actionOutcome) {
-    return (
-      <div className="modal-backdrop">
-        <div className="modal">
-          <h2>Desenlace</h2>
-          <p className="event-text">{ps.actionOutcome}</p>
-          <div className="options">
-            <button className="primary" autoFocus onClick={() => dispatch({ type: 'PS_DISMISS_OUTCOME' })}>
-              Continuar
-            </button>
-          </div>
+  const rotulo = (
+    <>
+      Pasó en la pretemporada · <b>Semana {ps.week}</b>
+    </>
+  );
+
+  const desenlace = (texto: string, onContinuar: () => void) => (
+    <div className="modal-backdrop">
+      <div className="modal evento desenlace v1-planilla" role="dialog" aria-modal="true" aria-label="Desenlace">
+        <i className="v1-cinta a" />
+        <div className="v1-eyebrow evento-eyebrow">
+          <Icon name="chat" size={16} />
+          Cómo terminó
+        </div>
+        <h2 className="evento-titulo">Desenlace</h2>
+        <div className="evento-cuerpo">
+          <p className="event-text">{texto}</p>
+        </div>
+        <div className="options">
+          {/* Con el foco puesto, Enter o Espacio siguen, como en la temporada. */}
+          <button className="primary" autoFocus onClick={onContinuar}>
+            Continuar →
+          </button>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
 
-  if (ps.pendingEvent) {
-    const def = getPreseasonEvent(ps.pendingEvent.defId);
+  if (ps.actionOutcome) return desenlace(ps.actionOutcome, () => dispatch({ type: 'PS_DISMISS_OUTCOME' }));
+
+  if (evento && def) {
     return (
       <div className="modal-backdrop">
-        <div className="modal">
-          <h2>{def.title}</h2>
-          <p className="event-text">{def.text(state, ps.pendingEvent.targetIds)}</p>
+        <div className="modal evento v1-planilla" role="dialog" aria-modal="true" aria-label={def.title}>
+          <i className="v1-cinta a" />
+          <i className="v1-cinta b" />
+          <div className="v1-eyebrow evento-eyebrow">
+            <Icon name="destacado" size={16} />
+            {rotulo}
+          </div>
+          <h2 className="evento-titulo">{def.title}</h2>
+          <div className="evento-cuerpo">
+            <p className="event-text">{def.text(state, evento.targetIds)}</p>
+          </div>
           <div className="options">
-            {def.options(state, ps.pendingEvent.targetIds).map((opt, i) => (
-              <button key={i} onClick={() => dispatch({ type: 'PS_RESOLVE_EVENT', optionIndex: i })}>
+            {opciones.map((opt, i) => (
+              <button key={i} onClick={() => dispatch({ type: 'PS_RESOLVE_EVENT', optionIndex: i })} aria-keyshortcuts={String(i + 1)}>
+                <kbd className="opt-tecla" aria-hidden="true">{i + 1}</kbd>
                 {opt.label}
                 {opt.hint && <span className="opt-hint">{opt.hint}</span>}
               </button>
@@ -1477,21 +1588,7 @@ function PreseasonModals({ state, dispatch }: Props) {
     );
   }
 
-  if (ps.eventOutcome) {
-    return (
-      <div className="modal-backdrop">
-        <div className="modal">
-          <h2>Desenlace</h2>
-          <p className="event-text">{ps.eventOutcome}</p>
-          <div className="options">
-            <button className="primary" autoFocus onClick={() => dispatch({ type: 'PS_DISMISS_EVENT_OUTCOME' })}>
-              Continuar
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (ps.eventOutcome) return desenlace(ps.eventOutcome, () => dispatch({ type: 'PS_DISMISS_EVENT_OUTCOME' }));
 
   return null;
 }
@@ -1522,6 +1619,7 @@ export function PreseasonView({ state, dispatch }: Props) {
   }).length;
   const disponibles = ps.market.filter((m) => m.status === 'disponible').length;
   const libreta = !!ps.libreta;
+  const faltanParaElMinimo = BALANCE.preseason.minPlayers - confirmedPlayers(state).length;
 
   const items: PsNavItem[] = [
     ...(hasInscription
@@ -1541,10 +1639,14 @@ export function PreseasonView({ state, dispatch }: Props) {
       id: 'plantel',
       label: 'Plantel',
       icon: 'plantel',
+      // El ✓ es "está todo": en la Carrera, con 0 confirmados y nadie que
+      // espere respuesta, el Plantel salía tildado al lado de "faltan 8".
       badge:
         pending > 0
           ? { text: String(pending), cls: 'warn', title: `${pending} ${pending === 1 ? 'espera' : 'esperan'} una respuesta tuya` }
-          : { text: '✓', cls: 'good', title: 'Nadie espera una respuesta' },
+          : faltanParaElMinimo > 0
+            ? { text: '!', cls: 'warn', title: `${faltanParaElMinimo === 1 ? 'Falta 1' : `Faltan ${faltanParaElMinimo}`} para los ${BALANCE.preseason.minPlayers}` }
+            : { text: '✓', cls: 'good', title: 'Nadie espera una respuesta' },
     },
     {
       id: 'mercado',

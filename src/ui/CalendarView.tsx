@@ -140,7 +140,7 @@ export function CalendarView({ state }: Props) {
         </section>
       )}
 
-      <Planilla titulo="Los otros partidos de la fecha" nota={weekOthers.length > 0 ? `${weekOthers.length} partidos` : undefined} className="lg-cal-otros">
+      <Planilla titulo="Los otros partidos de la fecha" nota={weekOthers.length > 0 ? weekOthers.length === 1 ? '1 partido' : `${weekOthers.length} partidos` : undefined} className="lg-cal-otros">
         {weekOthers.length === 0 ? (
           <p className="bd-vacio">Esta fecha no hay otros partidos en la divisional.</p>
         ) : (

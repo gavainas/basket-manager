@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { attemptAbsenceAction } from '../src/game/absences';
+import { rollLateDrops } from '../src/game/callup';
 import { CUANDO_QUIERE, conductLabel, conductScore, emptyRecord, marketReference, presenciaDe, recordCallUpConduct, recordOf } from '../src/game/conduct';
 import { createPreseasonNewGame } from '../src/game/preseason';
+import { pairKey } from '../src/game/relations';
 import { Rng } from '../src/game/rng';
 import type { CallUpEntry, ConductRecord, GameState, Player } from '../src/game/types';
 import { watchItems } from '../src/ui/watch';
@@ -15,10 +17,11 @@ function conFicha(record: Partial<ConductRecord> | undefined): Player {
 const entrada = (extra: Partial<CallUpEntry>): CallUpEntry => ({ playerId: 'x', playerName: 'X', status: 'ausente', note: null, ...extra });
 
 describe('la ficha de conducta (T2)', () => {
-  it('sin ficha, el club no sabe nada: recién llega', () => {
+  it('sin ficha, el club no sabe nada (y no dice "recién llega": puede ser del club de siempre)', () => {
     const c = conductLabel(conFicha(undefined));
     expect(c.nivel).toBe('nada');
-    expect(c.label).toMatch(/Recién llega/);
+    expect(c.label).toMatch(/todavía no sabemos/);
+    expect(c.label).not.toMatch(/Recién llega/);
     expect(recordOf(conFicha(undefined)).convocado).toBe(0);
     expect(conductScore(conFicha(undefined))).toBe(-1);
   });
@@ -232,5 +235,124 @@ describe('las referencias al fichar son interesadas', () => {
     expect(marketReference(colgado).quote).not.toMatch(/cuando quiere/);
     const desconocido = { ...colgado, knowledge: 'desconocido' as const };
     expect(marketReference(desconocido).quote).toMatch(/apuesta/);
+  });
+});
+
+describe('el que diste vuelta entra al banco (nov 2026)', () => {
+  it('si hay lugar en el banco, el que iba a faltar y viene queda en la rotación, no "sin lugar"', () => {
+    let s = partidaNueva(15);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado' && !s.starters.includes(x.id))!;
+    const base: GameState = {
+      ...s,
+      rotation: s.rotation.filter((id) => id !== p.id).slice(0, 3),
+      callUp: [{ playerId: p.id, playerName: p.name, status: 'ausente', note: 'Se colgó.', reasonId: 'vago' }],
+    };
+    let vino: GameState | undefined;
+    for (let seed = 1; seed < 200 && !vino; seed++) {
+      const next = attemptAbsenceAction(base, p.id, 'convencer', new Rng(seed));
+      if (next.callUp[0].status === 'confirmado') vino = next;
+    }
+    expect(vino).toBeDefined();
+    expect(vino!.rotation).toContain(p.id);
+    expect(vino!.rotation.length).toBe(4);
+    // Con el banco lleno no saca a nadie de los que elegiste.
+    const lleno: GameState = { ...base, rotation: s.players.filter((x) => !x.leftClub && x.id !== p.id && !s.starters.includes(x.id)).slice(0, 5).map((x) => x.id) };
+    for (let seed = 1; seed < 200; seed++) {
+      const next = attemptAbsenceAction(lleno, p.id, 'convencer', new Rng(seed));
+      if (next.callUp[0].status === 'confirmado') {
+        expect(next.rotation).toEqual(lleno.rotation);
+        break;
+      }
+    }
+  });
+});
+
+describe('el aviso del fundido es para antes de pasar lista (nov 2026)', () => {
+  it('en la planificación avisa; con la lista pasada o el partido jugado, no', () => {
+    const s = partidaNueva(15);
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado')!;
+    const fundido: GameState = { ...s, players: s.players.map((x) => (x.id === p.id ? { ...x, physical: 10 } : x)) };
+    const avisa = (st: GameState) => watchItems(st).some((i) => i.text.includes('fundido') && i.text.includes('al pasar lista'));
+    expect(avisa({ ...fundido, phase: 'planning' })).toBe(true);
+    expect(avisa({ ...fundido, phase: 'callUp' })).toBe(false);
+    expect(avisa({ ...fundido, phase: 'matchResult' })).toBe(false);
+  });
+});
+
+describe('el momento del mundo llega al Tablero (dic 2026)', () => {
+  it('el recital del día del partido nombra a los pibes antes de pasar lista, y después ya no', () => {
+    const s = partidaNueva(15);
+    const conRecital: GameState = { ...s, phase: 'planning', weekMoment: { id: 'recital', title: 'Recital en el parque', text: 'x', day: 'lunes' } };
+    const aviso = (st: GameState) => watchItems(st).find((i) => i.kind === 'agenda' && i.text.startsWith('Recital en el parque'));
+    const a = aviso(conRecital);
+    expect(a).toBeDefined();
+    const pibes = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado' && p.age <= 25);
+    expect(a!.who?.sort()).toEqual(pibes.map((p) => p.id).sort());
+    expect(aviso({ ...conRecital, phase: 'callUp' })).toBeUndefined();
+    expect(aviso({ ...s, phase: 'planning', weekMoment: null })).toBeUndefined();
+  });
+
+  it('el finde largo, que le pega a cualquiera, no inventa nombres', () => {
+    const s = partidaNueva(15);
+    const finde: GameState = { ...s, phase: 'planning', weekMoment: { id: 'finde_largo', title: 'Finde largo', text: 'x', day: 'domingo' } };
+    const a = watchItems(finde).find((i) => i.kind === 'agenda' && i.text.startsWith('Finde largo'));
+    expect(a?.text).toMatch(/cualquiera del plantel/);
+    expect(a?.who ?? []).toEqual([]);
+  });
+});
+
+describe('la baja de último momento mira la agenda (nov 2026)', () => {
+  it('el que "confirma temprano y no falla" se cae mucho menos que el que viene cuando puede', () => {
+    let firmes = 0;
+    let flojos = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const s = structuredClone(partidaNueva(7));
+      s.callUpTiming = 'temprana';
+      s.players.forEach((p, i) => {
+        p.agenda = {
+          baseChance: i % 2 === 0 ? 0.95 : 0.65,
+          blockedDays: [],
+          onlyTimes: [],
+          lateChance: 0,
+          residence: 'Montevideo',
+          distanceKm: 0,
+          notes: [],
+        };
+      });
+      s.callUp = s.players.map((p) => ({ playerId: p.id, playerName: p.name, status: 'confirmado' }) as CallUpEntry);
+      rollLateDrops(s, new Rng(seed));
+      s.players.forEach((p, i) => {
+        if (!s.callUp.find((c) => c.playerId === p.id)?.lastMinute) return;
+        if (i % 2 === 0) firmes++;
+        else flojos++;
+      });
+    }
+    expect(flojos).toBeGreaterThan(0);
+    expect(firmes * 3).toBeLessThan(flojos);
+  });
+});
+
+describe('el que va a buscar al que falta viene él mismo (dic 2026)', () => {
+  it('el mejor amigo que también falta no es el que "lo pasó a buscar"', () => {
+    let s = partidaNueva(15);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    const [p, amigo] = s.players.filter((x) => !x.leftClub && x.status !== 'lesionado');
+    const base: GameState = {
+      ...s,
+      affinityBonus: { ...(s.affinityBonus ?? {}), [pairKey(p.id, amigo.id)]: 200 },
+      callUp: s.players
+        .filter((x) => !x.leftClub)
+        .map<CallUpEntry>((x) =>
+          x.id === p.id || x.id === amigo.id
+            ? { playerId: x.id, playerName: x.name, status: 'ausente', note: 'Se colgó.', reasonId: 'vago' }
+            : { playerId: x.id, playerName: x.name, status: 'confirmado' }
+        ),
+    };
+    for (let seed = 1; seed < 60; seed++) {
+      const next = attemptAbsenceAction(base, p.id, 'companero', new Rng(seed));
+      const res = next.callUp.find((c) => c.playerId === p.id)!.resolution ?? '';
+      expect(res).not.toContain(amigo.name);
+    }
   });
 });

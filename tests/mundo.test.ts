@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DIVISION_SEEDS, DIVISIONS, WORLD_DIVISION_IDS } from '../src/data/worldData';
 import { closePreseason, inscriptionOffer, startPreseason, startSeasonFromPreseason } from '../src/game/preseason';
 import type { GameState } from '../src/game/types';
-import { nombresReservados, worldPlayerName } from '../src/game/world';
+import { Rng } from '../src/game/rng';
+import { nombresReservados, rollRivalMatchday, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from '../src/game/world';
 import { jugarTemporada, partidaNueva } from './jugar';
 
 /** Total de equipos del mundo (todas las divisionales) + el club del usuario. */
@@ -114,5 +115,99 @@ describe('el mundo y la pirámide', () => {
     }
     expect(problems).toEqual([]);
     expect(visitadas.size).toBeGreaterThanOrEqual(2);
+  });
+});
+
+/**
+ * Los planteles del mundo, equipo por equipo: dos del mismo equipo que
+ * comparten apellido (o nombre) se confunden en la cancha y en el relato,
+ * que los nombra en corto (nov 2026: Unión Vecinal salía con "Alejo Barrios",
+ * "Alejo Píriz", "Alejo Pereyra" y "Néstor Píriz" en el quinteto, y la cancha
+ * decía "PÍRIZ" dos veces).
+ */
+function repetidosPorEquipo(s: GameState): string[] {
+  const out: string[] = [];
+  for (const t of s.world.teams) {
+    const roster = teamRoster(s.world, t.id).filter((p) => !p.exUserClub);
+    for (const campo of ['lastName', 'firstName'] as const) {
+      const vistos = new Set<string>();
+      for (const p of roster) {
+        if (vistos.has(p[campo])) out.push(`${t.name}: dos ${p[campo]}`);
+        vistos.add(p[campo]);
+      }
+    }
+  }
+  return out;
+}
+
+describe('nadie se confunde con un compañero (nov 2026)', () => {
+  it('en ningún equipo del mundo se repite un apellido ni un nombre, al arrancar', () => {
+    for (const seed of [1, 7, 11, 21, 4000, 9000]) {
+      expect(repetidosPorEquipo(partidaNueva(seed)), `semilla ${seed}`).toEqual([]);
+    }
+  });
+
+  it('ni después de dos veranos de pases, retiros y juveniles', () => {
+    let s = partidaNueva(4000);
+    for (let n = 0; n < 2; n++) {
+      s = jugarTemporada(financiar(s));
+      s = startSeasonFromPreseason(closePreseason(startPreseason(s)));
+      expect(repetidosPorEquipo(s), `temporada ${s.seasonNumber}`).toEqual([]);
+    }
+  });
+});
+
+describe('el motivo de la figura rival que falta (dic 2026)', () => {
+  /** Arma la previa del rival de la fecha 1 con la figura forzada a faltar. */
+  function previaSinFigura(seed: number, preparar: (s: GameState) => void): string[] {
+    const s = structuredClone(partidaNueva(seed));
+    s.weekMoment = undefined;
+    const rivalId = s.schedule[0];
+    const team = teamByLegacyRival(s.world, rivalId)!;
+    const roster = teamRoster(s.world, team.id).sort((a, b) => b.level - a.level);
+    const star = roster[0];
+    star.injuryWeeks = 0;
+    star.availability.distanceKm = 5;
+    star.availability.blockedDays = [];
+    star.availability.baseChance = 0; // attendChance lo deja en 0.02: falta casi seguro
+    preparar(s);
+    for (let i = 0; i < 30; i++) {
+      const notes = rollRivalMatchday(s, rivalId, new Rng(seed * 100 + i)).notes;
+      if (notes[0]?.startsWith('No vino su figura')) return notes;
+    }
+    throw new Error('la figura no faltó nunca');
+  }
+
+  it('no dice "solo llega a los de 22:00" de un partido a las 22:00', () => {
+    for (const seed of [3, 11, 27]) {
+      const notes = previaSinFigura(seed, (s) => {
+        const fixture = userFixtureOfWeek(s.world, s.week)!;
+        const team = teamByLegacyRival(s.world, s.schedule[0])!;
+        const star = teamRoster(s.world, team.id).sort((a, b) => b.level - a.level)[0];
+        star.availability.onlyTimes = [fixture.time];
+      });
+      expect(notes[0]).not.toContain('solo llega');
+    }
+  });
+
+  it('si la Selección se lo llevó, el motivo es la Selección', () => {
+    const s0 = partidaNueva(5);
+    let visto = false;
+    for (let seed = 1; seed < 60 && !visto; seed++) {
+      const s = structuredClone(s0);
+      s.weekMoment = { id: 'seleccion', title: 'Juega la Selección', text: '', day: 'lunes' };
+      const rivalId = s.schedule[0];
+      const team = teamByLegacyRival(s.world, rivalId)!;
+      for (const p of teamRoster(s.world, team.id)) {
+        p.injuryWeeks = 0;
+        p.availability = { ...p.availability, baseChance: 0.98, blockedDays: [], onlyTimes: [], distanceKm: 5 };
+      }
+      const notes = rollRivalMatchday(s, rivalId, new Rng(seed)).notes;
+      if (notes[0]?.startsWith('No vino su figura')) {
+        visto = true;
+        expect(notes[0]).toContain('juega la Selección: también le tocó a él');
+      }
+    }
+    expect(visto).toBe(true);
   });
 });

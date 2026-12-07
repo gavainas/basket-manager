@@ -6,7 +6,8 @@ import { clamp } from './balance';
 import { fragilityOf } from './injuries';
 import { refIncidentFactor } from './leagueLife';
 import { fueraDelPartido, reemplazar, rivalLineup } from './match';
-import { apellido } from './nombres';
+import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
+import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
 import type { Rng } from './rng';
 
@@ -47,7 +48,7 @@ export function quarterFlavor(ctx: FlavorContext, rng: Rng): string[] {
   const topBig = [...interior].sort(porPuntos)[0];
   const bigRebs = interior.reduce((t, p) => t + (ctx.qReb[p.id] ?? 0), 0);
   // El goleador del cuarto ya tiene su nota en el cierre del cuarto ("metió N
-  // puntos en el 1er cuarto", match.ts, desde 9): acá no se lo repite con
+  // puntos en el cuarto", match.ts, desde 9): acá no se lo repite con
   // otras palabras. Se cuenta al segundo, si también la rompió.
   const goleador = [...ctx.onCourt].sort(porPuntos)[0];
   const yaContado = (p: Player | undefined) => !!p && !!goleador && p.id === goleador.id && (ctx.qPts[goleador.id] ?? 0) >= 9;
@@ -120,9 +121,9 @@ const REF_MOOD_NOTES_JUEZ = [
 ];
 
 const ROCES = [
-  '{n} y {r} se trabaron en un rebote y se dijeron de todo. Los separaron los compañeros.',
+  '{n} {yr} {r} se trabaron en un rebote y se dijeron de todo. Los separaron los compañeros.',
   '{r} le pegó un codazo a {n} sin pelota y {n} fue a buscarlo. Quedaron cara a cara.',
-  '{n} festejó una canasta en la cara de {r}, y {r} se lo cobró en la jugada siguiente. Se calentó la cosa.',
+  '{n} festejó una canasta en la cara de {r}, {yr} {r} se lo cobró en la jugada siguiente. Se calentó la cosa.',
 ];
 
 const RESENTIDOS = [
@@ -201,6 +202,11 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   const aggressive = live.defense === 'hombre' || live.defense === 'presion';
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
   const fragil = onCourt.filter((p) => fragilityOf(p) >= 45 || freshOf(p.id) < 40);
+  // Local es jugar en nuestro gimnasio, no lo que diga la planilla (dic 2026):
+  // la fecha que se mudó a la cancha de ellos por el acto escolar es de
+  // visitante para la tribuna, y la del rival inundado, de local.
+  const fxHoy = userFixtureOfWeek(s.world, s.week);
+  const deLocal = !!fxHoy && fxHoy.venueId === userTeam(s.world).venueId;
 
   // Qué puede pasar hoy, según el partido: con marca agresiva hay faltas, con
   // un casero hay fallos en contra, con alguien fundido o frágil hay tirones.
@@ -210,7 +216,9 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
     { kind: 'roce', w: 2 },
     { kind: 'cuatro_faltas', w: qIndex >= 1 ? (aggressive ? 3 : 1.5) : 0 },
     { kind: 'resentido', w: fragil.length > 0 ? 1.8 : 0.6 },
-    { kind: 'casero', w: live.refStyle === 'casero' ? 3 : tension >= 3 ? 1 : 0 },
+    // "Cobra todo en contra y el gimnasio festeja cada silbato" es de visitante:
+    // de local, con el casero ("el local nunca pierde con él") salía igual.
+    { kind: 'casero', w: deLocal ? 0 : live.refStyle === 'casero' ? 3 : tension >= 3 ? 1 : 0 },
   ];
   const total = opciones.reduce((t, o) => t + o.w, 0);
   let roll = rng.next() * total;
@@ -291,13 +299,21 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   }
 
   if (kind === 'roce') {
-    const rivalCourt = rivalLineup(s, live).court;
-    const r = rivalCourt.length > 0 ? rng.pick(rivalCourt).lastName : `el ${rng.int(4, 15)} de ${live.rivalName}`;
+    const rivales = rivalLineup(s, live);
+    const rivalCourt = rivales.court;
+    // Si el rival se apellida como uno de los nuestros, va con nombre: "Lemos
+    // festejó en la cara de Morales" se leía como una pelea entre compañeros.
+    const rival = rivalCourt.length > 0 ? rng.pick(rivalCourt) : undefined;
+    const r = !rival
+      ? `el ${rng.int(4, 15)} de ${live.rivalName}`
+      : s.players.some((p) => apellido(p.name) === rival.lastName)
+        ? `${rival.firstName} ${rival.lastName}`
+        : apellidoEnEquipo(rival, [...rivalCourt, ...rivales.bench]);
     live.pendingIncident = {
       kind: 'roce',
       playerId: hothead.id,
       playerName: hothead.name,
-      text: freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{r\}/g, r),
+      text: freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{yr\}/g, conjuncionY(r)).replace(/\{r\}/g, r),
       options: [
         { label: 'Cambiarlo hasta que se enfríe', hint: 'Sale ahora; lo volvés a poner cuando quieras.' },
         {
@@ -306,7 +322,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         },
         {
           label: 'Dejar que se calienten',
-          hint: `El equipo sale a morder (más intensidad). Si sigue, es técnica${severo ? `, y con ${ref} puede ser expulsión` : ''}.`,
+          hint: `El equipo sale a morder (más intensidad). Si sigue, ${severo ? `con ${ref} es roja directa` : 'es técnica'}.`,
         },
       ],
     };
@@ -385,7 +401,9 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     if (!live.onCourt.includes(p.id)) return `${p.name} ya no estaba en cancha.`;
     const sub = reemplazar(s, live, p.id);
     live.heldOut = [...new Set([...(live.heldOut ?? []), p.id])];
-    live.manualBreak = true;
+    // Sin manualBreak (nov 2026): sacar al resentido o al de la técnica no es "armar el
+    // quinteto a mano". El plan sigue rotando en el próximo cuarto (y respeta al que
+    // guardaste: heldOut); antes se frenaba y el banco se quedaba sin entrar.
     return `${porQue} ${sub ? `Entró ${sub.name}.` : 'No quedaba recambio: seguimos con cuatro.'}`;
   };
 
@@ -425,7 +443,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       if (live.onCourt.includes(jugador.id)) {
         const sub = reemplazar(s, live, jugador.id);
         live.heldOut = [...new Set([...(live.heldOut ?? []), jugador.id])];
-        live.manualBreak = true;
+        // Tampoco frena el plan (ver `sacar`).
         note(sub ? `Sacaste a ${jugador.name} antes de la segunda técnica: entró ${sub.name}.` : `${jugador.name} sale. No queda recambio: seguimos con cuatro.`);
         if (sub) live.refTension = Math.max(0, (live.refTension ?? 0) - 1);
       }
@@ -450,7 +468,9 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       }
     } else {
       live.rageBoost = true;
-      if (severo) riesgo(jugador.id, 'expulsion', 0.3);
+      // Un roce no es una técnica: con el juez severo, si sigue, es roja
+      // directa (antes salía "segunda técnica" sin que hubiera una primera).
+      if (severo) riesgo(jugador.id, 'roja', 0.3);
       else riesgo(jugador.id, 'tecnica', 0.35);
       note(`Dejaste que se calienten: el equipo sale a morder, y ${ref} ya tiene a ${jugador.name} entre ceja y ceja.`);
     }

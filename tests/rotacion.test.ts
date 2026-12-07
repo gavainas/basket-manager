@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir } from '../src/game/match';
+import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
@@ -42,10 +42,15 @@ describe('T4 · jugar con cinco dejó de ser el default', () => {
     expect(s.live!.quarters[1].notes.some((n) => /Plan de cambios/.test(n))).toBe(true);
     expect(banco.some((id) => (s.live!.minutes[id] ?? 0) > 0)).toBe(true);
 
-    // Al final del partido, los cinco del arranque no jugaron los 40 minutos.
+    // Al final del partido, los del arranque con recambio de su puesto en el
+    // banco no jugaron los 40 minutos. El que no tiene recambio puede jugarlos
+    // (es lo que avisa la pizarra: "o juega casi los 40").
     s = jugarPartidoEntero(s);
     const titulares = inicio.live!.onCourt;
-    expect(titulares.every((id) => s.live!.minutes[id] < 40)).toBe(true);
+    const sinRecambio = titularesSinRecambio(inicio.players, titulares, inicio.live!.squad).map((p) => p.id);
+    const conRecambio = titulares.filter((id) => !sinRecambio.includes(id));
+    expect(conRecambio.length).toBeGreaterThan(0);
+    expect(conRecambio.every((id) => s.live!.minutes[id] < 40)).toBe(true);
     expect(banco.reduce((t, id) => t + (s.live!.minutes[id] ?? 0), 0)).toBeGreaterThan(0);
   });
 
@@ -384,5 +389,54 @@ describe('el quinteto avisa qué titular no tiene recambio en el banco (sep 2026
         expect(players.some((p) => !starters.includes(p.id) && p.position === t.position)).toBe(false);
       }
     }
+  });
+});
+
+describe('el que llega para el segundo tiempo juega (nov 2026)', () => {
+  it('con "Rota solo", entra con los titulares del 3° cuarto por el de su puesto', () => {
+    let jugaron = 0;
+    let conColega = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      const late = s.rotation[0];
+      if (!late) continue;
+      const pos = s.players.find((p) => p.id === late)!.position;
+      // Sólo cuenta si hay un titular de su puesto por el que entrar.
+      if (!s.starters.some((id) => s.players.find((p) => p.id === id)!.position === pos)) continue;
+      conColega++;
+      s = { ...s, callUp: s.callUp.map((c) => (c.playerId === late ? { ...c, lateArrival: true } : c)) };
+      s = jugarPartidoEntero(paso(s, { type: 'START_MATCH' }));
+      expect(s.live!.quarters[0].onCourt).not.toContain(late);
+      if ((s.live!.minutes[late] ?? 0) > 0) jugaron++;
+    }
+    expect(conColega).toBeGreaterThan(10);
+    expect(jugaron).toBe(conColega);
+  });
+});
+
+describe('una incidencia no frena el plan de cambios (nov 2026)', () => {
+  it('sacar al resentido o al de la técnica no es "un cambio a mano": el plan sigue rotando', () => {
+    let incidencias = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      s = paso(s, { type: 'START_MATCH' });
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          incidencias++;
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        } else s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+      if ((s.live!.plan ?? 'manual') !== 'rotar') continue;
+      const notas = s.live!.quarters.flatMap((q) => q.notes);
+      expect(notas.some((n) => /El plan respeta los cambios que hiciste a mano/.test(n))).toBe(false);
+    }
+    expect(incidencias).toBeGreaterThan(5);
   });
 });

@@ -38,6 +38,11 @@
   text-align: center;
 }
 .vivo .vivo-tanto .abajo { color: rgba(243, 240, 232, 0.66); }
+/* El tanto que cambia con el reloj corriendo late una vez (dic 2026, UI_V2 §3). */
+.vivo .vivo-tanto .late { display: inline-block; animation: score-pop 0.45s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .vivo .vivo-tanto .late { animation: none; }
+}
 .vivo .vivo-reloj { display: grid; justify-items: center; gap: 0.4rem; }
 .vivo .vivo-momento {
   display: inline-flex;
@@ -129,6 +134,7 @@
 .vivo .vivo-j.entra { background: rgba(84, 210, 154, 0.12); box-shadow: inset 3px 0 0 var(--good); }
 .vivo .vivo-j.banco { opacity: 0.75; }
 .vivo .vivo-j.fuera { opacity: 0.45; }
+.vivo .vivo-j.no-llego { opacity: 0.6; }
 .vivo .vivo-j.fuera .vivo-j-nom .plink { text-decoration: line-through; }
 .vivo .vivo-j-pos { font: 700 0.72rem var(--font-display); letter-spacing: 0.08em; color: var(--text-faint); }
 .vivo .vivo-j-nom { display: flex; align-items: center; gap: 0.3rem; min-width: 0; font-size: 0.92rem; font-weight: 500; }
@@ -155,6 +161,9 @@
 }
 .vivo button.vivo-j-swap:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
 .vivo button.vivo-j-swap.on { background: var(--tiza); border-color: var(--tiza); color: var(--bm-bg-deep); }
+/* El hover (más específico) pintaba el ícono claro sobre la tiza: el elegido
+   quedaba en blanco bajo el mouse. */
+.vivo button.vivo-j-swap.on:hover:not(:disabled) { color: var(--bm-bg-deep); }
 .vivo .vivo-vacio { margin: 0.35rem 0; font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
 
 /* Cómo se cambia: renglones con la etiqueta a la izquierda. */
@@ -251,7 +260,10 @@
   border: 3px solid var(--nuestro, var(--sec-partidos));
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75), 0 4px 8px rgba(0, 0, 0, 0.45);
 }
-.vivo .vivo-ficha.rival .vivo-ficha-cara { border-color: var(--rival, #9d3b3b); }
+.vivo .vivo-ficha.rival .vivo-ficha-cara {
+  border-color: var(--rival, #9d3b3b);
+  box-shadow: 0 0 0 1px var(--rival-filo, rgba(255, 255, 255, 0.75)), 0 4px 8px rgba(0, 0, 0, 0.45);
+}
 .vivo .vivo-ficha-cara .busto {
   --busto-ancho: 100%;
   --busto-alto: 100%;
@@ -332,7 +344,7 @@
 .vivo .vivo-rj-min { color: var(--text-faint); text-align: right; font-variant-numeric: tabular-nums; }
 .vivo .vivo-rj-marcador { font: 600 0.95rem var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 .vivo .vivo-rj-punto { width: 9px; height: 9px; border-radius: 50%; align-self: center; background: var(--nuestro, var(--sec-partidos)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
-.vivo .vivo-rj.rival .vivo-rj-punto { background: var(--rival, #9d3b3b); }
+.vivo .vivo-rj.rival .vivo-rj-punto { background: var(--rival, #9d3b3b); box-shadow: 0 0 0 1px var(--rival-filo, transparent); }
 .vivo .vivo-rj-icono { align-self: center; justify-self: center; color: var(--text-faint); line-height: 1; }
 .vivo .vivo-rj-texto { display: grid; gap: 1px; line-height: 1.3; }
 .vivo .vivo-rj-texto b { font-weight: 600; }
@@ -345,21 +357,34 @@
 .vivo .vivo-notas li + li { margin-top: 0.15rem; }
 .vivo .vivo-notas li.lesion { color: #ff8a7e; }
 .vivo .vivo-notas li.racha { color: var(--text); }
+.vivo .vivo-pendientes { margin: 0.45rem 0 0.2rem; padding: 0.35rem 0.6rem 0.4rem; border-left: 3px solid var(--accent); background: rgba(255, 255, 255, 0.04); border-radius: 2px; }
+.vivo .vivo-pend-cab { font: 600 0.68rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.vivo .vivo-pendientes .vivo-notas { color: var(--text); padding-left: 1rem; }
 .vivo .vivo-previa-txt { margin: 0.6rem 0 0.4rem; font-size: 0.98rem; line-height: 1.5; max-width: 60ch; }
+.vivo .vivo-previa-txt.corto { font-size: 0.88rem; color: var(--text-dim); margin-top: 0.5rem; }
 
 /* La incidencia: la planilla con el filete de alerta; las opciones son
    botones comunes (el naranja es del pie). */
-.vivo .vivo-incidencia { padding: 0.9rem 1.1rem 1rem; border-left: 3px solid var(--warn); }
+.vivo .vivo-incidencia {
+  padding: 0.8rem 1.1rem 0.9rem;
+  border-left: 3px solid var(--warn);
+  /* Lo que ocupa el pie fijo (la consola del DT): al traerla a la vista con
+     scrollIntoView, la última opción no queda tapada por él. */
+  scroll-margin-bottom: 7rem;
+}
 .vivo .vivo-incidencia-k { display: flex; align-items: center; gap: 0.4rem; color: var(--warn); }
-.vivo .vivo-incidencia-txt { margin: 0.5rem 0 0.8rem; font-size: 1.02rem; line-height: 1.45; }
-.vivo .vivo-opciones { display: grid; gap: 0.45rem; }
-.vivo .vivo-opciones button { display: grid; gap: 2px; text-align: left; padding: 0.55rem 0.8rem; }
+.vivo .vivo-incidencia-txt { margin: 0.4rem 0 0.65rem; font-size: 1.02rem; line-height: 1.42; }
+.vivo .vivo-opciones { display: grid; gap: 0.35rem; }
+.vivo .vivo-opciones button { display: grid; gap: 1px; text-align: left; padding: 0.45rem 0.8rem; }
 .vivo .vivo-opciones button b { font-weight: 600; }
 .vivo .vivo-opciones button span { font-size: 0.82rem; color: var(--text-dim); }
 
 /* Con una incidencia la cancha se achica (caras sin nombre) para que las
-   opciones entren sin scrollear: lo que hay que decidir es eso. */
-.vivo .vivo-centro.con-incidencia .vivo-cancha { height: clamp(120px, 16vh, 170px); }
+   opciones entren sin scrollear: lo que hay que decidir es eso. La leyenda de
+   abajo de la cancha ("Resolvé la incidencia… 1, 2 o 3 también eligen") se
+   va: cada opción ya muestra su tecla y el botón del pie dice lo mismo. */
+.vivo .vivo-centro.con-incidencia .vivo-cancha { height: clamp(100px, 13vh, 170px); }
+.vivo .vivo-centro.con-incidencia .vivo-leyenda { display: none; }
 .vivo .vivo-centro.con-incidencia .vivo-ficha-nom { display: none; }
 .vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 32px; height: 32px; border-width: 2px; }
 
@@ -414,23 +439,113 @@
   .vivo .vivo-tanto { font-size: 3.4rem; }
   .vivo .vivo-momento { font-size: 0.92rem; padding: 0.2rem 0.6rem; }
   .vivo .vivo-cancha { height: clamp(180px, 27vh, 230px); }
-  .vivo .vivo-j { min-height: 1.8rem; }
+  /* Filas un poco más bajas: la planilla nuestra es la que estira la fila del
+     cuerpo, y cada píxel que se ahorra acá es relato a la vista. */
+  .vivo .vivo-j { min-height: 1.6rem; }
+  .vivo button.vivo-j-swap { height: 1.4rem; }
+  .vivo .vivo-mandos { margin-top: 0.5rem; padding-top: 0.4rem; gap: 0.3rem; }
   .vivo .vivo-pie .v1-cta { padding: 0.65rem 1.2rem; font-size: 1.05rem; }
   .vivo .vivo-botones > button:not(.v1-cta) { padding: 0.55rem 0.8rem; font-size: 0.9rem; }
   .vivo .vivo-pz .segmented button { padding: 0.4rem 0.65rem; font-size: 0.84rem; }
+}
+/* A 720 de alto (la notebook más chica) la cancha cede 20 px al relato y
+   el relato muestra una jugada más. Las caras bajan a 34 px para que el
+   ala-pívot y el pívot (al 34% y al 66% del alto) no se pisen el nombre. */
+@media (max-height: 740px) {
+  .vivo .vivo-cancha { height: 172px; }
+  .vivo .vivo-ficha-cara { width: 34px; height: 34px; }
 }
 @media (max-width: 1400px) {
   .vivo .vivo-pizarra { gap: 1rem; }
   .vivo .vivo-pz { gap: 0.4rem; }
 }
+/* El nombre de la fila con marca (estrella, "reservado", "afuera"): el
+   completo en pantalla ancha, el corto en la notebook (ver filaNuestra). */
+.vivo .vivo-nom-corto { display: none; }
+@media (max-width: 1500px) {
+  .vivo .vivo-nom-largo { display: none; }
+  .vivo .vivo-nom-corto { display: inline; }
+}
+/* A 1280 de ancho la planilla mide 307 px y "Cerradores" se salía del borde. */
+@media (max-width: 1340px) {
+  .vivo .vivo-unidades { gap: 0.15rem; }
+  .vivo .vivo-unidades button { padding: 0.22rem 0.12rem; font-size: 0.7rem; letter-spacing: 0; }
+}
 
 /* ---------- Pantalla chica (el celular de Gabi): una columna ---------- */
 @media (max-width: 900px) {
-  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); gap: 0.5rem; }
+  /* El reloj ("1er cuarto · 8' · pelota muerta") va en su propia línea: en el
+     medio dejaba ~40 px a cada nombre, que se encimaba con el tanto. */
+  .vivo .vivo-versus { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0.3rem 0.6rem; }
+  .vivo .vivo-reloj { grid-column: 1 / -1; grid-row: 2; }
+  .vivo .vivo-nombre { overflow-wrap: anywhere; }
   .vivo .vivo-equipo .crest, .vivo .vivo-cuartos { display: none; }
   .vivo .vivo-tanto { font-size: 2.4rem; }
   .vivo .vivo-nombre { font-size: 1rem; }
   .vivo .vivo-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .vivo .vivo-relato { contain: none; min-height: 0; }
-  .vivo .vivo-relato-cuerpo { overflow: visible; }
+  /* Sin el tope del escritorio el relato mide lo que tiene: con `flex: 1 1 0`
+     el cuerpo quedaba en cero y las jugadas se encimaban con el panel del
+     rival (dic 2026). */
+  .vivo .vivo-relato-cuerpo { overflow: visible; flex: none; }
+}
+
+/* La tecla de cada opción de la incidencia (nov 2026): como en los eventos. */
+.vivo .vivo-opciones button { position: relative; padding-left: 2.5rem; }
+.vivo .vivo-opciones .opt-tecla { left: 0.8rem; top: 0.68rem; }
+.vivo .vivo-opciones button:hover .opt-tecla { color: var(--text); opacity: 1; }
+@media (hover: none) {
+  .vivo .vivo-opciones button { padding-left: 0.8rem; }
+}
+
+/* Los mandos del DT a la vista en la notebook (dic 2026). A 1280×720 la
+   planilla nuestra terminaba 110 px debajo de la consola: "Cambios" asomaba
+   cortado detrás de Defensa/Ataque, y Plan, Unidad y Referencia sólo
+   aparecían bajando la página. El nombre del club ya está en el marcador,
+   justo arriba, así que en la notebook los títulos de las dos planillas se
+   van; Cambios y Plan comparten renglón (la etiqueta arriba) y las filas de
+   jugadores bajan un poco. */
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-lado-tit { display: none; }
+  .vivo .vivo-lado .vivo-grupo:first-of-type { margin-top: 0; }
+  .vivo .vivo-lado { padding-top: 0.6rem; }
+  .vivo .vivo-j { min-height: 1.5rem; }
+  .vivo button.vivo-j-swap { height: 1.3rem; }
+  /* Cambios lleva lo justo ("Vos | DT", el nombre del DT queda en el título del
+     botón) y Plan o Directiva el resto: "Juegan todos" no entraba en la mitad. */
+  .vivo .vivo-mandos { grid-template-columns: minmax(6.6rem, auto) minmax(0, 1fr); column-gap: 0.6rem; }
+  .vivo .vivo-dt-largo { display: none; }
+  .vivo .vivo-mando-fila { grid-column: 1 / -1; }
+  .vivo .vivo-mando-fila.par { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+}
+/* A 720 de alto hacen falta 35 px más: filas y separaciones un poco más bajas. */
+@media (max-height: 740px) and (min-width: 901px) {
+  .vivo .vivo-lado { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+  .vivo .vivo-j { min-height: 1.34rem; }
+  .vivo button.vivo-j-swap { height: 1.2rem; }
+  .vivo .vivo-lado .vivo-grupo { margin: 0.3rem 0 0.1rem; }
+  .vivo .vivo-mandos { margin-top: 0.3rem; padding-top: 0.3rem; gap: 0.25rem; }
+  .vivo .vivo-mando-fila .segmented button { padding-top: 0.22rem; padding-bottom: 0.22rem; }
+  .vivo .vivo-select { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+}
+/* El parcial entre cuartos: arriba, en el marcador, en pantallas altas; en la
+   notebook, debajo de la cancha, al lado de la ayuda del cuarto que viene. */
+.vivo .vivo-drama-centro { display: none; }
+.vivo .vivo-dt-corto { display: none; }
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-dt-corto { display: inline; }
+}
+@media (max-height: 900px) and (min-width: 901px) {
+  .vivo .vivo-drama-arriba { display: none; }
+  .vivo .vivo-centro .vivo-drama-centro {
+    display: flex;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 0.1rem 0.9rem;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  }
+  .vivo .vivo-centro .vivo-drama-centro + .vivo-leyenda { margin-top: -0.35rem; }
 }

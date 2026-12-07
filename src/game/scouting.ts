@@ -3,8 +3,8 @@
 // directamente errónea. DEBUG_FULL_SCOUTING muestra todo para testear.
 
 import { Rng, seedFromString } from './rng';
-import { attendChance, divisionOfTeam, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from './world';
-import type { GameState, WorldPlayer } from './types';
+import { attendChance, divisionOfTeam, timeClashes, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from './world';
+import type { GameState, WeekDay, WorldPlayer } from './types';
 
 /** Interruptor de desarrollo: true = ver toda la información del rival. */
 export const DEBUG_FULL_SCOUTING = false;
@@ -73,12 +73,13 @@ const STYLE_READS: Record<string, string> = {
 };
 
 /** Motivo mostrable: solo lo estructural se conoce; lo puntual es rumor. */
-function visibleReason(p: WorldPlayer, gameDay: string, knowledge: KnowledgeLevel): string {
+function visibleReason(p: WorldPlayer, gameDay: WeekDay, time: string, knowledge: KnowledgeLevel): string {
   if (p.injuryWeeks > 0) return 'lesionado';
   if (knowledge >= 3) {
     if (p.availability.distanceKm > 50) return `vive en ${p.availability.residence}`;
-    if (p.availability.blockedDays.includes(gameDay as never)) return `suele faltar los ${gameDay}`;
-    if (p.availability.onlyTimes.length > 0) return 'solo llega a los partidos de 22:00';
+    if (p.availability.blockedDays.includes(gameDay)) return `suele faltar los ${gameDay}`;
+    // El horario es motivo sólo si el partido le pisa el turno.
+    if (timeClashes(p, gameDay, time)) return `solo llega a los partidos de ${p.availability.onlyTimes.join(' o ')}`;
   }
   return 'se comenta que podría no llegar';
 }
@@ -141,17 +142,21 @@ export function buildScoutView(state: GameState): ScoutView | null {
     if (perceived >= 0.7) {
       view.probable.push({ ...entry, detail: perceivedLevel(state, p, knowledge) });
     } else if (perceived >= 0.3) {
-      view.doubtful.push({ ...entry, detail: visibleReason(p, division.gameDay, knowledge) });
+      view.doubtful.push({ ...entry, detail: visibleReason(p, division.gameDay, time, knowledge) });
     } else {
-      view.out.push({ ...entry, detail: visibleReason(p, division.gameDay, knowledge) });
+      view.out.push({ ...entry, detail: visibleReason(p, division.gameDay, time, knowledge) });
     }
   }
 
   // Con conocimiento medio, las dudas son solo rumores y la lista se recorta.
   if (knowledge === 2 && !DEBUG_FULL_SCOUTING) {
     view.probable = view.probable.slice(0, 6);
-    view.doubtful = view.doubtful.map((e) => ({ ...e, detail: 'se comenta que podría no llegar' }));
+    // El que casi seguro falta (por la agenda) no se sabe con certeza, pero
+    // tampoco desaparece: pasa a "en duda" como rumor. Antes se borraba de las
+    // tres listas y "Bajas probables" decía "Vendrían todos" (dic 2026).
+    const rumores = view.out.filter((e) => e.detail !== 'lesionado');
     view.out = view.out.filter((e) => e.detail === 'lesionado');
+    view.doubtful = [...view.doubtful, ...rumores].map((e) => ({ ...e, detail: 'se comenta que podría no llegar' }));
   }
 
   return view;

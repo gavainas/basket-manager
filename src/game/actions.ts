@@ -15,6 +15,8 @@ import type { Rng } from './rng';
 export interface ActionAvailability {
   ok: boolean;
   reason?: string;
+  /** Por qué no, con nombres, cuando el motivo corto se puede leer como contradicción (va debajo, en el renglón de "a quién"). */
+  detalle?: string;
 }
 
 export interface ActionDef {
@@ -24,11 +26,25 @@ export interface ActionDef {
   costLabel: string;
   oncePerSeason?: boolean;
   available: (state: GameState) => ActionAvailability;
+  /**
+   * A quién le toca, si la acción elige a alguien sola (nov 2026): la beca,
+   * la charla, la mesa y la gorra deciden el destinatario con una regla fija,
+   * y el manager la elegía sin saber a quién iba a becar o con quién se iba a
+   * sentar. Es la misma regla que usa `apply`.
+   */
+  objetivo?: (state: GameState) => string | undefined;
   /** Muta el estado (ya clonado) y devuelve el texto del resultado. */
   apply: (state: GameState, rng: Rng) => string;
 }
 
 const A = BALANCE.actions;
+
+/** A quién beca "Becar a un jugador importante": la figura, con el mercenario y el que debe un poco adelante. */
+function aBecar(s: GameState): Player | undefined {
+  const candidates = actives(s).filter((p) => p.feeStatus !== 'beca_total');
+  const prio = (p: Player) => p.technique + (p.personality === 'mercenario' ? 15 : 0) + (p.feeStatus === 'pendiente' ? 8 : 0);
+  return [...candidates].sort((a, b) => prio(b) - prio(a))[0];
+}
 
 /** Cómo se nombra el tema en la charla del manager. */
 const CAUSE_TALK: Record<GrievanceCause, string> = {
@@ -64,7 +80,10 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar entrenamiento',
     description: 'Un entrenamiento extra en la semana. Mejora el físico y el orden, con leve riesgo de lesión.',
     costLabel: `Cuesta $${A.training.cost}`,
-    available: (s) => needMoney(s, A.training.cost),
+    // Entrenar y descansar se excluyen (dic 2026): "semana liviana sin
+    // entrenamientos" se podía elegir junto al entrenamiento y sumaba los dos.
+    available: (s) =>
+      s.actionsChosen.includes('rest') ? { ok: false, reason: 'Elegiste descansar: es semana liviana' } : needMoney(s, A.training.cost),
     apply: (s, rng) => {
       spend(s, 'Alquiler para entrenamiento', A.training.cost);
       s.club.organization = clamp(s.club.organization + 3);
@@ -130,7 +149,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar asado',
     description:
       'Convocás al plantel a un asado: cada uno confirma según su momento. Si va la mayoría, el grupo sale otro; si van cuatro, es un papelón.',
-    costLabel: `Cuesta $${A.asado.cost} (según quiénes vayan)`,
+    costLabel: `Cuesta $${A.asado.cost}, vaya quien vaya`,
     // Con una apuesta ganada en el bolsillo, este asado lo paga el rival.
     available: (s) => (s.asadoBetPrize ? { ok: true } : needMoney(s, A.asado.cost)),
     apply: (s, rng) => {
@@ -200,8 +219,28 @@ export const ACTIONS: ActionDef[] = [
     costLabel: 'Gratis (puede salir mal)',
     // Mira la misma lista que el informe del partido y el radar: si alguien
     // quedó caliente el sábado, el lunes está acá.
-    available: (s) =>
-      upsetPlayers(s).length > 0 ? { ok: true } : { ok: false, reason: 'No hay jugadores molestos' },
+    available: (s) => {
+      if (upsetPlayers(s).length > 0) return { ok: true };
+      // La bronca de nivel 1 es una anotación, no un molesto (auditoría §10),
+      // pero el informe de la noche dice "masticando bronca por sus minutos" y
+      // acá se leía "No hay jugadores molestos" (dic 2026). Se dice quiénes y
+      // cuándo la charla pasa a tener sentido.
+      const tibios = actives(s).filter((p) => (p.grievance?.level ?? 0) === 1);
+      if (tibios.length === 0) return { ok: false, reason: 'No hay jugadores molestos' };
+      const nombres = tibios.slice(0, 2).map((p) => p.name);
+      const quienes = tibios.length > 2 ? `${nombres.join(', ')} y ${tibios.length - 2 === 1 ? 'otro' : `otros ${tibios.length - 2}`}` : listaY(nombres);
+      const varios = tibios.length > 1;
+      return {
+        ok: false,
+        reason: 'Nadie caliente todavía',
+        detalle: `${quienes} ${varios ? 'mastican' : 'mastica'} bronca, todavía tibia: si lo que le${varios ? 's' : ''} molesta se repite, se calienta${varios ? 'n' : ''} y ahí la charla sirve.`,
+      };
+    },
+    objetivo: (s) => {
+      const target = upsetPlayers(s)[0];
+      if (!target) return undefined;
+      return target.grievance ? `Con ${target.name}, por ${CAUSE_TALK[target.grievance.cause]}` : `Con ${target.name}`;
+    },
     apply: (s, rng) => {
       const target = upsetPlayers(s)[0];
       const g = target.grievance;
@@ -215,12 +254,14 @@ export const ACTIONS: ActionDef[] = [
           : `La charla con ${target.name} terminó mal: sintió que eran excusas y quedó peor.`;
       }
       target.motivation = clamp(target.motivation + A.talk.motivationBoost);
-      target.status = 'disponible';
+      // La charla baja la espuma, no cura: el lesionado con bronca sigue en la
+      // enfermería (dic 2026: salía 'disponible' con semanas de lesión encima).
+      if (target.status === 'molesto' || target.status === 'al_borde') target.status = 'disponible';
       target.weeksUpset = 0;
       if (g) {
         sootheGrievance(s, target, 'charla');
         return target.grievance
-          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero te va a mirar la pizarra el sábado.`
+          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero te va a mirar la pizarra en el próximo partido.`
           : `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Quedaron a mano.`;
       }
       return `Larga charla con ${target.name}. Se fue más tranquilo y con ganas de volver a jugar.`;
@@ -236,6 +277,10 @@ export const ACTIONS: ActionDef[] = [
     // radar y sobre la que cae "Se fueron a las manos" (sep 2026, decidido por
     // Gabi): hasta ahora el manager sólo podía esperar a que estallara.
     available: (s) => (worstPair(s) ? { ok: true } : { ok: false, reason: 'No hay dos que no se banquen' }),
+    objetivo: (s) => {
+      const par = worstPair(s);
+      return par ? `${listaY([par[0].name, par[1].name])}` : undefined;
+    },
     apply: (s, rng) => {
       const M = A.mediate;
       const [a, b] = worstPair(s)!;
@@ -260,13 +305,13 @@ export const ACTIONS: ActionDef[] = [
         s.news.unshift({
           week,
           text: cerrado
-            ? `${a.name} y ${b.name} se sentaron a hablar con vos en el medio y terminaron pidiendo dos birras. El vestuario lo notó.`
-            : `${a.name} y ${b.name} se sentaron a hablar con vos en el medio. No son amigos, pero ya no se miran de reojo.`,
+            ? `${listaY([a.name, b.name])} se sentaron a hablar con vos en el medio y terminaron pidiendo dos birras. El vestuario lo notó.`
+            : `${listaY([a.name, b.name])} se sentaron a hablar con vos en el medio. No son amigos, pero ya no se miran de reojo.`,
           tone: 'good',
         });
         return cerrado
-          ? `Los sentaste a ${a.name} y ${b.name} en la cantina. Se dijeron lo que tenían que decirse, se dieron la mano y pidieron dos birras: el roce dejó de serlo.`
-          : `Los sentaste a ${a.name} y ${b.name} en la cantina. Se dijeron lo que tenían que decirse y se dieron la mano; amigos no van a ser, pero el vestuario respira.`;
+          ? `Los sentaste a ${listaY([a.name, b.name])} en la cantina. Se dijeron lo que tenían que decirse, se dieron la mano y pidieron dos birras: el roce dejó de serlo.`
+          : `Los sentaste a ${listaY([a.name, b.name])} en la cantina. Se dijeron lo que tenían que decirse y se dieron la mano; amigos no van a ser, pero el vestuario respira.`;
       }
       addPairBonus(s, a.id, b.id, M.failPairHit);
       s.club.socialClimate = clamp(s.club.socialClimate + M.climateHit);
@@ -280,10 +325,10 @@ export const ACTIONS: ActionDef[] = [
       }
       s.news.unshift({
         week,
-        text: `La mesa entre ${a.name} y ${b.name} duró cinco minutos: ${peor.name} se levantó y se fue. En el grupo no se habló de otra cosa.`,
+        text: `La mesa entre ${listaY([a.name, b.name])} duró cinco minutos: ${peor.name} se levantó y se fue. En el grupo no se habló de otra cosa.`,
         tone: 'bad',
       });
-      return `${a.name} y ${b.name} se sentaron de mala gana y ${peor.name} se levantó a los cinco minutos: "con ese no tengo nada que hablar". Quedaron peor que antes, y el grupo lo vio.`;
+      return `${listaY([a.name, b.name])} se sentaron de mala gana y ${peor.name} se levantó a los cinco minutos: "con ese no tengo nada que hablar". Quedaron peor que antes, y el grupo lo vio.`;
     },
   },
   {
@@ -295,18 +340,30 @@ export const ACTIONS: ActionDef[] = [
       actives(s).some((p) => p.feeStatus === 'pendiente')
         ? { ok: true }
         : { ok: false, reason: 'No hay cuotas pendientes' },
+    objetivo: (s) => {
+      const deben = actives(s).filter((p) => p.feeStatus === 'pendiente').map((p) => p.name);
+      if (deben.length === 0) return undefined;
+      return deben.length <= 3 ? `Deben: ${listaY(deben)}` : `Deben ${deben.length}: ${deben.slice(0, 2).join(', ')} y ${deben.length - 2} más`;
+    },
     apply: (s, rng) => {
       const debtors = actives(s).filter((p) => p.feeStatus === 'pendiente');
       let collected = 0;
       let paidCount = 0;
+      const aCuenta: string[] = [];
+      const pagaron = new Set<string>();
       for (const p of debtors) {
         const payChance = 0.15 + (p.commitment / 100) * 0.75;
         if (rng.chance(payChance)) {
-          const owed = BALANCE.economy.feeWeekly * Math.min(Math.max(p.weeksUnpaid, 1), 3);
-          collected += owed;
+          // Pone hasta tres semanas de una vez; si debía más, lo que falta
+          // sigue anotado (dic 2026: se le borraba la deuda entera).
+          const pone = Math.min(Math.max(p.weeksUnpaid, 1), 3);
+          collected += BALANCE.economy.feeWeekly * pone;
           paidCount += 1;
-          p.feeStatus = 'pagada';
-          p.weeksUnpaid = 0;
+          pagaron.add(p.id);
+          const resto = Math.max(0, p.weeksUnpaid - pone);
+          p.weeksUnpaid = resto;
+          if (resto > 0) aCuenta.push(`${p.name} puso ${pone} semanas y todavía debe ${resto === 1 ? 'una' : resto}${resto === 1 ? '' : ' semanas'}`);
+          else p.feeStatus = 'pagada';
         }
         const hit = p.personality === 'mercenario' || p.personality === 'talentoso_informal' ? A.collectFees.motivationHit - 2 : A.collectFees.motivationHit;
         p.motivation = clamp(p.motivation + hit);
@@ -316,19 +373,21 @@ export const ACTIONS: ActionDef[] = [
         }
         // Al que le pasaste la gorra y no pudo pagar le queda el mal trago:
         // apretarlo todas las semanas es una forma de romper una relación.
-        if (p.feeStatus === 'pendiente' && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
+        if (!pagaron.has(p.id) && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
       }
       if (collected > 0) earn(s, `Cuotas atrasadas (${paidCount} jugador${paidCount === 1 ? '' : 'es'})`, collected);
       const grumbled = debtors.length - paidCount;
       return paidCount > 0
-        ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${
+        ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${aCuenta.length ? ` ${aCuenta.join('; ')}.` : ''}${
             grumbled > 0
               ? grumbled === 1
                 ? ' Uno sigue debiendo y quedó masticando bronca.'
                 : ` ${grumbled} siguen debiendo y quedaron masticando bronca.`
               : ''
           }`
-        : 'Nadie pagó. Puras excusas, y encima algunos quedaron molestos por el apriete.';
+        : debtors.length === 1
+          ? `${debtors[0].name} no pagó: puras excusas, y encima quedó molesto por el apriete.`
+          : 'Nadie pagó. Puras excusas, y encima algunos quedaron molestos por el apriete.';
     },
   },
   {
@@ -340,13 +399,12 @@ export const ACTIONS: ActionDef[] = [
       actives(s).some((p) => p.feeStatus !== 'beca_total')
         ? { ok: true }
         : { ok: false, reason: 'Todos ya tienen beca' },
+    objetivo: (s) => {
+      const star = aBecar(s);
+      return star ? `Sería para ${star.name}` : undefined;
+    },
     apply: (s, rng) => {
-      const candidates = actives(s).filter((p) => p.feeStatus !== 'beca_total');
-      candidates.sort((a, b) => {
-        const prio = (p: Player) => p.technique + (p.personality === 'mercenario' ? 15 : 0) + (p.feeStatus === 'pendiente' ? 8 : 0);
-        return prio(b) - prio(a);
-      });
-      const star = candidates[0];
+      const star = aBecar(s)!;
       star.feeStatus = 'beca_total';
       star.weeksUnpaid = 0;
       star.motivation = clamp(star.motivation + A.scholarship.motivationBoost);
@@ -392,7 +450,8 @@ export const ACTIONS: ActionDef[] = [
     name: 'Descansar al equipo',
     description: 'Semana liviana sin entrenamientos. Recupera físico, aunque a los competitivos no les gusta.',
     costLabel: 'Gratis',
-    available: () => ({ ok: true }),
+    available: (s) =>
+      s.actionsChosen.includes('training') ? { ok: false, reason: 'Ya hay entrenamiento esta semana' } : { ok: true },
     apply: (s) => {
       for (const p of actives(s)) {
         p.physical = clamp(p.physical + A.rest.physical);

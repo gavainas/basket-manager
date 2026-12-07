@@ -20,8 +20,64 @@ export function apodoOApellido(nombre: string): string {
   return apellido(nombre);
 }
 
+/**
+ * El nombre corto de alguien del plantel (apodo o apellido), con la inicial
+ * del nombre si otro del mismo plantel se llamaría igual: con dos Ramos
+ * fichados, la fila de pie decía "RAMOS" dos veces (nov 2026). "J. Ramos",
+ * "R. Ramos"; sin choque, "Ramos" o "Chino" como siempre.
+ */
+export function cortoEnPlantel(nombre: string, plantel: string[]): string {
+  const corto = apodoOApellido(nombre);
+  const choca = plantel.some((otro) => otro !== nombre && apodoOApellido(otro) === corto);
+  if (!choca) return corto;
+  // Dos "Chino": el apodo con su apellido. Dos Ramos: la inicial del nombre.
+  if (/"[^"]+"/.test(nombre)) return `${corto} ${apellido(nombre)}`;
+  const inicial = nombre.trim().charAt(0);
+  return inicial ? `${inicial}. ${corto}` : corto;
+}
+
 /** "Silva", "Silva y Pereyra", "Silva, Fernández y Viera". */
 export function listaY(nombres: string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  const ultimo = nombres[nombres.length - 1];
+  return `${nombres.slice(0, -1).join(', ')} ${conjuncionY(ultimo)} ${ultimo}`;
+}
+
+/**
+ * "y" o "e": delante de un sonido "i" va "e" ("Silva e Ignacio Suárez",
+ * "Lemos e Iván Píriz"), salvo "hie-"/"hia-" ("y hielo"). Dic 2026: el juego
+ * escribía "Facundo Silva y Ignacio Suárez".
+ */
+export function conjuncionY(siguiente: string): 'y' | 'e' {
+  const w = siguiente.replace(/^["'“«(]+/, '').toLowerCase();
+  if (/^h?i[aeiouáéíóú]/.test(w) && w.startsWith('h')) return 'y';
+  return /^h?[ií]/.test(w) && !/^[iy][aeiouáéó]/.test(w) ? 'e' : 'y';
+}
+
+/**
+ * El apellido de alguien del mundo, con la inicial del nombre sólo si otro de
+ * su mismo equipo se apellida igual: "Píriz" o, si hay dos, "A. Píriz" y
+ * "N. Píriz" (nov 2026). El mundo nuevo ya no repite apellidos en un plantel,
+ * pero los saves de antes sí, y el que se fue del club puede caer en uno que
+ * ya tenía su apellido.
+ */
+export function apellidoEnEquipo(
+  p: { id: string; firstName: string; lastName: string },
+  equipo: { id: string; lastName: string }[],
+  /**
+   * Apellidos del otro equipo que también se nombran en corto (los nuestros):
+   * si el rival se apellida igual, lleva la inicial para que "Dos más para
+   * Núñez" no se lea como nuestro Núñez.
+   */
+  ajenos: string[] = []
+): string {
+  const choca = equipo.some((q) => q.id !== p.id && q.lastName === p.lastName) || ajenos.includes(p.lastName);
+  if (!choca) return p.lastName;
+  const inicial = p.firstName.replace(/"/g, '').trim().charAt(0);
+  return inicial ? `${inicial}. ${p.lastName}` : p.lastName;
+}
+
+/** Plata para los textos: "$1.015", y en rojo "−$55" (no "$-55"). La UI usa `formatMoney`, que hace lo mismo. */
+export function pesos(n: number): string {
+  return n < 0 ? `−$${(-n).toLocaleString('es-AR')}` : `$${n.toLocaleString('es-AR')}`;
 }

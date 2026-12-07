@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GameState, Player, Position } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { activePlayers } from '../game/match';
+import { CAUSE_SHORT } from '../game/mood';
 import { apodoOApellido } from '../game/nombres';
 import { CoachCard } from './CoachCard';
 import { estadoPlantel, RosterList } from './RosterList';
@@ -143,6 +144,15 @@ function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }
   const problemas = players
     .map((p) => ({ p, est: estadoPlantel(p) }))
     .filter((x): x is { p: Player; est: NonNullable<ReturnType<typeof estadoPlantel>> } => !!x.est);
+  // La bronca que todavía no es "molesto" (nivel 1 y 2): la lista la anota en
+  // cada fila; el margen la junta por motivo.
+  const masticando = players.filter((p) => p.grievance && !estadoPlantel(p));
+  const causas = new Map<string, Player[]>();
+  for (const p of masticando) {
+    const c = CAUSE_SHORT[p.grievance!.cause];
+    causas.set(c, [...(causas.get(c) ?? []), p]);
+  }
+  const porCausa = [...causas.entries()];
   const partes: ReactNode[] = [];
   if (tit) partes.push(<><b>{tit}</b> {tit === 1 ? 'se ve titular' : 'se ven titulares'}</>);
   if (rot) partes.push(<><b>{rot}</b> {rot === 1 ? 'espera minutos' : 'esperan minutos'}</>);
@@ -162,11 +172,17 @@ function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }
             {x}
           </span>
         ))}
-        .{tit > 5 && <> En la cancha entran cinco: <b className="warn">{tit - 5}</b> van a mirar desde el banco.</>}
+        .{tit > 5 && <> En la cancha entran cinco: <b className="warn">{tit - 5}</b> {tit - 5 === 1 ? 'va' : 'van'} a mirar desde el banco.</>}
       </p>
       <p className="v1-frase">
         {problemas.length === 0 ? (
-          <>Nadie con algo para resolver: ni lesiones, ni broncas, ni cuotas atrasadas.</>
+          // Con alguno masticando bronca (dic 2026), "ni broncas" contradecía
+          // a la lista de al lado ("Masticando los minutos · 4 semanas").
+          masticando.length === 0 ? (
+            <>Nadie con algo para resolver: ni lesiones, ni broncas, ni cuotas atrasadas.</>
+          ) : (
+            <>Nada urgente: ni lesiones, ni molestos, ni cuotas atrasadas.</>
+          )
         ) : (
           <>
             {problemas.length === 1 ? 'Hay algo para resolver: ' : <><b className="bad">{problemas.length}</b> con algo para resolver: </>}
@@ -181,6 +197,26 @@ function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }
           </>
         )}
       </p>
+      {porCausa.length > 0 && (
+        <p className="v1-frase">
+          Con algo atragantado:{' '}
+          {porCausa.map(([causa, ps], i) => (
+            <span key={causa}>
+              {/* "Chino (los minutos); Lemos y Cardozo (el clima)": con un grupo
+                  de dos, otro "y" entre grupos se leía "Chino y Lemos y Cardozo". */}
+              {i > 0 && (i === porCausa.length - 1 && porCausa.every(([, g]) => g.length === 1) ? ' y ' : '; ')}
+              {ps.map((p, j) => (
+                <span key={p.id}>
+                  {j > 0 && (j === ps.length - 1 ? ' y ' : ', ')}
+                  <PlayerLink id={p.id}>{corto(p.name)}</PlayerLink>
+                </span>
+              ))}{' '}
+              <span className="pl-problema warn">({causa})</span>
+            </span>
+          ))}
+          . Si sigue así, se calienta.
+        </p>
+      )}
       <p className="v1-frase pl-descargo">
         La <b>≈ valoración</b> es una estimación: lo que rinde depende del físico, las ganas y cómo encaja. Nadie
         muestra todas sus cartas.

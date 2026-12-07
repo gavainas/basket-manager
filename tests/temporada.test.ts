@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRecruit } from '../src/data/recruits';
 import { activePlayers } from '../src/game/match';
+import { objectiveStatus } from '../src/game/objectives';
 import { Rng } from '../src/game/rng';
 import { fechaLabel } from '../src/game/timeline';
 import { jugarFecha, jugarTemporada, partidaNueva } from './jugar';
@@ -131,5 +132,37 @@ describe('el azar con semilla', () => {
     const b = jugarTemporada(partidaNueva(78));
     const marcador = (s: typeof a) => s.history.map((m) => `${m.scoreFor}-${m.scoreAgainst}`);
     expect(marcador(a)).not.toEqual(marcador(b));
+  });
+});
+
+describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
+  it('con plantel corto toda la temporada, cada momento de "lo justo" se lee distinto', () => {
+    let repetidas = 0;
+    let gestas = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = partidaNueva(seed);
+      // Siete en el plantel: cada fecha es "con lo justo".
+      for (const p of s.players.slice(7)) p.leftClub = true;
+      const fin = jugarTemporada(s);
+      const m = fin.memorableMoments;
+      repetidas += m.length - new Set(m.map((t) => t.replace(/^[^:]+: /, ''))).size;
+      gestas += m.filter((t) => /con lo justo|ganamos siendo/.test(t)).length;
+      expect(m.filter((t) => /ganamos siendo \d/.test(t)).length).toBeLessThanOrEqual(1);
+      // Desde la tercera se cuenta ("la tercera ganada con lo justo"): un solo "otra vez".
+      expect(m.filter((t) => /otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+    }
+    expect(gestas).toBeGreaterThan(0);
+    expect(repetidas).toBe(0);
+  });
+});
+
+describe('"Salir campeones" es ganar la copa (dic 2026)', () => {
+  const campeones = { id: 'position', label: 'Salir campeones', target: 1 };
+  it('campeón de Oro desde el 3° puesto: cumplido; 1° que no ganó la copa: fallado', () => {
+    const s = partidaNueva(3);
+    const playoffs = { qualified: true, userCup: 'oro' as const, ties: [], champions: { oro: 'club' } };
+    expect(objectiveStatus({ ...s, playoffs }, campeones, true)).toBe('cumplido');
+    const otro = { ...playoffs, champions: { oro: s.rivals[0].id } };
+    expect(objectiveStatus({ ...s, playoffs: otro }, campeones, true)).toBe('fallado');
   });
 });

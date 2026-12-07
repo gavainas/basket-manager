@@ -22,12 +22,15 @@
 // personas del mundo que vinieron hoy, con sus puntos repartidos cuarto a
 // cuarto (rivalBoxScore, de lectura).
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
+  canEnterCourt,
+  isSelectable,
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  posicionesSinCubrir,
   RIVAL_DEFENSE_LABELS,
   rivalBoxScore,
   rivalDefenseDe,
@@ -36,18 +39,18 @@ import {
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
-import { apellido } from '../game/nombres';
+import { apellido, apellidoEnEquipo, cortoEnPlantel } from '../game/nombres';
 import type { DefenseTactic, GameState, Player, Position, WorldPlayer } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Busto } from './Busto';
 import { Crest } from './Crest';
-import { Icon } from './Icon';
+import { Icon, TextoConIcono } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
-import { useEscape, useEspacio } from './teclas';
+import { useEscape, useEspacio, useTeclasOpciones } from './teclas';
 import './partido.css';
 
 interface Props {
@@ -60,6 +63,14 @@ const POS_ABBR: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A'
 const Q_LABELS = ['1er', '2do', '3er', '4to'];
 
 const shortName = apellido;
+
+/** El apellido en la cancha, con la inicial si otro del plantel se apellida igual ("M. Techera"). */
+function apellidoEnPlantel(p: Player, plantel: Player[]): string {
+  const a = apellido(p.name);
+  if (!plantel.some((q) => q.id !== p.id && !q.leftClub && apellido(q.name) === a)) return a;
+  const inicial = p.name.replace(/"[^"]*"/g, '').trim().charAt(0);
+  return inicial ? `${inicial}. ${a}` : a;
+}
 
 /* Los cinco puestos sobre media cancha horizontal (en % de la mitad): el base
    atrás, los perimetrales en el medio, los grandes cerca del aro. La otra mitad
@@ -142,6 +153,8 @@ function reducedMotion(): boolean {
 }
 
 /** Segundos reales que tarda un cuarto de diez minutos en el reloj en vivo. */
+/** Lo mínimo del relato: la cabecera y dos jugadas. */
+const RELATO_MIN_PX = 120;
 const SEGUNDOS_POR_CUARTO = 15;
 const TICK_MS = 100;
 
@@ -163,9 +176,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const { reloj, setReloj } = useContext(MatchClockContext);
   const [simulando, setSimulando] = useState(false);
   const ultimaFilaRef = useRef<HTMLDivElement | null>(null);
+  const relatoRef = useRef<HTMLDivElement | null>(null);
   const tramoPedidoRef = useRef<string>('');
 
   const live = state.live;
+  /** El primer partido de la partida: la previa explica cómo se juega. */
+  const primerPartido = state.history.length === 0 && state.pastSeasons.length === 0;
   const cuartos = live ? cuartosDe(live) : [];
   const cuartosJugados = cuartos.length;
   const relojCuarto = live && reloj ? cuartos[reloj.q] : undefined;
@@ -217,6 +233,56 @@ export function PartidoVivo({ state, dispatch }: Props) {
     return () => window.clearTimeout(id);
   }, [simulando, live, dispatch]);
 
+  // La incidencia aparece entera: a 1366x768 la tercera opción quedaba debajo
+  // de la consola del DT, y a 1280x720 sólo se veía la primera. Si no entra,
+  // la página baja lo justo (el `scroll-margin-bottom` del CSS deja lugar
+  // para el pie fijo). Una vez por incidencia, no en cada render.
+  const incidenciaRef = useRef<HTMLDivElement | null>(null);
+  const incidenciaTxt = live?.pendingIncident && !reloj ? live.pendingIncident.text : null;
+  useEffect(() => {
+    if (incidenciaTxt) incidenciaRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [incidenciaTxt]);
+
+  // El relato termina donde empieza la consola del DT (dic 2026). En la
+  // notebook la planilla de nuestro equipo es más alta que la pantalla y el
+  // relato se estiraba con ella hasta quedar debajo del pie fijo: a 1280x720
+  // el marcador iba 7-6 y lo último que se leía era el 4-3. Se mide contra
+  // donde está el pie ahora: con la página arriba el relato es corto y la
+  // última jugada queda a la vista; si el jugador baja a los mandos, crece
+  // con la página (hasta el largo de la fila, nunca debajo del pie).
+  const ajustarRelato = () => {
+    const el = relatoRef.current;
+    if (!el) return;
+    const pie = el.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+    if (!pie || window.matchMedia('(max-width: 900px)').matches) {
+      el.style.maxHeight = '';
+      el.style.minHeight = '';
+      return;
+    }
+    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
+    // Con la página arriba, el relato llega hasta la consola aunque las
+    // planillas de los costados terminen antes (dic 2026: desde que los mandos
+    // entran en la notebook, a 1536x864 quedaba un hueco de 60 px). Se mide
+    // con la página arriba para no crecer con cada scroll.
+    const scroll = el.closest('.app-shell')?.scrollTop ?? 0;
+    // El mínimo del CSS (230 px) le gana a un tope: acá manda el lugar que hay.
+    // (Los 6 px de más son el margen de abajo de la página: sin ellos sobraban
+    // 3 o 4 px de scroll en una pantalla que entra entera.)
+    el.style.minHeight = `${Math.max(RELATO_MIN_PX, libre - scroll - 6)}px`;
+    el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
+  };
+  useLayoutEffect(ajustarRelato);
+  useEffect(() => {
+    // El scroll de la página (el de `.app-shell`) no burbujea: se escucha en captura.
+    window.addEventListener('resize', ajustarRelato);
+    window.addEventListener('scroll', ajustarRelato, true);
+    return () => {
+      window.removeEventListener('resize', ajustarRelato);
+      window.removeEventListener('scroll', ajustarRelato, true);
+    };
+    // ajustarRelato sólo lee refs y el DOM: alcanza con la primera.
+  }, []);
+
   // La última canasta que cayó queda a la vista.
   // Se desplaza sólo el panel del relato, nunca la página: en el celular la
   // página es la que scrollea y no tiene que saltar con cada canasta.
@@ -232,6 +298,56 @@ export function PartidoVivo({ state, dispatch }: Props) {
     else if (r.bottom > c.bottom) panel.scrollTop += r.bottom - c.bottom + 6;
     else if (r.top < c.top) panel.scrollTop -= c.top - r.top + 6;
   });
+
+  // Sin reloj (Simular el partido, Saltar el cuarto, "reducir movimiento") el
+  // cuarto aparece entero de golpe y el panel quedaba en su primera jugada: al
+  // simular, el partido terminaba 67-61 y el relato mostraba el minuto 31
+  // (dic 2026). El cuarto que se acaba de cerrar va arriba de todo; se baja
+  // hasta su última jugada para que se lea cómo terminó.
+  const cierres = live?.quarters.length ?? 0;
+  const sinReloj = reloj === null;
+  // Lo mismo al volver a una partida guardada con el cuarto a medio jugar (en
+  // la pelota muerta): el relato abría en el minuto 1 (dic 2026).
+  const tramosEnCurso = live?.enCurso?.tramos?.length ?? 0;
+  // Y al resolver la incidencia del descanso: la incidencia ocupa el lugar del
+  // relato (tienen `key` propia) y el relato volvía a montarse en el minuto 1
+  // del cuarto que se acababa de cerrar (dic 2026).
+  const conIncidencia = !!live?.pendingIncident && sinReloj;
+  // Lo que decidiste en la pelota muerta, que va debajo de la última jugada.
+  const pendientes = live?.pendingSubNotes.length ?? 0;
+  useEffect(() => {
+    if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
+    const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
+    const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
+    if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
+    // Hasta la última jugada (la chicharra con el marcador), no hasta las
+    // notas del cuarto, que mezclan lo del arranque con lo del cierre; o hasta
+    // lo que decidiste en la pelota muerta, si hay.
+    const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
+    const ultima = bloque.querySelector<HTMLElement>('.vivo-pendientes') ?? jugadas[jugadas.length - 1] ?? bloque;
+    // Contra lo que se ve del panel: si la página quedó corrida (la incidencia
+    // la baja para entrar entera), el pie fijo tapa el final del relato. Y
+    // después de que la página se acomode (al cerrar la incidencia el
+    // contenido se achica y el relato se vuelve a medir).
+    const alinear = () => {
+      const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+      const fondo = Math.min(panel.getBoundingClientRect().bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity);
+      panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - fondo;
+    };
+    alinear();
+    const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
+    // El panel se vuelve a medir unos milisegundos después (a 1366x768 pasa
+    // de 195 a 93 px al cerrar la incidencia): se realinea si cambia de alto
+    // en ese rato, y después el scroll queda en manos del jugador.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(alinear);
+    ro?.observe(panel);
+    const fin = window.setTimeout(() => ro?.disconnect(), 700);
+    return () => {
+      cancelAnimationFrame(id);
+      ro?.disconnect();
+      window.clearTimeout(fin);
+    };
+  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes]);
 
   const jugarCuarto = () => {
     if (!live) return;
@@ -344,6 +460,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               : `Fin del ${Q_LABELS[Math.min(regularPlayed, 4) - 1]} cuarto`;
 
   const byId = (id: string) => state.players.find((p) => p.id === id)!;
+  const apellidoNuestro = (p: Player) => apellidoEnPlantel(p, state.players);
   const vitals = visibleVitals(live, reloj);
   const onCourt = vitals.onCourt.map(byId);
   const bench = live.squad.filter((id) => !vitals.onCourt.includes(id)).map(byId);
@@ -353,6 +470,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const legsCls = (v: number) => (v >= 65 ? 'good' : v >= 40 ? 'warn' : 'bad');
 
   const rivalCinco = rivalLineup(state, live);
+  // En la cancha, el rival que se apellida como uno de los nuestros lleva la inicial.
+  const nuestrosApellidos = state.players.filter((p) => !p.leftClub).map((p) => apellido(p.name));
   // La defensa del rival que VISTE: con el reloj corriendo, la del último
   // tramo que terminó (el cambio se anuncia al final del tramo, no antes).
   const defensaVista: DefenseTactic = (() => {
@@ -376,7 +495,22 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
   // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
   const cansado = onCourt.find((p) => freshOf(p.id) < 45);
-  const recambio = cansado ? bench.find((p) => freshOf(p.id) > freshOf(cansado.id) + 12) : undefined;
+  const recambio = cansado
+    ? bench.find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
+    : undefined;
+  // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
+  // relato lo dice después ("falta un base natural y se nota"); antes del
+  // cuarto, con el cambio recién hecho, la pantalla no decía nada.
+  // Sólo cuando estos cinco son los que salen: con el DT o con "Rota solo" la
+  // unidad del próximo cuarto la elige el plan (y el plan no deja huecos si
+  // tiene con qué), salvo en el salto inicial.
+  const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
+  const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
+  const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && isSelectable(p) && canEnterCourt(live, p.id));
+  const sinPuestoTxt =
+    sinPuesto.length <= 1
+      ? (sinPuesto[0] ?? '').toLowerCase()
+      : `${sinPuesto.slice(0, -1).map((x) => x.toLowerCase()).join(', ')} ni ${sinPuesto[sinPuesto.length - 1].toLowerCase()}`;
 
   // El cambio preparado: tocás el ⇄ de uno en cancha (sale) y el de uno del
   // banco (entra); se confirma en un solo lugar. El arrastre sigue valiendo.
@@ -398,12 +532,17 @@ export function PartidoVivo({ state, dispatch }: Props) {
     cancelar();
     return true;
   });
+  // La incidencia se contesta con el número del renglón, como el evento de la semana.
+  useTeclasOpciones(
+    live.pendingIncident?.options.length ?? 0,
+    live.pendingIncident && !reloj ? (i) => dispatch({ type: 'INCIDENT_CHOICE', index: i }) : null
+  );
   /* El cambio preparado vive en el pie, que es lo único que nunca se mueve
      (design/PLAN_MARCO_FIJO.md): con el scroll único, a 1366×768 un panel de
      cambio debajo del banco caía detrás del pie y tocar ⇄ dos veces no
      mostraba ningún botón. La tira "Sale → Entra" aparece arriba de los
      mandos, con Confirmar y Cancelar. */
-  const nombreCorto = (id: string) => `${POS_ABBR[byId(id).position]} · ${shortName(byId(id).name)}`;
+  const nombreCorto = (id: string) => `${POS_ABBR[byId(id).position]} · ${apellidoNuestro(byId(id))}`;
   const cambioEnPie = cambioEnCurso ? (
     <div className="vivo-cambio" role="group" aria-label="Cambio preparado">
       <span className="vivo-cambio-t"><Icon name="cambio" size={14} /> Cambio</span>
@@ -429,6 +568,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
     if (!dragged || dragged === target.id) return;
     const draggedOnCourt = live.onCourt.includes(dragged);
     if (draggedOnCourt === (lado === 'court')) return;
+    // Al que no puede entrar (afuera por hoy, o todavía no llegó) no se lo suelta en cancha.
+    if (!canEnterCourt(live, draggedOnCourt ? target.id : dragged)) return;
     setSaleSel(draggedOnCourt ? dragged : target.id);
     setEntraSel(draggedOnCourt ? target.id : dragged);
   };
@@ -438,23 +579,56 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const sel = lado === 'court' ? saleSel === p.id : entraSel === p.id;
     const esRef = live.starId === p.id && lado === 'court';
     // Expulsado, con cinco faltas o sacado resentido: no vuelve a entrar hoy.
-    const fuera = lado === 'bench' && (live.fueraDelPartido ?? []).includes(p.id);
+    // El que se lesionó en el partido también: el motor no lo deja volver
+    // (isSelectable), pero el ⇄ se veía activo y no hacía nada (dic 2026).
+    const lesionado = lado === 'bench' && !isSelectable(p);
+    const fuera = lado === 'bench' && ((live.fueraDelPartido ?? []).includes(p.id) || lesionado);
+    // El que avisó que llega para el segundo tiempo todavía no está en el
+    // gimnasio: el motor no lo deja entrar hasta el 3er cuarto, y el banco lo
+    // tiene que decir (antes el ⇄ se podía tocar y el cambio no pasaba nunca).
+    const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
+    const bloqueado = fuera || noLlego;
+    const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
+    const conMarca = esRef || fuera || noLlego || reservado;
+    const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
         key={p.id}
-        className={`vivo-j${sel ? (lado === 'court' ? ' sale' : ' entra') : ''}${fuera ? ' fuera' : ''}`}
-        draggable={!live.finished && !fuera}
+        className={`vivo-j${sel ? (lado === 'court' ? ' sale' : ' entra') : ''}${fuera ? ' fuera' : ''}${noLlego ? ' no-llego' : ''}`}
+        draggable={!live.finished && !bloqueado}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', p.id);
           e.dataTransfer.effectAllowed = 'move';
         }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDropFila(lado, p)}
-        title={fuera ? `${p.name} · afuera por hoy: no vuelve a entrar` : `${p.name} · ${p.position} · piernas ${fresh} · ${minsOf(p.id)}' jugados`}
+        title={
+          lesionado
+            ? `${p.name} · se lesionó: no vuelve a entrar`
+            : fuera
+            ? `${p.name} · afuera por hoy: no vuelve a entrar`
+            : noLlego
+              ? `${p.name} · llega para el segundo tiempo: entra desde el 3er cuarto`
+              : `${p.name} · ${p.position} · piernas ${fresh} · ${minsOf(p.id)}' jugados`
+        }
       >
         <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
         <span className="vivo-j-nom">
-          <PlayerLink id={p.id}>{p.name}</PlayerLink>
+          {/* Con una marca al lado (la estrella, "reservado", "afuera", "llega
+              al 3°") el nombre completo no entra en la notebook y quedaba en
+              '"Tato" Fernán…' o 'Gonzal…': ahí va el corto, el de la fila de
+              pie (partido.css); en pantalla ancha, el completo.
+              El completo sigue en el título de la fila. */}
+          <PlayerLink id={p.id}>
+            {conMarca ? (
+              <>
+                <span className="vivo-nom-largo">{p.name}</span>
+                <span className="vivo-nom-corto">{cortoEnPlantel(p.name, nombresPlantel)}</span>
+              </>
+            ) : (
+              p.name
+            )}
+          </PlayerLink>
           {esRef && <span className="vivo-j-ref" title="La referencia del ataque"><Icon name="estrella" size={11} /></span>}
           {/* El que salió por tu decisión y puede volver (el que guardaste con
               cuatro faltas, el que sacaste hasta que se enfríe) lleva
@@ -467,7 +641,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
               reservado
             </small>
           )}
-          {fuera && <small className="vivo-j-nota">afuera</small>}
+          {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
+          {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
         <span className="vivo-j-piernas" title={`Piernas ${fresh}`}>
@@ -476,8 +651,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
         </span>
         <button
           className={`vivo-j-swap${sel ? ' on' : ''}`}
-          disabled={live.finished || fuera}
-          title={fuera ? 'Afuera por hoy' : lado === 'court' ? 'Sale' : 'Entra'}
+          disabled={live.finished || bloqueado}
+          title={lesionado ? 'Lesionado' : fuera ? 'Afuera por hoy' : noLlego ? 'Llega para el segundo tiempo' : lado === 'court' ? 'Sale' : 'Entra'}
           aria-label={lado === 'court' ? `Sacar a ${p.name}` : `Meter a ${p.name}`}
           onClick={() => (lado === 'court' ? setSaleSel(sel ? null : p.id) : setEntraSel(sel ? null : p.id))}
         >
@@ -490,9 +665,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const filaRival = (p: WorldPlayer, enCancha: boolean) => (
     <div key={p.id} className={`vivo-j rival${enCancha ? '' : ' banco'}`}>
       <span className="vivo-j-pos">{POS_ABBR[p.position]}</span>
-      <span className="vivo-j-nom">
+      {/* A 1280 el panel del rival cortaba los nombres largos ("Richard Perdo…",
+          "Cristian Herná…"): el apellido entero manda, y el nombre va en inicial
+          cuando no entra (dic 2026). El nombre completo queda en el title. */}
+      <span className="vivo-j-nom" title={`${p.firstName} ${p.lastName}`}>
         <WorldPlayerLink id={p.id}>
-          {p.firstName} {p.lastName}
+          {`${p.firstName} ${p.lastName}`.length > 14 ? `${p.firstName[0]}. ${p.lastName}` : `${p.firstName} ${p.lastName}`}
         </WorldPlayerLink>
       </span>
       <span className="vivo-j-pts">{enCancha ? (rivalPts[p.id] ?? 0) : '–'}</span>
@@ -510,7 +688,15 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const a = parcialDe(i, 'against');
     return f === '–' && a === '–' ? '–' : `${f}-${a}`;
   };
-  const colores = { '--nuestro': nuestrosColores[0], '--rival': rivalColores[0] } as React.CSSProperties;
+  /* Si el rival viste nuestro mismo color (uno de cada diez clubes), su anillo
+     y su punto en el relato pasan al segundo color, con filo oscuro porque
+     es el claro: con los dos iguales no se sabía quién había anotado. */
+  const mismoColor = rivalColores[0].toLowerCase() === nuestrosColores[0].toLowerCase();
+  const colores = {
+    '--nuestro': nuestrosColores[0],
+    '--rival': mismoColor ? rivalColores[1] : rivalColores[0],
+    ...(mismoColor ? { '--rival-filo': 'rgba(10, 18, 26, 0.85)' } : {}),
+  } as React.CSSProperties;
   const hayDrama = hotStreak || coldStreak || comebackMode || holdMode || !!injuryNote;
 
   // La letra chica del partido, dicha una vez, debajo de la cancha.
@@ -526,7 +712,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
       <b>Espacio</b> {reloj.pausa ? 'sigue' : 'pausa'}.
     </>
   ) : live.pendingIncident ? (
-    <>Resolvé la incidencia antes de seguir jugando.</>
+    <>
+      Resolvé la incidencia antes de seguir jugando:{' '}
+      {live.pendingIncident.options.length === 1 ? (
+        <><b>1</b> también elige.</>
+      ) : (
+        <><b>{live.pendingIncident.options.slice(1).map((_o, i) => i + 1).join(', ')} o {live.pendingIncident.options.length}</b> también eligen.</>
+      )}
+    </>
   ) : (
     <>
       {cansado && (
@@ -535,11 +728,29 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {recambio ? <>Tenés recambio en el banco: <b>{shortName(recambio.name)}</b> ({freshOf(recambio.id)}). </> : 'No queda nadie con más piernas en el banco. '}
         </>
       )}
+      {sinPuesto.length > 0 && (
+        <>
+          <b className="warn">Sin {sinPuestoTxt} de oficio en cancha</b>: se paga en el juego.{' '}
+          {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
+        </>
+      )}
       Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}
       {live.enCurso ? 'La táctica entra en la próxima pelota muerta.' : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
       <b>Espacio</b> juega.
     </>
   );
+
+  const parcialTxt = (
+    <>
+      {hotStreak && lastQ && <span>Parcial <b className="good">{lastQ.for}-{lastQ.against}</b>: estamos en racha.</span>}
+      {coldStreak && lastQ && <span>Nos metieron un <b className="bad">{lastQ.against}-{lastQ.for}</b>.</span>}
+      {comebackMode && <span><b className="warn">{-diff} abajo</b>: a morder cada pelota.</span>}
+      {holdMode && <span><b className="warn">Ojo</b>: {rival.name} sale a descontar.</span>}
+    </>
+  );
+  // Debajo de la cancha la lesión no se repite: ya la cuentan el relato y la
+  // planilla ("lesionado"), y ahí le comía dos renglones al relato.
+  const hayParcial = hotStreak || coldStreak || comebackMode || holdMode;
 
   return (
     <div className="partido-pantalla vivo">
@@ -560,7 +771,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </div>
           </div>
           <div className="vivo-tanto" data-lado="nuestro">
-            <span className={diff < 0 ? 'abajo' : ''}>{totalFor}</span>
+            {/* Con el reloj corriendo, el tanto que cambia late (UI_V2 §3): la
+                clave por valor lo vuelve a montar y la animación corre una vez. */}
+            <span key={reloj ? totalFor : 'quieto'} className={`${diff < 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalFor}</span>
           </div>
           <div className="vivo-reloj">
             <span className="vivo-momento">
@@ -581,7 +794,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </span>
           </div>
           <div className="vivo-tanto" data-lado="rival">
-            <span className={diff > 0 ? 'abajo' : ''}>{totalAgainst}</span>
+            <span key={reloj ? totalAgainst : 'quieto'} className={`${diff > 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalAgainst}</span>
           </div>
           <div className="vivo-equipo rival">
             <div>
@@ -592,12 +805,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
           </div>
         </div>
         {hayDrama && (
-          <p className="v1-frase vivo-drama">
-            {hotStreak && lastQ && <span>Parcial <b className="good">{lastQ.for}-{lastQ.against}</b>: estamos en racha.</span>}
-            {coldStreak && lastQ && <span>Nos metieron un <b className="bad">{lastQ.against}-{lastQ.for}</b>.</span>}
-            {comebackMode && <span><b className="warn">{-diff} abajo</b>: a morder cada pelota.</span>}
-            {holdMode && <span><b className="warn">Ojo</b>: {rival.name} sale a descontar.</span>}
-            {injuryNote && <span className="vivo-drama-lesion">{injuryNote}</span>}
+          <p className="v1-frase vivo-drama vivo-drama-arriba">
+            {parcialTxt}
+            {injuryNote && <span className="vivo-drama-lesion"><TextoConIcono text={injuryNote} /></span>}
           </p>
         )}
       </header>
@@ -615,19 +825,26 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {bench.length > 0 ? bench.map((p) => filaNuestra(p, 'bench')) : <p className="vivo-vacio">No citaste suplentes: no hay cambios posibles.</p>}
 
           <div className="vivo-mandos v1-renglon">
-            <div className="vivo-mando-fila">
+            <div className="vivo-mando-fila par">
               <span className="vivo-k">Cambios</span>
               <div className="segmented">
                 <button className={!live.autoRotation ? 'on' : ''} disabled={live.finished} title="Los cambios son tuyos" onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: false })}>
                   Vos
                 </button>
                 <button className={live.autoRotation ? 'on' : ''} disabled={live.finished} title={state.coach ? `${state.coach.name} hace los cambios entre cuartos` : 'El DT hace los cambios entre cuartos'} onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: true })}>
-                  {state.coach ? `DT ${shortName(state.coach.name)}` : 'DT'}
+                  {state.coach ? (
+                    <>
+                      <span className="vivo-dt-largo">DT {shortName(state.coach.name)}</span>
+                      <span className="vivo-dt-corto">DT</span>
+                    </>
+                  ) : (
+                    'DT'
+                  )}
                 </button>
               </div>
             </div>
             {!live.autoRotation && bench.length > 0 && (
-              <div className="vivo-mando-fila">
+              <div className="vivo-mando-fila par">
                 <span className="vivo-k">Plan</span>
                 <div className="segmented">
                   <button className={(live.plan ?? 'manual') === 'rotar' ? 'on' : ''} disabled={live.finished} title="Frescos en el 2° cuarto, titulares en el 3°, cerradores al final. Un cambio a mano manda por ese cuarto." onClick={() => dispatch({ type: 'SET_MATCH_PLAN', plan: 'rotar' })}>
@@ -640,7 +857,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             )}
             {live.autoRotation && (
-              <div className="vivo-mando-fila">
+              <div className="vivo-mando-fila par">
                 <span className="vivo-k">Directiva</span>
                 <div className="segmented">
                   <button className={(live.directive ?? 'ganar') === 'ganar' ? 'on' : ''} disabled={live.finished} title="Descansa fundidos y mete a los mejores para cerrar" onClick={() => dispatch({ type: 'SET_AUTO_ROTATION', on: true, directive: 'ganar' })}>
@@ -703,7 +920,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   title={`${p.name} · ${p.position} · ${ptsOf(p.id)} pts · piernas ${freshOf(p.id)}`}
                 >
                   <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
-                  <span className="vivo-ficha-nom">{shortName(p.name)}</span>
+                  <span className="vivo-ficha-nom">{apellidoNuestro(p)}</span>
                 </div>
               ) : null
             )}
@@ -716,29 +933,38 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
                 >
                   <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
-                  <span className="vivo-ficha-nom">{p.lastName}</span>
+                  <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
                 </div>
               ) : null
             )}
           </div>
 
+          {/* En la notebook el parcial va acá y no en el marcador: allá empujaba
+              todo el cuerpo 25 px entre cuarto y cuarto y los mandos del DT
+              volvían a quedar detrás de la consola (dic 2026). */}
+          {hayParcial && <p className="v1-frase vivo-drama vivo-drama-centro">{parcialTxt}</p>}
           <p className="v1-frase vivo-leyenda">{leyenda}</p>
 
+          {/* Las tres ramas llevan `key`: sin ella React reusaba el mismo <div>
+              del relato para la incidencia, y el alto que `ajustarRelato` le
+              pone a mano al relato (max-height) quedaba pegado. A 1280x720 la
+              caja medía 148 px, las opciones se salían por abajo y la tercera
+              quedaba debajo de la consola del DT (dic 2026). */}
           {live.pendingIncident && !reloj ? (
-            <div className="vivo-incidencia v1-planilla" role="alert">
+            <div key="incidencia" className="vivo-incidencia v1-planilla" role="alert" ref={incidenciaRef}>
               <div className="v1-eyebrow vivo-incidencia-k"><Icon name="alerta" size={15} /> Incidencia en la cancha</div>
               <p className="vivo-incidencia-txt">{live.pendingIncident.text}</p>
               <div className="vivo-opciones">
                 {live.pendingIncident.options.map((opt, i) => (
-                  <button key={i} onClick={() => dispatch({ type: 'INCIDENT_CHOICE', index: i })}>
-                    <b>{opt.label}</b>
+                  <button key={i} onClick={() => dispatch({ type: 'INCIDENT_CHOICE', index: i })} aria-keyshortcuts={String(i + 1)}>
+                    <b><kbd className="opt-tecla" aria-hidden="true">{i + 1}</kbd>{opt.label}</b>
                     <span>{opt.hint}</span>
                   </button>
                 ))}
               </div>
             </div>
           ) : played.length > 0 ? (
-            <div className="vivo-relato v1-planilla" style={colores}>
+            <div key="relato" className="vivo-relato v1-planilla" style={colores} ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">El relato</h3>
                 <span className="segmented vivo-filtro">
@@ -790,18 +1016,36 @@ export function PartidoVivo({ state, dispatch }: Props) {
                                 <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
                               )}
                               <span className="vivo-rj-texto">
-                                <b>{j.texto}</b>
+                                <b><TextoConIcono text={j.texto} /></b>
                                 {j.sub && <span>{j.sub}</span>}
                               </span>
                             </div>
                           ))}
                         </div>
                       )}
+                      {/* Lo que decidiste en la pelota muerta (la incidencia,
+                          los cambios a mano) se ve enseguida, debajo de la
+                          última jugada: antes quedaba guardado hasta el cuarto
+                          siguiente y la decisión no tenía respuesta (dic 2026). */}
+                      {k === 0 && (!reloj || reloj.pausa) && live.pendingSubNotes.length > 0 && (
+                        <div className="vivo-pendientes">
+                          <div className="vivo-pend-cab">
+                            {live.enCurso ? 'En la pelota muerta' : regularPlayed >= 4 ? 'Para el suplementario' : `Para el ${Q_LABELS[regularPlayed]} cuarto`}
+                          </div>
+                          <ul className="vivo-notas">
+                            {live.pendingSubNotes.map((n, j) => (
+                              <li key={j}>
+                                <TextoConIcono text={n} />
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       {notas.length > 0 && (
                         <ul className="vivo-notas">
                           {notas.map((n, j) => (
                             <li key={j} className={n.startsWith('🚑') ? 'lesion' : /racha|prendió el aro/.test(n) ? 'racha' : ''}>
-                              {n}
+                              <TextoConIcono text={n} />
                             </li>
                           ))}
                         </ul>
@@ -813,21 +1057,31 @@ export function PartidoVivo({ state, dispatch }: Props) {
               </div>
             </div>
           ) : (
-            <div className="vivo-relato vivo-previa v1-planilla">
+            <div key="previa" className="vivo-relato vivo-previa v1-planilla" ref={relatoRef}>
               <div className="vivo-relato-cab">
                 <h3 className="v1-mano">La previa</h3>
               </div>
               <div className="vivo-relato-cuerpo">
-                <p className="vivo-previa-txt">
-                  Elegí la defensa y el ataque abajo, mirá quién sale y quién queda en el banco, y tocá{' '}
-                  <b>Jugar el 1er cuarto</b>. Entre cuarto y cuarto podés cambiar todo.
-                </p>
+                {/* Lo de esta noche primero (el juez, la revancha, el que llega
+                    tarde): con la instrucción arriba, a 1280×720 quedaba debajo
+                    del borde de la caja y había que bajarla para leerla (dic
+                    2026). La instrucción entera, sólo en el primer partido. */}
                 {live.pendingSubNotes.length > 0 && (
                   <ul className="vivo-notas">
                     {live.pendingSubNotes.map((n, i) => (
-                      <li key={i}>{n}</li>
+                      <li key={i}>
+                        <TextoConIcono text={n} />
+                      </li>
                     ))}
                   </ul>
+                )}
+                {primerPartido || live.pendingSubNotes.length === 0 ? (
+                  <p className="vivo-previa-txt">
+                    Elegí la defensa y el ataque abajo, mirá quién sale y quién queda en el banco, y tocá{' '}
+                    <b>Jugar el 1er cuarto</b>. Entre cuarto y cuarto podés cambiar todo.
+                  </p>
+                ) : (
+                  <p className="vivo-previa-txt corto">Entre cuarto y cuarto podés cambiar todo.</p>
                 )}
               </div>
             </div>
@@ -928,9 +1182,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   }
                   onClick={pedirMinuto}
                 >
-                  ⏱ Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
+                  <Icon name="reloj" size={14} /> Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
                 </button>
-                <button onClick={saltar}>Saltar el cuarto ⏭</button>
+                <button onClick={saltar}>Saltar el cuarto <Icon name="semana" size={14} /></button>
                 <button className="primary v1-cta" onClick={pausar}>
                   {reloj.pausa ? '▶ Seguir' : '❚❚ Pausar'}
                 </button>
@@ -938,7 +1192,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             ) : !live.finished ? (
               <>
                 <button disabled={!!live.pendingIncident || simulando} title="Juega lo que falta de corrido, con tu plan de cambios (o el DT). Se frena sola si hay una incidencia." onClick={() => setSimulando(true)}>
-                  {simulando ? 'Simulando…' : 'Simular el partido ⏩'}
+                  {simulando ? 'Simulando…' : <>Simular el partido <Icon name="semana" size={14} /></>}
                 </button>
                 {/* Con una incidencia sin resolver, el motivo va en el botón
                     mismo, no en letra chica al lado (sep 2026). */}

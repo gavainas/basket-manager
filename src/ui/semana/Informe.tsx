@@ -20,9 +20,12 @@ import { useContext, useState } from 'react';
 import type { PlayerEmotion, Position } from '../../game/types';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../../game/match';
 import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
-import { apodoOApellido } from '../../game/nombres';
+import { lecturaDelCruce } from '../../game/playoffs';
+import { cortoEnPlantel } from '../../game/nombres';
+import { ES_CANASTA_DECISIVA } from '../../game/relato';
 import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
+import { Icon, TextoConIcono, partirEmoji } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
@@ -53,9 +56,34 @@ const CORTO: Record<PlayerEmotion, string> = {
 };
 
 /** En la fila entra el apodo si lo tiene, y si no el apellido (como en el Tablero). */
-const nombreCorto = apodoOApellido;
 
 /** Cuántos momentos clave se ven antes de "ver todos", y cuántas voces del vestuario. */
+/**
+ * Un momento clave con su cuándo como rótulo ("3ER CUARTO", "LA PREVIA") y no
+ * como "3er cuarto: …": cuando la frase ya tenía sus dos puntos quedaba
+ * "3er cuarto: Dejaste que se calienten: el equipo sale a morder" (dic 2026).
+ */
+const CUANDO = /^(La previa|1er cuarto|2do cuarto|3er cuarto|4to cuarto|Suplementario): (.+)$/;
+function MomentoClave({ texto }: { texto: string }) {
+  const m = CUANDO.exec(texto);
+  // La nota del motor puede traer su emoji adelante ("🚑 Viera sintió un
+  // tirón…"): en pantalla va el ícono de línea, como en el relato (dic 2026).
+  if (!m) return <span><TextoConIcono text={texto} /></span>;
+  const { icon, text } = partirEmoji(m[2]);
+  const resto = text.charAt(0).toUpperCase() + text.slice(1);
+  return (
+    <span>
+      <span className="inf-cuando">{m[1]}</span>{' '}
+      {icon && (
+        <span className="txt-ico">
+          <Icon name={icon} size={13} />
+        </span>
+      )}
+      {resto}
+    </span>
+  );
+}
+
 const MOMENTOS_A_LA_VISTA = 5;
 const VOCES_A_LA_VISTA = 3;
 
@@ -87,14 +115,21 @@ export function MatchResultPanel({ state, dispatch }: Props) {
       : state.week === state.seasonLength
         ? 'Cerrar la fase regular →'
         : state.week === state.seasonLength + 1
-          ? 'Después de las semifinales →'
+          ? // "Después de las semifinales" no decía a dónde: ganada se va a la
+            // final; perdida, la otra final se simula y se cierra el año.
+            m.won
+            ? 'A la final →'
+            : 'Cerrar la temporada →'
           : 'Cerrar la temporada →';
 
   const userClub = state.world.clubs.find((c) => c.id === USER_CLUB_ID);
   const rivalClub = clubByLegacyId(state.world, m.rivalId);
   const escudo = (club: typeof userClub, size: number) =>
     club ? <Crest seed={club.id} name={club.name} colors={club.colors} founded={club.founded} size={size} /> : null;
-  const veredicto = m.forfeit ? 'Forfeit' : m.won ? 'Victoria' : 'Derrota';
+  // En playoffs el partido se jugaba algo: la final ganada es "¡Campeones!", y
+  // cada cruce dice qué dejó (a la final, afuera, la copa que se escapó).
+  const cruce = m.forfeit ? null : lecturaDelCruce(state, m.week, m.won);
+  const veredicto = m.forfeit ? 'Forfeit' : (cruce?.veredicto ?? (m.won ? 'Victoria' : 'Derrota'));
   const tono = m.forfeit ? 'bad' : m.won ? 'good' : 'bad';
 
   // La figura: la persona, sus números del partido y lo que dijo al salir.
@@ -111,12 +146,13 @@ export function MatchResultPanel({ state, dispatch }: Props) {
   // El vestuario: de pie, en el orden de la planilla; los que no jugaron, al final.
   const moods = m.moods ?? [];
   const byId = new Map(state.players.map((p) => [p.id, p]));
+  const nombresDelPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
   const personas: PersonaDePie[] = moods.map((mood) => {
     const t = tonoDe(mood.emotion);
     const p = byId.get(mood.playerId);
     return {
       id: mood.playerId,
-      nombre: nombreCorto(mood.name),
+      nombre: cortoEnPlantel(mood.name, nombresDelPlantel),
       personality: p?.personality,
       sub: t ? undefined : CORTO[mood.emotion],
       estado: t ? { cls: t, label: CORTO[mood.emotion] } : null,
@@ -129,7 +165,15 @@ export function MatchResultPanel({ state, dispatch }: Props) {
   const peso = (x: (typeof moods)[number]) => (x.playerId === m.mvpId ? 9 : PESO[x.emotion]);
   const voces = [...moods].sort((a, b) => peso(a) - peso(b));
   const vocesVisibles = todasLasVoces ? voces : voces.slice(0, VOCES_A_LA_VISTA);
-  const momentos = todosLosMomentos ? m.highlights : m.highlights.slice(0, MOMENTOS_A_LA_VISTA);
+  // La canasta que definió un partido parejo (nov 2026) es del 4to cuarto y caía detrás
+  // de "+ N momentos más": plegado, se ve igual, en el último lugar con su número.
+  const conNumero = m.highlights.map((h, i) => ({ h, n: i + 1 }));
+  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(x.h));
+  const momentos = todosLosMomentos
+    ? conNumero
+    : decisiva && decisiva.n > MOMENTOS_A_LA_VISTA
+      ? [...conNumero.slice(0, MOMENTOS_A_LA_VISTA - 1), decisiva]
+      : conNumero.slice(0, MOMENTOS_A_LA_VISTA);
 
   return (
     <div className="informe-pantalla informe-v1">
@@ -137,8 +181,14 @@ export function MatchResultPanel({ state, dispatch }: Props) {
       <section className={`inf-hero${figura ? '' : ' sin-figura'}`} aria-label="El resultado">
         <div className="inf-resultado v1-hero">
           <div className="v1-eyebrow">
-            Final del partido · <b>{weekLabel(m.week, state.seasonLength).replace('Semana', 'Fecha')}</b>
-            {' · '}{m.week <= state.seasonLength ? 'Fase regular' : 'Playoffs'}
+            {cruce ? (
+              <>Final del partido · <b>{cruce.etapa}</b></>
+            ) : (
+              <>
+                Final del partido · <b>{weekLabel(m.week, state.seasonLength).replace('Semana', 'Fecha')}</b>
+                {' · '}{m.week <= state.seasonLength ? 'Fase regular' : 'Playoffs'}
+              </>
+            )}
           </div>
           <h2 className={`inf-veredicto ${tono}`}>{veredicto}</h2>
           <div className="inf-versus">
@@ -166,6 +216,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
             </div>
           )}
           <p className="v1-frase inf-resumen">
+            {cruce && <b className={`inf-cruce ${tono}`}>{cruce.linea} </b>}
             <b className={tono}>{m.summary}</b>
             {tablaLinea && <> {tablaLinea}</>}
           </p>
@@ -308,16 +359,16 @@ export function MatchResultPanel({ state, dispatch }: Props) {
             <div className="inf-bloque">
               <div className="inf-k">Momentos clave</div>
               <ol className="inf-momentos">
-                {momentos.map((h, i) => (
-                  <li key={i}>
-                    <span className="inf-nro">{i + 1}</span>
-                    <span>{h}</span>
+                {momentos.map(({ h, n }) => (
+                  <li key={n}>
+                    <span className="inf-nro">{n}</span>
+                    <MomentoClave texto={h} />
                   </li>
                 ))}
               </ol>
               {m.highlights.length > MOMENTOS_A_LA_VISTA && (
                 <button className="inf-mas" onClick={() => setTodosLosMomentos(!todosLosMomentos)}>
-                  {todosLosMomentos ? 'Ver menos' : `+ ${m.highlights.length - MOMENTOS_A_LA_VISTA} momentos más`}
+                  {todosLosMomentos ? 'Ver menos' : m.highlights.length - MOMENTOS_A_LA_VISTA === 1 ? '+ 1 momento más' : `+ ${m.highlights.length - MOMENTOS_A_LA_VISTA} momentos más`}
                 </button>
               )}
             </div>
@@ -333,7 +384,9 @@ export function MatchResultPanel({ state, dispatch }: Props) {
               <div className="inf-k">Consecuencias</div>
               <ul className="inf-lista">
                 {m.effects.map((e, i) => (
-                  <li key={i}>{e}</li>
+                  <li key={i}>
+                    <TextoConIcono text={e} />
+                  </li>
                 ))}
               </ul>
             </div>

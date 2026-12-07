@@ -14,8 +14,8 @@ import { HumanNoteRow } from './HumanNoteRow';
 import { PlayerLink } from './PlayerLink';
 import { largoDeTemporada, Timeline } from './Timeline';
 import { Tip, TIPS } from './Tip';
-import { feeChip, feeChipAlways, roleLabel, statusChip, statusChipAlways, weekShort } from './helpers';
-import { Icon } from './Icon';
+import { decimal, feeChip, feeChipAlways, roleLabel, statusChip, statusChipAlways, weekShort } from './helpers';
+import { Icon, TextoConIcono } from './Icon';
 import { useTeclasModal } from './teclas';
 
 type ProfileTab = 'general' | 'deportiva' | 'relaciones' | 'historia' | 'social';
@@ -121,13 +121,13 @@ function DeportivaTab({ p, largo }: { p: Player; largo: (season: number) => numb
   const log = p.matchLog;
   const played = log.length;
   const minutes = log.reduce((t, m) => t + m.minutes, 0);
-  const avgRating = played ? (log.reduce((t, m) => t + m.rating, 0) / played).toFixed(1) : '—';
+  const avgRating = played ? decimal(log.reduce((t, m) => t + m.rating, 0) / played) : '—';
   const mvps = log.filter((m) => m.mvp).length;
   const winPct = played ? Math.round((log.filter((m) => m.won).length / played) * 100) : null;
   const points = log.reduce((t, m) => t + (m.points ?? 0), 0);
   const rebounds = log.reduce((t, m) => t + (m.rebounds ?? 0), 0);
   const assists = log.reduce((t, m) => t + (m.assists ?? 0), 0);
-  const perGame = (v: number) => (played ? (v / played).toFixed(1) : '—');
+  const perGame = (v: number) => (played ? decimal(v / played) : '—');
 
   const last = [...log].slice(-5).reverse();
   const recent = log.slice(-3);
@@ -226,7 +226,7 @@ function DeportivaTab({ p, largo }: { p: Player; largo: (season: number) => numb
           </Renglon>
           <Renglon label="Proyección">{projection}</Renglon>
           <Renglon label="Durabilidad">
-            {fragilityHint(fragilityOf(p)).icon} {fragilityHint(fragilityOf(p)).text}
+            <TextoConIcono text={`${fragilityHint(fragilityOf(p)).icon} ${fragilityHint(fragilityOf(p)).text}`} />
           </Renglon>
         </div>
       </Seccion>
@@ -262,6 +262,8 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
   const mesa = map.groups.find((g) => g.members.some((m) => m.id === p.id));
   const suelto = map.sueltos.find((e) => e.p.id === p.id);
   const solo = map.loners.find((e) => e.p.id === p.id);
+  // El puente sin mesa propia no está entre los sueltos: lo dice su frase de puente.
+  const puente = map.bridges.find((e) => e.p.id === p.id);
 
   return (
     <>
@@ -269,7 +271,9 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
         <p className="ficha-frase">
           {mesa ? (
             <>
-              De la mesa de <strong>{mesa.label}</strong>, con{' '}
+              {/* El rótulo ya nombra la mesa ("La mesa del asado", "Los pibes"):
+                  "De la mesa de La mesa del asado" repetía. */}
+              Se sienta con <strong>{mesa.label.charAt(0).toLowerCase() + mesa.label.slice(1)}</strong>:{' '}
               {mesa.members
                 .filter((m) => m.id !== p.id)
                 .map((m, i, arr) => (
@@ -287,7 +291,7 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
               {suelto.text.slice(suelto.text.indexOf(suelto.closest.name) + suelto.closest.name.length)}
             </>
           ) : (
-            solo?.text ?? 'Va por la suya.'
+            (puente ?? solo)?.text ?? 'Va por la suya.'
           )}
         </p>
         <div className="data-grid">

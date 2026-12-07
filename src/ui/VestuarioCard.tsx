@@ -25,6 +25,21 @@ function ConNombre({ text, p }: { text: string; p: Player }) {
   );
 }
 
+/**
+ * El nombre en las frases del costado, con su cara chica (UI_V2_PENDIENTES §2:
+ * "los nombres dentro de las frases del Vestuario podrían llevar su cara").
+ */
+function Quien({ p }: { p: Player }) {
+  return (
+    <span className="vs-quien">
+      <CaraPlantel p={p} size="chica" />
+      <b>
+        <PlayerLink id={p.id}>{corto(p)}</PlayerLink>
+      </b>
+    </span>
+  );
+}
+
 /** Una mesa: su nombre a la izquierda y la gente sentada a la derecha. */
 function Mesa({ g }: { g: SocialGroup }) {
   const unidos = g.strength >= 78 ? 'Inseparables' : g.strength >= 70 ? 'Muy unidos' : null;
@@ -64,7 +79,8 @@ function Mesa({ g }: { g: SocialGroup }) {
 export function VestuarioCard({ state }: { state: GameState }) {
   const map = buildSocialMap(state);
   const enGrupo = map.groups.reduce((t, g) => t + g.members.length, 0);
-  const total = enGrupo + map.sueltos.length + map.loners.length;
+  // El plantel entero: el puente sin mesa ya no está entre los sueltos.
+  const total = state.players.filter((p) => !p.leftClub).length;
   const union = Math.round(map.cohesion);
   const tonoUnion = union >= 65 ? 'good' : union >= 40 ? 'warn' : 'bad';
   const hayFrases = map.bridges.length + map.pairs.length + map.sueltos.length + map.loners.length > 0;
@@ -80,7 +96,7 @@ export function VestuarioCard({ state }: { state: GameState }) {
               <small>unión del grupo</small>
             </div>
             <p className="v1-frase">
-              <b>{enGrupo} de {total}</b> tienen mesa fija
+              <b>{enGrupo} de {total}</b> {enGrupo === 1 ? 'tiene' : 'tienen'} mesa fija
               {map.groups.length > 0 && (
                 <> en {map.groups.length === 1 ? 'un grupo' : <><b>{map.groups.length}</b> grupos</>}</>
               )}
@@ -114,8 +130,7 @@ export function VestuarioCard({ state }: { state: GameState }) {
               {map.pairs.map((pair) => (
                 <p key={pair.a.id + pair.b.id} className={`v1-frase vs-pareja ${pair.kind}`}>
                   <Icon name={PAIR_ICON[pair.kind]} size={14} />{' '}
-                  <b><PlayerLink id={pair.a.id}>{corto(pair.a)}</PlayerLink></b> y{' '}
-                  <b><PlayerLink id={pair.b.id}>{corto(pair.b)}</PlayerLink></b>: {pair.text}
+                  <Quien p={pair.a} /> y <Quien p={pair.b} />: {pair.text}
                 </p>
               ))}
             </div>
@@ -126,7 +141,7 @@ export function VestuarioCard({ state }: { state: GameState }) {
               <div className="v1-eyebrow">Los que hacen de puente</div>
               {map.bridges.map(({ p, text }) => (
                 <p key={p.id} className="v1-frase">
-                  <b><PlayerLink id={p.id}>{corto(p)}</PlayerLink></b> — {text}
+                  <Quien p={p} /> — {text}
                 </p>
               ))}
             </div>
@@ -137,7 +152,7 @@ export function VestuarioCard({ state }: { state: GameState }) {
               <div className="v1-eyebrow">Sin mesa fija</div>
               {map.sueltos.map((s) => (
                 <p key={s.p.id} className="v1-frase">
-                  <b><PlayerLink id={s.p.id}>{corto(s.p)}</PlayerLink></b> — <ConNombre text={s.text} p={s.closest} />
+                  <Quien p={s.p} /> — <ConNombre text={s.text} p={s.closest} />
                 </p>
               ))}
             </div>
@@ -148,7 +163,7 @@ export function VestuarioCard({ state }: { state: GameState }) {
               <div className="v1-eyebrow">Van por la suya</div>
               {map.loners.map(({ p, text }) => (
                 <p key={p.id} className="v1-frase">
-                  <b><PlayerLink id={p.id}>{corto(p)}</PlayerLink></b> — {text}
+                  <Quien p={p} /> — {text}
                 </p>
               ))}
             </div>

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
 import {
   checkExpansion,
@@ -7,8 +7,9 @@ import {
   SECOND_TEAM_ID,
   secondTeamPosition,
 } from '../game/secondTeam';
-import type { CupTier, GameState, League } from '../game/types';
-import { divisionStandings, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
+import type { CupTier, GameState, League, PlayoffTie } from '../game/types';
+import { leagueOfDivision } from '../game/pyramid';
+import { divisionStandings, horariosVigentes, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { leaguePromotes, MOVE_COUNT } from '../game/pyramid';
 import { WORLD_DIVISION_IDS } from '../data/worldData';
 import type { GameAction } from '../state/gameReducer';
@@ -23,7 +24,7 @@ import { NavigateTabContext } from './nav';
 import { CalendarView } from './CalendarView';
 import { RankingsView } from './RankingsView';
 import { EscudoLegacy, Planilla } from './bloqueD';
-import { formatDateLong, rivalStyleInfo, weekLabel } from './helpers';
+import { formatDateLong, formatMoney, rivalStyleInfo, weekLabel } from './helpers';
 import './liga.css';
 
 /** Nombre de un equipo por id clásico: rivales abren su ficha, el club lleva a la plantilla. */
@@ -38,6 +39,19 @@ function LegacyTeamName({ state, id }: { state: GameState; id: string }) {
   }
   const rival = state.rivals.find((r) => r.id === id);
   return rival ? <RivalLink id={id}>{rival.name}</RivalLink> : <span>{id}</span>;
+}
+
+/**
+ * El resultado de un cruce. El nuestro se anota en el cruce recién al pasar
+ * de semana, pero el partido ya está en el fixture (nov 2026: después de la
+ * final, la llave decía "Atlético El Parque vs Los Cardales" y el calendario
+ * ya mostraba el 70-66).
+ */
+function resultadoDelCruce(state: GameState, t: PlayoffTie): string {
+  if (t.scoreHome !== undefined) return `${t.scoreHome}–${t.scoreAway}`;
+  const fx = state.world.fixtures.find((f) => f.id === `fx_${t.id}`);
+  if (fx?.status === 'jugado' && fx.scoreHome !== undefined) return `${fx.scoreHome}–${fx.scoreAway}`;
+  return 'vs';
 }
 
 /** Las dos copas de la divisional, dentro de la Liga: una planilla, dos columnas. */
@@ -67,7 +81,7 @@ function LlavePlayoffs({ state }: { state: GameState }) {
                     <EscudoLegacy state={state} id={t.homeId} size={18} />
                     <LegacyTeamName state={state} id={t.homeId} />
                   </span>
-                  <span className="lg-cruce-res">{t.scoreHome !== undefined ? `${t.scoreHome}–${t.scoreAway}` : 'vs'}</span>
+                  <span className="lg-cruce-res">{resultadoDelCruce(state, t)}</span>
                   <span className="lg-cruce-eq">
                     <EscudoLegacy state={state} id={t.awayId} size={18} />
                     <LegacyTeamName state={state} id={t.awayId} />
@@ -96,6 +110,12 @@ function ExpansionPanel({
 }) {
   const E = BALANCE.expansion;
   const check = checkExpansion(state, league.id);
+  // El panel abre debajo de la lista de ligas, fuera de la vista en la
+  // notebook: tocar "Inscribir equipo…" parecía no hacer nada (dic 2026).
+  const ancla = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ancla.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [league.id]);
   const eligible = state.players.filter((p) => eligibleForLeague(p, league));
   const [selected, setSelected] = useState<Set<string>>(() => new Set(eligible.map((p) => p.id)));
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
@@ -116,7 +136,7 @@ function ExpansionPanel({
     setConfirmReq({
       title: `¿Inscribir a ${nombre} en ${league.name}?`,
       message:
-        `Se pagan $${check.fee} ahora y la caja queda en $${queda}${justa ? ' (menos de lo que se lleva una semana de cancha y árbitros)' : ''}. ` +
+        `Se pagan $${check.fee} ahora y la caja queda en ${formatMoney(queda)}${justa ? ' (menos de lo que se lleva una semana de cancha y árbitros)' : ''}. ` +
         `Después, el equipo cuesta ~$${semanal} por semana entre cancha, árbitros y cantina, y juega${dia} toda la temporada con ${selected.size} fichas. ` +
         'Una vez inscripto no se puede dar de baja hasta el verano.',
       confirmLabel: `Inscribir por $${check.fee}`,
@@ -139,12 +159,14 @@ function ExpansionPanel({
   };
 
   return (
+    <div ref={ancla} className="lg-inscribir-ancla">
     <Planilla titulo={`Inscribir un equipo en ${league.name}`} nota={`$${check.fee} por temporada`} className="lg-inscribir">
       <p className="lg-inscribir-txt">
         La inscripción cuesta <b>${check.fee}</b> y después son <b>~${semanal} por semana</b> entre cancha, árbitros y
         cantina. Hacen falta <b>{E.minPlayers} fichas</b> como mínimo{league.minAge ? `, todas de jugadores de ${league.minAge}+` : ''}
         {check.divisionName ? `, y se juega los ${check.gameDay} (${check.divisionName})` : ''}. La ficha de esta liga es
-        independiente de la Universitaria: los mismos jugadores pueden jugar en las dos.
+        independiente de la {leagueOfDivision(state.divisionId)?.name ?? 'liga del primer equipo'}: los
+        mismos jugadores pueden jugar en las dos.
       </p>
       {!check.ok && <p className="lg-inscribir-txt lg-no">{check.reason}</p>}
       {check.ok && !planning && <p className="lg-inscribir-txt">Las inscripciones se confirman en la semana de planificación.</p>}
@@ -188,6 +210,7 @@ function ExpansionPanel({
       </div>
       <ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />
     </Planilla>
+    </div>
   );
 }
 
@@ -205,7 +228,7 @@ function SecondTeamCard({ state }: { state: GameState }) {
   return (
     <Planilla
       titulo={`${st.name} · ${league?.name ?? ''}${division ? ` ${division.name}` : ''}`}
-      nota={st.finished ? `Torneo terminado: ${secondTeamPosition(st)}°` : `Fecha ${st.round} de ${totalRounds}`}
+      nota={st.finished ? `Torneo terminado: ${secondTeamPosition(st)}°` : st.round === 0 ? `${totalRounds} fechas por jugar` : `Fecha ${st.round} de ${totalRounds}`}
       className="lg-segundo"
     >
       <div className="lg-segundo-cuerpo">
@@ -330,6 +353,9 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
   const nextId = state.schedule[upcomingWeek - 1];
   const nextRival = state.rivals.find((r) => r.id === nextId);
   const nextIdx = sorted.findIndex((r) => r.teamId === nextId);
+  // Con la tabla en cero no hay puesto (el orden sale del desempate de una
+  // tabla vacía): el número grande va con guion y el rival sin "3°".
+  const tablaEnCero = !state.standings.some((r) => r.wins + r.losses > 0);
   const nextFx = userFixtureOfWeek(world, upcomingWeek);
   const nextVenue = world.venues.find((v) => v.id === nextFx?.venueId);
   const bajan = promotes && !!divisionBelow;
@@ -367,8 +393,8 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
             </div>
             {ours ? (
               <div className="lg-puesto">
-                <div className={`v1-cifra lg-puesto-num ${zona(ourIdx)}${enDescenso(ourIdx) ? ' descenso' : ''}`}>
-                  {ourIdx + 1}°<small>de {nTeams} en la tabla</small>
+                <div className={`v1-cifra lg-puesto-num ${tablaEnCero ? '' : `${zona(ourIdx)}${enDescenso(ourIdx) ? ' descenso' : ''}`}`}>
+                  {tablaEnCero ? '—' : `${ourIdx + 1}°`}<small>{tablaEnCero ? 'sin fechas jugadas' : `de ${nTeams} en la tabla`}</small>
                 </div>
                 <div className="lg-puesto-txt">
                   <div className="lg-record">
@@ -379,7 +405,20 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                     </span>
                   </div>
                   <p className="lg-zona">
-                    {enDescenso(ourIdx) ? (
+                    {/* Con la fase regular cerrada la tabla ya no dice "hoy": dice qué se jugó. */}
+                    {state.week > state.seasonLength ? (
+                      enDescenso(ourIdx) ? (
+                        <><b className="bad">Fase regular cerrada en zona de descenso.</b> Se juega el año que viene en la {divisionBelow?.name}.</>
+                      ) : zona(ourIdx) === 'oro' ? (
+                        <><b className="good">Fase regular cerrada: jugamos la Copa de Oro.</b></>
+                      ) : zona(ourIdx) === 'plata' ? (
+                        <><b className="warn">Fase regular cerrada: jugamos la Copa de Plata.</b></>
+                      ) : (
+                        <><b className="bad">Fase regular cerrada, afuera de las copas.</b></>
+                      )
+                    ) : ours.wins + ours.losses === 0 ? (
+                      <>Todavía no se jugó ninguna fecha: la tabla está en cero.</>
+                    ) : enDescenso(ourIdx) ? (
                       <><b className="bad">En zona de descenso.</b> Hoy bajaríamos a la {divisionBelow?.name}.</>
                     ) : zona(ourIdx) === 'oro' ? (
                       <><b className="good">Adentro de la Copa de Oro.</b> Así terminaría hoy la fase regular.</>
@@ -405,7 +444,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                       <RivalLink id={nextId}>{nextRival.name}</RivalLink>
                     </div>
                     <div className="lg-sigue-sub">
-                      {nextIdx >= 0 && <><b>{nextIdx + 1}°</b> · {sorted[nextIdx].wins}-{sorted[nextIdx].losses} · </>}
+                      {nextIdx >= 0 && <>{!tablaEnCero && <><b>{nextIdx + 1}°</b> · </>}{sorted[nextIdx].wins}-{sorted[nextIdx].losses} · </>}
                       {rivalStyleInfo(nextRival.style).label}
                     </div>
                   </div>
@@ -471,7 +510,12 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
           </Planilla>
 
           <div className="lg-col-fixture">
-            <Planilla titulo="El fixture" nota={`${state.schedule.length} fechas`} className="lg-fixture">
+            {/* En los playoffs el fixture suma la semi y la final: decía "10 fechas" en una liga de 9. */}
+            <Planilla
+              titulo="El fixture"
+              nota={`${state.seasonLength} fechas${state.schedule.length > state.seasonLength ? ' y playoffs' : ''}`}
+              className="lg-fixture"
+            >
               <table className="bd-tabla">
                 <tbody>
                   {state.schedule.map((rivalId, i) => {
@@ -540,7 +584,12 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                   >
                     <span className="lg-escalon-nom">{d.name}</span>
                     <span className="lg-escalon-sub">
-                      {nuestra ? 'Acá jugamos' : d.level < ourLevel ? 'Arriba nuestro' : 'Abajo nuestro'}
+                      {/* "Abajo nuestro" es la de al lado; la que está dos escalones más lejos, no (nov 2026). */}
+                      {nuestra
+                        ? 'Acá jugamos'
+                        : d.level < ourLevel
+                          ? ourLevel - d.level === 1 ? 'Arriba nuestro' : 'Más arriba'
+                          : d.level - ourLevel === 1 ? 'Abajo nuestro' : 'Más abajo'}
                     </span>
                   </button>
                 );
@@ -563,11 +612,15 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                 {otherRows.map((row, i) => {
                   const team = world.teams.find((t) => t.id === row.teamId);
                   const club = world.clubs.find((c) => c.id === team?.clubId);
-                  const sube = promotes && i < MOVE_COUNT && shownDivision.level > 1;
+                  // Suben los finalistas de la Copa de Oro, que sale de los cuatro
+                  // primeros (1v4 y 2v3): pintar sólo a los dos primeros prometía un
+                  // ascenso que se define en los playoffs (dic 2026). En verde van
+                  // los cuatro que lo pelean.
+                  const sube = promotes && i < 4 && shownDivision.level > 1;
                   const baja = promotes && i >= otherRows.length - MOVE_COUNT && !!pyramid.find((d) => d.level === shownDivision.level + 1);
                   return (
                     <tr key={row.teamId}>
-                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`}>{i + 1}</td>
+                      <td className={`num ${sube ? 'good' : baja ? 'bad' : 'dim'}`} title={sube ? 'Juega la Copa de Oro: los dos finalistas suben' : baja ? 'Así, baja' : undefined}>{i + 1}</td>
                       <td>
                         <span className="bd-equipo">
                           {club && <Crest seed={club.id} name={club.name} colors={club.colors} founded={club.founded} size={20} />}
@@ -602,7 +655,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
             <div className="v1-eyebrow">El mapa de ligas · <b>{world.leagues.length} ligas</b></div>
             <h2 className="v1-titulo">Jugamos en la {userLeague.name}</h2>
             <p className="v1-frase lg-ligas-frase">
-              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}.
+              <b>{userDivision.name}</b>, los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}.
               {state.secondTeam ? (
                 <> Y el club tiene un segundo equipo: <b>{state.secondTeam.name}</b>.</>
               ) : expansible.length > 0 ? (
@@ -625,7 +678,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                   <span className="lg-liga-txt">
                     {isOurs ? (
                       <>
-                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {userDivision.gameTimes.join(' o ')}
+                        <b>Jugamos en {userDivision.name}</b> · los {userDivision.gameDay} a las {horariosVigentes(state.world, userDivision).join(' o ')}
                       </>
                     ) : segundo ? (
                       <>
@@ -637,15 +690,19 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                         {divisions.length} divisional{divisions.length !== 1 ? 'es' : ''}
                         {l.minAge ? ` · desde ${l.minAge} años` : ''}
                         {expansible.includes(l.id)
-                          ? ' · el club todavía no tiene equipo acá'
+                          ? state.secondTeam
+                            ? ' · abre cupo, pero el club ya banca dos equipos'
+                            : ' · el club todavía no tiene equipo acá'
                           : ' · el equipo principal se puede anotar acá en la próxima pretemporada'}
                       </>
                     )}
                   </span>
-                  {/* Segundo equipo: solo en las ligas que abren cupo. En
-                      las demás, la puerta es la inscripción del principal. */}
+                  {/* Segundo equipo: solo en las ligas que abren cupo, y
+                      mientras no haya uno (no hay tercero: el botón llevaba a
+                      un panel que sólo decía que no). En las demás, la puerta
+                      es la inscripción del principal. */}
                   <span className="lg-liga-accion">
-                    {!isOurs && !segundo && expansible.includes(l.id) && (
+                    {!isOurs && !segundo && !state.secondTeam && expansible.includes(l.id) && (
                       <button className="bd-boton" onClick={() => setExpandLeague(l.id)}>
                         Inscribir equipo…
                       </button>

@@ -1,4 +1,5 @@
 import { BALANCE, clamp } from './balance';
+import { listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer } from '../data/market';
 import { inscriptionOffer } from './preseason';
@@ -117,7 +118,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const a = marketById(s, ids[0]);
       const b = marketById(s, ids[1]);
       const cost = a.signingCost + b.signingCost;
-      return `${a.name} y ${b.name} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. Costaría $${cost} en total.`;
+      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. Costaría $${cost} en total.`;
     },
     options: (s, ids) => {
       const cost = marketById(s, ids[0]).signingCost + marketById(s, ids[1]).signingCost;
@@ -138,7 +139,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       if (s.club.money < cost) {
         return `No te alcanza la caja para los dos ($${cost}). El dúo sigue esperando… por ahora.`;
       }
-      if (cost > 0) spend(s, `Fichaje doble: ${a.name} y ${b.name}`, cost);
+      if (cost > 0) spend(s, `Fichaje doble: ${listaY([a.name, b.name])}`, cost);
       for (const mp of [a, b]) {
         const player = marketToPlayer(mp, mp.feeAttitude === 'completa' ? 'pagada' : mp.feeAttitude === 'parcial' ? 'beca_parcial' : 'beca_total', 'suplente', s.seasonNumber, rng);
         s.players.push(player);
@@ -149,15 +150,18 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       }
       // Vienen juntos: se potencian entre ellos.
       s.club.socialClimate = clamp(s.club.socialClimate + 3);
-      log(s, `Fichaje doble: ${a.name} y ${b.name} llegan juntos.`);
-      return `¡${a.name} y ${b.name} son del club! Llegaron juntos, con la química ya hecha.${rng.chance(0.5) ? ' En el primer picado se entendieron de memoria.' : ''}`;
+      log(s, `Fichaje doble: ${listaY([a.name, b.name])} llegan juntos.`);
+      return `¡${listaY([a.name, b.name])} son del club! Llegaron juntos, con la química ya hecha.${rng.chance(0.5) ? ' En el primer picado se entendieron de memoria.' : ''}`;
     },
   },
   {
     id: 'ps_veterano_vuelve',
     title: 'Un viejo conocido quiere volver',
     weight: 7,
-    canFire: () => true,
+    // "Histórico del club" no existe en un club que se fundó hace un año (la
+    // Carrera), y el Griego vuelve una sola vez: si ya está (o estuvo) en el
+    // plantel, una segunda vuelta armaba dos "Griego" Kalitis (nov 2026).
+    canFire: (s) => s.mode !== 'carrera' && !s.players.some((p) => p.name === '"Griego" Kalitis'),
     text: () =>
       '"El Griego" Kalitis, histórico del club, apareció por la cancha: "Me pica el bichito, ¿me anotás? Cuota completa, la pago sin drama. Eso sí: mis rodillas ya no son las de antes".',
     options: () => [
@@ -229,8 +233,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const resto = upkeepHastaElCierre(s);
       const planilla =
         s.club.money < fee
-          ? `hay $${s.club.money} y la inscripción cuesta $${fee}`
-          : `hay $${s.club.money}, la inscripción cuesta $${fee} y de acá al cierre se van otros $${resto} de mantenimiento: no llega`;
+          ? `hay ${pesos(s.club.money)} y la inscripción cuesta $${fee}`
+          : `hay ${pesos(s.club.money)}, la inscripción cuesta $${fee} y de acá al cierre se van otros $${resto} de mantenimiento: no llega`;
       return `La tesorera te muestra la planilla: ${planilla}. "Podemos armar una rifa relámpago este fin de semana, pero hay que ponerse ya".`;
     },
     options: () => [
@@ -254,8 +258,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     canFire: () => true,
     text: () =>
       'El dueño de la ferretería ofrece $140 para la pretemporada, pero quiere su logo bien grande en el pecho de la camiseta. "Grande, eh. Que se vea desde la tribuna".',
-    options: () => [
-      { label: 'Aceptar la plata', hint: '+$140 ahora; a los socios tradicionales no les gusta' },
+    options: (s) => [
+      {
+        label: 'Aceptar la plata',
+        // El club de la Carrera tiene semanas: todavía no hay "socios tradicionales".
+        hint: s.mode === 'carrera' ? '+$140 ahora; al grupo no le gusta la camiseta tapada' : '+$140 ahora; a los socios tradicionales no les gusta',
+      },
       { label: 'La camiseta no se toca', hint: 'Los socios lo valoran' },
     ],
     resolve: (s, _ids, opt) => {

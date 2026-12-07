@@ -522,12 +522,13 @@ button:focus-visible,
 
 .secciones .seccion-label { grid-area: label; }
 
-/* La tecla de cada sección (1 a 7), en la esquina: un juego de PC muestra sus
+/* La tecla de cada sección (1 a 7), abajo en la esquina, al lado del ícono (arriba
+   pisaba la última letra del nombre: "PARTIDOS", "EL CLUB"). Un juego de PC muestra sus
    atajos. Va fuera de la grilla del botón para no mover el nombre ni el ícono. */
 .secciones .seccion { position: relative; }
 .secciones .seccion-tecla {
   position: absolute;
-  top: 3px;
+  bottom: 6px;
   right: 4px;
   font-family: var(--display);
   font-size: 9px;

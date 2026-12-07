@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apellido, apodoOApellido, listaY } from '../src/game/nombres';
+import { apellido, apellidoEnEquipo, apodoOApellido, cortoEnPlantel, listaY } from '../src/game/nombres';
 
 describe('cómo se nombra a la gente en corto (sep 2026)', () => {
   it('el apellido compuesto va entero: "Da Silva", no "Silva"', () => {
@@ -24,5 +24,58 @@ describe('cómo se nombra a la gente en corto (sep 2026)', () => {
     expect(listaY(['Silva'])).toBe('Silva');
     expect(listaY(['Silva', 'Pereyra'])).toBe('Silva y Pereyra');
     expect(listaY(['Silva', 'Fernández', 'Viera'])).toBe('Silva, Fernández y Viera');
+  });
+
+  it('dos del mismo equipo con el mismo apellido llevan la inicial (nov 2026)', () => {
+    const alejo = { id: 'a', firstName: 'Alejo', lastName: 'Píriz' };
+    const nestor = { id: 'n', firstName: 'Néstor', lastName: 'Píriz' };
+    const tomas = { id: 't', firstName: 'Tomás', lastName: 'Duarte' };
+    expect(apellidoEnEquipo(alejo, [alejo, nestor, tomas])).toBe('A. Píriz');
+    expect(apellidoEnEquipo(nestor, [alejo, nestor, tomas])).toBe('N. Píriz');
+    expect(apellidoEnEquipo(tomas, [alejo, nestor, tomas])).toBe('Duarte');
+    // Solo, o sin compañero que choque, el apellido alcanza.
+    expect(apellidoEnEquipo(alejo, [alejo, tomas])).toBe('Píriz');
+    // Si uno de los nuestros se apellida igual, el rival también lleva la inicial.
+    const nestorNunez = { id: 'nn', firstName: 'Néstor', lastName: 'Núñez' };
+    expect(apellidoEnEquipo(nestorNunez, [nestorNunez, tomas], ['Silva', 'Núñez'])).toBe('N. Núñez');
+    expect(apellidoEnEquipo(tomas, [nestorNunez, tomas], ['Silva', 'Núñez'])).toBe('Duarte');
+  });
+});
+
+describe('los DT que se ofrecen no se apellidan como el plantel (nov 2026)', () => {
+  it('en ninguna semilla, y sin repetir apellido entre los tres', async () => {
+    const { partidaNueva } = await import('./jugar');
+    for (const seed of [1, 2, 3, 4, 5, 11, 21, 4000]) {
+      const s = partidaNueva(seed);
+      const nuestros = new Set(s.players.map((p) => apellido(p.name)));
+      const dts = s.coachMarket.map((c) => apellido(c.name));
+      expect(dts.filter((a) => nuestros.has(a)), `semilla ${seed}`).toEqual([]);
+      expect(new Set(dts).size, `semilla ${seed}`).toBe(dts.length);
+    }
+  });
+});
+
+describe('dos del plantel con el mismo nombre corto (nov 2026)', () => {
+  it('llevan la inicial del nombre; los demás, como siempre', () => {
+    const plantel = ['Julián Ramos', 'Richard Ramos', '"Chino" Rodríguez', 'Facundo Silva'];
+    expect(cortoEnPlantel('Julián Ramos', plantel)).toBe('J. Ramos');
+    expect(cortoEnPlantel('Richard Ramos', plantel)).toBe('R. Ramos');
+    expect(cortoEnPlantel('"Chino" Rodríguez', plantel)).toBe('Chino');
+    expect(cortoEnPlantel('Facundo Silva', plantel)).toBe('Silva');
+    // Dos con el mismo apodo: el apodo con su apellido.
+    expect(cortoEnPlantel('"Chino" Rodríguez', [...plantel, '"Chino" Méndez'])).toBe('Chino Rodríguez');
+  });
+});
+
+describe('el que llega no tiene un apellido a una letra de uno del plantel (dic 2026)', () => {
+  it('con Martín Techera en el club no llega un "Techeira"', async () => {
+    const { createRecruit, RECRUIT_NAMES } = await import('../src/data/recruits');
+    const { Rng } = await import('../src/game/rng');
+    const techeira = RECRUIT_NAMES.find((n) => /Techeira/.test(n));
+    if (!techeira) return; // el pool cambió: nada que probar
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = createRecruit(new Rng(seed), { taken: ['Martín Techera'] });
+      expect(r.name).not.toMatch(/Techeira|Techera/);
+    }
   });
 });

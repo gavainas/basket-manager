@@ -11,6 +11,7 @@ import type { GameState, Player } from '../../game/types';
 import { ACTIONS } from '../../game/actions';
 import { BALANCE } from '../../game/balance';
 import { refereeOfWeek, rivalryWith } from '../../game/leagueLife';
+import { lecturaDelCruce } from '../../game/playoffs';
 import { clubByLegacyId } from '../../game/world';
 import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
@@ -18,13 +19,13 @@ import { RivalLink } from '../RivalLink';
 import { Crest } from '../Crest';
 import { Busto } from '../Busto';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
+import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
 import { actionIcon, Cara, SemanaStrip, shortName, type Props } from './comun';
 
 /** «a», «a y b», «a, b y c». */
 function enLista(items: string[]): string {
-  if (items.length <= 1) return items.join('');
-  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+  return listaY(items);
 }
 
 // ---------- La previa que se pica ----------
@@ -156,7 +157,11 @@ export function PlanningPanel({ state, dispatch }: Props) {
     <div className="sem-semana">
       <section className="sem-semana-hero v1-hero" aria-label="El partido de la semana">
         <div className="v1-eyebrow">
-          <b>{weekLabel(state.week, state.seasonLength).replace('Semana', 'Fecha')}</b>
+          {/* En los playoffs, con su copa: "Semifinal · Copa de Plata", como el informe. */}
+          <b>
+            {(state.week > state.seasonLength ? lecturaDelCruce(state, state.week, false)?.etapa : undefined) ??
+              weekLabel(state.week, state.seasonLength).replace('Semana', 'Fecha')}
+          </b>
           {' · '}
           {dias === 0 ? 'hoy se juega' : dias === 1 ? 'falta 1 día para el partido' : `faltan ${dias} días para el partido`}
         </div>
@@ -249,6 +254,8 @@ export function PlanningPanel({ state, dispatch }: Props) {
         <div className="sem-acciones-lista">
           {ACTIONS.map((a) => {
             const check = a.available(state);
+            // A quién le toca, cuando la acción elige sola (la beca, la charla, la mesa, la gorra).
+            const quien = a.objetivo?.(state);
             const selected = state.actionsChosen.includes(a.id);
             const blocked = !check.ok && !selected;
             const full = !selected && state.actionsChosen.length >= max;
@@ -276,6 +283,8 @@ export function PlanningPanel({ state, dispatch }: Props) {
                   <span className="sem-accion-costo">{a.costLabel}</span>
                 )}
                 <span className="sem-accion-desc">{a.description}</span>
+                {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}
+                {blocked && check.detalle && <span className="sem-accion-porque">{check.detalle}</span>}
               </button>
             );
           })}

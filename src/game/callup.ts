@@ -9,7 +9,7 @@ import { isSelectable } from './match';
 import { momentById } from './moments';
 import { logPlayerEvent } from './timeline';
 import { dayLabel, timeMattersOn, userFixtureOfWeek } from './world';
-import type { CallUpEntry, GameState, WeekDay } from './types';
+import type { CallUpEntry, GameState, Player, WeekDay } from './types';
 import type { Rng } from './rng';
 
 const DAY_OF_DATE: WeekDay[] = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -186,6 +186,19 @@ const LAST_MINUTE_NOTES = [
 ];
 
 /**
+ * Cuánto pesa la agenda en la baja de último momento (nov 2026): el que la
+ * ficha presenta como "de los que están siempre: confirma temprano y no falla"
+ * se caía igual que cualquiera (en la Carrera, el amigo de toda la vida mandó
+ * "no llego, perdón" en la primera fecha). Con agenda, la chance va con lo
+ * confiable que es (un cuarto para el más firme, una vez y media para el que
+ * viene cuando puede); sin agenda, la de siempre. En promedio no cambia.
+ */
+export function lateDropFactor(p: Player): number {
+  if (!p.agenda) return 1;
+  return clamp((1 - p.agenda.baseChance) / 0.2, 0.25, 1.5);
+}
+
+/**
  * La letra chica de largar la lista 2 días antes: entre la lista y el salto
  * inicial, la vida sigue pasando. Alguno de los confirmados se puede caer a
  * último momento — sin margen para gestiones, solo la mala noticia. (Con la
@@ -200,10 +213,10 @@ export function rollLateDrops(s: GameState, rng: Rng): void {
   for (const e of rng.shuffle([...s.callUp])) {
     if (drops >= T.lateDropMax) break;
     if (e.status !== 'confirmado' || e.lateArrival || e.exhausted) continue;
-    if (!rng.chance(T.lateDropChance * D.life)) continue;
-    const entry = s.callUp.find((c) => c.playerId === e.playerId)!;
     const player = s.players.find((p) => p.id === e.playerId);
     if (!player) continue;
+    if (!rng.chance(T.lateDropChance * D.life * lateDropFactor(player))) continue;
+    const entry = s.callUp.find((c) => c.playerId === e.playerId)!;
     const fresh = LAST_MINUTE_NOTES.filter((n) => !usedTexts.has(n));
     const note = rng.pick(fresh.length > 0 ? fresh : LAST_MINUTE_NOTES);
     usedTexts.add(note);
@@ -212,7 +225,16 @@ export function rollLateDrops(s: GameState, rng: Rng): void {
     entry.lastMinute = true;
     entry.reasonId = undefined; // ya no hay tiempo de gestionar nada
     logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `Se bajó a último momento. ${note}`);
-    s.news.unshift({ week: s.week, text: `Baja de último momento: ${player.name} avisó sobre la hora que no llega.`, tone: 'bad' });
+    s.news.unshift({
+      week: s.week,
+      // Variantes por fecha: salía igual dos o tres veces por temporada (dic 2026).
+      text: [
+        `Baja de último momento: ${player.name} avisó sobre la hora que no llega.`,
+        `Baja de último momento: ${player.name} mandó un audio a la tarde. No viene.`,
+        `Baja de último momento: ${player.name} se bajó cuando ya estaba la lista.`,
+      ][s.week % 3],
+      tone: 'bad',
+    });
     drops += 1;
   }
 }

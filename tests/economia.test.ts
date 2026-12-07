@@ -284,13 +284,18 @@ describe('la quiebra en dos pasos (sep 2026, decidido por Gabi): el primer rojo 
   });
 
   it('el rojo de las semifinales se anota en las semifinales, no en la última fecha de la liga', () => {
-    // Con la semilla 21 el club clasifica: la fase regular entera y a las semis.
-    let s = partidaNueva(21);
-    while (s.phase === 'planning' && s.week <= s.seasonLength) s = jugarFecha(s);
+    // La primera semilla en la que el club juega la fase regular entera y clasifica a las semis.
+    let s = partidaNueva(1);
+    for (let seed = 1; seed <= 40; seed++) {
+      s = partidaNueva(seed);
+      while (s.phase === 'planning' && s.week <= s.seasonLength) s = jugarFecha(s);
+      if (s.phase === 'planning' && s.playoffs?.qualified) break;
+    }
     expect(s.phase).toBe('planning');
     expect(s.week).toBe(s.seasonLength + 1);
     const tras = jugarFecha(conCaja(s, 0));
-    const aviso = tras.clubTimeline.find((e) => /La comisión avisó/.test(e.text));
+    // El último aviso (puede haber uno anterior de la fase regular).
+    const aviso = tras.clubTimeline.filter((e) => /La comisión avisó/.test(e.text)).at(-1);
     // Antes se clampeaba a la fase regular ("Sem 9") y quedaba delante del
     // resultado de la semifinal en la historia.
     expect(aviso?.week).toBe(s.seasonLength + 1);
@@ -375,5 +380,91 @@ describe('la proyección de la caja sigue la regla del fiado (sep 2026, de jugar
     const holgada = conFiado(fijos + 100);
     expect(projectedWeekClose(holgada).close).toBe(100 - BALANCE.economy.debtInstallment);
     expect(projectedWeekClose(holgada).expenses).toBe(fijos + BALANCE.economy.debtInstallment);
+  });
+});
+
+describe('las acciones hacen lo que dicen (dic 2026)', () => {
+  it('pasar la gorra cobra hasta tres semanas y lo que falta sigue anotado', () => {
+    let parciales = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s: GameState = { ...partidaNueva(5), week: 6 };
+      const p = s.players.find((x) => !x.leftClub)!;
+      for (const x of s.players) if (x.id !== p.id) x.feeStatus = 'pagada';
+      p.feeStatus = 'pendiente';
+      p.weeksUnpaid = 6;
+      p.commitment = 100; // paga casi seguro
+      const caja = s.club.money;
+      const texto = getAction('collect').apply(s, new Rng(seed));
+      if (s.club.money === caja) continue;
+      expect(s.club.money - caja).toBe(BALANCE.economy.feeWeekly * 3);
+      expect(p.weeksUnpaid).toBe(3);
+      expect(p.feeStatus).toBe('pendiente');
+      expect(texto).toContain('todavía debe 3 semanas');
+      parciales++;
+    }
+    expect(parciales).toBeGreaterThan(0);
+  });
+
+  it('entrenar y descansar la misma semana no se puede', () => {
+    const s: GameState = { ...partidaNueva(5), actionsChosen: ['training'] };
+    expect(getAction('rest').available(s).ok).toBe(false);
+    expect(getAction('training').available({ ...s, actionsChosen: ['rest'] }).ok).toBe(false);
+    expect(getAction('rest').available({ ...s, actionsChosen: [] }).ok).toBe(true);
+  });
+});
+
+describe('el radar y Finanzas cuentan el fiado como lo cobra el motor (dic 2026)', () => {
+  const conSancion = (week: number): GameState => {
+    const s = partidaNueva(5);
+    return {
+      ...s,
+      week,
+      club: { ...s.club, money: 240 },
+      inscriptionDebt: { total: 300, leagueName: 'Liga Universitaria', remaining: 300, missedWeeks: 3, sanctioned: false, sanctionPending: true },
+    };
+  };
+
+  it('con la sanción encima, la proyección descuenta lo atrasado que la liga cobra antes del partido', () => {
+    const s = conSancion(4);
+    const sin = projectedWeekClose({ ...s, inscriptionDebt: { ...s.inscriptionDebt!, sanctionPending: false } });
+    const con = projectedWeekClose(s);
+    expect(con.close).toBeLessThanOrEqual(sin.close - 240 + BALANCE.economy.debtInstallment);
+  });
+
+  it('en playoffs no hay sanción del fiado, y el radar no la anuncia', () => {
+    const s = conSancion(s0().seasonLength + 1);
+    expect(watchItems(s).some((w) => /no te habilita la fecha por el fiado/.test(w.text))).toBe(false);
+    expect(watchItems(conSancion(4)).some((w) => /no te habilita la fecha por el fiado/.test(w.text))).toBe(true);
+  });
+});
+
+function s0(): GameState {
+  return partidaNueva(5);
+}
+
+describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
+  it('no viene flojo si a este ritmo se llega, y sí si la caja se va achicando', async () => {
+    const { objectiveStatus, objectiveProgress, cajaAlFinDeLaFase } = await import('../src/game/objectives');
+    const s = partidaNueva(4);
+    s.week = 3;
+    s.inscriptionDebt = null as unknown as GameState['inscriptionDebt'];
+    const neto = projectedWeekClose(s).close - s.club.money;
+    const obj = { id: 'money', label: 'caja', target: 0 };
+    // Con lo de hoy por debajo de la meta, pero alcanzándola a este ritmo.
+    s.club.money = 300;
+    const proy = cajaAlFinDeLaFase(s)!;
+    expect(proy).toBe(300 + neto * (s.seasonLength - 2));
+    expect(neto).toBeGreaterThan(0);
+    obj.target = 300 + neto;
+    expect(objectiveStatus(s, obj, false)).toBe('en_curso');
+    expect(objectiveProgress(s, obj)).toContain('a este ritmo');
+    // Con la meta pasada hoy pero cayendo cada semana, avisa.
+    s.club.money = 1000;
+    s.players.forEach((p) => (p.leftClub = p.leftClub || false));
+    const conGasto: GameState = { ...s, coach: { ...(s.coach ?? ({} as GameState['coach'])), weeklyWage: 400 } as GameState['coach'] };
+    obj.target = 900;
+    expect(objectiveStatus(conGasto, obj, false)).toBe('en_riesgo');
+    // Al cierre manda la caja real.
+    expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
   });
 });

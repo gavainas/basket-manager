@@ -12,7 +12,7 @@ import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { ScoutingCard } from '../ScoutingCard';
 import { Tip, TIPS } from '../Tip';
-import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
+import { decimal, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
 import { Crest } from '../Crest';
 import { clubByLegacyId, userFixtureOfWeek } from '../../game/world';
@@ -44,17 +44,28 @@ const SLOT_POS = [
   { x: '74%', y: '27%' }, // Pívot
 ];
 
+/* La pizarra es más ancha que alta (≈410×300 a 1280×720) y las líneas se
+   estiraban con `preserveAspectRatio="none"`: el círculo de libres y el central
+   salían ovalados y el triple, chato (UI_V2_PENDIENTES §1). Ahora el borde se
+   estira con la caja y las líneas de adentro se dibujan en metros (FIBA: 15 m
+   de ancho, 1 unidad = 10 cm) con escala pareja: llenan el ancho, arrancan en
+   la línea de fondo y muestran la profundidad que entre. Con la pizarra baja,
+   el círculo central queda afuera, como en una foto desde el tablero. */
 function CourtLines() {
   return (
-    <svg className="court-lines" viewBox="0 0 300 340" preserveAspectRatio="none">
-      <rect x="4" y="4" width="292" height="332" rx="10" />
-      <rect x="110" y="4" width="80" height="106" />
-      <circle cx="150" cy="110" r="34" />
-      <line x1="132" y1="18" x2="168" y2="18" />
-      <circle cx="150" cy="28" r="6" />
-      <path d="M 30 4 L 30 62 A 128 128 0 0 0 270 62 L 270 4" />
-      <path d="M 110 336 A 40 40 0 0 1 190 336" />
-    </svg>
+    <>
+      <svg className="court-lines" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="4" y="4" width="292" height="332" rx="10" />
+      </svg>
+      <svg className="court-lines" viewBox="0 0 150 280" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <rect className="court-pintura" x="50.5" y="0" width="49" height="58" />
+        <circle cx="75" cy="58" r="18" />
+        <line x1="66" y1="12" x2="84" y2="12" />
+        <circle cx="75" cy="15.75" r="2.25" />
+        <path d="M 9 0 L 9 29.9 A 67.5 67.5 0 0 0 141 29.9 L 141 0" />
+        <circle cx="75" cy="140" r="18" />
+      </svg>
+    </>
   );
 }
 
@@ -307,7 +318,9 @@ export function LineupPanel({ state, dispatch }: Props) {
               const oop = pl ? pl.position !== pos : false;
               return (
                 <div
-                  key={pos}
+                  // Por jugador, no sólo por puesto: el que entra se monta de
+                  // nuevo y su cara hace la entrada (UI_V2_PENDIENTES §3).
+                  key={`${pos}-${pl?.id ?? 'libre'}`}
                   className={`sem-slot${pl ? ' lleno' : ' libre'}${oop ? ' oop' : ''}`}
                   style={{ left: SLOT_POS[i].x, top: SLOT_POS[i].y }}
                   onClick={pl ? () => dispatch({ type: 'TOGGLE_STARTER', id: pl.id }) : undefined}
@@ -327,7 +340,7 @@ export function LineupPanel({ state, dispatch }: Props) {
                     <span>
                       {pl ? (
                         <>
-                          {oop ? <em>es {pl.position}</em> : pos} · ≈{pl.visibleRating} · {(pl.height / 100).toFixed(2)} m
+                          {oop ? <em>es {pl.position}</em> : pos} · ≈{pl.visibleRating} · {decimal(pl.height / 100, 2)} m
                         </>
                       ) : (
                         'libre'
@@ -381,7 +394,7 @@ export function LineupPanel({ state, dispatch }: Props) {
             </div>
           </div>
           <p className="v1-frase">
-            <b className={diff.cls}>{diff.label}.</b> <span title={style.desc}>{style.label}: {style.desc.toLowerCase()}</span>
+            <b className={diff.cls}>{diff.label}.</b> <span title={style.desc}>{style.label}. {style.desc}</span>
           </p>
           {vibe && (
             <p className="v1-frase sem-q-vibe">
@@ -398,7 +411,9 @@ export function LineupPanel({ state, dispatch }: Props) {
                 {lastMinute.map((e, i) => (
                   <span key={e.playerId}>
                     {i > 0 && ' '}
-                    <PlayerLink id={e.playerId}>{e.playerName}</PlayerLink>: {e.note}
+                    {/* La nota ya trae sus dos puntos ("Aviso sobre la hora: lo
+                        llamaron del laburo…"): va con raya, no con otros dos puntos. */}
+                    <PlayerLink id={e.playerId}>{e.playerName}</PlayerLink>{e.note ? <> — {e.note.charAt(0).toLowerCase() + e.note.slice(1)}</> : '.'}
                   </span>
                 ))}{' '}
                 La lista se largó hace dos días y la vida siguió: se arma con los que están.
@@ -415,6 +430,18 @@ export function LineupPanel({ state, dispatch }: Props) {
                 {listaY(available.filter((p) => lateIds.has(p.id)).map((p) => p.name))}{' '}
                 llega{available.filter((p) => lateIds.has(p.id)).length > 1 ? 'n' : ''} para el segundo tiempo: se arranca
                 corto y entra{available.filter((p) => lateIds.has(p.id)).length > 1 ? 'n' : ''} en el 3er cuarto.
+              </p>
+            )}
+            {/* El que llega tarde y está en el banco: el plan lo mete en el 3er cuarto (nov
+                2026). Antes no se decía, y casi la mitad de las veces se volvía sin jugar. */}
+            {!shortStart && available.some((p) => lateIds.has(p.id) && state.rotation.includes(p.id)) && (
+              <p className="v1-frase">
+                <b className="warn">
+                  {listaY(available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).map((p) => p.name))}{' '}
+                  llega{available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).length > 1 ? 'n' : ''} para
+                  el segundo tiempo.
+                </b>{' '}
+                Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos.
               </p>
             )}
             {count === 5 && missing.length > 0 && (
@@ -465,8 +492,15 @@ export function LineupPanel({ state, dispatch }: Props) {
                 <b className="warn">
                   Vas con {count + rotationIds.length} de {available.length}:
                 </b>{' '}
+                {/* Los que se calientan primero, y los demás también con nombre:
+                    "Vas con 10 de 12: Pereyra se va a calentar…" dejaba afuera
+                    de la frase al otro que también miraba (dic 2026). */}
                 {leftOutHot.length > 0
-                  ? `${listaY(leftOutHot.map((p) => shortName(p.name)))} ${leftOutHot.length > 1 ? 'se van' : 'se va'} a calentar mirando desde afuera.`
+                  ? `${listaY(leftOutHot.map((p) => shortName(p.name)))} ${leftOutHot.length > 1 ? 'se van' : 'se va'} a calentar mirando desde afuera${
+                      leftOut.length > leftOutHot.length
+                        ? `; ${listaY(leftOut.filter((p) => !leftOutHot.includes(p)).map((p) => shortName(p.name)))} ${leftOut.length - leftOutHot.length > 1 ? 'miran' : 'mira'} sin drama.`
+                        : '.'
+                    }`
                   : `${listaY(leftOut.map((p) => shortName(p.name)))} ${leftOut.length > 1 ? 'miran' : 'mira'} desde afuera.`}
               </p>
             )}

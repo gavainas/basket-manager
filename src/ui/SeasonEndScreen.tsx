@@ -2,12 +2,17 @@ import { useState } from 'react';
 import type { CupTier, GameState } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
-import { computeSeasonEvaluation } from '../game/evaluation';
+import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
+import { secondTeamPosition } from '../game/secondTeam';
+import { userLeagueId } from '../game/world';
+import { DIVISIONS, leagueEntryOf } from '../data/worldData';
 import { BALANCE } from '../game/balance';
 import { RivalLink } from './RivalLink';
-import { formatMoney } from './helpers';
+import { PlayerLink } from './PlayerLink';
+import { Busto } from './Busto';
+import { decimal, formatMoney } from './helpers';
 import './cierre.css';
 
 interface Props {
@@ -35,9 +40,14 @@ const CUP_NAME: Record<CupTier, string> = { oro: 'Copa de Oro', plata: 'Copa de 
 export function SeasonEndScreen({ state, dispatch }: Props) {
   const ev = computeSeasonEvaluation(state);
   // Sube, baja o se queda: con las copas jugadas ya está decidido.
-  const fate = userSeasonFate(state);
+  // Con la partida terminada (el club se retiró) no hay temporada siguiente a la que
+  // bajar: el sello "Descendemos a la Divisional C" salía debajo de "Fracaso financiero".
+  const fate = ev.isGameOver ? null : userSeasonFate(state);
   const canContinue = !ev.isGameOver;
-  const shortOnMoney = state.club.money < BALANCE.economy.inscriptionFee;
+  // La ficha de la liga en la que está el club, no la de $300 fija (dic 2026:
+  // a un club de la Plaza, gratis, le avisaba que no llegaba a $300).
+  const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
+  const shortOnMoney = ficha > 0 && state.club.money < ficha;
   /* "Empezar de cero" pisaba la partida con un click: el club, el plantel y
      la historia entera. Pide confirmación como la portada, y en rojo. */
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
@@ -54,7 +64,27 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
     });
 
   const P = state.playoffs;
+  // La figura del año (UI_V2_PENDIENTES §3): el que más veces fue figura del partido.
+  const figura = figuraDeLaTemporada(state);
+  const figuraP = figura ? state.players.find((p) => p.id === figura.playerId) : undefined;
+  // Con la temporada cortada (el club se retiró en la fecha 2) no hubo "año": la figura es de lo que se jugó.
+  const figuraTitulo = ev.isGameOver ? 'La figura de lo que se jugó' : 'La figura del año';
   const campeon = P?.champions.oro === 'club' || P?.champions.plata === 'club';
+  // El segundo equipo (nov 2026): se pagó la ficha y los viernes, y el cierre
+  // no lo nombraba aunque hubiera hecho podio. Una línea con cómo terminó.
+  const st = state.secondTeam;
+  const segundo = st
+    ? (() => {
+        const pos = secondTeamPosition(st);
+        const nombreLiga = state.world.leagues.find((l) => l.id === st.leagueId)?.name;
+        const liga = nombreLiga ? (/^Liga /.test(nombreLiga) ? `la ${nombreLiga}` : nombreLiga) : 'su liga';
+        const como = st.finished
+          ? `terminó ${pos}° de ${st.table.length} en ${liga}`
+          : `iba ${pos}° de ${st.table.length} en ${liga} cuando se cerró la temporada`;
+        const extra = st.finished && pos === 1 ? ': ¡campeón!' : st.finished && pos <= 3 ? ': podio, sumó prestigio' : '';
+        return { texto: `${st.name} ${como}${extra}.`, bueno: st.finished && pos <= 3 };
+      })()
+    : null;
 
   return (
     <div className={`cierre cierre-temporada${ev.isGameOver ? ' perdida' : ''}`}>
@@ -75,6 +105,8 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
                   : `Descendemos a la ${fate.division.name}.`}
               </p>
             )}
+
+            {segundo && <p className={`cierre-segundo${segundo.bueno ? ' good' : ''}`}>{segundo.texto}</p>}
 
             <div className="cierre-cifras">
               <div className="v1-cifra">
@@ -102,7 +134,9 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             </h2>
             <div className="cierre-notas">
               {ev.dimensions.map((d) => {
-                const cls = d.score >= 65 ? 'good' : d.score >= 40 ? 'warn' : 'bad';
+                // El color sale de la nota escrita (dic 2026: con umbrales propios,
+                // una "Buena" de 60 salía amarilla y una "Regular" de 38, roja).
+                const cls = d.grade === 'Excelente' || d.grade === 'Buena' ? 'good' : d.grade === 'Regular' ? 'warn' : 'bad';
                 return (
                   <div className="cierre-nota" key={d.key}>
                     <div className="cierre-nota-txt">
@@ -136,20 +170,57 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
           </aside>
 
           <section className="cierre-abajo" aria-label="Lo que dejó la temporada">
-            {state.memorableMoments.length > 0 && (
-              <div className="cierre-momentos">
-                <h2 className="cierre-gente-t">Lo que queda</h2>
-                <ul>
-                  {state.memorableMoments.map((m, i) => (
-                    <li key={i}>{m}</li>
-                  ))}
-                </ul>
+            {(figura || state.memorableMoments.length > 0) && (
+              <div className={`cierre-abajo-fila${figura ? ' con-figura' : ''}`}>
+                {figura && (
+                  <div className="cierre-figura" aria-label={figuraTitulo}>
+                    <div className="cierre-figura-persona">
+                      <Busto seed={figura.playerId} personality={figuraP?.personality} gris={!!figuraP?.leftClub} />
+                      <span className="cierre-figura-piso" />
+                    </div>
+                    <div className="cierre-figura-txt">
+                      <h2 className="cierre-gente-t">{figuraTitulo}</h2>
+                      <div className="cierre-figura-nombre">
+                        {figuraP ? <PlayerLink id={figura.playerId}>{figura.name}</PlayerLink> : figura.name}
+                      </div>
+                      <div className="cierre-figura-sub">
+                        {figura.mvps === 0
+                          ? (ev.isGameOver ? 'La mejor nota' : 'La mejor nota del año')
+                          : figura.mvps === 1
+                            ? 'Una vez figura del partido'
+                            : `${figura.mvps} veces figura del partido`}
+                        {' · '}
+                        {figura.partidos === 1 ? '1 partido' : `${figura.partidos} partidos`}
+                        {figuraP?.leftClub ? ' · ya no está en el club' : ''}
+                      </div>
+                      <div className="cierre-figura-numeros">
+                        <span><b>{decimal(figura.pts)}</b> pts</span>
+                        <span><b>{decimal(figura.reb)}</b> reb</span>
+                        <span><b>{decimal(figura.ast)}</b> ast</span>
+                        <small>por partido</small>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {state.memorableMoments.length > 0 && (
+                  <div className="cierre-momentos">
+                    <h2 className="cierre-gente-t">Lo que queda</h2>
+                    <ul>
+                      {state.memorableMoments.map((m, i) => (
+                        <li key={i}>{m}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
 
             {P && (
               <div className="cierre-copas v1-planilla">
-                <h2 className="cierre-copas-t">Los playoffs de la divisional</h2>
+                <h2 className="cierre-copas-t">
+                  {/* La Plaza y el Comercio tienen una sola divisional ("Única"). */}
+                  {DIVISIONS.filter((d) => d.leagueId === userLeagueId(state)).length > 1 ? 'Los playoffs de la divisional' : 'Los playoffs de la liga'}
+                </h2>
                 <div className="cierre-copas-grid">
                   {(['oro', 'plata'] as CupTier[]).map((cup) => {
                     const ties = P.ties.filter((t) => t.cup === cup);
@@ -195,7 +266,8 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
           <p className={`cierre-pie-frase${canContinue && shortOnMoney ? ' warn' : ''}`}>
             {canContinue
               ? shortOnMoney
-                ? `Ojo: no alcanza para la inscripción ($${BALANCE.economy.inscriptionFee}). Habrá que recaudar en la pretemporada.`
+                ? // Donde te conocen, la ficha se fía (dic 2026: decía sólo "habrá que recaudar").
+                  `Ojo: la caja no llega a la inscripción ($${ficha} en la liga de siempre). Donde te conocen te la fían, pero se arranca con deuda: conviene recaudar en la pretemporada.`
                 : `Lo que sigue: la pretemporada de la temporada ${state.seasonNumber + 1}.`
               : 'La partida terminó. Se puede empezar otro club de cero.'}
           </p>

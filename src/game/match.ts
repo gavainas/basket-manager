@@ -7,9 +7,11 @@ import { fragilityOf, MATCH_INJURY_NOTES, rollInjuryWeeks } from './injuries';
 import { leagueNewsForWeek, refereeOfWeek, rivalryWith, settleRivalryAfterMatch, type OtherResult } from './leagueLife';
 import { bumpGrievance, sootheGrievance } from './mood';
 import { fallbackNote, quarterFlavor, rollRefIncident } from './narrative';
-import { computeRating, type PlayerRating } from './rating';
+import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
+import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
+import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import type {
   AttackTactic,
@@ -250,20 +252,29 @@ function buildReasons(
   rivalStrength: number,
   luck: number,
   won: boolean,
-  extra: Reason[] = []
+  extra: Reason[] = [],
+  margin = 0,
+  cuartos: { for: number; against: number }[] = []
 ): string[] {
   const reasons: Reason[] = [...extra];
+  // Las de piernas y ánimo salen de cómo llegaron, pero dicen algo de un
+  // cuarto: si ese cuarto se perdió, no se dicen (dic 2026: "la frescura se
+  // notó en el último cuarto" después de perder el 4° 12-21).
+  const primero = cuartos[0];
+  const ultimo = cuartos[cuartos.length - 1];
+  const ganoElPrimero = !primero || primero.for >= primero.against;
+  const ganoElUltimo = !ultimo || ultimo.for >= ultimo.against;
   const gap = evalTeam.baseSkill - rivalStrength;
 
   if (gap > 7) reasons.push({ weight: gap, text: 'La diferencia de nivel estuvo a favor nuestro.', sign: 'pro' });
   if (gap < -7) reasons.push({ weight: -gap, text: 'El rival tenía un equipo superior en los papeles.', sign: 'contra' });
   if (evalTeam.physicalAvg < 55)
     reasons.push({ weight: 60 - evalTeam.physicalAvg, text: 'El equipo llegó con las piernas pesadas.', sign: 'contra' });
-  if (evalTeam.physicalAvg > 78)
+  if (evalTeam.physicalAvg > 78 && ganoElUltimo)
     reasons.push({ weight: evalTeam.physicalAvg - 70, text: 'La frescura física se notó en el último cuarto.', sign: 'pro' });
   if (evalTeam.motivationAvg < 50)
     reasons.push({ weight: 60 - evalTeam.motivationAvg, text: 'Varios jugadores estaban desmotivados y se notó.', sign: 'contra' });
-  if (evalTeam.motivationAvg > 78)
+  if (evalTeam.motivationAvg > 78 && ganoElPrimero)
     reasons.push({ weight: evalTeam.motivationAvg - 70, text: 'El equipo salió enchufado desde el arranque.', sign: 'pro' });
   if (evalTeam.missingPositions > 0)
     reasons.push({
@@ -293,18 +304,54 @@ function buildReasons(
   fits.sort((a, b) => b.weight - a.weight);
   const top = fits.slice(0, 3).map((r) => r.text);
   if (top.length === 0)
-    top.push(won ? 'Fue un partido parejo que se definió por detalles.' : 'Partido parejo que se escapó por detalles.');
+    // "Parejo" sólo si lo fue: perder por 12 no es un partido que "se escapó por detalles".
+    top.push(
+      margin <= 6
+        ? won
+          ? 'Fue un partido parejo que se definió por detalles.'
+          : 'Partido parejo que se escapó por detalles.'
+        : won
+          ? 'Sin una clave sola: el equipo fue más de punta a punta.'
+          : 'Sin una clave sola: el rival fue más de punta a punta.'
+    );
   return top;
+}
+
+/**
+ * Una de las variantes según la fecha, sin tocar el azar del partido (las
+ * temporadas con semilla no cambian): de una fecha a la siguiente nunca sale la
+ * misma (dic 2026: "despidió a X con aplausos: partidazo" salía igual una y
+ * otra vez en la misma temporada).
+ */
+function rotar(state: GameState, variantes: string[]): string {
+  return variantes[(state.week + state.seasonNumber) % variantes.length];
 }
 
 function lockerRoomNotes(
   state: GameState,
-  result: { won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number },
+  result: {
+    won: boolean; margin: number; shortHanded?: boolean; clutch?: boolean; comeback?: boolean; squadCount?: number; mvpPartidazo?: boolean;
+    /** Después viene la chicana al que faltó por flojo: el vestuario ya tiene de qué hablar. */
+    chicana?: boolean;
+  },
   starters: Player[],
   mvp: Player | null,
   rng: Rng
 ): string[] {
   const notes: string[] = [];
+
+  // La final manda sobre todo lo demás (nov 2026): el vestuario de la copa
+  // ganada hablaba del MVP como en cualquier fecha.
+  const final = cruceDelClub(state, state.week);
+  if (final?.round === 'final') {
+    notes.push(
+      result.won
+        ? final.cup === 'oro'
+          ? 'Campeones de la Copa de Oro: vuelta olímpica con la camiseta empapada, y alguien ya llamó a la imprenta por los banderines.'
+          : 'Campeones de la Copa de Plata: no es la grande, pero la vuelta olímpica se dio igual y la copa ya tiene lugar en la cantina.'
+        : 'Las medallas de finalista quedaron colgando en silencio. Alguien dijo "el año que viene" y nadie le contestó.'
+    );
+  }
 
   // La épica manda: si el partido tuvo historia, el vestuario habla de eso.
   const n = result.squadCount ?? 0;
@@ -315,9 +362,21 @@ function lockerRoomNotes(
   } else if (result.comeback) {
     notes.push('El vestuario tardó en creerlo: la remontada se festejó dos veces.');
   } else if (result.clutch && result.won) {
-    notes.push('Ganada en la hora: gritos, abrazos y alguna lágrima disimulada.');
+    notes.push(
+      rotar(state, [
+        'Ganada en la hora: gritos, abrazos y alguna lágrima disimulada.',
+        'Ganada en la última: el vestuario retumbó y alguien se colgó del aro de la puerta.',
+        'En la hora y con el corazón en la boca: nadie se quería ir del vestuario.',
+      ])
+    );
   } else if (result.clutch && !result.won) {
-    notes.push('"La teníamos…", repetía el banco. La derrota en la hora es la que más cuesta dormir.');
+    notes.push(
+      rotar(state, [
+        '"La teníamos…", repetía el banco. La derrota en la hora es la que más cuesta dormir.',
+        'Nadie habló durante un rato largo. Perderla en la última pesa el doble.',
+        'Alguno repasaba la última jugada con las manos, en el aire. Ninguno la podía soltar.',
+      ])
+    );
   }
 
   const matchAbsent = matchAbsentIds(state);
@@ -335,7 +394,18 @@ function lockerRoomNotes(
     notes.push(`${b.name} se fue del vestuario sin saludar: quería ser titular.`);
   }
   if (result.won && mvp && rng.chance(0.6)) {
-    notes.push(`El grupo despidió a ${mvp.name} con aplausos: partidazo.`);
+    // "Partidazo" sólo si lo fue: la figura de un partido sin brillos (subida al piso de la
+    // figura) también se lleva el aplauso, pero el informe ya dice "lo mejor de un partido
+    // sin brillos" y no puede decir las dos cosas (nov 2026).
+    notes.push(
+      result.mvpPartidazo === false
+        ? `El grupo despidió a ${mvp.name} con un aplauso: fue lo mejor de la noche.`
+        : rotar(state, [
+            `El grupo despidió a ${mvp.name} con aplausos: partidazo.`,
+            `Cuando entró ${mvp.name} al vestuario lo recibieron aplaudiendo: partidazo.`,
+            `"¡Que hable, que hable!", le pedían a ${mvp.name}. Partidazo, y lo sabe.`,
+          ])
+    );
   }
   if (!result.won && result.margin > 15) {
     const vets = starters.filter((p) => p.personality === 'veterano');
@@ -344,18 +414,68 @@ function lockerRoomNotes(
   }
   if (!result.won) {
     const comps = starters.filter((p) => p.personality === 'competitivo');
-    if (comps.length > 0 && rng.chance(0.5)) notes.push(`${rng.pick(comps).name} pateó un bolso: no tolera perder.`);
+    // Variantes: "pateó un bolso" salía tres veces por temporada, igual (dic 2026).
+    if (comps.length > 0 && rng.chance(0.5)) {
+      const n = rng.pick(comps).name;
+      notes.push(
+        rotar(state, [
+          `${n} pateó un bolso: no tolera perder.`,
+          `${n} se sentó solo en el fondo del vestuario, con la toalla en la cabeza. Perder no le entra.`,
+          `${n} se fue sin bañarse y sin saludar: "mañana hablamos". No tolera perder.`,
+          `${n} le dio un manotazo a la puerta del locker. La puerta ganó; él sigue sin tolerar perder.`,
+        ])
+      );
+    }
   }
   if (result.won && rng.chance(0.4)) {
-    const socials = state.players.filter((p) => isSelectable(p) && p.personality === 'social');
+    // Las pizzas las organiza uno que estuvo: "Rodri Batista organizó unas pizzas" salía
+    // con Batista en la cama con gripe.
+    const socials = state.players.filter((p) => isSelectable(p) && !matchAbsent.has(p.id) && p.personality === 'social');
     if (socials.length > 0) {
       const host = rng.pick(socials);
-      notes.push(`${host.name} organizó unas pizzas post partido. Sumó al ambiente.`);
+      notes.push(
+        rotar(state, [
+          `${host.name} organizó unas pizzas post partido. Sumó al ambiente.`,
+          `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
+          `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
+        ])
+      );
       logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Organizó las pizzas post victoria para todo el grupo.');
     }
   }
+  // Un partido sin historia también deja un vestuario (dic 2026): una derrota
+  // por cinco sin protagonistas en el banco ni competitivos dejaba el
+  // informe con el título "El vestuario" y nada abajo. Se elige por fecha,
+  // sin tocar el azar del partido.
+  if (notes.length === 0 && !result.chicana) {
+    const pool = result.won
+      ? VESTUARIO_TRANQUILO.ganado
+      : result.margin <= 6
+        ? VESTUARIO_TRANQUILO.porPoco
+        : VESTUARIO_TRANQUILO.perdido;
+    notes.push(pool[(state.seasonNumber * 7 + state.week) % pool.length]);
+  }
   return notes.slice(0, 2);
 }
+
+/** Lo que dice el vestuario cuando el partido no tuvo una historia aparte. */
+const VESTUARIO_TRANQUILO = {
+  ganado: [
+    'Festejo corto: dos puntos, ducha y a la cantina a comentar las jugadas.',
+    'Se ganó sin estridencias. El que madrugaba se fue primero; el resto se quedó un rato más.',
+    'Vestuario contento sin exagerar: alguno puso música y nadie se quejó.',
+  ],
+  porPoco: [
+    'Se escapó por poco y se notó: mucha jugada repasada en voz baja y ninguna excusa en voz alta.',
+    'Bronca de las buenas: se perdió por poco y cada uno se acordaba de la que erró.',
+    'Nadie levantó la voz. Uno se quedó tirando libres con el gimnasio ya medio a oscuras.',
+  ],
+  perdido: [
+    'Bolsos al hombro y pocas palabras: el rival fue más y no hubo mucho para discutir.',
+    'Derrota sin drama: nadie se peleó, nadie buscó culpables, cada uno a su casa.',
+    'Autocrítica en voz baja. Alguno dijo que así no alcanza, y nadie le discutió.',
+  ],
+};
 
 /** Candidato a momento memorable de un partido: se guarda el más grande, no todos. */
 interface MatchMoment {
@@ -654,6 +774,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     minutes,
     stats,
     pendingSubNotes: prematchNotes,
+    previa: [...prematchNotes],
     rivalSquad: {
       presentIds: rivalSquad.presentIds,
       presentCount: rivalSquad.presentCount,
@@ -759,6 +880,26 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
   }
   const five = presetFive(s, live, preset);
   if (five.length < 5) return;
+  // El que llegó para el segundo tiempo entra con los titulares del 3° cuarto, por el
+  // de su puesto con menos piernas. Antes el plan nunca lo miraba: no podía ser de la
+  // unidad fresca del 2° (no había llegado), el 3° es de los titulares que elegiste y
+  // el 4° de los cerradores, y casi la mitad de las veces se volvía sin jugar ("Ganamos,
+  // sí. Yo no gané nada: no jugué") después de haber cambiado el trabajo por venir.
+  const recienLlegados: string[] = [];
+  if (preset === 'titulares' && qIndex === 2) {
+    const late = live.lateIds ?? [];
+    const byId = (id: string) => s.players.find((p) => p.id === id);
+    for (const id of late) {
+      const p = byId(id);
+      if (!p || !isSelectable(p) || five.includes(id) || (live.minutes[id] ?? 0) > 0 || !canAutoEnter(live, id)) continue;
+      const sale = five
+        .filter((x) => byId(x)?.position === p.position && !late.includes(x) && !recienLlegados.includes(x))
+        .sort((a, b) => (live.playerFresh[a] ?? 70) - (live.playerFresh[b] ?? 70))[0];
+      if (!sale) continue;
+      five[five.indexOf(sale)] = id;
+      recienLlegados.push(id);
+    }
+  }
   const changed = five.some((id) => !live.onCourt.includes(id));
   if (!changed) return;
   live.onCourt = five;
@@ -769,7 +910,11 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       : preset === 'titulares'
         ? 'vuelven los titulares para el 3° cuarto'
         : 'salen los cerradores para el último cuarto';
-  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}.`);
+  const conLlegados =
+    recienLlegados.length > 0
+      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
+      : '';
+  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
@@ -1072,7 +1217,7 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
       cambios.push(`${byId(inId).name} por ${byId(outId).name}`);
     }
     if (cambios.length > 0) {
-      notes.push(`${dtSujeto} movió el banco: ${cambios.length === 1 ? 'entra' : 'entran'} ${cambios.join(', ')}.`);
+      notes.push(`${dtSujeto} movió el banco: ${cambios.length === 1 ? 'entra' : 'entran'} ${listaY(cambios)}.`);
     }
   }
 
@@ -1392,7 +1537,7 @@ function fuerzas(
   } else {
     if (rival.style === 'tiradores') {
       defMult *= M.tiradoresVsZona;
-      pushDef(['La zona les deja tiros abiertos y sus tiradores no perdonan.', 'Mueven la pelota hasta encontrar al tirador libre contra la zona: y la meten.']);
+      pushDef(['La zona les deja tiros abiertos y sus tiradores no perdonan.', 'Contra la zona mueven la pelota hasta encontrar al tirador libre, y la meten.']);
     }
     if (rival.style === 'internos') defMult *= M.internosVsZona;
   }
@@ -1604,14 +1749,19 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
   const qPts = q.box ?? {};
 
   const qDiff = q.for - q.against;
-  if (qDiff >= 6) notes.push(`Parcial demoledor: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
-  else if (qDiff <= -6) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  // "Demoledor" y "nos pasaron por arriba" son para diez o más: un 17-11 en un partido
+  // que se ganó por uno se leía exagerado. De seis a nueve, el cuarto se ganó (o se
+  // perdió) claro, y se dice así.
+  if (qDiff >= 10) notes.push(`Parcial demoledor: ${q.for}-${q.against}.`);
+  else if (qDiff >= 6) notes.push(`Cuarto ganado con claridad: ${q.for}-${q.against}.`);
+  else if (qDiff <= -10) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against}.`);
+  else if (qDiff <= -6) notes.push(`Cuarto que se nos fue: ${q.for}-${q.against}.`);
 
   const qTop = [...onCourt].sort((a, b) => (qPts[b.id] ?? 0) - (qPts[a.id] ?? 0))[0];
   // Desde 9, no desde 7: con el reparto en canastas (sep 2026) un jugador
   // llega a 7 u 8 en casi todos los cuartos y la nota salía 1,7 veces por
   // partido; con 9 sale una de cada dos y vuelve a ser un cuarto de racha.
-  if (qTop && (qPts[qTop.id] ?? 0) >= 9) notes.push(`${qTop.name} metió ${qPts[qTop.id]} puntos en el ${Q_NAMES[qIndex]}.`);
+  if (qTop && (qPts[qTop.id] ?? 0) >= 9) notes.push(`${qTop.name} metió ${qPts[qTop.id]} puntos en el cuarto.`);
 
   // Incidencias deportivas y arbitrales del cuarto.
   const star = onCourt.find((p) => p.id === live.starId) ?? onCourt[0];
@@ -1675,7 +1825,7 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
         overtime: true,
         box: otPts,
         onCourt: [...live.onCourt],
-        notes: [ourOT > rivalOT ? 'Suplementario de infarto: lo ganamos con carácter.' : 'Suplementario de infarto: se escapó en el final.'],
+        notes: [ourOT > rivalOT ? 'De infarto: lo ganamos con carácter.' : 'De infarto: se escapó en el final.'],
       });
     }
     live.finished = true;
@@ -1790,12 +1940,18 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
       logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado por doble técnica en pleno partido.');
     }
+    if (ev.kind === 'roja') {
+      live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
+      logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Expulsado directo: se le fue encima a un rival y el juez no dudó.');
+    }
     fueraDelPartido(live, p.id);
-    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : 'cinco faltas' }];
+    live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : ev.kind === 'roja' ? 'roja directa' : 'cinco faltas' }];
     const sub = reemplazar(s, live, p.id);
     const n =
       ev.kind === 'expulsion'
         ? `🟥 Segunda técnica para ${p.name}: expulsado. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+        : ev.kind === 'roja'
+          ? `🟥 ${p.name} volvió a cruzarse y el juez lo echó sin vueltas: roja directa. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
         : `🟥 ${p.name} hizo la quinta falta: afuera. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`;
     tramoNotes.push(n);
     ctx.notes.splice(ctx.descanso ?? 0, 0, n);
@@ -1982,6 +2138,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const rival = s.rivals.find((r) => r.id === live.rivalId)!;
   const absent = matchAbsentIds(s);
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !absent.has(p.id));
+  // Los que salieron a la cancha en el salto, aunque se hayan lesionado en el
+  // partido (dic 2026: el titular que se rompía en el 4° y era la figura salía
+  // "desde el banco": `isSelectable` ya lo veía lesionado).
+  const delSalto = new Set(s.players.filter((p) => s.starters.includes(p.id) && !absent.has(p.id)).map((p) => p.id));
   const evalTeam = live.eval;
 
   const scoreFor = live.quarters.reduce((t, q) => t + q.for, 0);
@@ -2004,11 +2164,35 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     .filter((p) => live.squad.includes(p.id) && minutesOf(p.id) > 0)
     .map((p) => ({ p, perf: live.perfs[p.id] ?? playerEffective(p), mins: minutesOf(p.id) }));
   played.sort((a, b) => b.perf - a.perf);
+  // La figura es el que más aportó en la planilla (puntos, rebotes y asistencias con el
+  // peso de su puesto); a igual aporte, el que mejor jugó por minutos, como antes.
+  const notaSinFigura = (x: (typeof played)[number]) => {
+    const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
+    return computeRating({
+      position: x.p.position, minutes: x.mins, points: st.pts, rebounds: st.reb, assists: st.ast,
+      perf: x.perf, effective: playerEffective(x.p), won, margin, mvp: false,
+    }).rating;
+  };
   const mvpCandidates = played
-    .map((x) => ({ p: x.p, score: x.perf * Math.sqrt(x.mins / totalMinutes) }))
-    .sort((a, b) => b.score - a.score);
-  const mvp = mvpCandidates.length > 0 ? mvpCandidates[0].p : starters[0];
-  const mvpFromBench = !starters.some((st) => st.id === mvp.id);
+    .map((x) => {
+      const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
+      return {
+        p: x.p,
+        aporte: Math.round(aporteEnPlanilla(x.p.position, st.pts, st.reb, st.ast)),
+        nota: notaSinFigura(x),
+        score: x.perf * Math.sqrt(x.mins / totalMinutes),
+      };
+    })
+    .sort((a, b) => b.aporte - a.aporte || b.score - a.score);
+  // Entre los que aportaron casi lo mismo (dentro del 10% del mejor), la figura
+  // es el de mejor nota (dic 2026): con Cardozo 11-11-5 (aporte 32, nota 8) y
+  // Viera 17-5-6 (30, nota 9) en los mismos 30', la planilla mostraba a la
+  // figura con menos nota que un compañero. El que aportó claramente más
+  // sigue siendo la figura aunque otro tenga mejor nota por minuto.
+  const banda = mvpCandidates.filter((c) => c.aporte >= mvpCandidates[0]?.aporte * 0.9);
+  const elegido = [...banda].sort((a, b) => b.nota - a.nota || b.aporte - a.aporte || b.score - a.score)[0];
+  const mvp = elegido ? elegido.p : starters[0];
+  const mvpFromBench = !delSalto.has(mvp.id);
 
   // Nota del partido por jugador: producción según el rol + su día + contexto.
   const ratings: Record<string, PlayerRating> = {};
@@ -2063,6 +2247,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
           ? B.closeLossMotivation
           : B.lossMotivation;
 
+  // Lo que se movió de verdad la motivación de cada uno por el resultado
+  // (con el DT, la personalidad y el techo blando): el informe dice eso, no
+  // la base (dic 2026: decía "+5" y a uno con 80 de ánimo le subía 3).
+  const cambiosDeMoral: number[] = [];
   s.players = s.players.map((p) => {
     if (p.leftClub) return p;
     const np = { ...p };
@@ -2148,7 +2336,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
       moraleDelta > 0
         ? Math.max(B.moraleSoftcapMinFactor, (100 - np.motivation) / B.moraleSoftcapSpan)
         : 1;
+    const moralAntes = np.motivation;
     np.motivation = clamp(np.motivation + moraleDelta * personalityScale * Math.min(1, softcap));
+    cambiosDeMoral.push(np.motivation - moralAntes);
 
     if (np.id === mvp.id) {
       np.confidence = clamp(np.confidence + B.mvpConfidence);
@@ -2171,7 +2361,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     (shortHanded && won ? 1 : 0);
   s.club.sportPrestige = clamp(s.club.sportPrestige + prestigeDelta);
   if (won) s.club.socialClimate = clamp(s.club.socialClimate + 3);
-  else if (margin > 15) s.club.socialClimate = clamp(s.club.socialClimate - 4);
+  else if (margin >= B.blowoutMargin) s.club.socialClimate = clamp(s.club.socialClimate - 4);
 
   // Confianza y memoria de la épica (los np ya están asignados a s.players).
   // Los momentos del partido se juntan acá y al cierre queda uno solo, el que
@@ -2208,7 +2398,21 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   if (shortHanded) {
     const n = live.squad.length;
     if (won) {
-      momentos.push({ peso: 3, texto: `${fechaLabel(s)}: ganamos siendo ${n}. Los que estuvieron, estuvieron.` });
+      // Con el rival, y distinta si ya pasó: el cierre listaba tres veces
+      // "ganamos siendo 7. Los que estuvieron, estuvieron." (nov 2026).
+      // Y desde la tercera se cuenta: en una temporada en la Plaza el cierre tuvo
+      // cuatro "otra vez con lo justo… y otra vez se ganó" seguidos (nov 2026).
+      const antes = s.memorableMoments.filter((t) => /ganamos siendo \d|con lo justo/.test(t)).length;
+      const ORDINALES = ['tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena'];
+      momentos.push({
+        peso: 3,
+        texto:
+          antes === 0
+            ? `${fechaLabel(s)}: ganamos siendo ${n} contra ${rival.name}. Los que estuvieron, estuvieron.`
+            : antes === 1
+              ? `${fechaLabel(s)}: otra vez con lo justo, ${n} contra ${rival.name}, y otra vez se ganó.`
+              : `${fechaLabel(s)}: la ${ORDINALES[antes - 2] ?? `número ${antes + 1}`} ganada con lo justo (${n} contra ${rival.name}). En el barrio ya es costumbre.`,
+      });
       s.news.unshift({ week: s.week, text: `Gesta con lo justo: le ganamos a ${rival.name} siendo ${n}. El barrio todavía lo comenta.`, tone: 'good' });
       logClubEvent(s, 'partido', `Gesta: victoria ante ${rival.name} con solo ${n} jugadores.`, Math.min(s.week, s.seasonLength));
       for (const x of played) {
@@ -2248,7 +2452,8 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
             ? ' (paliza a favor)'
             : ' (paliza en contra)'
           : '';
-  effects.push(`Motivación del plantel ${baseMorale >= 0 ? '+' : ''}${baseMorale}${moraleTag}`);
+  const moralMedia = cambiosDeMoral.length ? Math.round(cambiosDeMoral.reduce((t, x) => t + x, 0) / cambiosDeMoral.length) : baseMorale;
+  effects.push(`Motivación del plantel ${moralMedia >= 0 ? '+' : ''}${moralMedia} en promedio${moraleTag}`);
   effects.push(`Prestigio deportivo ${prestigeDelta >= 0 ? '+' : ''}${prestigeDelta}${shortHanded && won ? ' (la liga habla de la gesta)' : ''}`);
   const mostUsed = [...played].sort((a, b) => b.mins - a.mins);
   // "Silva, Fernández y Viera", no "Silva, Fernández, Viera" (listaY, nombres.ts).
@@ -2308,7 +2513,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const starEff = star ? Math.max(1, playerEffective(star)) : 1;
   const hot = star ? (live.perfs[star.id] ?? starEff) / starEff : 1;
   const zonaQuarters = live.quarters.filter((q) => !q.overtime && q.defense === 'zona').length;
-  const subsMade = played.filter((x) => !starters.some((st) => st.id === x.p.id)).length;
+  const subsMade = played.filter((x) => !delSalto.has(x.p.id)).length;
   const extraReasons: Reason[] = [];
   if (live.hombreQuarters >= 3) {
     if (endFresh < 35 && !won)
@@ -2338,10 +2543,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   const porPuntos = margin === 1 ? 'por 1 punto' : `por ${margin} puntos`;
   const summary = won
-    ? margin > 15
+    ? margin >= B.blowoutMargin
       ? `Victoria amplia ante ${rival.name}, ${porPuntos}.`
       : `Triunfo contra ${rival.name} ${porPuntos}.`
-    : margin > 15
+    : margin >= B.blowoutMargin
       ? `Derrota amplia contra ${rival.name}, ${porPuntos}.`
       : `Derrota ante ${rival.name}, ${porPuntos}.`;
 
@@ -2350,11 +2555,44 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // Sin tope corto: el informe cuenta el partido entero (antes cortaba en el
   // 2do cuarto y se perdía la racha del final, que es justo lo que se relee).
   const seenNotes = new Set<string>();
-  const highlights = live.quarters.flatMap((q, i) =>
-    q.notes
+  // La presentación del juez ("Dirige Cacho Ferreira: …") es de la previa, no
+  // un momento del partido: salía primera en "Momentos clave".
+  // Tampoco los cambios de rutina del plan o del DT ("↺ Plan de cambios: entra la unidad
+  // 'Piernas frescas'"): pasan todos los partidos, siguen en el relato, y en un 61-60 se
+  // comían los lugares de los momentos clave mientras la canasta del final no aparecía.
+  // Y el puesto sin cubrir se dice una vez: "falta un ala-pívot natural y se nota" y
+  // "seguimos sin ala-pívot de oficio" ocupaban dos o tres de los cinco lugares.
+  const decisiva = clutch ? canastaDecisiva(s, live) : null;
+  let sinPuestoDicho = false;
+  const sinPuesto = (n: string) => {
+    if (!/natural y se nota\.$|de oficio en cancha, y el rival lo huele\.$/.test(n)) return false;
+    if (!sinPuestoDicho) return (sinPuestoDicho = true), false;
+    return true;
+  };
+  // Lo de la previa cae en las notas del 1er cuarto, pero pasó antes del salto.
+  const previa = new Set(live.previa ?? []);
+  const highlights = live.quarters.flatMap((q, i) => {
+    const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
+    const notas = q.notes
+      .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
-      .map((n) => `${q.overtime ? 'Suplementario' : Q_NAMES[i]}: ${n}`)
-  );
+      .map((n) => `${i === 0 && previa.has(n) ? 'La previa' : etiqueta}: ${n}`);
+    if (decisiva && decisiva.qIndex === i) {
+      const j = decisiva.jugada;
+      notas.push(
+        `${etiqueta}: a los ${j.minuto}, ${j.f}-${j.a}. ${j.texto} ${
+          decisiva.sobreElFinal
+            ? won
+              ? 'Fue la que lo ganó.'
+              : 'Fue la que nos ganó.'
+            : won
+              ? 'Desde ahí no nos alcanzaron más.'
+              : 'Desde ahí no los alcanzamos más.'
+        }`
+      );
+    }
+    return notas;
+  });
   if (mvpFromBench) highlights.push(`${mvp.name} entró desde el banco y cambió el partido: figura inesperada.`);
 
   // La planilla de ellos: el partido en vivo ya decía quién les anotaba
@@ -2368,14 +2606,20 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     );
   }
 
+  // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
+  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
   const lockerRoom = lockerRoomNotes(
     s,
-    { won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length },
+    {
+      won, margin, shortHanded, clutch, comeback, squadCount: live.squad.length,
+      mvpPartidazo: (ratings[mvp.id]?.sinPiso ?? 8) >= 8,
+      chicana: !won && absentOnes.length > 0,
+    },
     starters,
     won ? mvp : null,
     rng
   );
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente');
   if (!won && absentOnes.length > 0 && lockerRoom.length < 2) {
     lockerRoom.push(`"Para el picado nunca falta", tiró uno del grupo cuando se habló de la ausencia de ${absentOnes[0].playerName}.`);
   }
@@ -2397,6 +2641,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   // Cómo quedó cada uno: el resultado no tapa los minutos que no jugaste.
   const bigGame = s.week > s.seasonLength;
+  // El cruce que se perdió (o la final, se gane o no) es el último partido del año.
+  const cruce = cruceDelClub(s, s.week);
+  const finDeTemporada = !!cruce && (!won || cruce.round === 'final');
   const moodPlayers = s.players.filter((p) => !p.leftClub && isSelectable(p) && !absent.has(p.id));
   const moodCtx = (p: Player): EmotionContext => ({
     won,
@@ -2407,8 +2654,14 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     inSquad: live.squad.includes(p.id),
     promisedMinutes: hasMinutesPromise(s.promises, p.id, s.seasonNumber),
     bigGame,
+    finDeTemporada,
     grievanceLevel: p.grievance?.cause === 'minutos' ? p.grievance.level : 0,
     grievanceWeeks: p.grievance ? Math.max(1, Math.min(s.week, s.seasonLength) - p.grievance.sinceWeek + 1) : 0,
+    // Lesionado o resentido (no los expulsados): cualquiera de los dos y nadie sale "entero".
+    huboLesion:
+      (live.injuries ?? []).length > 0 ||
+      (live.fueraDelPartido ?? []).some((id) => !(live.expulsados ?? []).some((e) => e.playerId === id)),
+    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || (live.injuries ?? []).some((i) => i.playerId === p.id),
   });
 
   // Lo que sintió hoy deja rastro: alimenta su queja activa (o la apaga si le
@@ -2420,7 +2673,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     else if (p.grievance?.cause === 'minutos' && minutesOf(p.id) >= 15) sootheGrievance(s, p, 'hechos');
   }
 
-  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week);
+  const moods: PlayerMood[] = buildMoods(moodPlayers, moodCtx, s.week, (p) =>
+    s.history.flatMap((m) => (m.moods ?? []).filter((x) => x.playerId === p.id).map((x) => x.text))
+  );
 
   const result: MatchResult = {
     week: s.week,
@@ -2435,7 +2690,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     mvpId: mvp.id,
     mvpName: mvp.name,
     summary,
-    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons),
+    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters),
     lockerRoom,
     effects,
     box,

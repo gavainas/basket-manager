@@ -10,6 +10,9 @@ import './modales.css';
 export interface ConfirmRequest {
   title: string;
   message: string;
+  /** Los porqués, uno por renglón, antes del mensaje (dic 2026: el cierre de
+   *  la pretemporada juntaba cuatro riesgos en un solo párrafo). */
+  items?: string[];
   /** Etiqueta del botón que confirma (dice la acción, no "OK"). */
   confirmLabel: string;
   /** Acción destructiva: el botón de confirmar se pinta en rojo. */
@@ -57,6 +60,13 @@ export function ConfirmDialog({ req, onClose }: Props) {
           <Icon name={req.icon ?? 'alerta'} size={24} />
           <h2>{req.title}</h2>
         </div>
+        {req.items && req.items.length > 0 && (
+          <ul className="confirmar-lista">
+            {req.items.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
+          </ul>
+        )}
         <p className="event-text">{req.message}</p>
         <div className="confirmar-botones">
           <button className={req.danger ? 'danger' : 'primary'} onClick={confirmar}>

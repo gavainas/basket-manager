@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import type { GameState, Personality } from '../game/types';
+import type { GameState, NewsItem, Personality } from '../game/types';
 import { clubByLegacyId } from '../game/world';
 import { Busto } from './Busto';
 import { Crest } from './Crest';
+import { Icon, partirEmoji, type IconName } from './Icon';
 import './bloque-d.css';
 
 /*
@@ -86,4 +87,29 @@ export function EscudoEquipo({ state, teamId, size = 20 }: { state: GameState; t
 /** «1 semana», «3 semanas»: sin «1 semanas» en ningún lado. */
 export function plural(n: number, uno: string, varios: string): string {
   return `${n} ${n === 1 ? uno : varios}`;
+}
+
+/*
+ * Un renglón de la crónica (El club, Historia): el emoji con que se guarda la
+ * noticia (📰 de la liga, 💬 de los grupos, 📅 del momento del mundo) se dibuja
+ * como el ícono de línea del juego, con el color del tono (ver partirEmoji en
+ * Icon.tsx). Sin emoji, el punto.
+ */
+const DE_DONDE: Partial<Record<IconName, string>> = { liga: 'En la liga', chat: 'En los grupos', agenda: 'En el barrio' };
+
+export function RenglonNoticia({ n, semana }: { n: NewsItem; semana: string }) {
+  const { icon, text } = partirEmoji(n.text);
+  return (
+    <li className={`v1-renglon ${n.tone}`}>
+      <span className="ec-sem">{semana}</span>
+      {icon ? (
+        <span className="ec-icono" title={DE_DONDE[icon]}>
+          <Icon name={icon} size={14} />
+        </span>
+      ) : (
+        <span className="ec-punto" aria-hidden="true" />
+      )}
+      <span>{text}</span>
+    </li>
+  );
 }

@@ -6,8 +6,9 @@ import { refereeOfWeek } from '../game/leagueLife';
 import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
-import { listaY } from '../game/nombres';
-import { objectiveStatus } from '../game/objectives';
+import { momentById } from '../game/moments';
+import { listaY, pesos } from '../game/nombres';
+import { objectiveProgress, objectiveStatus } from '../game/objectives';
 import { buildSocialMap } from '../game/socialMap';
 
 /**
@@ -45,6 +46,26 @@ export interface WatchItem {
   who?: string[];
 }
 
+/**
+ * Un aviso del radar partido en título y bajada: lo que pasa, en negrita, y el
+ * porqué o el qué hacer abajo. Los textos de acá son una sola frase con dos
+ * puntos o un punto en el medio; se corta ahí. Si no hay corte, va entero (y
+ * en negrita: por eso cada texto largo tiene que tener su corte antes del
+ * carácter 90, ver `tests/hub.test.ts`).
+ */
+export function partirAviso(text: string): [string, string] {
+  const dos = text.indexOf(': ');
+  // Cortada en los dos puntos, la bajada arranca renglón propio: va con mayúscula
+  // ("Pasar la gorra cuesta caro después.", no "pasar la gorra…").
+  if (dos > 12 && dos < 90) {
+    const resto = text.slice(dos + 2);
+    return [text.slice(0, dos), resto.charAt(0).toUpperCase() + resto.slice(1)];
+  }
+  const punto = text.indexOf('. ');
+  if (punto > 12 && punto < 90) return [text.slice(0, punto), text.slice(punto + 2)];
+  return [text, ''];
+}
+
 /** Lo urgente de la semana: lo que un manager miraría primero, sin recortar. */
 export function watchItems(state: GameState): WatchItem[] {
   const items: WatchItem[] = [];
@@ -55,7 +76,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'alerta',
       cls: 'bad',
       text: `${p.name} está al borde de dejar el club: una charla o minutos pueden salvarlo.`,
-      tile: 'vestuario',
+      tile: 'lista',
       who: [p.id],
     });
   }
@@ -75,34 +96,41 @@ export function watchItems(state: GameState): WatchItem[] {
   // retira): con el aviso ya dado, la semana en curso es la última.
   const caja = projectedWeekClose(state);
   const avisada = (state.semanasEnRojo ?? 0) > 0;
+  // Las acciones (la rifa, el sponsor, la gorra, sentar a los dos) se eligen
+  // en la planificación: pasada la lista, el consejo de hacerlas "esta semana"
+  // ya no se puede seguir (dic 2026).
+  const planificando = state.phase === 'planning';
   if (avisada && caja.close < 0) {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez ($${state.club.money} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga: esta semana va una rifa, un sponsor o pasar la gorra, sí o sí.`,
+      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
       tile: 'lista',
     });
   } else if (avisada) {
     items.push({
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
-      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con $${caja.close}${
-        caja.close < BALANCE.economy.mishapMax ? ', y un imprevisto la deja otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
-      }. Una rifa o un sponsor la despejan.`,
+      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
+        caja.close < BALANCE.economy.mishapMax ? ', y si alguno no paga la cuota queda otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
+      }.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < 0) {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `Así la semana cierra en rojo ($${state.club.money} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga. Esta semana va una rifa, un sponsor o pasar la gorra.`,
+      // El título corto antes de los dos puntos: con el paréntesis adelante, el
+      // Tablero no encontraba dónde partirlo y el aviso entero iba en negrita
+      // (cinco renglones que dejaban cortado al tercer aviso, dic 2026).
+      text: `La semana cierra en rojo y la comisión te cita: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
     items.push({
       kind: 'plata',
       cls: 'warn',
-      text: `La caja cierra la semana justa ($${caja.close} después de cuotas y gastos): un imprevisto la deja en rojo. Una rifa o un sponsor la despejan.`,
+      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): si alguno no paga la cuota, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   }
@@ -110,7 +138,7 @@ export function watchItems(state: GameState): WatchItem[] {
   const debt = state.inscriptionDebt;
   if (debt && debt.remaining > 0) {
     const overdue = Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
-    if (debt.sanctionPending) {
+    if (debt.sanctionPending && state.week <= state.seasonLength) {
       items.push({
         kind: 'plata',
         cls: 'bad',
@@ -121,7 +149,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'plata',
         cls: 'bad',
-        text: `Van ${debt.missedWeeks} semanas sin pagar el fiado ($${debt.remaining} pendientes): una más y la liga no te habilita la fecha.`,
+        text: `${debt.missedWeeks === 1 ? 'Va una semana' : `Van ${debt.missedWeeks} semanas`} sin pagar el fiado ($${debt.remaining} pendientes): una más y la liga no te habilita la fecha.`,
         tile: 'gastos',
       });
     } else {
@@ -142,7 +170,9 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'animo',
       cls: p.grievance!.level >= 3 ? 'bad' : 'warn',
       text: grievanceWarning(p, week),
-      tile: 'vestuario',
+      // Lleva adonde se arregla: la charla se elige en La semana (dic 2026;
+      // antes llevaba al mapa del Vestuario, que lo muestra pero no lo cura).
+      tile: 'lista',
       who: [p.id],
     });
   }
@@ -155,14 +185,16 @@ export function watchItems(state: GameState): WatchItem[] {
         upset.length === 1
           ? `${upset[0].name} está molesto con cómo vienen las cosas.`
           : `${upset.length} jugadores están molestos: el vestuario pide atención.`,
-      tile: 'vestuario',
+      tile: 'lista',
       who: upset.map((p) => p.id),
     });
   }
   // "Lesionado" junta dos historias distintas: el que está roto de verdad y el
   // que no viene porque el laburo no lo deja. Cada una con su texto.
   const returning = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks === 1);
-  const injured = active.filter((x) => x.status === 'lesionado');
+  // Los que no vuelven la semana que viene, aparte (antes, con uno volviendo,
+  // el que seguía roto no se nombraba).
+  const injured = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks !== 1);
   if (returning.length > 0) {
     const backPhys = returning.filter((p) => p.injuryReason !== 'laboral');
     const backWork = returning.filter((p) => p.injuryReason === 'laboral');
@@ -184,16 +216,45 @@ export function watchItems(state: GameState): WatchItem[] {
         who: backWork.map((p) => p.id),
       });
     }
-  } else if (injured.length > 0) {
+  }
+  if (injured.length > 0) {
     const phys = injured.filter((p) => p.injuryReason !== 'laboral');
     const work = injured.filter((p) => p.injuryReason === 'laboral');
-    if (phys.length > 0) {
+    // El que se rompió en el partido de hoy no "sigue" en la enfermería: recién
+    // entra (dic 2026: el Tablero del partido decía "Lemos sigue en la
+    // enfermería" con la lesión de esa misma noche).
+    const recien = state.phase === 'matchResult'
+      ? phys.filter((p) =>
+          p.timeline.some((e) => e.kind === 'lesion' && e.season === state.seasonNumber && e.week === state.week && e.text.startsWith('Se lesionó en pleno partido'))
+        )
+      : [];
+    const siguen = phys.filter((p) => !recien.includes(p));
+    if (recien.length > 0) {
       items.push({
         kind: 'fisico',
         cls: 'warn',
-        text: `${phys.length === 1 ? `${phys[0].name} sigue` : `${phys.length} jugadores siguen`} en la enfermería.`,
+        text:
+          recien.length === 1
+            ? `${recien[0].name} salió lesionado del partido: ${recien[0].injuryWeeks === 1 ? 'una semana' : `${recien[0].injuryWeeks} semanas`} afuera.`
+            : `${listaY(recien.map((p) => p.name))} salieron lesionados del partido.`,
         tile: 'plantilla',
-        who: phys.map((p) => p.id),
+        who: recien.map((p) => p.id),
+      });
+    }
+    if (siguen.length > 0) {
+      items.push({
+        kind: 'fisico',
+        cls: 'warn',
+        // Con cuánto le falta, como el chip de la fila ("Lesión · 2 sem"): el
+        // aviso solo no decía si era para una fecha o para la temporada.
+        text:
+          siguen.length === 1
+            ? `${siguen[0].name} sigue en la enfermería: le ${siguen[0].injuryWeeks === 1 ? 'falta una semana' : `faltan ${siguen[0].injuryWeeks} semanas`}.`
+            : siguen.length === 2
+              ? `${listaY(siguen.map((p) => p.name))} siguen en la enfermería.`
+              : `${siguen.length} jugadores siguen en la enfermería.`,
+        tile: 'plantilla',
+        who: siguen.map((p) => p.id),
       });
     }
     if (work.length > 0) {
@@ -217,21 +278,25 @@ export function watchItems(state: GameState): WatchItem[] {
     });
   }
   const hotheads = active.filter((x) => (x.seasonTechs ?? 0) === 2 && (x.suspendedWeeks ?? 0) === 0);
-  const weekRef = refereeOfWeek(state);
+  // Después del partido, el Tablero ya mira la fecha que viene: su juez.
+  const weekRef = refereeOfWeek(state.phase === 'matchResult' ? { ...state, week: state.week + 1 } : state);
   for (const p of hotheads) {
     const strictRef = weekRef.style === 'estricto' || weekRef.style === 'protagonista';
     items.push({
       kind: 'alerta',
       cls: strictRef ? 'bad' : 'warn',
       text: strictRef
-        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se va.`
+        ? `${p.name} acumula 2 técnicas y dirige ${weekRef.name}: ${weekRef.blurb}. Una protesta y se pierde la fecha siguiente.`
         : `${p.name} acumula 2 técnicas en el año: una más y se pierde una fecha.`,
       tile: 'partido',
       who: [p.id],
     });
   }
+  // "Al pasar lista vas a tener que decidir" es un aviso para antes de pasar lista: con
+  // la lista ya pasada (o el partido jugado) el Tablero lo seguía mostrando, con el
+  // partido terminado y el fundido ya decidido.
   const exhausted = active.filter((x) => x.status !== 'lesionado' && x.physical <= BALANCE.callUp.exhaustedThreshold);
-  if (exhausted.length > 0) {
+  if (exhausted.length > 0 && state.phase === 'planning') {
     items.push({
       kind: 'fisico',
       cls: 'warn',
@@ -260,6 +325,31 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
+  // El momento del mundo (recital, paro, finde largo…) se anuncia al arrancar la
+  // semana "para planificar", pero sólo lo decía La semana: el Tablero quedaba
+  // en "Semana tranquila: nada urgente" con medio plantel con entradas para el
+  // recital del día del partido (dic 2026). Antes de pasar lista, el radar lo
+  // nombra con los que más chances tienen de faltar.
+  const momento = momentById(state.weekMoment?.id);
+  if (momento && state.weekMoment && planificando && state.week <= state.seasonLength) {
+    const enRiesgo = active
+      .filter((p) => p.status !== 'lesionado' && (p.suspendedWeeks ?? 0) === 0)
+      .filter((p) => momento.userChance(p) >= 0.15);
+    const nombres = enRiesgo.map((p) => p.name);
+    const quienes =
+      enRiesgo.length === 0
+        ? 'le puede pegar a cualquiera del plantel'
+        : enRiesgo.length <= 5
+          ? `${listaY(nombres)} ${enRiesgo.length === 1 ? 'es el que más chances tiene' : 'son los que más chances tienen'} de faltar`
+          : `${enRiesgo.length} del plantel tienen chances de faltar`;
+    items.push({
+      kind: 'agenda',
+      cls: 'warn',
+      text: `${momento.title} (${state.weekMoment.day}): ${quienes}. Largar la lista con tiempo deja margen para gestionar las bajas.`,
+      tile: 'lista',
+      who: enRiesgo.map((p) => p.id),
+    });
+  }
   const debtors = active.filter((x) => x.feeStatus === 'pendiente' && x.weeksUnpaid >= 2);
   if (debtors.length > 0) {
     items.push({
@@ -282,7 +372,7 @@ export function watchItems(state: GameState): WatchItem[] {
         cls: atRisk.some(({ st }) => st === 'fallado') ? 'bad' : 'warn',
         text:
           atRisk.length === 1
-            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo.`
+            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
             : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });
@@ -298,7 +388,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'social',
         cls: 'warn',
-        text: `${roce.a.name} y ${roce.b.name} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. Sentarlos a los dos es una acción de la semana.`,
+        text: `${listaY([roce.a.name, roce.b.name])} no se bancan: con el ambiente así de bajo, la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
         tile: 'lista',
         who: [roce.a.id, roce.b.id],
       });

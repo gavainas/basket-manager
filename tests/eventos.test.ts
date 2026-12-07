@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getEvent } from '../src/game/events';
+import { EVENTS, getEvent } from '../src/game/events';
+import { refereeOfWeek } from '../src/game/leagueLife';
 import { Rng } from '../src/game/rng';
 import type { GameState, MatchResult } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 import { watchItems } from '../src/ui/watch';
+import { userGameDay } from '../src/game/moments';
+import { userFixtureOfWeek, weekDayOfDate } from '../src/game/world';
 
 /** Un partido terminado, con lo justo para el historial. */
 function partido(week: number, won: boolean): MatchResult {
@@ -396,5 +399,609 @@ describe('el radar recuerda la cena del club en marcha (sep 2026)', () => {
     expect(b.text).toContain('41 tarjetas vendidas');
     // De otra temporada, no cuenta.
     expect(watchItems({ ...noche, seasonNumber: s.seasonNumber + 1 }).some((i) => /cena show/.test(i.text))).toBe(false);
+  });
+});
+
+describe('el juez que viene se nombra bien (nov 2026)', () => {
+  const juez = getEvent('arbitro_de_la_fecha');
+  it('sin dos dos-puntos seguidos, con "la" para la Colo Ramírez y sin mayúscula a mitad de frase', () => {
+    const base = partidaNueva(4);
+    const vistos = new Set<string>();
+    for (let season = 1; season <= 6; season++) {
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s: GameState = { ...base, seasonNumber: season, week };
+        const ref = refereeOfWeek(s);
+        if (ref.style !== 'estricto' && ref.style !== 'protagonista') continue;
+        const calenton = s.players.find((p) => p.personality === 'competitivo' || p.personality === 'protagonista');
+        if (!calenton) continue;
+        vistos.add(ref.name);
+        const texto = juez.text(s, { defId: 'arbitro_de_la_fecha', playerId: calenton.id });
+        expect(texto).not.toMatch(/:[^.]*:/);
+        expect(texto).toMatch(ref.name.startsWith('la ') ? /la tiene atravesada/ : /lo tiene atravesado/);
+        const opciones = juez.options(s, { defId: 'arbitro_de_la_fecha', playerId: calenton.id }).map((o) => o.label).join(' ');
+        expect(opciones).not.toMatch(/ a (La|El) /);
+        for (let opt = 0; opt < 3; opt++) {
+          for (const seed of [1, 2]) {
+            const c: GameState = structuredClone(s);
+            const out = juez.resolve(c, { defId: 'arbitro_de_la_fecha', playerId: calenton.id }, opt, new Rng(seed));
+            expect(out + ' ' + c.news.map((n) => n.text).join(' ')).not.toMatch(/ (a|con) (La|El) /);
+          }
+        }
+      }
+    }
+    expect(vistos.has('la Colo Ramírez')).toBe(true);
+  });
+});
+
+describe('las opciones que cuestan plata lo dicen antes de elegir (nov 2026)', () => {
+  it('el costo que avisa el modal es el mismo "$N" que lee el jugador', () => {
+    const s = partidaNueva(4);
+    let conCosto = 0;
+    for (const def of EVENTS) {
+      let targets: ReturnType<NonNullable<typeof def.pickTargets>> = {};
+      try {
+        targets = def.pickTargets ? def.pickTargets(s, new Rng(1)) : {};
+      } catch {
+        continue; // necesita un estado que esta partida no tiene
+      }
+      if (targets === null) continue;
+      let opciones: ReturnType<typeof def.options>;
+      try {
+        opciones = def.options(s, { defId: def.id, ...targets });
+      } catch {
+        continue;
+      }
+      for (const o of opciones) {
+        if (o.cost === undefined) continue;
+        conCosto += 1;
+        expect(`${o.label} ${o.hint ?? ''}`).toContain('$' + o.cost);
+      }
+    }
+    expect(conCosto).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('la donación en un club recién fundado (nov 2026)', () => {
+  it('en la primera temporada de la Carrera no la trae "un exjugador del club"', () => {
+    const ev = getEvent('donacion')!;
+    const activo = { id: 'donacion' } as Parameters<typeof ev.text>[1];
+    const enMarcha = partidaNueva(2);
+    expect(ev.text(enMarcha, activo)).toContain('exjugador del club');
+    const carrera: GameState = { ...enMarcha, mode: 'carrera', seasonNumber: 1 };
+    expect(ev.text(carrera, activo)).not.toContain('exjugador');
+    expect(ev.text({ ...carrera, seasonNumber: 2 }, activo)).toContain('exjugador del club');
+  });
+});
+
+describe('las peleas de entrenamiento son entre los que entrenan (dic 2026)', () => {
+  it('ni "una marca mal hecha", ni "en pleno entrenamiento", ni el reclamo de minutos le tocan a un lesionado', () => {
+    for (const id of ['discusion', 'bronca_fuerte', 'minutos']) {
+      const ev = getEvent(id)!;
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = structuredClone(partidaNueva(seed));
+        s.club.socialClimate = 40;
+        // Media plantilla lesionada, incluida la pareja con peor roce.
+        const plantel = s.players.filter((p) => !p.leftClub);
+        plantel.forEach((p, i) => {
+          // Todos con semanas de banco y ganas de jugar: el reclamo puede tocarle a cualquiera.
+          p.weeksBenched = 2;
+          p.personality = i % 4 < 2 ? 'competitivo' : p.personality;
+          if (i % 2 === 0) {
+            p.status = 'lesionado';
+            p.injuryWeeks = 1;
+          }
+        });
+        const t = ev.pickTargets!(s, new Rng(seed));
+        if (!t) continue;
+        for (const pid of [t.playerId, t.playerId2].filter(Boolean)) {
+          expect(s.players.find((p) => p.id === pid)!.status, `${id}, semilla ${seed}`).not.toBe('lesionado');
+        }
+      }
+    }
+  });
+});
+
+describe('lo que se encadena no queda colgado al cierre (dic 2026)', () => {
+  it('la prueba de un jugador y el préstamo de la moto no salen si su desenlace cae después de la fase regular', () => {
+    const s = structuredClone(partidaNueva(8));
+    s.club.money = 500;
+    for (const id of ['prueba_jugador', 'prestamo_club']) {
+      const ev = getEvent(id)!;
+      s.week = 2;
+      expect(ev.canFire(s), `${id} en la fecha 2`).toBe(true);
+      s.week = s.seasonLength;
+      expect(ev.canFire(s), `${id} en la última fecha`).toBe(false);
+    }
+  });
+});
+
+describe('"la cara nueva" es nueva de verdad (dic 2026)', () => {
+  it('en la T1 el protagonista del choque de galones no es "la cara nueva"; en la T2, el que llegó ese año sí', () => {
+    const ev = getEvent('veterano_protagonista')!;
+    const s = structuredClone(partidaNueva(6));
+    const [vet, star] = s.players.filter((p) => !p.leftClub);
+    vet.personality = 'veterano';
+    star.personality = 'protagonista';
+    const activo = { defId: 'veterano_protagonista', playerId: vet.id, playerId2: star.id };
+    expect(ev.text(s, activo)).not.toMatch(/cara nueva/);
+    s.seasonNumber = 2;
+    star.joinedSeason = 2;
+    expect(ev.text(s, activo)).toMatch(/cara nueva/);
+  });
+});
+
+describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', () => {
+  const ev = getEvent('cambio_de_dia');
+  it('el fixture y el día de la tira pasan al día que pidió; si no firmás, queda como estaba', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 4; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (!ev.canFire(s)) continue;
+        const antes = userGameDay(s);
+        const firmado: GameState = structuredClone(s);
+        ev.resolve(firmado, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        const despues = userGameDay(firmado);
+        expect(despues).not.toBe(antes);
+        expect(weekDayOfDate(userFixtureOfWeek(firmado.world, week)!.date)).toBe(despues);
+        expect(ev.text(s, { defId: 'cambio_de_dia' })).toContain(`¿Jugamos el ${despues}?`);
+        const plantado: GameState = structuredClone(s);
+        ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1));
+        expect(userGameDay(plantado)).toBe(antes);
+        // La fecha de la semana siguiente no se toca.
+        if (week < base.seasonLength) expect(userGameDay({ ...firmado, week: week + 1 })).toBe(antes);
+        probados++;
+        break;
+      }
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});
+
+describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)', () => {
+  const ev = getEvent('asamblea_liga');
+  it('si sale la moción del horario, lo que queda de la temporada se juega una hora antes; lo jugado no se toca', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 40 && probados < 3; seed++) {
+      const base = partidaNueva(seed);
+      const s: GameState = { ...base, week: 4 };
+      if (!ev.canFire(s)) continue;
+      const votado: GameState = structuredClone(s);
+      const texto = ev.resolve(votado, { defId: 'asamblea_liga' }, 0, new Rng(1));
+      const salio = /Se adelanta el horario/.test(texto);
+      for (let w = 1; w <= base.seasonLength; w++) {
+        const antes = userFixtureOfWeek(s.world, w)!.time;
+        const despues = userFixtureOfWeek(votado.world, w)!.time;
+        const hAntes = Number(antes.slice(0, 2));
+        if (salio && w >= 4) expect(Number(despues.slice(0, 2))).toBe(hAntes - 1);
+        else expect(despues).toBe(antes);
+      }
+      if (!salio) continue;
+      expect(texto).toContain(`jugamos a las ${userFixtureOfWeek(votado.world, 4)!.time}`);
+      // El que sólo llega a los de 22:00 ya no tiene partido a las 22:00.
+      expect([...Array(base.seasonLength - 3)].some((_, i) => userFixtureOfWeek(votado.world, 4 + i)!.time === '22:00')).toBe(false);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+
+  it('la multa al que juega con seis la aplaude un club de esta liga, no uno inventado', () => {
+    let vistos = 0;
+    // Los votos salen de un hash del club, la moción y la temporada: se
+    // prueban varias temporadas para que alguna vez salga la multa.
+    const base = partidaNueva(1);
+    for (let temporada = 1; temporada <= 30; temporada++) {
+      const s: GameState = { ...base, week: 4, seasonNumber: temporada };
+      if (!ev.canFire(s)) continue;
+      const texto = ev.resolve(structuredClone(s), { defId: 'asamblea_liga' }, 2, new Rng(1));
+      const m = texto.match(/aplaudió; era de ([^.]+)\./);
+      if (!m) continue;
+      expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      vistos++;
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
+describe('la fecha que se muda de cancha se muda en el fixture (dic 2026)', () => {
+  /** La primera fecha en que el evento puede salir, con su partida. */
+  function primera(id: string): GameState | null {
+    const ev = getEvent(id);
+    for (let seed = 1; seed <= 60; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week < base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (ev.canFire(s)) return s;
+      }
+    }
+    return null;
+  }
+
+  it('el acto escolar: en la cancha de ellos, en un gimnasio alquilado o en la plaza; nunca en la nuestra', () => {
+    const s = primera('cancha_tomada');
+    expect(s).not.toBeNull();
+    const ev = getEvent('cancha_tomada');
+    const rivalId = userFixtureOfWeek(s!.world, s!.week)!.awayTeamId;
+    const canchas = [0, 1, 2].map((opt) => {
+      const r: GameState = structuredClone(s!);
+      r.club.money = 500;
+      ev.resolve(r, { defId: 'cancha_tomada' }, opt, new Rng(1));
+      return userFixtureOfWeek(r.world, r.week)!.venueId;
+    });
+    const teamVenue = s!.world.teams.find((t) => t.id === rivalId)!.venueId;
+    expect(canchas[0]).toBe(teamVenue);
+    for (const c of canchas) expect(c).not.toBe('vn_user');
+    for (const c of canchas) expect(s!.world.venues.some((v) => v.id === c) || c === 'vn_alquilado' || c === 'vn_plaza_barrio').toBe(true);
+    // La fecha siguiente sigue donde estaba.
+    const r: GameState = structuredClone(s!);
+    ev.resolve(r, { defId: 'cancha_tomada' }, 0, new Rng(1));
+    expect(userFixtureOfWeek(r.world, s!.week + 1)!.venueId).toBe(userFixtureOfWeek(s!.world, s!.week + 1)!.venueId);
+  });
+
+  it('el rival inundado que juega en nuestra cancha juega en nuestra cancha', () => {
+    const ev = getEvent('gimnasio_rival_inundado');
+    const s = primera('gimnasio_rival_inundado');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    expect(userFixtureOfWeek(s.world, s.week)!.venueId).not.toBe('vn_user');
+    for (const opt of [0, 1]) {
+      const r: GameState = structuredClone(s);
+      ev.resolve(r, { defId: 'gimnasio_rival_inundado' }, opt, new Rng(1));
+      expect(userFixtureOfWeek(r.world, r.week)!.venueId).toBe('vn_user');
+    }
+  });
+});
+
+describe('el préstamo al que se le da más tiempo vuelve (dic 2026)', () => {
+  it('"Darle más tiempo" agenda el sobre, y el sobre trae los $70', () => {
+    const s: GameState = { ...partidaNueva(3), week: 5 };
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.commitment = 30; // corto de plata: no puede devolver todavía
+    getEvent('prestamo_saldado').resolve(s, { defId: 'prestamo_saldado', playerId: p.id }, 0, new Rng(1));
+    const agendado = (s.scheduledEvents ?? []).find((e) => e.defId === 'prestamo_tarde');
+    expect(agendado?.playerId).toBe(p.id);
+    const antes = s.club.money;
+    getEvent('prestamo_tarde').resolve(s, { defId: 'prestamo_tarde', playerId: p.id }, 0, new Rng(1));
+    expect(s.club.money).toBe(antes + 70);
+  });
+});
+
+describe('los finales que se escapan (dic 2026)', () => {
+  const finales = getEvent('finales_ajustados');
+  /** Historial con marcadores a mano: [nuestros, de ellos]. */
+  const conMarcadores = (marcadores: [number, number][]): GameState => {
+    const s = partidaNueva(4);
+    return {
+      ...s,
+      week: marcadores.length + 1,
+      history: marcadores.map(([f, a], i) => ({ ...partido(i + 1, f > a), scoreFor: f, scoreAgainst: a })),
+    };
+  };
+
+  it('aparece con dos de las últimas tres perdidas por tres o menos, la última incluida', () => {
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65]]))).toBe(true);
+    expect(finales.canFire(conMarcadores([[62, 63], [70, 60], [61, 64]]))).toBe(true);
+    // Una paliza no es un final que se escapa.
+    expect(finales.canFire(conMarcadores([[62, 63], [50, 65]]))).toBe(false);
+    // Si la última se ganó, ya pasó.
+    expect(finales.canFire(conMarcadores([[62, 63], [64, 65], [70, 60]]))).toBe(false);
+    // En playoffs, no.
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    expect(finales.canFire({ ...s, week: s.seasonLength + 1 })).toBe(false);
+  });
+
+  it('una vez por temporada', () => {
+    const s = conMarcadores([[62, 63], [64, 65]]);
+    const yaSalio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber, week: 2 }] };
+    expect(finales.canFire(yaSalio)).toBe(false);
+    const elAnio = { ...s, eventLog: [{ id: 'finales_ajustados', season: s.seasonNumber - 1, week: 2 }] };
+    expect(finales.canFire(elAnio)).toBe(true);
+  });
+
+  it('el texto nombra los marcadores y al que lo plantea; cada salida toca la confianza', () => {
+    const s = conMarcadores([[70, 60], [62, 63], [64, 65]]);
+    const ev = { defId: 'finales_ajustados', ...finales.pickTargets!(s, new Rng(1)) };
+    const texto = finales.text(s, ev);
+    expect(texto).toContain('62-63');
+    expect(texto).toContain('64-65');
+    expect(texto).not.toContain('70-60');
+    expect(texto).toContain(s.players.find((p) => p.id === ev.playerId)!.name);
+
+    const ensayo = structuredClone(s);
+    finales.resolve(ensayo, ev, 0, new Rng(1));
+    const sano = (st: GameState) => st.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
+    expect(sano(ensayo).every((p, i) => p.confidence >= sano(s)[i].confidence)).toBe(true);
+    expect(sano(ensayo).some((p, i) => p.physical < sano(s)[i].physical)).toBe(true);
+
+    const cerrador = structuredClone(s);
+    finales.resolve(cerrador, ev, 2, new Rng(1));
+    const figura = [...sano(s)].sort((a, b) => b.technique - a.technique)[0];
+    expect(cerrador.players.find((p) => p.id === figura.id)!.confidence).toBeGreaterThan(figura.confidence);
+  });
+});
+
+describe('pasar el partido de día esquiva el momento del mundo (dic 2026)', () => {
+  const ev = getEvent('cambio_de_dia');
+  it('el recital del lunes deja de pisar el partido del miércoles; la semana de parciales, no', () => {
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 2; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s0: GameState = { ...base, week };
+        if (!ev.canFire(s0)) continue;
+        const dia = userGameDay(s0);
+        const conRecital: GameState = { ...s0, weekMoment: { id: 'recital', title: 'Recital en el parque', text: 'x', day: dia } };
+        const opcion = ev.options(conRecital, { defId: 'cambio_de_dia' })[0];
+        expect(opcion.hint).toMatch(/esquiva el recital en el parque del/);
+        const firmado = structuredClone(conRecital);
+        const desenlace = ev.resolve(firmado, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(firmado.weekMoment).toBeNull();
+        expect(desenlace).toMatch(/De rebote, el partido esquiva el recital/);
+        // Sin firmar, el recital sigue.
+        const plantado = structuredClone(conRecital);
+        ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1));
+        expect(plantado.weekMoment?.id).toBe('recital');
+        // Los parciales duran toda la semana.
+        const conParciales: GameState = { ...s0, weekMoment: { id: 'parciales', title: 'Semana de parciales', text: 'x', day: dia } };
+        const p2 = structuredClone(conParciales);
+        ev.resolve(p2, { defId: 'cambio_de_dia' }, 0, new Rng(1));
+        expect(p2.weekMoment?.id).toBe('parciales');
+        probados++;
+        break;
+      }
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});
+
+describe('el reclamo de minutos vuelve a salir (dic 2026)', () => {
+  const ev = getEvent('minutos');
+  it('lo encara el que viene masticando bronca por los minutos, aunque haya jugado un rato', () => {
+    const s = partidaNueva(4);
+    for (const p of s.players) { p.weeksBenched = 0; p.grievance = null; }
+    expect(ev.canFire(s)).toBe(false);
+    const chino = s.players.find((p) => !p.leftClub && p.status !== 'lesionado')!;
+    chino.grievance = { cause: 'minutos', level: 1, hits: 1, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: 1 };
+    expect(ev.canFire(s)).toBe(true);
+    const t = ev.pickTargets!(s, new Rng(1));
+    expect(t?.playerId).toBe(chino.id);
+    // Prometerle protagonismo baja la bronca: la promesa pasa a ser lo que está en juego.
+    const prometido = structuredClone(s);
+    ev.resolve(prometido, { defId: 'minutos', playerId: chino.id }, 0, new Rng(1));
+    expect(prometido.players.find((p) => p.id === chino.id)!.grievance).toBeNull();
+  });
+});
+
+describe('los eventos del historial pasan adelante (dic 2026)', () => {
+  it('con tres derrotas al hilo, la comisión es el evento de la semana casi la mitad de las veces', async () => {
+    const { rollEvent } = await import('../src/game/events');
+    const s = conHistorial([true, false, false, false]);
+    let comision = 0;
+    const N = 300;
+    for (let seed = 1; seed <= N; seed++) {
+      const ev = rollEvent(structuredClone(s), new Rng(seed));
+      if (ev?.defId === 'comision_aprieta') comision++;
+    }
+    // Antes, con su peso entre cuarenta eventos, salía una de cada treinta.
+    expect(comision / N).toBeGreaterThan(0.35);
+  });
+});
+
+describe('la bronca con el arbitraje es por un partido que se definió en el cierre (dic 2026)', () => {
+  const ev = getEvent('arbitro_polemico');
+  const conUltimo = (scoreFor: number, scoreAgainst: number): GameState => ({
+    ...partidaNueva(4),
+    week: 3,
+    lastMatch: { ...partido(2, scoreFor > scoreAgainst), scoreFor, scoreAgainst },
+  });
+
+  it('sale con una derrota ajustada, no con una paliza ni con una victoria', () => {
+    expect(ev.canFire(conUltimo(66, 70))).toBe(true);
+    expect(ev.canFire(conUltimo(64, 70))).toBe(true);
+    expect(ev.canFire(conUltimo(55, 78))).toBe(false);
+    expect(ev.canFire(conUltimo(70, 66))).toBe(false);
+  });
+
+  it('nombra el partido del reclamo', () => {
+    expect(ev.text(conUltimo(66, 70), { defId: 'arbitro_polemico' })).toContain('66-70 con Unión Vecinal');
+  });
+});
+
+describe('después de la paliza (dic 2026)', () => {
+  const ev = getEvent('paliza_recibida');
+  const tras = (scoreFor: number, scoreAgainst: number, extra: Partial<GameState> = {}): GameState => {
+    const s = partidaNueva(4);
+    return { ...s, week: 4, history: [{ ...partido(3, scoreFor > scoreAgainst), scoreFor, scoreAgainst }], ...extra };
+  };
+
+  it('sale la semana siguiente a perder por quince o más, y no con una derrota corta', () => {
+    expect(ev.canFire(tras(52, 74))).toBe(true);
+    expect(ev.canFire(tras(60, 75))).toBe(true);
+    expect(ev.canFire(tras(60, 74))).toBe(false);
+    expect(ev.canFire(tras(80, 60))).toBe(false);
+    // La paliza de hace dos fechas ya no es tema.
+    expect(ev.canFire(tras(52, 74, { week: 5 }))).toBe(false);
+  });
+
+  it('una vez por temporada y nunca en playoffs', () => {
+    const s = tras(52, 74);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'paliza_recibida', season: s.seasonNumber, week: 2 }] })).toBe(false);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: [{ ...s.history[0], week: s.seasonLength }] })).toBe(false);
+  });
+
+  it('el que habla cita el marcador y la diferencia, y cada salida cobra algo', () => {
+    const s = tras(52, 74);
+    const targets = ev.pickTargets!(s, new Rng(1))!;
+    const texto = ev.text(s, { defId: 'paliza_recibida', ...targets });
+    expect(texto).toContain('52-74 con Unión Vecinal');
+    expect(texto).toContain('Por 22');
+    // Doble turno: piernas para todos los que entrenan.
+    const antes = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado').map((p) => p.physical);
+    const d = structuredClone(s);
+    ev.resolve(d, { defId: 'paliza_recibida', ...targets }, 1, new Rng(1));
+    const despues = d.players.filter((p) => !p.leftClub && p.status !== 'lesionado').map((p) => p.physical);
+    expect(despues.every((v, i) => v <= antes[i])).toBe(true);
+    // Pizza: cuesta plata.
+    const z = structuredClone(s);
+    ev.resolve(z, { defId: 'paliza_recibida', ...targets }, 2, new Rng(1));
+    expect(z.club.money).toBe(s.club.money - 25);
+  });
+});
+
+describe('la figura del momento (dic 2026)', () => {
+  const ev = getEvent('figura_tres_fechas');
+  const con = (mvps: (string | null)[], extra: Partial<GameState> = {}, ganados = [true, true, true]): GameState => {
+    const s = partidaNueva(4);
+    const history = mvps.map((id, i) => {
+      const name = s.players.find((p) => p.id === id)?.name ?? null;
+      return { ...partido(2 + i, ganados[i]), mvpId: id, mvpName: name };
+    });
+    return { ...s, week: 2 + mvps.length, history, ...extra };
+  };
+
+  it('sale cuando el mismo fue figura del último y de tres de los últimos cuatro', () => {
+    const s = partidaNueva(4);
+    const [a, b] = s.players.filter((p) => !p.leftClub);
+    expect(ev.canFire(con([a.id, a.id, a.id]))).toBe(true);
+    expect(ev.canFire(con([a.id, b.id, a.id, a.id]))).toBe(true);
+    expect(ev.canFire(con([b.id, a.id, a.id]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id, a.id, b.id]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id, null]))).toBe(false);
+    expect(ev.canFire(con([a.id, a.id]))).toBe(false);
+    // La racha de hace dos fechas ya no es tema.
+    expect(ev.canFire(con([a.id, a.id, a.id], { week: 6 }))).toBe(false);
+  });
+
+  it('una vez por temporada, nunca en playoffs, y no si la figura se fue del club', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players[0];
+    const s = con([a.id, a.id, a.id]);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'figura_tres_fechas', season: s.seasonNumber, week: 3 }] })).toBe(false);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: s.history.map((m, i) => ({ ...m, week: s.seasonLength - 2 + i })) })).toBe(false);
+    expect(ev.canFire({ ...s, players: s.players.map((p) => (p.id === a.id ? { ...p, leftClub: true } : p)) })).toBe(false);
+  });
+
+  it('nombra a la figura y cómo le fue al equipo; felicitarlo le pega al celoso', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players.find((p) => p.personality !== 'protagonista' && p.personality !== 'competitivo')!;
+    const celoso = s0.players.find((p) => p.id !== a.id && p.personality === 'protagonista');
+    const s = con([a.id, a.id, a.id], {}, [true, false, true]);
+    const targets = ev.pickTargets!(s, new Rng(1))!;
+    expect(targets.playerId).toBe(a.id);
+    const texto = ev.text(s, { defId: 'figura_tres_fechas', ...targets });
+    expect(texto).toContain(a.name);
+    expect(texto).toContain('Tres fechas seguidas figura del partido');
+    expect(texto).toContain('El equipo ganó dos de esos tres');
+    const d = structuredClone(s);
+    ev.resolve(d, { defId: 'figura_tres_fechas', ...targets }, 0, new Rng(1));
+    const figDespues = d.players.find((p) => p.id === a.id)!;
+    expect(figDespues.confidence).toBeGreaterThanOrEqual(a.confidence);
+    if (celoso && targets.playerId2 === celoso.id) {
+      expect(d.players.find((p) => p.id === celoso.id)!.motivation).toBeLessThan(celoso.motivation);
+    }
+    // La foto con todos: el club gana nombre en el barrio.
+    const f = structuredClone(s);
+    ev.resolve(f, { defId: 'figura_tres_fechas', ...targets }, 2, new Rng(1));
+    expect(f.club.socialPrestige).toBeGreaterThan(s.club.socialPrestige);
+  });
+
+  it('"nos viene salvando" sólo si el equipo ganó la mayoría de esos partidos', () => {
+    const s0 = partidaNueva(4);
+    const a = s0.players.find((p) => !p.leftClub)!;
+    const aplauso = (ganados: boolean[]) => {
+      const s = con([a.id, a.id, a.id], {}, ganados);
+      const targets = ev.pickTargets!(s, new Rng(1))!;
+      return ev.resolve(structuredClone(s), { defId: 'figura_tres_fechas', ...targets }, 0, new Rng(1));
+    };
+    expect(aplauso([true, false, true])).toContain('que nos viene salvando');
+    expect(aplauso([false, false, true])).not.toContain('salvando');
+    expect(aplauso([false, false, false])).toContain('aunque no se nos dé');
+  });
+});
+
+describe('el que falta seguido (dic 2026)', () => {
+  const ev = getEvent('falta_seguido');
+  /** Una partida en la fecha 4 donde `faltador` tiene esas últimas convocatorias y el resto vino siempre. */
+  const con = (ultimas: ('p' | 'a' | 'f')[], extra: Partial<GameState> = {}) => {
+    const s = partidaNueva(6);
+    const activos = s.players.filter((p) => !p.leftClub);
+    for (const p of activos) {
+      p.status = 'disponible';
+      p.record = { convocado: 3, presente: 3, avisoATiempo: 0, faltoSinAvisar: 0, cuotaEnFecha: 0, cuotaTarde: 0, asadosInvitado: 0, asadosFue: 0, ultimas: ['p', 'p', 'p'] };
+    }
+    const faltador = activos.find((p) => p.personality !== 'cumplidor' && p.personality !== 'veterano' && p.personality !== 'leal' && p.personality !== 'competitivo')!;
+    faltador.record!.ultimas = ultimas;
+    const voz = activos.find((p) => p.personality === 'cumplidor' || p.personality === 'veterano' || p.personality === 'leal' || p.personality === 'competitivo')!;
+    const st: GameState = { ...s, week: 4, history: [partido(1, true), partido(2, false), partido(3, true)], ...extra };
+    return { s: st, faltador, voz };
+  };
+
+  it('sale si faltó sin avisar a la última y a otra de las tres últimas, y lo dice uno de los que vinieron', () => {
+    const { s, faltador } = con(['p', 'f', 'f']);
+    expect(ev.canFire(s)).toBe(true);
+    const t = ev.pickTargets!(s, new Rng(1))!;
+    expect(t.playerId).toBe(faltador.id);
+    const voz = s.players.find((p) => p.id === t.playerId2)!;
+    expect(['cumplidor', 'veterano', 'leal', 'competitivo']).toContain(voz.personality);
+    const texto = ev.text(s, { defId: 'falta_seguido', ...t });
+    expect(texto).toContain(faltador.name);
+    expect(texto).toContain('dos de las tres últimas fechas');
+    expect(ev.canFire(con(['f', 'f', 'f']).s)).toBe(true);
+  });
+
+  it('no sale si la última vino, si avisó, en playoffs, ni dos veces en la temporada', () => {
+    expect(ev.canFire(con(['f', 'f', 'p']).s)).toBe(false);
+    expect(ev.canFire(con(['f', 'p', 'a']).s)).toBe(false);
+    expect(ev.canFire(con(['a', 'a', 'f']).s)).toBe(false);
+    const { s } = con(['p', 'f', 'f']);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: [partido(s.seasonLength, true)] })).toBe(false);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'falta_seguido', season: s.seasonNumber, week: 2 }] })).toBe(false);
+    // La falta es de la fecha de la semana pasada, no de hace un mes.
+    expect(ev.canFire({ ...s, week: 6 })).toBe(false);
+  });
+
+  it('exigirle delante de todos les levanta el ánimo a los que vienen siempre; dejarlo pasar se los baja', () => {
+    const { s, faltador } = con(['p', 'f', 'f']);
+    const t = ev.pickTargets!(s, new Rng(1))!;
+    const voz = s.players.find((p) => p.id === t.playerId2)!;
+    const exigir = structuredClone(s);
+    ev.resolve(exigir, { defId: 'falta_seguido', ...t }, 1, new Rng(1));
+    expect(exigir.players.find((p) => p.id === voz.id)!.motivation).toBeGreaterThan(voz.motivation);
+    expect(exigir.players.find((p) => p.id === faltador.id)!.motivation).toBeLessThan(faltador.motivation);
+    const pasar = structuredClone(s);
+    ev.resolve(pasar, { defId: 'falta_seguido', ...t }, 2, new Rng(1));
+    expect(pasar.players.find((p) => p.id === voz.id)!.motivation).toBeLessThan(voz.motivation);
+    expect(pasar.club.socialClimate).toBeLessThan(s.club.socialClimate);
+  });
+});
+
+describe('las opciones que no convenían nunca (dic 2026)', () => {
+  it('"pasarle el dato y esperar" a veces trae a la figura rival, y sin gastar', () => {
+    const ev = getEvent('figura_rival_libre');
+    const base = partidaNueva(4);
+    const wp = base.world.players.find((p) => p.clubName)!;
+    let vinieron = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = structuredClone(base);
+      const antes = s.players.length;
+      ev.resolve(s, { defId: 'figura_rival_libre', contactId: wp.id }, 1, new Rng(seed));
+      if (s.players.length > antes) {
+        vinieron++;
+        expect(s.club.money).toBe(base.club.money);
+      }
+    }
+    expect(vinieron).toBeGreaterThan(0);
+    expect(vinieron).toBeLessThan(30);
+  });
+
+  it('rechazar la foto del almacén cuida la imagen, y aceptarla tiene su costo', () => {
+    const ev = getEvent('sponsor_local');
+    const a = partidaNueva(4);
+    const b = structuredClone(a);
+    ev.resolve(a, { defId: 'sponsor_local' }, 0, new Rng(1));
+    ev.resolve(b, { defId: 'sponsor_local' }, 1, new Rng(1));
+    expect(b.club.sportPrestige).toBeGreaterThan(a.club.sportPrestige);
+    expect(a.club.money).toBeGreaterThan(b.club.money);
   });
 });

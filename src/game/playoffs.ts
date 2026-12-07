@@ -5,6 +5,7 @@
 
 import { clamp } from './balance';
 import { logClubEvent, logPlayerEvent } from './timeline';
+import { userSeasonFate } from './pyramid';
 import { addCupFixture } from './world';
 import type { CupTier, GameState, PlayoffTie } from './types';
 import type { Rng } from './rng';
@@ -159,9 +160,26 @@ function closeCups(s: GameState): void {
       // Perder la final de Plata no es ser subcampeón (mismo criterio que el cierre).
       logClubEvent(s, 'hito', cup === 'oro' ? 'Subcampeones de la Copa de Oro: la final se escapó.' : 'Finalistas de la Copa de Plata: la final se escapó.', final.week);
       s.news.unshift({ week: final.week, text: `Perdimos la final de la ${CUP_LABELS[cup]}. Dolió.`, tone: 'bad' });
+      // Perder la final de Oro igual es subir (los dos finalistas ascienden): el cierre
+      // decía "¡Ascendemos a la Divisional A!" al lado de "una temporada sin grandes
+      // historias para contar" (nov 2026). El ascenso es una historia.
+      const destino = cup === 'oro' ? userSeasonFate(s) : null;
+      if (destino?.kind === 'ascenso') {
+        s.memorableMoments.push(`El ascenso a la ${destino.division.name} de la temporada ${s.seasonNumber}: la final se escapó, pero el club sube.`);
+      }
+      // La final de Plata perdida también es una historia (dic 2026): el cierre
+      // titulaba "Finalistas de la Copa de Plata" y "llegaron más lejos que casi
+      // todos", y en "Lo que queda" y en la nota de momentos no había final.
+      if (cup === 'plata') {
+        const nuestro = final.homeId === 'club' ? final.scoreHome : final.scoreAway;
+        const suyo = final.homeId === 'club' ? final.scoreAway : final.scoreHome;
+        const marcador = nuestro != null && suyo != null ? ` (${nuestro}-${suyo})` : '';
+        s.memorableMoments.push(`La final de la Copa de Plata de la temporada ${s.seasonNumber}: se escapó con ${champName}${marcador}, pero el club llegó hasta ahí.`);
+      }
       // La espina queda clavada: este rival se recuerda hasta la revancha.
       s.nemesis = {
         rivalId: final.winnerId,
+        rivalName: champName,
         reason: `nos ganó la final de la ${CUP_LABELS[cup]} de la temporada ${s.seasonNumber}`,
       };
     } else {
@@ -236,4 +254,33 @@ export function advancePlayoffs(s: GameState, rng: Rng): boolean {
   }
   closeCups(s);
   return false;
+}
+
+/** El cruce de playoffs que el club juega esa semana, si hay. */
+export function cruceDelClub(s: GameState, week: number): PlayoffTie | undefined {
+  return s.playoffs?.ties.find((t) => t.isUserMatch && t.week === week);
+}
+
+/**
+ * Qué se jugaba el partido de playoffs del club en esa semana, contado para
+ * el informe (nov 2026): ganar la final se veía igual que ganar la fecha 3
+ * ("Victoria · Triunfo contra Los Cardales por 4 puntos"), y el título
+ * recién aparecía al cerrar la temporada. Null en fase regular.
+ */
+export function lecturaDelCruce(
+  s: GameState,
+  week: number,
+  won: boolean
+): { etapa: string; veredicto?: string; linea: string } | null {
+  const tie = cruceDelClub(s, week);
+  if (!tie) return null;
+  const copa = CUP_LABELS[tie.cup];
+  if (tie.round === 'final') {
+    return won
+      ? { etapa: `Final · ${copa}`, veredicto: '¡Campeones!', linea: `¡Campeones de la ${copa}!` }
+      : { etapa: `Final · ${copa}`, linea: tie.cup === 'oro' ? 'Subcampeones: la Copa de Oro se escapó en la final.' : 'La Copa de Plata se escapó en la final.' };
+  }
+  return won
+    ? { etapa: `Semifinal · ${copa}`, linea: `A la final de la ${copa}.` }
+    : { etapa: `Semifinal · ${copa}`, linea: `Afuera en la semifinal de la ${copa}.` };
 }

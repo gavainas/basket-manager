@@ -16,7 +16,7 @@ Las escenas de la V1 son **arte que ya existía, reusado provisionalmente** (`ES
 | Tablero | `fondo-gimnasio` espejado | `bg-tablero-v01`: gimnasio a la tarde, izquierda y franja de abajo tranquilas, piso en plano bajo con una línea donde se paran los jugadores, luz centro-derecha |
 | La semana | gimnasio velado | escena propia de la semana (sede, cantina) |
 | Convocatoria | `vestuario-bg` | puede quedarse; revisar encuadre con la fila de pie |
-| Quinteto | `fondo-cancha` + cancha en CSS | ilustración de la pizarra/cancha del quinteto (hoy degradé; el círculo central se ve ovalado) |
+| Quinteto | `fondo-cancha` + cancha en CSS | ilustración de la pizarra/cancha del quinteto (hoy degradé; las líneas ya van en proporción desde el 06/12/2026) |
 | Partido | `cab-partido` | `bg-partido-v01` (tribuna, marcador de club) |
 | Informe | vestuario (victoria) / `cab-derrota` (derrota) | `bg-postpartido-victoria/derrota-v01`; la escena de derrota es cargada detrás del texto |
 | Plantel / Vestuario / CT | `vestuario-bg` | puede quedarse |
@@ -42,22 +42,26 @@ Las escenas de la V1 son **arte que ya existía, reusado provisionalmente** (`ES
 - Cuerpo técnico con DT y la pestaña General de la ficha dejan aire vacío abajo con pocos datos.
 - La fila de pie con un solo MVP (Historia) se ve rala; con 14+ jugadores (playoffs, lista de
   buena fe) los bustos se angostan y se recortan por los hombros: entra, pero apretado.
-- El anillo del color rival en la cancha del partido casi no se ve con colores claros.
-- Los nombres dentro de las frases del Vestuario podrían llevar su cara.
+- El anillo del color rival en la cancha del partido casi no se ve con colores claros. *(27/11/2026: el caso que rompía era el rival con nuestro mismo color; ahora pasa a su segundo color con filo oscuro. Los colores principales de `CLUB_COLORS` no son claros.)*
+- ~~Los nombres dentro de las frases del Vestuario podrían llevar su cara.~~ (hecho el 30/11/2026: parejas, puentes, sueltos y los que van por la suya llevan la cara chica.)
 - La barra de secciones de arriba sigue siendo la de antes (con íconos y teclas): la maqueta
   la simplificaba a texto con subrayado naranja.
-- «Inscribir equipo…» aparece también en la otra liga cuando ya hay segundo equipo (al
-  tocarlo explica por qué no: comportamiento previo).
+- ~~«Inscribir equipo…» aparece también en la otra liga cuando ya hay segundo equipo~~
+  (hecho el 28/11/2026: con segundo equipo, la otra liga dice "abre cupo, pero el club ya
+  banca dos equipos" y no muestra el botón).
 
 ## 3. Personalidad y motion
 
-- Animaciones: pasar un jugador a titular/banco, el paso adelante en la fila de pie, el
-  marcador en vivo (Art Bible §15).
-- Atajos: números para elegir opciones de eventos; teclas para las secciones de la
-  pretemporada.
+- Animaciones: ~~pasar un jugador a titular/banco~~ (hecho el 01/12/2026: en la pizarra y el
+  banco del Quinteto la cara del que entra hace un paso corto; respeta "reducir
+  movimiento"), el paso adelante en la fila de pie, ~~el marcador en vivo~~ (hecho el
+  01/12/2026: con el reloj corriendo, el tanto que cambia late una vez) (Art Bible §15).
+- Atajos: ~~números para elegir opciones de eventos~~ (hecho el 27/11/2026, también en las
+  incidencias del partido); ~~teclas para las secciones de la pretemporada~~ (hecho el 27/11/2026).
 - Más voz del mundo donde el contraste se lee (frases del vestuario en el Tablero ya se
   probaron con globos y se descartaron por carga: buscar otra forma).
-- Fin de temporada: la figura del año o el plantel de pie.
+- ~~Fin de temporada: la figura del año~~ (hecho el 28/11/2026: en el cierre y en la vitrina de
+  la Historia). Queda la otra mitad, el plantel de pie en el cierre, si hace falta.
 
 ## 4. Deuda técnica de la V1
 

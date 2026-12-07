@@ -176,3 +176,50 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     </svg>
   );
 }
+
+/*
+ * Los textos que el motor guarda con un emoji adelante (las noticias, las notas
+ * del relato, las consecuencias del informe) lo necesitan ahí: así se
+ * reconocen ("🚑" es la lesión, "💬 La previa" la chicana de los grupos). En
+ * pantalla, en cambio, el emoji de colores rompe el set de línea (dic 2026: lo
+ * último de la purga de emojis de cromo). `partirEmoji` lo separa del texto y
+ * dice qué ícono va en su lugar; uno que no esté en la lista se saca y listo.
+ */
+export const EMOJI_ICONO: Record<string, IconName> = {
+  '📰': 'liga',
+  '💬': 'chat',
+  '📅': 'agenda',
+  '🚑': 'enfermeria',
+  '🟥': 'alerta',
+  '🕘': 'reloj',
+  '📋': 'pizarra',
+  '🛡': 'pizarra',
+  '🔥': 'rayo',
+  // La durabilidad de la ficha (injuries.ts).
+  '🩹': 'enfermeria',
+  '⚠': 'alerta',
+  '🪨': 'fisico',
+  '✔': 'fisico',
+};
+const EMOJI_ADELANTE = /^(\p{Extended_Pictographic})️?\s*/u;
+
+export function partirEmoji(text: string): { icon: IconName | null; text: string } {
+  const m = text.match(EMOJI_ADELANTE);
+  if (!m) return { icon: null, text };
+  return { icon: EMOJI_ICONO[m[1]] ?? null, text: text.slice(m[0].length) };
+}
+
+/** El texto con su ícono de línea adelante (si traía emoji), para renglones y listas. */
+export function TextoConIcono({ text, size = 13 }: { text: string; size?: number }) {
+  const { icon, text: limpio } = partirEmoji(text);
+  return (
+    <>
+      {icon && (
+        <span className="txt-ico">
+          <Icon name={icon} size={size} />
+        </span>
+      )}
+      {limpio}
+    </>
+  );
+}
