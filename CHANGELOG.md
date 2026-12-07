@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Los avisos de bronca llevan adonde se arregla (07/12/2026)**: en el Tablero, "\"Chino\" Rodríguez está al borde de dejar el club: una charla o minutos pueden salvarlo" (y "viene masticando bronca… Una charla o un rato en cancha lo ordenan", y "está molesto") llevaban a Plantel → Vestuario, que muestra el mapa del grupo pero no tiene la charla. Ahora llevan a La semana, donde está "Hablar con un jugador molesto" ya apuntando a él. Verificado en el navegador con un guardado de la fecha 5: el aviso dice "La semana →" y abre la lista de decisiones con "→ Con Facundo Silva".
+
 - **El fuzz vigila el título repetido después de los dos puntos (07/12/2026)**: después de "Clásico del fútbol: El clásico del fútbol…" (ver abajo), `npm run fuzz` busca ese patrón en todos los textos, y encontró dos más: "Semana de parciales: Semana de parciales en la facultad…" (ahora "…: Arrancaron los parciales en la facultad…") y, en los momentos clave de un partido con suplementario, "SUPLEMENTARIO · Suplementario de infarto: lo ganamos con carácter" (ahora "De infarto: …", con el cuarto en el rótulo). El fuzz queda en 0 textos rotos.
 
 - **El Tablero dice cuánto le falta al lesionado (07/12/2026)**: el aviso "Agustín Lemos sigue en la enfermería." no decía si era para una fecha o para la temporada (había que ir a la fila de abajo a leer el chip). Ahora: "Agustín Lemos sigue en la enfermería: le faltan 2 semanas."; con dos, se los nombra ("Lemos y Cardozo siguen en la enfermería"); con más, la cuenta. Test en `tests/hub.test.ts`.

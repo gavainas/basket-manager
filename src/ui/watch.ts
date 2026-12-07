@@ -56,7 +56,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'alerta',
       cls: 'bad',
       text: `${p.name} está al borde de dejar el club: una charla o minutos pueden salvarlo.`,
-      tile: 'vestuario',
+      tile: 'lista',
       who: [p.id],
     });
   }
@@ -147,7 +147,9 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'animo',
       cls: p.grievance!.level >= 3 ? 'bad' : 'warn',
       text: grievanceWarning(p, week),
-      tile: 'vestuario',
+      // Lleva adonde se arregla: la charla se elige en La semana (dic 2026;
+      // antes llevaba al mapa del Vestuario, que lo muestra pero no lo cura).
+      tile: 'lista',
       who: [p.id],
     });
   }
@@ -160,7 +162,7 @@ export function watchItems(state: GameState): WatchItem[] {
         upset.length === 1
           ? `${upset[0].name} está molesto con cómo vienen las cosas.`
           : `${upset.length} jugadores están molestos: el vestuario pide atención.`,
-      tile: 'vestuario',
+      tile: 'lista',
       who: upset.map((p) => p.id),
     });
   }
