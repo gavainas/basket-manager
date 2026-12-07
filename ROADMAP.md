@@ -9,6 +9,37 @@ el estado del juego medido y el plan de acción completo, en
 > inventario de assets y decisiones abiertas). Lo de abajo queda como contexto hasta que se
 > reescriba esta página en la Etapa 0 del plan.
 
+## Plan de la semana (7 al 13/12/2026)
+
+Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agentes (Claude
+y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
+domingo. Gabi revisa cada tanto. El 7/12 se integraron los PR #41 a #52 y las ramas de
+documentación; `main` volvió a ser la base de todo.
+
+**Reglas para la tarea nocturna:** partir siempre de `main` actualizado (no apilar sobre la
+rama de la noche anterior), un PR por noche contra `main`, y tomar la tarea del día de esta
+lista antes que pulido de textos. Si la tarea del día está bloqueada, seguir con la
+siguiente y anotar el bloqueo acá abajo.
+
+| Día | Tarea (id de `RELEASE_V1_PLAN.md` §7) |
+|---|---|
+| Mar 8 | P0-06: guardado con respaldo antes de migrar o pisar, exportar e importar a archivo, mensajes de save viejo, futuro o roto |
+| Mié 9 | P0-04: liberar jugador y tope de plantel único. P0-24: fichar con pase libre no exige caja positiva |
+| Jue 10 | P0-08: harness de 10 temporadas con el plantel propio (`sim:carreralarga`) en el CI |
+| Vie 11 | P0-11 y P0-13: el "día" del jugador entra en la fuerza; pronóstico y claves del informe con el modelo del motor |
+| Sáb 12 | P0-05: desempate por enfrentamiento directo y evaluación con el tamaño real de la liga. P0-02: el estado vivo cruza el verano |
+| Dom 13 | Revisión semanal: integrar lo que pase, cerrar lo que no, y escribir el plan de la semana siguiente |
+
+Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
+15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
+
+**Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
+opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
+y armado para Steam.
+
+**Arte:** no entra en la tarea nocturna. Nada de arte nuevo se integra sin aprobación
+visual de Gabi; la rama `art/72-player-portraits-preview` espera esa aprobación.
+
 ## Dónde estamos (sep 2026)
 
 El juego no está flojo de contenido: tiene liga viva con pirámide de 8 divisionales, mundo
