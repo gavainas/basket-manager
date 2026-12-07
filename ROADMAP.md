@@ -204,6 +204,16 @@ dice "Recién llega" del plantel de siempre. Detalle en el changelog.
 
 ## Decisiones que están en la cancha de Gabi
 
+- **"El clásico del barrio" no sale nunca en la liga del arranque** (07/12/2026, medido en 100
+  temporadas de Partida directa). El evento pide un rival del mismo barrio que el club (Parque
+  Batlle), y en la Liga Universitaria · Divisional B no hay ninguno (Bohemios del Parque es de
+  Parque Rodó): sólo puede salir si el club se muda de liga (en la Nocturna, la Plaza o
+  Veteranos hay clubes de Parque Batlle). ¿Se le da un vecino al club en la B (por ejemplo,
+  pasar a Bohemios del Parque a Parque Batlle, que el nombre ya lo pide) o el clásico queda para
+  cuando el club cambie de liga? Es un dato de `clubLore.ts`, de la revisión del mundo de
+  octubre: por eso no lo toqué. (Los otros que no salieron, `dos_mercenarios` y `sponsor_hijo`,
+  piden dos mercenarios o un sponsor, y `libreta_vuelve` es de la Carrera: están bien.)
+
 - **Opciones de eventos que no convienen nunca** (05/12/2026, de una revisión de `events.ts`
   y `preseasonEvents.ts`; cuatro ya salieron, ver el changelog). En estas, una opción es igual
   o peor en todo que otra del mismo evento, así que la decisión no es tal: `quiere_abandonar`
