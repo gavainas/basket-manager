@@ -71,6 +71,32 @@ function byId(s: GameState, id: string | undefined): Player {
   return p;
 }
 
+/**
+ * El que falta seguido y el que lo dice (`falta_seguido`): faltó sin avisar a
+ * la fecha de la semana pasada y a otra de las tres últimas (la ficha de
+ * conducta), y en el plantel hay uno de los que vienen siempre que estuvo esa
+ * noche. En fase regular y una vez por temporada.
+ */
+function faltaSeguido(s: GameState): { playerId: string; playerId2: string } | null {
+  if (s.week > s.seasonLength) return null;
+  if ((s.eventLog ?? []).some((e) => e.id === 'falta_seguido' && e.season === s.seasonNumber)) return null;
+  const ultimo = s.history.slice(-1)[0];
+  if (!ultimo || ultimo.week !== s.week - 1 || enCancha(s).length < 5) return null;
+  const f = enCancha(s).find((p) => {
+    const ult = (p.record?.ultimas ?? []).slice(-3);
+    return ult.length === 3 && ult[2] === 'f' && ult.filter((k) => k === 'f').length >= 2;
+  });
+  if (!f) return null;
+  const vino = (p: Player) => (p.record?.ultimas ?? []).slice(-1)[0] === 'p';
+  const cands = enCancha(s).filter((p) => p.id !== f.id && vino(p));
+  const voz =
+    cands.find((p) => p.personality === 'cumplidor') ??
+    cands.find((p) => p.personality === 'veterano') ??
+    cands.find((p) => p.personality === 'leal') ??
+    cands.find((p) => p.personality === 'competitivo');
+  return voz ? { playerId: f.id, playerId2: voz.id } : null;
+}
+
 /** Marca a un jugador como molesto sin pisar una lesión ni estados peores. */
 function upset(p: Player): void {
   if (p.status === 'disponible' && p.motivation < BALANCE.weekly.lowMotivationThreshold) {
@@ -1516,6 +1542,74 @@ export const EVENTS: EventDef[] = [
       for (const p of otros) p.motivation = clamp(p.motivation + 1);
       logClubEvent(s, 'hito', `La página del barrio subió la foto del plantel entero, con ${fig.name} en el medio.`);
       return `La foto salió a los dos días: todo el plantel con la camiseta, ${apodoOApellido(fig.name)} en el medio con la pelota. En el barrio la compartieron más que la otra. ${fig.personality === 'protagonista' ? 'Él la compartió también, sin comentario.' : 'Él la puso de foto de perfil.'}`;
+    },
+  },
+
+  {
+    /* El que falta seguido (dic 2026, "más eventos que dependan del historial
+       del club"): faltó sin avisar a la última fecha y a otra de las tres
+       últimas (lo que anota la ficha de conducta), y uno de los que vienen
+       siempre lo dice en el grupo sin nombrarlo. Una vez por temporada,
+       nunca en playoffs. Las tres salidas se pagan distinto: la charla en
+       privado no siempre llega, exigirle delante de todos ordena pero le pega
+       a él, y dejarlo pasar le cae mal al que vino siempre. */
+    id: 'falta_seguido',
+    situacional: true,
+    title: 'Algunos vienen cuando hay sol',
+    weight: 9,
+    canFire: (s) => !!faltaSeguido(s),
+    pickTargets: (s) => faltaSeguido(s),
+    text: (s, ev) => {
+      const f = byId(s, ev.playerId);
+      const voz = byId(s, ev.playerId2);
+      const ult = (f.record?.ultimas ?? []).slice(-3);
+      const faltas = ult.filter((k) => k === 'f').length;
+      return `En el grupo del club, ${voz.name} lo escribe sin nombrar a nadie: "Algunos vienen cuando hay sol. Los demás estamos siempre". No hacía falta el nombre: ${f.name} faltó sin avisar a ${faltas === 3 ? 'las tres últimas fechas' : 'dos de las tres últimas fechas'}, la última incluida. ${apodoOApellido(f.name)} vio el mensaje y no contestó.`;
+    },
+    options: (s, ev) => {
+      const f = byId(s, ev.playerId);
+      return [
+        { label: `Hablar con ${apodoOApellido(f.name)} en privado`, hint: 'Sin escándalo; con algunos alcanza, con otros no cambia nada' },
+        { label: 'Exigirle delante de todos', hint: 'Los que vienen siempre lo agradecen; a él le pega, y si es orgulloso se lo guarda' },
+        { label: '"Es amateur, cada uno viene cuando puede"', hint: 'Sin roce con él; los que no faltan nunca toman nota' },
+      ];
+    },
+    resolve: (s, ev, opt, rng) => {
+      const f = byId(s, ev.playerId);
+      const voz = byId(s, ev.playerId2);
+      const semana = Math.min(s.week, s.seasonLength);
+      const firmes = enCancha(s).filter((p) => p.id !== f.id && (p.personality === 'cumplidor' || p.personality === 'leal' || p.personality === 'veterano'));
+      const escucha = f.personality === 'cumplidor' || f.personality === 'leal' || f.personality === 'social' || f.personality === 'veterano';
+      if (opt === 0) {
+        if (escucha || rng.chance(0.4)) {
+          f.commitment = clamp(f.commitment + 8);
+          logPlayerEvent(f, s.seasonNumber, semana, 'ausencia', 'Después de faltar seguido, una charla en privado con el manager: prometió estar.');
+          return `Un café en el buffet, sin nadie cerca. ${apodoOApellido(f.name)} escuchó, no puso excusas y dijo una sola cosa: "Tenés razón. La próxima estoy". En el grupo no se habló más del tema.`;
+        }
+        f.motivation = clamp(f.motivation - 2);
+        logPlayerEvent(f, s.seasonNumber, semana, 'ausencia', 'Después de faltar seguido, una charla en privado con el manager que no cambió mucho.');
+        return `Un café en el buffet, sin nadie cerca. ${apodoOApellido(f.name)} asintió a todo, miró el celular dos veces y se fue con un "sí, sí, tranqui". No te quedó claro si te escuchó.`;
+      }
+      if (opt === 1) {
+        for (const p of [voz, ...firmes]) p.motivation = clamp(p.motivation + 3);
+        s.club.organization = clamp(s.club.organization + 2);
+        const seOfende = f.personality === 'protagonista' || f.personality === 'mercenario' || f.personality === 'talentoso_informal';
+        f.motivation = clamp(f.motivation - (seOfende ? 8 : 4));
+        if (seOfende) {
+          upset(f);
+          bumpGrievance(s, f, 'trato', { note: 'Lo expusieron delante de todos por las faltas.' });
+        } else {
+          f.commitment = clamp(f.commitment + 6);
+        }
+        logPlayerEvent(f, s.seasonNumber, semana, 'ausencia', 'Faltó seguido y el manager se lo marcó delante de todo el plantel.');
+        return seOfende
+          ? `Antes del entrenamiento, delante de todos: "Acá se viene. El que no puede, avisa". ${voz.name} asintió. ${apodoOApellido(f.name)} se puso colorado y entrenó sin hablar con nadie.`
+          : `Antes del entrenamiento, delante de todos: "Acá se viene. El que no puede, avisa". ${apodoOApellido(f.name)} levantó la mano: "Es conmigo, ya sé". ${voz.name} le palmeó la espalda al pasar.`;
+      }
+      f.motivation = clamp(f.motivation + 2);
+      for (const p of [voz, ...firmes]) p.motivation = clamp(p.motivation - 3);
+      s.club.socialClimate = clamp(s.club.socialClimate - 2);
+      return `"Es amateur: cada uno viene cuando puede." ${apodoOApellido(f.name)} mandó un pulgar. ${voz.name} no contestó nada, que en el grupo del club es contestar.`;
     },
   },
 

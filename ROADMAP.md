@@ -453,8 +453,9 @@ dice "Recién llega" del plantel de siempre. Detalle en el changelog.
   distintas ya está* (23/9): la cena del club (quién la lleva → qué hacer con las tarjetas →
   cómo cerrar la noche), con lo decidido viajando en `payload`; los números son de
   primera mano y están en `CENA` (`events.ts`) por si a Gabi le parecen fuertes o flojos.
-  *Del historial ya hay cinco* (dic 2026): a la comisión y la racha del barrio se sumaron
-  los finales que se escapan, la paliza y la figura del momento (11 de cada 100 temporadas).
+  *Del historial ya hay seis* (dic 2026): a la comisión y la racha del barrio se sumaron
+  los finales que se escapan, la paliza, la figura del momento (11 de cada 100 temporadas) y
+  el que falta seguido (15 de cada 100).
 - **Mediano plazo**: clima liviano (suspensiones, público, recaudación), más profundidad
   táctica (matchups, ritmo), lesiones con recuperación progresiva, influencias entre
   jugadores (un líder que se va arrastra amigos), sponsors y actividades sociales.

@@ -920,6 +920,62 @@ describe('la figura del momento (dic 2026)', () => {
   });
 });
 
+describe('el que falta seguido (dic 2026)', () => {
+  const ev = getEvent('falta_seguido');
+  /** Una partida en la fecha 4 donde `faltador` tiene esas últimas convocatorias y el resto vino siempre. */
+  const con = (ultimas: ('p' | 'a' | 'f')[], extra: Partial<GameState> = {}) => {
+    const s = partidaNueva(6);
+    const activos = s.players.filter((p) => !p.leftClub);
+    for (const p of activos) {
+      p.status = 'disponible';
+      p.record = { convocado: 3, presente: 3, avisoATiempo: 0, faltoSinAvisar: 0, cuotaEnFecha: 0, cuotaTarde: 0, asadosInvitado: 0, asadosFue: 0, ultimas: ['p', 'p', 'p'] };
+    }
+    const faltador = activos.find((p) => p.personality !== 'cumplidor' && p.personality !== 'veterano' && p.personality !== 'leal' && p.personality !== 'competitivo')!;
+    faltador.record!.ultimas = ultimas;
+    const voz = activos.find((p) => p.personality === 'cumplidor' || p.personality === 'veterano' || p.personality === 'leal' || p.personality === 'competitivo')!;
+    const st: GameState = { ...s, week: 4, history: [partido(1, true), partido(2, false), partido(3, true)], ...extra };
+    return { s: st, faltador, voz };
+  };
+
+  it('sale si faltó sin avisar a la última y a otra de las tres últimas, y lo dice uno de los que vinieron', () => {
+    const { s, faltador } = con(['p', 'f', 'f']);
+    expect(ev.canFire(s)).toBe(true);
+    const t = ev.pickTargets!(s, new Rng(1))!;
+    expect(t.playerId).toBe(faltador.id);
+    const voz = s.players.find((p) => p.id === t.playerId2)!;
+    expect(['cumplidor', 'veterano', 'leal', 'competitivo']).toContain(voz.personality);
+    const texto = ev.text(s, { defId: 'falta_seguido', ...t });
+    expect(texto).toContain(faltador.name);
+    expect(texto).toContain('dos de las tres últimas fechas');
+    expect(ev.canFire(con(['f', 'f', 'f']).s)).toBe(true);
+  });
+
+  it('no sale si la última vino, si avisó, en playoffs, ni dos veces en la temporada', () => {
+    expect(ev.canFire(con(['f', 'f', 'p']).s)).toBe(false);
+    expect(ev.canFire(con(['f', 'p', 'a']).s)).toBe(false);
+    expect(ev.canFire(con(['a', 'a', 'f']).s)).toBe(false);
+    const { s } = con(['p', 'f', 'f']);
+    expect(ev.canFire({ ...s, week: s.seasonLength + 1, history: [partido(s.seasonLength, true)] })).toBe(false);
+    expect(ev.canFire({ ...s, eventLog: [{ id: 'falta_seguido', season: s.seasonNumber, week: 2 }] })).toBe(false);
+    // La falta es de la fecha de la semana pasada, no de hace un mes.
+    expect(ev.canFire({ ...s, week: 6 })).toBe(false);
+  });
+
+  it('exigirle delante de todos les levanta el ánimo a los que vienen siempre; dejarlo pasar se los baja', () => {
+    const { s, faltador } = con(['p', 'f', 'f']);
+    const t = ev.pickTargets!(s, new Rng(1))!;
+    const voz = s.players.find((p) => p.id === t.playerId2)!;
+    const exigir = structuredClone(s);
+    ev.resolve(exigir, { defId: 'falta_seguido', ...t }, 1, new Rng(1));
+    expect(exigir.players.find((p) => p.id === voz.id)!.motivation).toBeGreaterThan(voz.motivation);
+    expect(exigir.players.find((p) => p.id === faltador.id)!.motivation).toBeLessThan(faltador.motivation);
+    const pasar = structuredClone(s);
+    ev.resolve(pasar, { defId: 'falta_seguido', ...t }, 2, new Rng(1));
+    expect(pasar.players.find((p) => p.id === voz.id)!.motivation).toBeLessThan(voz.motivation);
+    expect(pasar.club.socialClimate).toBeLessThan(s.club.socialClimate);
+  });
+});
+
 describe('las opciones que no convenían nunca (dic 2026)', () => {
   it('"pasarle el dato y esperar" a veces trae a la figura rival, y sin gastar', () => {
     const ev = getEvent('figura_rival_libre');
