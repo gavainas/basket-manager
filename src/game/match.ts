@@ -1825,7 +1825,7 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
         overtime: true,
         box: otPts,
         onCourt: [...live.onCourt],
-        notes: [ourOT > rivalOT ? 'Suplementario de infarto: lo ganamos con carácter.' : 'Suplementario de infarto: se escapó en el final.'],
+        notes: [ourOT > rivalOT ? 'De infarto: lo ganamos con carácter.' : 'De infarto: se escapó en el final.'],
       });
     }
     live.finished = true;

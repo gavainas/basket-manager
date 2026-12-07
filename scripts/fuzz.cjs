@@ -350,6 +350,8 @@ const patrones = [
   ['punto sin espacio antes de mayúscula', /[a-záéíóúñ]\.[A-ZÁÉÍÓÚÑ]/],
   // "…se movió con los demás. (rindió 6/10 en la práctica). ¿Lo sumás?": el paréntesis después del punto (dic 2026).
   ['paréntesis después del punto', /\. \([a-záéíóúñ]/],
+  // "Clásico del fútbol: El clásico del fútbol se juega…": el título repetido después de los dos puntos (dic 2026).
+  ['título repetido después de los dos puntos', /^(?:\p{Extended_Pictographic}\s*)?([^:]{6,40}): (?:(?:el|la|los|las) )?\1/iu],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {

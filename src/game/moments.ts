@@ -157,7 +157,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Semana de parciales',
     day: (gameDay) => gameDay,
     announce: () =>
-      'Semana de parciales en la facultad. Los más pibes de todos los planteles están encerrados con los apuntes, y el que viene, viene con cara de no haber dormido.',
+      'Arrancaron los parciales en la facultad. Los más pibes de todos los planteles están encerrados con los apuntes, y el que viene, viene con cara de no haber dormido.',
     userChance: (p) => (p.age <= 24 ? 0.24 : 0.02),
     excuses: [
       'Rinde un parcial a las ocho de la mañana siguiente y está "en modo biblioteca". Mandó foto del resumen, por si no le creían.',
