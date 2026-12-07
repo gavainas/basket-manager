@@ -46,6 +46,26 @@ export interface WatchItem {
   who?: string[];
 }
 
+/**
+ * Un aviso del radar partido en título y bajada: lo que pasa, en negrita, y el
+ * porqué o el qué hacer abajo. Los textos de acá son una sola frase con dos
+ * puntos o un punto en el medio; se corta ahí. Si no hay corte, va entero (y
+ * en negrita: por eso cada texto largo tiene que tener su corte antes del
+ * carácter 90, ver `tests/hub.test.ts`).
+ */
+export function partirAviso(text: string): [string, string] {
+  const dos = text.indexOf(': ');
+  // Cortada en los dos puntos, la bajada arranca renglón propio: va con mayúscula
+  // ("Pasar la gorra cuesta caro después.", no "pasar la gorra…").
+  if (dos > 12 && dos < 90) {
+    const resto = text.slice(dos + 2);
+    return [text.slice(0, dos), resto.charAt(0).toUpperCase() + resto.slice(1)];
+  }
+  const punto = text.indexOf('. ');
+  if (punto > 12 && punto < 90) return [text.slice(0, punto), text.slice(punto + 2)];
+  return [text, ''];
+}
+
 /** Lo urgente de la semana: lo que un manager miraría primero, sin recortar. */
 export function watchItems(state: GameState): WatchItem[] {
   const items: WatchItem[] = [];
@@ -100,7 +120,10 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `Así la semana cierra en rojo (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos) y la comisión te cita: con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
+      // El título corto antes de los dos puntos: con el paréntesis adelante, el
+      // Tablero no encontraba dónde partirlo y el aviso entero iba en negrita
+      // (cinco renglones que dejaban cortado al tercer aviso, dic 2026).
+      text: `La semana cierra en rojo y la comisión te cita: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
@@ -263,7 +286,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'alerta',
       cls: strictRef ? 'bad' : 'warn',
       text: strictRef
-        ? `${p.name} acumula 2 técnicas y esta fecha dirige ${weekRef.name} (${weekRef.blurb}). Una protesta y se pierde la fecha siguiente.`
+        ? `${p.name} acumula 2 técnicas y dirige ${weekRef.name}: ${weekRef.blurb}. Una protesta y se pierde la fecha siguiente.`
         : `${p.name} acumula 2 técnicas en el año: una más y se pierde una fecha.`,
       tile: 'partido',
       who: [p.id],
@@ -365,7 +388,7 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'social',
         cls: 'warn',
-        text: `${listaY([roce.a.name, roce.b.name])} no se bancan, y con el ambiente así de bajo la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
+        text: `${listaY([roce.a.name, roce.b.name])} no se bancan: con el ambiente así de bajo, la cosa puede pasar a mayores. ${planificando ? 'Sentarlos a los dos es una acción de la semana.' : 'Sentarlos a los dos se elige en La semana.'}`,
         tile: 'lista',
         who: [roce.a.id, roce.b.id],
       });

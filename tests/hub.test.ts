@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Hub, hubReadiness, sugerenciaTranquila } from '../src/ui/Hub';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { objectiveProgress } from '../src/game/objectives';
-import { watchItems } from '../src/ui/watch';
+import { partirAviso, watchItems } from '../src/ui/watch';
+import { jugarFecha } from './jugar';
 import type { GameState } from '../src/game/types';
 
 describe('tablero A', () => {
@@ -115,5 +116,27 @@ describe('lo que pide la comisión dice cómo va (dic 2026)', () => {
         expect(p).not.toMatch(/NaN|undefined|\$-/);
       }
     }
+  });
+});
+
+describe('los avisos del Tablero tienen título corto (dic 2026)', () => {
+  it('ningún aviso largo queda entero en negrita: se parte antes del carácter 90', () => {
+    // "Así la semana cierra en rojo ($0 en caja, $210 de ingresos contra $245 de
+    // gastos) y la comisión te cita: …" no tenía dónde partirse y ocupaba cinco
+    // renglones en negrita: el tercer aviso quedaba cortado.
+    const largos: string[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      // Con la caja vacía salen también los avisos de plata.
+      if (seed % 3 === 0) s = { ...s, club: { ...s.club, money: 0 } };
+      for (let f = 0; f < 9 && s.phase !== 'seasonEnd' && s.phase !== 'gameOver'; f++) {
+        for (const i of watchItems(s)) {
+          const [titulo, bajada] = partirAviso(i.text);
+          if (!bajada && titulo.length > 90) largos.push(titulo);
+        }
+        s = resolverEventos(jugarFecha(s));
+      }
+    }
+    expect(largos).toEqual([]);
   });
 });

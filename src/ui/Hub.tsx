@@ -14,7 +14,7 @@ import { OpenProfileContext } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { NavigateTabContext, type AppFocus, type AppTab } from './nav';
 import { useEspacio } from './teclas';
-import { watchItems, type TileId, type WatchItem } from './watch';
+import { partirAviso, watchItems, type TileId, type WatchItem } from './watch';
 import { formatDateLong, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
 import './Hub.css';
@@ -126,24 +126,6 @@ const ACTIONS: Record<string, [string, string]> = {
   matchResult: ['Ver el informe y seguir', 'Revisá lo que dejó el partido antes de avanzar.'],
 };
 const POS_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-
-/**
- * Un aviso del radar partido en título y bajada: lo que pasa, en negrita, y el
- * porqué o el qué hacer abajo. Los textos de `watch.ts` son una sola frase con
- * dos puntos o un punto en el medio; se corta ahí. Si no hay corte, va entero.
- */
-function partirAviso(text: string): [string, string] {
-  const dos = text.indexOf(': ');
-  // Cortada en los dos puntos, la bajada arranca renglón propio: va con mayúscula
-  // ("Pasar la gorra cuesta caro después.", no "pasar la gorra…").
-  if (dos > 12 && dos < 90) {
-    const resto = text.slice(dos + 2);
-    return [text.slice(0, dos), resto.charAt(0).toUpperCase() + resto.slice(1)];
-  }
-  const punto = text.indexOf('. ');
-  if (punto > 12 && punto < 90) return [text.slice(0, punto), text.slice(punto + 2)];
-  return [text, ''];
-}
 
 /** Días que faltan para el partido, contados desde el día en que va la semana. */
 /**
