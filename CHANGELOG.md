@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El que viene sin condiciones se nombra antes (07/12/2026)**: al rechazar lo que pedía un fichaje (o un amigo de la libreta) y que viniera igual, el desenlace arrancaba sin sujeto: "Aceptó venir sin condiciones. ¡Bruno Pereyra dijo que sí! Se suma al club." Ahora: "¡Bruno Pereyra dijo que sí! Se suma al club. Viene sin condiciones: paga la cuota entera y no se le prometió nada." (lo que pasa de verdad en el motor). Visto jugando la pretemporada de la Carrera con un bot.
+
 - **El acto escolar dice de quién es la cancha que ofrece la liga (07/12/2026)**: "La liga ofrece jugar en Gimnasio de la Terminal (Tres Cruces), con su tribuna" no decía que esa era la cancha del rival de la fecha (La Terminal): se leía como un gimnasio cualquiera y la pista "De local en cancha ajena" no se entendía. Ahora: "La liga ofrece jugar en la cancha de La Terminal, Gimnasio de la Terminal (Tres Cruces), con su tribuna…". Visto jugando en difícil.
 
 - **El cierre de una temporada cortada no habla de "la figura del año" (07/12/2026)**: con el club retirado por caja en la fecha 2, el cierre titulaba "La figura del año" a uno que había sido figura una vez en dos partidos. Cuando la temporada se cortó, ahora dice "La figura de lo que se jugó" (y "La mejor nota", sin "del año"). Visto en el navegador llevando a la quiebra un guardado con la caja en $0.

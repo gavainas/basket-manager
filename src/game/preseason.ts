@@ -1166,7 +1166,7 @@ export function resolveNegotiation(
           mp.demand = originalDemand;
           mp.feeAttitude = originalAttitude;
         }
-        p.actionOutcome = result.ok ? `Aceptó venir sin condiciones. ${result.text}` : result.text;
+        p.actionOutcome = result.ok ? `${result.text} Viene sin condiciones: paga la cuota entera y no se le prometió nada.` : result.text;
       } else {
         mp.status = 'rechazo';
         p.actionOutcome = `${mp.name} se lo tomó a mal: "Si no valoran lo que pido, no voy". No va a venir.`;
