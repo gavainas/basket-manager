@@ -2166,17 +2166,32 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   played.sort((a, b) => b.perf - a.perf);
   // La figura es el que más aportó en la planilla (puntos, rebotes y asistencias con el
   // peso de su puesto); a igual aporte, el que mejor jugó por minutos, como antes.
+  const notaSinFigura = (x: (typeof played)[number]) => {
+    const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
+    return computeRating({
+      position: x.p.position, minutes: x.mins, points: st.pts, rebounds: st.reb, assists: st.ast,
+      perf: x.perf, effective: playerEffective(x.p), won, margin, mvp: false,
+    }).rating;
+  };
   const mvpCandidates = played
     .map((x) => {
       const st = live.stats[x.p.id] ?? { pts: 0, reb: 0, ast: 0 };
       return {
         p: x.p,
         aporte: Math.round(aporteEnPlanilla(x.p.position, st.pts, st.reb, st.ast)),
+        nota: notaSinFigura(x),
         score: x.perf * Math.sqrt(x.mins / totalMinutes),
       };
     })
     .sort((a, b) => b.aporte - a.aporte || b.score - a.score);
-  const mvp = mvpCandidates.length > 0 ? mvpCandidates[0].p : starters[0];
+  // Entre los que aportaron casi lo mismo (dentro del 10% del mejor), la figura
+  // es el de mejor nota (dic 2026): con Cardozo 11-11-5 (aporte 32, nota 8) y
+  // Viera 17-5-6 (30, nota 9) en los mismos 30', la planilla mostraba a la
+  // figura con menos nota que un compañero. El que aportó claramente más
+  // sigue siendo la figura aunque otro tenga mejor nota por minuto.
+  const banda = mvpCandidates.filter((c) => c.aporte >= mvpCandidates[0]?.aporte * 0.9);
+  const elegido = [...banda].sort((a, b) => b.nota - a.nota || b.aporte - a.aporte || b.score - a.score)[0];
+  const mvp = elegido ? elegido.p : starters[0];
   const mvpFromBench = !delSalto.has(mvp.id);
 
   // Nota del partido por jugador: producción según el rol + su día + contexto.

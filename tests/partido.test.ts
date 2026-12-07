@@ -162,7 +162,13 @@ describe('la figura es el que más aportó en la planilla (nov 2026)', () => {
       const aporte = (b: (typeof m.box)[number]) => Math.round(aporteEnPlanilla(pos(b.playerId), b.points, b.rebounds, b.assists));
       const figura = m.box.find((b) => b.mvp)!;
       expect(figura).toBeDefined();
-      expect(Math.max(...m.box.map(aporte))).toBe(aporte(figura));
+      // La figura está entre los que más aportaron (dentro del 10% del mejor)…
+      const mejor = Math.max(...m.box.map(aporte));
+      expect(aporte(figura), `semilla ${seed}`).toBeGreaterThanOrEqual(mejor * 0.9 - 1);
+      // …y ninguno de ellos tiene mejor nota que ella (dic 2026).
+      for (const b of m.box) {
+        if (aporte(b) >= mejor * 0.9) expect(b.rating, `semilla ${seed}: ${b.name}`).toBeLessThanOrEqual(figura.rating);
+      }
     }
   });
 });
