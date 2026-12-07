@@ -67,6 +67,8 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   // La figura del año (UI_V2_PENDIENTES §3): el que más veces fue figura del partido.
   const figura = figuraDeLaTemporada(state);
   const figuraP = figura ? state.players.find((p) => p.id === figura.playerId) : undefined;
+  // Con la temporada cortada (el club se retiró en la fecha 2) no hubo "año": la figura es de lo que se jugó.
+  const figuraTitulo = ev.isGameOver ? 'La figura de lo que se jugó' : 'La figura del año';
   const campeon = P?.champions.oro === 'club' || P?.champions.plata === 'club';
   // El segundo equipo (nov 2026): se pagó la ficha y los viernes, y el cierre
   // no lo nombraba aunque hubiera hecho podio. Una línea con cómo terminó.
@@ -171,19 +173,19 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             {(figura || state.memorableMoments.length > 0) && (
               <div className={`cierre-abajo-fila${figura ? ' con-figura' : ''}`}>
                 {figura && (
-                  <div className="cierre-figura" aria-label="La figura del año">
+                  <div className="cierre-figura" aria-label={figuraTitulo}>
                     <div className="cierre-figura-persona">
                       <Busto seed={figura.playerId} personality={figuraP?.personality} gris={!!figuraP?.leftClub} />
                       <span className="cierre-figura-piso" />
                     </div>
                     <div className="cierre-figura-txt">
-                      <h2 className="cierre-gente-t">La figura del año</h2>
+                      <h2 className="cierre-gente-t">{figuraTitulo}</h2>
                       <div className="cierre-figura-nombre">
                         {figuraP ? <PlayerLink id={figura.playerId}>{figura.name}</PlayerLink> : figura.name}
                       </div>
                       <div className="cierre-figura-sub">
                         {figura.mvps === 0
-                          ? 'La mejor nota del año'
+                          ? (ev.isGameOver ? 'La mejor nota' : 'La mejor nota del año')
                           : figura.mvps === 1
                             ? 'Una vez figura del partido'
                             : `${figura.mvps} veces figura del partido`}
