@@ -357,6 +357,9 @@
 .vivo .vivo-notas li + li { margin-top: 0.15rem; }
 .vivo .vivo-notas li.lesion { color: #ff8a7e; }
 .vivo .vivo-notas li.racha { color: var(--text); }
+.vivo .vivo-pendientes { margin: 0.45rem 0 0.2rem; padding: 0.35rem 0.6rem 0.4rem; border-left: 3px solid var(--accent); background: rgba(255, 255, 255, 0.04); border-radius: 2px; }
+.vivo .vivo-pend-cab { font: 600 0.68rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.vivo .vivo-pendientes .vivo-notas { color: var(--text); padding-left: 1rem; }
 .vivo .vivo-previa-txt { margin: 0.6rem 0 0.4rem; font-size: 0.98rem; line-height: 1.5; max-width: 60ch; }
 .vivo .vivo-previa-txt.corto { font-size: 0.88rem; color: var(--text-dim); margin-top: 0.5rem; }
 

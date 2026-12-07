@@ -313,17 +313,41 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // relato (tienen `key` propia) y el relato volvía a montarse en el minuto 1
   // del cuarto que se acababa de cerrar (dic 2026).
   const conIncidencia = !!live?.pendingIncident && sinReloj;
+  // Lo que decidiste en la pelota muerta, que va debajo de la última jugada.
+  const pendientes = live?.pendingSubNotes.length ?? 0;
   useEffect(() => {
     if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
     if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
     // Hasta la última jugada (la chicharra con el marcador), no hasta las
-    // notas del cuarto, que mezclan lo del arranque con lo del cierre.
+    // notas del cuarto, que mezclan lo del arranque con lo del cierre; o hasta
+    // lo que decidiste en la pelota muerta, si hay.
     const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
-    const ultima = jugadas[jugadas.length - 1] ?? bloque;
-    panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - panel.getBoundingClientRect().bottom;
-  }, [cierres, sinReloj, tramosEnCurso, conIncidencia]);
+    const ultima = bloque.querySelector<HTMLElement>('.vivo-pendientes') ?? jugadas[jugadas.length - 1] ?? bloque;
+    // Contra lo que se ve del panel: si la página quedó corrida (la incidencia
+    // la baja para entrar entera), el pie fijo tapa el final del relato. Y
+    // después de que la página se acomode (al cerrar la incidencia el
+    // contenido se achica y el relato se vuelve a medir).
+    const alinear = () => {
+      const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+      const fondo = Math.min(panel.getBoundingClientRect().bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity);
+      panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - fondo;
+    };
+    alinear();
+    const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
+    // El panel se vuelve a medir unos milisegundos después (a 1366x768 pasa
+    // de 195 a 93 px al cerrar la incidencia): se realinea si cambia de alto
+    // en ese rato, y después el scroll queda en manos del jugador.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(alinear);
+    ro?.observe(panel);
+    const fin = window.setTimeout(() => ro?.disconnect(), 700);
+    return () => {
+      cancelAnimationFrame(id);
+      ro?.disconnect();
+      window.clearTimeout(fin);
+    };
+  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes]);
 
   const jugarCuarto = () => {
     if (!live) return;
@@ -997,6 +1021,24 @@ export function PartidoVivo({ state, dispatch }: Props) {
                               </span>
                             </div>
                           ))}
+                        </div>
+                      )}
+                      {/* Lo que decidiste en la pelota muerta (la incidencia,
+                          los cambios a mano) se ve enseguida, debajo de la
+                          última jugada: antes quedaba guardado hasta el cuarto
+                          siguiente y la decisión no tenía respuesta (dic 2026). */}
+                      {k === 0 && (!reloj || reloj.pausa) && live.pendingSubNotes.length > 0 && (
+                        <div className="vivo-pendientes">
+                          <div className="vivo-pend-cab">
+                            {live.enCurso ? 'En la pelota muerta' : regularPlayed >= 4 ? 'Para el suplementario' : `Para el ${Q_LABELS[regularPlayed]} cuarto`}
+                          </div>
+                          <ul className="vivo-notas">
+                            {live.pendingSubNotes.map((n, j) => (
+                              <li key={j}>
+                                <TextoConIcono text={n} />
+                              </li>
+                            ))}
+                          </ul>
                         </div>
                       )}
                       {notas.length > 0 && (
