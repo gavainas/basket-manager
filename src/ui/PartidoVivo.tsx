@@ -1130,9 +1130,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   }
                   onClick={pedirMinuto}
                 >
-                  ⏱ Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
+                  <Icon name="reloj" size={14} /> Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
                 </button>
-                <button onClick={saltar}>Saltar el cuarto ⏭</button>
+                <button onClick={saltar}>Saltar el cuarto <Icon name="semana" size={14} /></button>
                 <button className="primary v1-cta" onClick={pausar}>
                   {reloj.pausa ? '▶ Seguir' : '❚❚ Pausar'}
                 </button>
@@ -1140,7 +1140,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
             ) : !live.finished ? (
               <>
                 <button disabled={!!live.pendingIncident || simulando} title="Juega lo que falta de corrido, con tu plan de cambios (o el DT). Se frena sola si hay una incidencia." onClick={() => setSimulando(true)}>
-                  {simulando ? 'Simulando…' : 'Simular el partido ⏩'}
+                  {simulando ? 'Simulando…' : <>Simular el partido <Icon name="semana" size={14} /></>}
                 </button>
                 {/* Con una incidencia sin resolver, el motivo va en el botón
                     mismo, no en letra chica al lado (sep 2026). */}

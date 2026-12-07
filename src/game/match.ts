@@ -1752,16 +1752,16 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
   // "Demoledor" y "nos pasaron por arriba" son para diez o más: un 17-11 en un partido
   // que se ganó por uno se leía exagerado. De seis a nueve, el cuarto se ganó (o se
   // perdió) claro, y se dice así.
-  if (qDiff >= 10) notes.push(`Parcial demoledor: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
-  else if (qDiff >= 6) notes.push(`Cuarto ganado con claridad: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
-  else if (qDiff <= -10) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
-  else if (qDiff <= -6) notes.push(`Cuarto que se nos fue: ${q.for}-${q.against} en el ${Q_NAMES[qIndex]}.`);
+  if (qDiff >= 10) notes.push(`Parcial demoledor: ${q.for}-${q.against}.`);
+  else if (qDiff >= 6) notes.push(`Cuarto ganado con claridad: ${q.for}-${q.against}.`);
+  else if (qDiff <= -10) notes.push(`Nos pasaron por arriba: ${q.for}-${q.against}.`);
+  else if (qDiff <= -6) notes.push(`Cuarto que se nos fue: ${q.for}-${q.against}.`);
 
   const qTop = [...onCourt].sort((a, b) => (qPts[b.id] ?? 0) - (qPts[a.id] ?? 0))[0];
   // Desde 9, no desde 7: con el reparto en canastas (sep 2026) un jugador
   // llega a 7 u 8 en casi todos los cuartos y la nota salía 1,7 veces por
   // partido; con 9 sale una de cada dos y vuelve a ser un cuarto de racha.
-  if (qTop && (qPts[qTop.id] ?? 0) >= 9) notes.push(`${qTop.name} metió ${qPts[qTop.id]} puntos en el ${Q_NAMES[qIndex]}.`);
+  if (qTop && (qPts[qTop.id] ?? 0) >= 9) notes.push(`${qTop.name} metió ${qPts[qTop.id]} puntos en el cuarto.`);
 
   // Incidencias deportivas y arbitrales del cuarto.
   const star = onCourt.find((p) => p.id === live.starId) ?? onCourt[0];

@@ -307,6 +307,7 @@
 .semana-v1 .sem-accion-quien { grid-column: 2 / -1; font: 600 0.8rem / 1.3 var(--font-ui); color: var(--text); }
 .semana-v1 .sem-accion-quien::before { content: '→ '; color: var(--accent); }
 .semana-v1 .sem-accion.off .sem-accion-quien { opacity: 0.5; }
+.semana-v1 .sem-accion-porque { grid-column: 2 / -1; font: 400 0.8rem / 1.35 var(--font-ui); color: var(--text-dim, var(--text)); font-style: italic; }
 
 /* ================= 2 · Convocatoria ================= */
 .semana-v1 .sem-convoca-arriba {

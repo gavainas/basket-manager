@@ -15,6 +15,8 @@ import type { Rng } from './rng';
 export interface ActionAvailability {
   ok: boolean;
   reason?: string;
+  /** Por qué no, con nombres, cuando el motivo corto se puede leer como contradicción (va debajo, en el renglón de "a quién"). */
+  detalle?: string;
 }
 
 export interface ActionDef {
@@ -217,8 +219,23 @@ export const ACTIONS: ActionDef[] = [
     costLabel: 'Gratis (puede salir mal)',
     // Mira la misma lista que el informe del partido y el radar: si alguien
     // quedó caliente el sábado, el lunes está acá.
-    available: (s) =>
-      upsetPlayers(s).length > 0 ? { ok: true } : { ok: false, reason: 'No hay jugadores molestos' },
+    available: (s) => {
+      if (upsetPlayers(s).length > 0) return { ok: true };
+      // La bronca de nivel 1 es una anotación, no un molesto (auditoría §10),
+      // pero el informe de la noche dice "masticando bronca por sus minutos" y
+      // acá se leía "No hay jugadores molestos" (dic 2026). Se dice quiénes y
+      // cuándo la charla pasa a tener sentido.
+      const tibios = actives(s).filter((p) => (p.grievance?.level ?? 0) === 1);
+      if (tibios.length === 0) return { ok: false, reason: 'No hay jugadores molestos' };
+      const nombres = tibios.slice(0, 2).map((p) => p.name);
+      const quienes = tibios.length > 2 ? `${nombres.join(', ')} y ${tibios.length - 2 === 1 ? 'otro' : `otros ${tibios.length - 2}`}` : listaY(nombres);
+      const varios = tibios.length > 1;
+      return {
+        ok: false,
+        reason: 'Nadie caliente todavía',
+        detalle: `${quienes} ${varios ? 'mastican' : 'mastica'} bronca, todavía tibia: si lo que le${varios ? 's' : ''} molesta se repite, se calienta${varios ? 'n' : ''} y ahí la charla sirve.`,
+      };
+    },
     objetivo: (s) => {
       const target = upsetPlayers(s)[0];
       if (!target) return undefined;

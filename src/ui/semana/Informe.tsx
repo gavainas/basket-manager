@@ -25,7 +25,7 @@ import { cortoEnPlantel } from '../../game/nombres';
 import { ES_CANASTA_DECISIVA } from '../../game/relato';
 import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
-import { TextoConIcono } from '../Icon';
+import { Icon, TextoConIcono, partirEmoji } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
@@ -66,11 +66,20 @@ const CORTO: Record<PlayerEmotion, string> = {
 const CUANDO = /^(La previa|1er cuarto|2do cuarto|3er cuarto|4to cuarto|Suplementario): (.+)$/;
 function MomentoClave({ texto }: { texto: string }) {
   const m = CUANDO.exec(texto);
-  if (!m) return <span>{texto}</span>;
-  const resto = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  // La nota del motor puede traer su emoji adelante ("🚑 Viera sintió un
+  // tirón…"): en pantalla va el ícono de línea, como en el relato (dic 2026).
+  if (!m) return <span><TextoConIcono text={texto} /></span>;
+  const { icon, text } = partirEmoji(m[2]);
+  const resto = text.charAt(0).toUpperCase() + text.slice(1);
   return (
     <span>
-      <span className="inf-cuando">{m[1]}</span> {resto}
+      <span className="inf-cuando">{m[1]}</span>{' '}
+      {icon && (
+        <span className="txt-ico">
+          <Icon name={icon} size={13} />
+        </span>
+      )}
+      {resto}
     </span>
   );
 }

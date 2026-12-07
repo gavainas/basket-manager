@@ -354,6 +354,26 @@ describe('la charla baja la espuma, no cura (dic 2026)', () => {
   });
 });
 
+describe('la charla dice por qué todavía no (dic 2026)', () => {
+  it('con bronca recién empezada, no dice "No hay jugadores molestos": nombra a quién y cuándo sirve', () => {
+    const s: GameState = { ...partidaNueva(3), week: 3 };
+    for (const x of s.players) x.grievance = undefined;
+    for (const x of s.players) if (x.status === 'molesto' || x.status === 'al_borde') x.status = 'disponible';
+    expect(getAction('talk').available(s)).toEqual({ ok: false, reason: 'No hay jugadores molestos' });
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.grievance = { cause: 'minutos', level: 1, hits: 1, season: s.seasonNumber, sinceWeek: 2, lastHitWeek: 2 };
+    const r = getAction('talk').available(s);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('Nadie caliente todavía');
+    expect(r.detalle).toContain(p.name);
+    expect(r.detalle).toMatch(/mastica bronca, todavía tibia: si lo que le molesta se repite, se calienta/);
+    // Cuando se calienta, la charla se habilita y va con él.
+    p.grievance.level = 2;
+    expect(getAction('talk').available(s).ok).toBe(true);
+    expect(getAction('talk').objetivo?.(s)).toContain(p.name);
+  });
+});
+
 describe('nadie repite su frase en la temporada (dic 2026)', () => {
   it('en cinco temporadas, las frases repetidas por el mismo jugador son la excepción', () => {
     let repetidas = 0;

@@ -14,7 +14,7 @@ import type { CallUpEntry, GameState, Player, Position } from '../../game/types'
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
 import { getAction } from '../../game/actions';
-import { Icon, type IconName } from '../Icon';
+import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
@@ -91,7 +91,7 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
         ))}
       {report.highlights.map((h, i) => (
         <p key={i} className="v1-frase sem-cita">
-          {h}
+          <TextoConIcono text={h} />
         </p>
       ))}
     </section>

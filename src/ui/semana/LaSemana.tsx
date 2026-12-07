@@ -284,6 +284,7 @@ export function PlanningPanel({ state, dispatch }: Props) {
                 )}
                 <span className="sem-accion-desc">{a.description}</span>
                 {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}
+                {blocked && check.detalle && <span className="sem-accion-porque">{check.detalle}</span>}
               </button>
             );
           })}

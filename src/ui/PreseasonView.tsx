@@ -1477,13 +1477,13 @@ function NegotiationModal({ state, dispatch }: Props) {
           {hasGrudge && (
             <>
               {' '}
-              🧨 Y esta vez lo quiere en serio: <strong>el año pasado le prometiste y no cumpliste</strong>. "Palabra va, palabra viene, yo ya puse la mía", te dice.
+              <span className="txt-ico"><Icon name="rayo" size={13} /></span> Y esta vez lo quiere en serio: <strong>el año pasado le prometiste y no cumpliste</strong>. "Palabra va, palabra viene, yo ya puse la mía", te dice.
             </>
           )}
           {!hasGrudge && bronca && (
             <>
               {' '}
-              🧨 Se fue de vacaciones masticando bronca por <strong>{CAUSE_SHORT[bronca.cause]}</strong> y volvió con la cuenta hecha: "Este año, así no".
+              <span className="txt-ico"><Icon name="rayo" size={13} /></span> Se fue de vacaciones masticando bronca por <strong>{CAUSE_SHORT[bronca.cause]}</strong> y volvió con la cuenta hecha: "Este año, así no".
             </>
           )}
         </p>
