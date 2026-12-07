@@ -88,8 +88,8 @@ describe('el que se rompió en el partido no "sigue" en la enfermería (dic 2026
     hoy.timeline.push({ season: s.seasonNumber, week: s.week, kind: 'lesion', text: 'Se lesionó en pleno partido: se dobló el tobillo.' });
     const textos = watchItems(s).map((i) => i.text).join(' | ');
     expect(textos).toContain(`${hoy.name} salió lesionado del partido: 2 semanas afuera.`);
-    expect(textos).toContain(`${antes.name} sigue en la enfermería.`);
-    expect(watchItems({ ...s, phase: 'planning' }).map((i) => i.text).join(' | ')).toContain('2 jugadores siguen en la enfermería');
+    expect(textos).toContain(`${antes.name} sigue en la enfermería: le faltan 2 semanas.`);
+    expect(watchItems({ ...s, phase: 'planning' }).map((i) => i.text).join(' | ')).toContain(`${hoy.name} y ${antes.name} siguen en la enfermería`);
   });
 });
 

@@ -220,7 +220,14 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'fisico',
         cls: 'warn',
-        text: `${siguen.length === 1 ? `${siguen[0].name} sigue` : `${siguen.length} jugadores siguen`} en la enfermería.`,
+        // Con cuánto le falta, como el chip de la fila ("Lesión · 2 sem"): el
+        // aviso solo no decía si era para una fecha o para la temporada.
+        text:
+          siguen.length === 1
+            ? `${siguen[0].name} sigue en la enfermería: le ${siguen[0].injuryWeeks === 1 ? 'falta una semana' : `faltan ${siguen[0].injuryWeeks} semanas`}.`
+            : siguen.length === 2
+              ? `${listaY(siguen.map((p) => p.name))} siguen en la enfermería.`
+              : `${siguen.length} jugadores siguen en la enfermería.`,
         tile: 'plantilla',
         who: siguen.map((p) => p.id),
       });
