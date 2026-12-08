@@ -62,6 +62,11 @@ const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'P
 const POS_ABBR: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A', 'Ala-Pívot': 'AP', Pívot: 'P' };
 const Q_LABELS = ['1er', '2do', '3er', '4to'];
 
+/** "Suplementario", "2° suplementario"…: el período i (desde 4) del partido. */
+function nombreSuplementario(i: number): string {
+  return i <= 4 ? 'Suplementario' : `${i - 3}° suplementario`;
+}
+
 const shortName = apellido;
 
 /** El apellido en la cancha, con la inicial si otro del plantel se apellida igual ("M. Techera"). */
@@ -443,7 +448,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
   const segundosReloj = reloj ? Math.floor(Math.min(relojFin, reloj.t) * 60 + 1e-6) : 0;
   const tiempoReloj = `${Math.floor(segundosReloj / 60)}:${String(segundosReloj % 60).padStart(2, '0')}`;
-  const nombreCuarto = (i: number) => (played[i]?.overtime ? 'Suplementario' : `${Q_LABELS[Math.min(i, 3)]} cuarto`);
+  const nombreCuarto = (i: number) => (played[i]?.overtime || i >= 4 ? nombreSuplementario(i) : `${Q_LABELS[Math.min(i, 3)]} cuarto`);
   const minutoEnCurso = live.enCurso ? arranqueDelCuarto(live, cuartosCerrados) + largoDelTramo(live.enCurso) * (live.enCurso.tramos?.length ?? 0) : 0;
   const momento = reloj
     ? `${nombreCuarto(reloj.q)} · ${tiempoReloj}${reloj.pausa ? ' · pausado' : ''}`
@@ -456,7 +461,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
           : regularPlayed === 2 && !hasOT
             ? 'Entretiempo'
             : hasOT
-              ? 'Suplementario'
+              ? `Fin del ${nombreSuplementario(cuartosCerrados - 1).toLowerCase()}`
               : `Fin del ${Q_LABELS[Math.min(regularPlayed, 4) - 1]} cuarto`;
 
   const byId = (id: string) => state.players.find((p) => p.id === id)!;
@@ -739,7 +744,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
         ? 'La táctica entra en la próxima pelota muerta.'
         : live.quarters.length === 0
           ? 'La táctica que elijas arranca con el salto; el rival también juega.'
-          : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
+          : live.quarters.length >= 4
+            ? 'La táctica se aplica desde el suplementario; el rival también juega.'
+            : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
       <b>Espacio</b> juega.
     </>
   );
@@ -791,8 +798,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 </span>
               ))}
               {hasOT && (
-                <span className="jugado">
-                  <b>PR</b> {reloj ? '–' : `${played.find((q) => q.overtime)!.for}-${played.find((q) => q.overtime)!.against}`}
+                <span className={reloj || live.enCurso?.overtime ? 'on' : 'jugado'}>
+                  <b>PR</b>{' '}
+                  {reloj
+                    ? '–'
+                    : `${played.filter((q) => q.overtime).reduce((t, q) => t + q.for, 0)}-${played.filter((q) => q.overtime).reduce((t, q) => t + q.against, 0)}`}
                 </span>
               )}
             </span>
@@ -999,7 +1009,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   return (
                     <div key={i} className={`vivo-q${enVivo ? ' en-vivo' : ''}`}>
                       <div className="vivo-q-cab">
-                        <b>{q.overtime ? 'Suplementario' : `${Q_LABELS[i]} cuarto`}</b>
+                        <b>{q.overtime ? nombreSuplementario(i) : `${Q_LABELS[i]} cuarto`}</b>
                         <span className="vivo-q-parcial">{parcialQ}</span>
                         {enVivo && <span className="vivo-q-vivo">● en juego</span>}
                         <span className="vivo-q-tactica">
@@ -1188,7 +1198,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 >
                   <Icon name="reloj" size={14} /> Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
                 </button>
-                <button onClick={saltar}>Saltar el cuarto <Icon name="semana" size={14} /></button>
+                <button onClick={saltar}>{cuartosCerrados >= 4 ? 'Saltar el suplementario' : 'Saltar el cuarto'} <Icon name="semana" size={14} /></button>
                 <button className="primary v1-cta" onClick={pausar}>
                   {reloj.pausa ? '▶ Seguir' : '❚❚ Pausar'}
                 </button>
@@ -1203,9 +1213,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 <button className="primary v1-cta" disabled={!!live.pendingIncident || simulando} onClick={jugarCuarto}>
                   {live.pendingIncident
                     ? 'Resolvé la incidencia primero'
-                    : live.enCurso
-                      ? `▶ Seguir el ${Q_LABELS[Math.min(regularPlayed, 3)]} cuarto`
-                      : `▶ Jugar el ${Q_LABELS[Math.min(regularPlayed, 3)]} cuarto`}
+                    : `▶ ${live.enCurso ? 'Seguir' : 'Jugar'} el ${(cuartosCerrados >= 4 ? nombreSuplementario(cuartosCerrados) : `${Q_LABELS[Math.min(regularPlayed, 3)]} cuarto`).toLowerCase()}`}
                 </button>
               </>
             ) : (

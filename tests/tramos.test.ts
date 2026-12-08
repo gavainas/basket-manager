@@ -185,3 +185,60 @@ describe('el minuto pedido se nota (P0-14, dic 2026)', () => {
     expect(dif / n).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('el suplementario se juega (P1-02, dic 2026)', () => {
+  /** Un partido que terminó empatado los 40 minutos, jugado por el reducer. */
+  function conSuplementario(): GameState[] {
+    const out: GameState[] = [];
+    for (let seed = 1; seed <= 400 && out.length < 3; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      s = jugarPartidoEntero(s);
+      if (s.live!.quarters.some((q) => q.overtime)) out.push(s);
+    }
+    return out;
+  }
+  const partidos = conSuplementario();
+
+  it('aparece en algunos partidos y se juega por tramos, con planilla, piernas y minutos', () => {
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s of partidos) {
+      const live = s.live!;
+      expect(live.finished).toBe(true);
+      const regulares = live.quarters.filter((q) => !q.overtime);
+      const sup = live.quarters.filter((q) => q.overtime);
+      expect(regulares).toHaveLength(4);
+      // Al cierre de los 40 minutos estaban iguales.
+      const f40 = regulares.reduce((t, q) => t + q.for, 0);
+      const a40 = regulares.reduce((t, q) => t + q.against, 0);
+      expect(f40).toBe(a40);
+      for (const q of sup) {
+        expect(q.tramos).toHaveLength(TRAMOS_POR_CUARTO);
+        expect(q.tramos!.reduce((t, x) => t + x.for, 0)).toBe(q.for);
+        expect(Object.values(q.box!).reduce((t, n) => t + n, 0)).toBe(q.for);
+        // Cinco minutos: menos puntos que un cuarto, pero puntos al fin.
+        expect(q.for + q.against).toBeGreaterThan(0);
+        expect(q.for + q.against).toBeLessThan(40);
+      }
+      // El partido no termina empatado.
+      const m = marcador(live);
+      expect(m.f).not.toBe(m.a);
+      // Los minutos suman 40 más cinco por suplementario, de a cinco jugadores.
+      const total = Object.values(live.minutes).reduce((t, n) => t + n, 0);
+      expect(Math.round(total)).toBe(5 * (40 + 5 * sup.length));
+      // El relato del suplementario tiene sus jugadas.
+      const qi = live.quarters.findIndex((q) => q.overtime);
+      expect(jugadasDelCuarto(s, live, qi).length).toBeGreaterThan(0);
+      expect(live.quarters[qi].notes.some((n) => /uplementario/.test(n))).toBe(true);
+    }
+  });
+
+  it('el informe lo cuenta: el partido cierra con el resultado del suplementario', () => {
+    for (const s0 of partidos) {
+      const s = paso(s0, { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      expect(m.scoreFor).not.toBe(m.scoreAgainst);
+      expect(m.quarters.length).toBe(s0.live!.quarters.length);
+    }
+  });
+});

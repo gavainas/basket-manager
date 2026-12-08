@@ -1657,6 +1657,21 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     }
   }
 
+  // El suplementario (P1-02, dic 2026): cinco minutos jugados por el mismo
+  // motor, con las piernas, las faltas y las decisiones que se traen. Si
+  // vuelve a quedar empatado, hay otro.
+  const overtime = qIndex >= 4;
+  if (overtime) {
+    const n = qIndex - 3;
+    notes.push(
+      // Sin "Suplementario:" adelante: el informe ya lo pone de rótulo.
+      n === 1
+        ? 'Cinco minutos más, con las piernas que quedan.'
+        : 'Siguen empatados y nadie se quiere ir: cinco minutos más.'
+    );
+  }
+  const escala = overtime ? M.otMinutes / M.quarterMinutes : 1;
+
   // Lo que se decide una vez por cuarto.
   const presionRota = rng.chance(
     M.presionBreakBase + Math.max(0, rival.strength - 55) * M.presionBreakStrength + (rival.style === 'corredores' ? 0.12 : 0)
@@ -1708,8 +1723,9 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     rachaOurPts,
     rachaRivalAt,
     rachaRivalPts,
-    rebQ: rng.int(M.boxRebMin, M.boxRebMax),
-    astQ: rng.int(M.boxAstMin, M.boxAstMax) + (live.attack === 'equipo' ? M.equipoAstExtra : 0),
+    rebQ: Math.round(rng.int(M.boxRebMin, M.boxRebMax) * escala),
+    astQ: Math.round((rng.int(M.boxAstMin, M.boxAstMax) + (live.attack === 'equipo' ? M.equipoAstExtra : 0)) * escala),
+    escala,
     rebBox: {},
     carryFor: 0,
     carryAgainst: 0,
@@ -1747,6 +1763,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     box: {},
     onCourt: [...live.onCourt],
     tramos: [],
+    ...(overtime ? { overtime: true } : {}),
     ctx,
   };
 }
@@ -1813,44 +1830,34 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
     box: qPts,
     onCourt: [...live.onCourt],
     tramos: q.tramos,
+    ...(q.overtime ? { overtime: true } : {}),
   });
   delete live.enCurso;
 
   // --- Final y suplementario ---
-  if (qIndex === 3) {
+  // Empatados al cierre del 4° cuarto (o de un suplementario), se juega otro
+  // suplementario: el próximo tramo lo arranca con su nota. Después de cinco
+  // (no pasa nunca), el que tuvo más ataque en el último tramo mete un libre.
+  if (qIndex >= 3) {
     const { f: totalFor, a: totalAgainst } = marcador(live);
-    if (totalFor === totalAgainst) {
-      let ourOT = rng.int(5, 10);
-      let rivalOT = rng.int(5, 10);
-      if (ourOT === rivalOT) {
-        if (ctx.lastAtk >= ctx.rivalEff) ourOT += rng.int(1, 3);
-        else rivalOT += rng.int(1, 3);
-      }
-      for (const id of live.onCourt) live.minutes[id] = (live.minutes[id] ?? 0) + M.otMinutes;
-      const perfOf = (id: string) => live.perfs[id] ?? 50;
-      const otPts = distributeBaskets(
-        ourOT,
-        live.onCourt.map((id) => ({ id, w: perfOf(id) })),
-        rng
+    const suplementarios = live.quarters.filter((x) => x.overtime).length;
+    if (totalFor === totalAgainst && suplementarios < MAX_SUPLEMENTARIOS) {
+      live.pendingSubNotes.push(
+        suplementarios === 0 ? `Empate en ${totalFor}: hay suplementario.` : `Otra vez iguales, ${totalFor}-${totalAgainst}: otro suplementario.`
       );
-      for (const id of live.onCourt) {
-        const st = live.stats[id] ?? (live.stats[id] = { pts: 0, reb: 0, ast: 0 });
-        st.pts += otPts[id] ?? 0;
-      }
-      live.quarters.push({
-        for: ourOT,
-        against: rivalOT,
-        defense: live.defense,
-        attack: live.attack,
-        overtime: true,
-        box: otPts,
-        onCourt: [...live.onCourt],
-        notes: [ourOT > rivalOT ? 'De infarto: lo ganamos con carácter.' : 'De infarto: se escapó en el final.'],
-      });
+      return;
+    }
+    if (totalFor === totalAgainst) {
+      const ultimo = live.quarters[live.quarters.length - 1];
+      if (ctx.lastAtk >= ctx.rivalEff) ultimo.for += 1;
+      else ultimo.against += 1;
     }
     live.finished = true;
   }
 }
+
+/** Tope de suplementarios: cinco, y el que sigue lo define un libre. */
+const MAX_SUPLEMENTARIOS = 5;
 
 /** Cómo se anuncia cada pizarra nuestra cuando cambia (la nota abre con 📋 y cae en la pelota muerta). */
 const PIZARRA_DEFENSA: Record<DefenseTactic, string> = {
@@ -1923,7 +1930,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // fondo (en cualquier tramo, no sólo al arrancar); si le metimos un parcial
   // en los últimos tramos, pide minuto para cortarlo.
   const { f: sumFor, a: sumAgainst } = marcador(live);
-  if (qIndex === 3 && !live.rivalPush && sumFor - sumAgainst >= M.pushDeficit) {
+  if (qIndex >= 3 && !live.rivalPush && sumFor - sumAgainst >= M.pushDeficit) {
     live.rivalPush = true;
     for (const id of live.onCourt) live.playerFresh[id] = clamp(freshOf(id) - M.pushFreshCost);
     const n = `${rival.name} adelantó líneas y presiona a toda cancha: hay que aguantar el cierre.`;
@@ -2012,8 +2019,10 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // los restos decimales del tramo anterior, así el cuarto suma lo mismo que
   // antes de partirlo. ---
   const pace = live.attack === 'correr' ? M.correrPace : 0;
-  const qBase = BALANCE.match.baseScore / 4 + pace;
-  const diffQ = ((atkT - ctx.rivalEff) * BALANCE.match.strengthToPoints) / 4 + ctx.luck + ctx.momentumPts;
+  // En el suplementario cada tramo es de un minuto: la mitad de todo.
+  const escala = ctx.escala ?? 1;
+  const qBase = (BALANCE.match.baseScore / 4 + pace) * escala;
+  const diffQ = (((atkT - ctx.rivalEff) * BALANCE.match.strengthToPoints) / 4 + ctx.luck + ctx.momentumPts) * escala;
   const eOur = (qBase + diffQ / 2) / K + rng.range(-0.7, 0.7) + ctx.carryFor;
   const eRiv = ((qBase - diffQ / 2) * defT) / K + rng.range(-0.7, 0.7) + ctx.carryAgainst;
   let ourT = Math.max(0, Math.round(eOur));
@@ -2072,11 +2081,11 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
     if (live.attack === 'correr') drain += M.correrDrainExtra;
     if (defRival === 'presion') drain += M.rivalDefensa.presionDesgasteNuestro;
     drain += Math.max(0, 60 - p.physical) * M.playerDrainLowPhysical;
-    live.playerFresh[p.id] = clamp(freshOf(p.id) - drain / K);
-    live.minutes[p.id] = (live.minutes[p.id] ?? 0) + M.quarterMinutes / K;
+    live.playerFresh[p.id] = clamp(freshOf(p.id) - (drain / K) * escala);
+    live.minutes[p.id] = (live.minutes[p.id] ?? 0) + (M.quarterMinutes / K) * escala;
   }
   for (const id of live.squad) {
-    if (!live.onCourt.includes(id)) live.playerFresh[id] = clamp((live.playerFresh[id] ?? 70) + M.benchRecovery / K);
+    if (!live.onCourt.includes(id)) live.playerFresh[id] = clamp((live.playerFresh[id] ?? 70) + (M.benchRecovery / K) * escala);
   }
   let rivalDrain = rival.style === 'corredores' ? M.rivalDrain - 2 : M.rivalDrain;
   if (live.defense === 'hombre') rivalDrain += M.hombreRivalDrain;
@@ -2085,7 +2094,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   if (defRival === 'presion') rivalDrain += M.rivalDefensa.presionDesgasteRival;
   // Si vinieron cortos de banco, se funden más rápido.
   if ((live.rivalSquad?.presentCount ?? 10) <= 6) rivalDrain += 2;
-  live.rivalFreshness = clamp(live.rivalFreshness - rivalDrain / K);
+  live.rivalFreshness = clamp(live.rivalFreshness - (rivalDrain / K) * escala);
 
   // Lesiones en cancha: correr fundido o defender a los golpes pasa factura,
   // y a los frágiles les pasa más seguido. Sale de la cancha y queda de baja.
@@ -2095,7 +2104,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
     const injuryDiffMult = BALANCE.absenceDifficulty[s.absenceDifficulty ?? 'medio'].injury;
     for (const p of onCourt) {
       const frag = fragilityOf(p);
-      let injChance = (M.matchInjuryBase * (0.5 + frag / 60) * injuryDiffMult) / K;
+      let injChance = ((M.matchInjuryBase * (0.5 + frag / 60) * injuryDiffMult) / K) * escala;
       if (freshOf(p.id) < 35) injChance *= M.matchInjuryTiredMult;
       injChance *= live.riesgoLesion?.[p.id] ?? 1;
       if (aggressiveDef) injChance *= M.matchInjuryAggressiveMult;
@@ -2182,7 +2191,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   // Desgaste según minutos realmente jugados; la defensa agresiva suma cansancio
   // extra (la presión a toda cancha gasta el doble que la marca hombre).
-  const totalMinutes = 40 + (live.quarters.some((q) => q.overtime) ? M.otMinutes : 0);
+  const totalMinutes = 40 + live.quarters.filter((q) => q.overtime).length * M.otMinutes;
   const hombreQ = live.quarters.filter((q) => !q.overtime && q.defense === 'hombre').length;
   const presionQ = live.quarters.filter((q) => !q.overtime && q.defense === 'presion').length;
   const extraWear = hombreQ * M.hombreWearPerQuarter + presionQ * M.hombreWearPerQuarter * 2;
@@ -2603,7 +2612,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // Lo de la previa cae en las notas del 1er cuarto, pero pasó antes del salto.
   const previa = new Set(live.previa ?? []);
   const highlights = live.quarters.flatMap((q, i) => {
-    const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
+    const etiqueta = q.overtime ? (i === 4 ? 'Suplementario' : `${i - 3}° suplementario`) : Q_NAMES[i];
     const notas = q.notes
       .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
