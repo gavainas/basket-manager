@@ -36,9 +36,13 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el p
 **Bloque del 8/12 (PR #53, para revisar):** hechos P0-06 (guardado con respaldo, archivo y
 los tres casos), P0-05 (desempate y evaluación con el tamaño de la liga), P0-27, P0-02 (el
 sponsor cruza el verano), P0-17 y P0-16 (progresión visible), P0-12, P0-14 (el minuto se
-nota), P0-10, P0-08 (`sim:carreralarga` en el CI), P1-03 (texto), P1-16, P1-18 y P1-20.
+nota), P0-10, P0-08 (`sim:carreralarga` en el CI), P0-21 (PNG fuera de `public/`), P0-23
+(el README), P1-02 (el suplementario se juega), P1-03 (texto), P1-07 (el nombre del club),
+P1-16, P1-18 y P1-20.
 Comprobados ya hechos de antes: P0-24, P0-25, P0-26, P1-19 (Quinteto y partido a
-1280×720). Con eso, la semana queda adelantada: lo que sigue en la lista de la semana está
+1280×720), P1-11 (partido a 1366×768) y los atajos de P1-14. Quedan sin hacer, sin
+bloqueo pero grandes: P1-12 (emojis fuera del motor: toca el relato), P1-13 (partir el
+chunk del juego) y P1-04 (incidencias en el sim). Con eso, la semana queda adelantada: lo que sigue en la lista de la semana está
 bloqueado por decisiones (abajo).
 
 **Bloqueado, esperando a Gabi** (preguntas concretas):
