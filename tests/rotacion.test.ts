@@ -496,3 +496,16 @@ describe('la sugerencia del quinteto respeta la titularidad prometida (P1-18, di
     expect(probadas).toBeGreaterThan(0);
   });
 });
+
+describe('la táctica elegida antes del salto se juega desde el 1er cuarto (P1-03, dic 2026)', () => {
+  it('presión y correr antes del salto: el primer tramo ya se juega así', () => {
+    let s = hastaElPartido(11);
+    expect(s.live!.quarters).toHaveLength(0);
+    s = paso(s, { type: 'SET_TACTIC', defense: 'presion', attack: 'correr' });
+    if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+    s = paso(s, { type: 'PLAY_TRAMO' });
+    const tramo = s.live!.enCurso!.tramos![0];
+    expect(tramo.defense).toBe('presion');
+    expect(tramo.attack).toBe('correr');
+  });
+});

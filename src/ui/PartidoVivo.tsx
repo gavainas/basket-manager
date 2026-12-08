@@ -735,7 +735,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
         </>
       )}
       Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}
-      {live.enCurso ? 'La táctica entra en la próxima pelota muerta.' : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
+      {live.enCurso
+        ? 'La táctica entra en la próxima pelota muerta.'
+        : live.quarters.length === 0
+          ? 'La táctica que elijas arranca con el salto; el rival también juega.'
+          : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
       <b>Espacio</b> juega.
     </>
   );
