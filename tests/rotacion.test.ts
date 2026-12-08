@@ -84,6 +84,30 @@ describe('T4 · jugar con cinco dejó de ser el default', () => {
     s = cuarto(s);
     expect(s.live!.quarters[2].notes.some((n) => /Plan de cambios: vuelven los titulares/.test(n))).toBe(true);
   });
+
+  it('un cambio a mano en una pelota muerta, con el cuarto en juego, no frena el plan del siguiente (P0-12)', () => {
+    let s = hastaElPartido(11);
+    // Se juega el 1er cuarto hasta el tercer tramo y ahí se hace un cambio.
+    for (let i = 0; i < 3; i++) {
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      s = paso(s, { type: 'PLAY_TRAMO' });
+    }
+    expect(s.live!.enCurso).toBeTruthy();
+    const sale = s.live!.onCourt[0];
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: sale, inId: entra });
+    expect(s.live!.onCourt).toContain(entra);
+    expect(s.live!.manualBreak).toBe(false);
+    // Termina el 1er cuarto y arranca el 2°: entra la unidad de piernas frescas.
+    let guard = 0;
+    while (s.live!.quarters.length < 2) {
+      if (++guard > 20) throw new Error('el cuarto no termina');
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      else s = paso(s, { type: 'PLAY_TRAMO' });
+    }
+    expect(s.live!.quarters[1].notes.some((n) => /respeta los cambios/.test(n))).toBe(false);
+    expect(s.live!.quarters[1].notes.some((n) => /Plan de cambios/.test(n))).toBe(true);
+  });
 });
 
 const POSICIONES: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];

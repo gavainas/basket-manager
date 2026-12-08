@@ -835,7 +835,10 @@ export function substitute(state: GameState, outId: string, inId: string): GameS
       starName: star.name,
       // Si la referencia elegida fue la que salió, se suelta.
       starLocked: !!live.starLocked && onCourt.includes(star.id) && star.id === live.starId,
-      manualBreak: true,
+      // Sólo un cambio hecho en el descanso entre cuartos frena el plan del
+      // cuarto que viene (P0-12): el de una pelota muerta a mitad de cuarto ya
+      // se jugó ese cuarto, y la unidad del siguiente entra como estaba previsto.
+      manualBreak: !!live.manualBreak || !live.enCurso,
       heldOut: (live.heldOut ?? []).filter((id) => id !== inId),
       pendingSubNotes: [...live.pendingSubNotes, `Cambio: entra ${inP.name} por ${outP.name}.`],
     },
@@ -866,7 +869,8 @@ export const PLAN_LABELS: Record<MatchPlan, string> = {
  * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
  * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
  * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
- * se pisa), y en el siguiente vuelve a rotar.
+ * se pisa), y en el siguiente vuelve a rotar. Uno hecho en una pelota muerta,
+ * con el cuarto en juego, no lo frena.
  */
 function applyMatchPlan(s: GameState, live: LiveMatchState): void {
   const manual = live.manualBreak;
@@ -1033,7 +1037,8 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
   live.heldOut = (live.heldOut ?? []).filter((id) => !five.includes(id));
   const changed = five.some((id) => !live.onCourt.includes(id));
   live.onCourt = five;
-  live.manualBreak = true;
+  // Como con un cambio suelto: sólo frena el plan si se eligió en el descanso.
+  live.manualBreak = !!live.manualBreak || !live.enCurso;
   refreshStar(s, live);
   if (changed) live.pendingSubNotes.push(`↺ A la cancha la unidad "${PRESET_LABELS[preset]}".`);
   return s;
