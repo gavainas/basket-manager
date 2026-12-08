@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameReducer, type GameAction } from './state/gameReducer';
 import { Portada } from './ui/Portada';
-import { loadGame, saveGame, saveStatus } from './persistence/storage';
+import { backupSave, loadGame, saveGame, saveStatus } from './persistence/storage';
 import { MatchClockContext, visibleScore, type Reloj } from './ui/matchPresentation';
 import { Hub } from './ui/Hub';
 import { ClubView } from './ui/ClubView';
@@ -249,15 +249,23 @@ export default function App() {
 
   if (!state) {
     const startNew = (action: GameAction) => {
-      // También avisa si el guardado es de una versión ilegible: pisa igual.
-      if (saveStatus() !== 'none') {
+      // También avisa si el guardado es de una versión ilegible: pisa igual,
+      // pero antes queda en el respaldo (se recupera desde "Gestionar partida").
+      const status = saveStatus();
+      if (status !== 'none') {
         setConfirmReq({
           title: 'Hay una partida guardada',
-          message: 'Si empezás de nuevo, la partida guardada se sobrescribe y se pierde.',
+          message:
+            status === 'future'
+              ? 'La partida guardada es de una versión más nueva: recargá la página para seguirla. Si empezás de nuevo acá, queda sólo en el respaldo.'
+              : 'Si empezás de nuevo, la partida guardada se sobrescribe. Queda en el respaldo, y se recupera desde «Gestionar partida».',
           confirmLabel: 'Empezar de nuevo',
           danger: true,
           icon: 'alerta',
-          onConfirm: () => dispatch(action),
+          onConfirm: () => {
+            backupSave('nueva');
+            dispatch(action);
+          },
         });
         return;
       }

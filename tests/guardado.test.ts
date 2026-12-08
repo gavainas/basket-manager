@@ -1,7 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WORLD_DIVISION_IDS } from '../src/data/worldData';
 import { createNewGame, SAVE_VERSION } from '../src/game/week';
-import { clearSave, loadGame, saveGame, saveStatus } from '../src/persistence/storage';
+import {
+  backupInfo,
+  backupSave,
+  clearSave,
+  exportFileName,
+  exportSave,
+  importSave,
+  loadGame,
+  readSave,
+  restoreBackup,
+  saveGame,
+  saveStatus,
+} from '../src/persistence/storage';
 
 /** Un localStorage de mentira: el motor no lo tiene y los tests corren en Node. */
 const store = new Map<string, string>();
@@ -36,17 +48,28 @@ describe('guardar y cargar', () => {
     expect(saveStatus()).toBe('none');
   });
 
-  it('un save de una versión que esta build no conoce se declara incompatible, no se pisa', () => {
+  it('un save de una versión más nueva que esta build se declara futuro, no se pisa', () => {
     const s = { ...createNewGame(123), saveVersion: SAVE_VERSION + 1 };
     store.set(KEY, JSON.stringify(s));
     expect(loadGame()).toBeNull();
-    expect(saveStatus()).toBe('incompatible');
+    expect(saveStatus()).toBe('future');
+    expect(store.get(KEY)).toBe(JSON.stringify(s));
   });
 
-  it('un save roto no tira el juego abajo', () => {
+  it('un save de antes de lo que se sabe migrar se declara viejo', () => {
+    store.set(KEY, JSON.stringify({ ...createNewGame(123), saveVersion: 1 }));
+    expect(loadGame()).toBeNull();
+    expect(saveStatus()).toBe('old');
+  });
+
+  it('un save roto no tira el juego abajo y se declara roto', () => {
     store.set(KEY, '{esto no es json');
     expect(loadGame()).toBeNull();
-    expect(saveStatus()).toBe('incompatible');
+    expect(saveStatus()).toBe('broken');
+    for (const raro of ['null', '[]', '42', '{"saveVersion":"x"}', `{"saveVersion":${SAVE_VERSION}}`]) {
+      store.set(KEY, raro);
+      expect(saveStatus(), raro).toBe('broken');
+    }
   });
 
   it('un save de antes de la planilla del rival carga igual: el informe viejo no la tiene y no rompe', () => {
@@ -108,5 +131,138 @@ describe('guardar y cargar', () => {
       else expect(Array.isArray(s!.worldDivisions[id])).toBe(true);
     }
     expect(s!.world.clubs.length).toBeGreaterThan(0);
+  });
+
+  it('migrar deja el original en el respaldo, y el respaldo se puede recuperar', () => {
+    const viejo = createNewGame(321) as unknown as Record<string, unknown>;
+    viejo.saveVersion = 21;
+    const original = JSON.stringify(viejo);
+    store.set(KEY, original);
+
+    const s = loadGame();
+    expect(s!.saveVersion).toBe(SAVE_VERSION);
+    const info = backupInfo();
+    expect(info?.motivo).toBe('migracion');
+    expect(info?.status).toBe('ok');
+    expect(JSON.parse(store.get(`${KEY}-backup`)!).save).toBe(original);
+
+    // Se juega: el guardado automático pisa el original, el respaldo sigue.
+    saveGame(s!);
+    expect(loadGame()).not.toBeNull();
+    expect(JSON.parse(store.get(`${KEY}-backup`)!).save).toBe(original);
+  });
+
+  it('un save al día no genera respaldo al cargarse', () => {
+    saveGame(createNewGame(5));
+    loadGame();
+    expect(backupInfo()).toBeNull();
+  });
+
+  it('borrar y empezar otra dejan el respaldo; recuperarlo intercambia los casilleros', () => {
+    const a = createNewGame(1);
+    a.club.name = 'Club A';
+    saveGame(a);
+    clearSave();
+    expect(saveStatus()).toBe('none');
+    expect(backupInfo()?.motivo).toBe('borrado');
+    expect(backupInfo()?.state?.club.name).toBe('Club A');
+
+    expect(restoreBackup()).toBe(true);
+    expect(loadGame()?.club.name).toBe('Club A');
+    // No había nada guardado: el respaldo queda vacío.
+    expect(backupInfo()).toBeNull();
+
+    const b = createNewGame(2);
+    b.club.name = 'Club B';
+    backupSave('nueva');
+    saveGame(b);
+    expect(backupInfo()?.motivo).toBe('nueva');
+    expect(restoreBackup()).toBe(true);
+    expect(loadGame()?.club.name).toBe('Club A');
+    // La que se pisó al recuperar queda en el respaldo: se puede volver.
+    expect(backupInfo()?.motivo).toBe('recuperacion');
+    expect(backupInfo()?.state?.club.name).toBe('Club B');
+  });
+
+  it('el respaldo guarda también un save ilegible, tal cual', () => {
+    store.set(KEY, '{roto');
+    backupSave('nueva');
+    expect(backupInfo()?.status).toBe('broken');
+    expect(restoreBackup()).toBe(false);
+    expect(store.get(KEY)).toBe('{roto');
+  });
+
+  it('ida y vuelta por archivo: exportar, importar y seguir igual', () => {
+    const s = createNewGame(77);
+    saveGame(s);
+    const texto = exportSave()!;
+    clearSave();
+    store.clear();
+
+    const r = importSave(texto);
+    expect(r.ok).toBe(true);
+    expect(loadGame()).toEqual(s);
+    expect(backupInfo()).toBeNull();
+  });
+
+  it('importar sobre una partida la deja en el respaldo; un archivo malo no toca nada', () => {
+    const a = createNewGame(3);
+    saveGame(a);
+    const antes = store.get(KEY);
+
+    expect(importSave('no es json')).toEqual({ ok: false, problem: 'broken' });
+    expect(importSave(JSON.stringify({ ...a, saveVersion: SAVE_VERSION + 3 }))).toEqual({ ok: false, problem: 'future' });
+    expect(importSave(JSON.stringify({ ...a, saveVersion: 1 }))).toEqual({ ok: false, problem: 'old' });
+    expect(store.get(KEY)).toBe(antes);
+    expect(backupInfo()).toBeNull();
+
+    const b = createNewGame(4);
+    expect(importSave(JSON.stringify(b)).ok).toBe(true);
+    expect(loadGame()).toEqual(b);
+    expect(backupInfo()?.motivo).toBe('importacion');
+    expect(backupInfo()?.state).toEqual(a);
+  });
+
+  it('un archivo viejo se importa migrado', () => {
+    const viejo = createNewGame(9) as unknown as Record<string, unknown>;
+    viejo.saveVersion = 21;
+    const r = importSave(JSON.stringify(viejo));
+    expect(r.ok).toBe(true);
+    expect(JSON.parse(store.get(KEY)!).saveVersion).toBe(SAVE_VERSION);
+  });
+
+  it('el nombre del archivo exportado es legible y sin caracteres raros', () => {
+    const s = createNewGame(1);
+    s.club.name = 'Atlético Ñandú & Cía.';
+    s.seasonNumber = 3;
+    expect(exportFileName(s, new Date('2026-12-08T10:00:00Z'))).toBe('basket-manager-atletico-nandu-cia-t3-2026-12-08.json');
+    expect(exportFileName(null, new Date('2026-12-08T10:00:00Z'))).toBe('basket-manager-2026-12-08.json');
+  });
+
+  it('sin espacio, la partida en curso le gana al respaldo', () => {
+    const a = createNewGame(1);
+    saveGame(a);
+    backupSave('nueva');
+    // Un storage que se llena: con el respaldo adentro no entra el save nuevo.
+    const original = fakeStorage.setItem;
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY && store.has(`${KEY}-backup`)) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      const b = createNewGame(2);
+      expect(saveGame(b)).toBe(true);
+      expect(loadGame()).toEqual(b);
+      expect(backupInfo()).toBeNull();
+    } finally {
+      fakeStorage.setItem = original;
+    }
+  });
+
+  it('readSave no toca el storage', () => {
+    const s = createNewGame(8);
+    const r = readSave(JSON.stringify(s));
+    expect(r.ok && r.migratedFrom).toBe(null);
+    expect(store.size).toBe(0);
   });
 });

@@ -20,7 +20,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AbsenceDifficulty } from '../game/types';
-import { clearSave, loadGame, saveStatus } from '../persistence/storage';
+import {
+  backupInfo,
+  clearSave,
+  exportFileName,
+  exportSave,
+  importSave,
+  loadGame,
+  readSave,
+  restoreBackup,
+  saveStatus,
+  type BackupReason,
+  type SaveStatus,
+} from '../persistence/storage';
+import type { GameState } from '../game/types';
 import { Icon, type IconName } from './Icon';
 import { CareerSetup } from './CareerSetup';
 import type { ConfirmRequest } from './ConfirmDialog';
@@ -34,7 +47,10 @@ import './portada.css';
  */
 function resumenGuardado(): string | null {
   const s = loadGame();
-  if (!s) return null;
+  return s ? resumenDe(s) : null;
+}
+
+function resumenDe(s: GameState): string {
   const donde =
     s.phase === 'preseason' || s.phase === 'preseasonEnd'
       ? 'pretemporada'
@@ -44,6 +60,61 @@ function resumenGuardado(): string | null {
           ? 'partida terminada'
           : `${weekLabel(s.week, s.seasonLength)}${s.week <= s.seasonLength ? ` de ${s.seasonLength}` : ''}`;
   return `${s.club.name} · Temporada ${s.seasonNumber} · ${donde}`;
+}
+
+/**
+ * Por qué no se puede seguir la partida guardada, en corto (la nota del
+ * acceso) y en largo (el panel de gestión, con qué hacer).
+ */
+const PROBLEMA: Record<Exclude<SaveStatus, 'none' | 'ok'>, { corto: string; largo: string }> = {
+  old: {
+    corto: 'La partida guardada es de una versión muy vieja',
+    largo:
+      'La partida guardada es de una versión muy vieja del juego, de antes de lo que esta versión sabe convertir. No se va a cargar, pero podés bajarla a un archivo antes de empezar otra.',
+  },
+  future: {
+    corto: 'La partida guardada es de una versión más nueva: recargá la página',
+    largo:
+      'La partida guardada es de una versión más nueva del juego que esta (pasa cuando el navegador quedó con la versión anterior). Recargá la página para bajar la última y seguirla. No empieces otra acá: la pisarías.',
+  },
+  broken: {
+    corto: 'La partida guardada está dañada',
+    largo:
+      'La partida guardada está dañada y no se puede leer. Si hay un respaldo, se puede recuperar desde acá; si no, podés bajar el archivo para que lo revisen.',
+  },
+};
+
+/** Por qué no se pudo cargar un archivo. */
+const ARCHIVO_MALO: Record<Exclude<SaveStatus, 'none' | 'ok'>, string> = {
+  old: 'Ese archivo es de una versión muy vieja del juego.',
+  future: 'Ese archivo es de una versión más nueva del juego: recargá la página y probá otra vez.',
+  broken: 'Ese archivo no es una partida del juego, o está dañado.',
+};
+
+const MOTIVO_RESPALDO: Record<BackupReason, string> = {
+  migracion: 'antes de pasarla a esta versión',
+  nueva: 'antes de empezar otra partida',
+  borrado: 'antes de borrarla',
+  importacion: 'antes de cargar un archivo',
+  recuperacion: 'antes de recuperar el respaldo anterior',
+};
+
+function fechaCorta(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'sin fecha';
+  return d.toLocaleString('es-UY', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/** Baja un texto como archivo .json sin pasar por ningún servidor. */
+function descargar(nombre: string, texto: string) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const ARTE = `${import.meta.env.BASE_URL}arte/portada-menu-central/`;
@@ -84,10 +155,14 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
   const [carrera, setCarrera] = useState(false);
   const [modalidad, setModalidad] = useState<Modalidad>('carrera');
   const nuevaTitulo = useRef<HTMLHeadingElement>(null);
+  const archivo = useRef<HTMLInputElement>(null);
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
 
   useEffect(() => {
     if (paso === 'nueva' && !carrera) nuevaTitulo.current?.focus();
   }, [paso, carrera]);
+  // El aviso de la última gestión no sobrevive a salir del panel.
+  useEffect(() => setMensaje(null), [paso]);
 
   const comenzar = () => {
     if (modalidad === 'carrera') setCarrera(true);
@@ -97,6 +172,7 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
   const status = saveStatus();
   const saved = status === 'ok';
   const resumen = saved ? resumenGuardado() : null;
+  const respaldo = paso === 'gestionar' ? backupInfo() : null;
 
   // Escape vuelve al menú central desde cualquiera de los dos pasos.
   useEffect(() => {
@@ -151,8 +227,8 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
                 <span className="pv1-nota">
                   {saved
                     ? (resumen ?? 'La partida guardada')
-                    : status === 'incompatible'
-                      ? 'La partida guardada es de una versión vieja'
+                    : status !== 'none'
+                      ? PROBLEMA[status].corto
                       : 'Sin partida guardada'}
                 </span>
               </button>
@@ -166,7 +242,7 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
                 <span className="pv1-nota">Fundar un club o tomar uno en marcha</span>
               </button>
             </div>
-            <button className="pv1-acceso pv1-acceso-chico" title="Ver y borrar la partida guardada" onClick={() => setPaso('gestionar')}>
+            <button className="pv1-acceso pv1-acceso-chico" title="Bajar, cargar, recuperar o borrar la partida guardada" onClick={() => setPaso('gestionar')}>
               <img src={`${ARTE}gestionar.webp`} alt="" draggable={false} />
               <span className="pv1-etiqueta">Gestionar partida</span>
             </button>
@@ -214,9 +290,11 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
             </div>
             {status !== 'none' && (
               <p className="pv1-aviso">
-                {status === 'incompatible'
-                  ? 'Hay una partida guardada de una versión que este juego ya no puede leer: si empezás una nueva, se pierde.'
-                  : 'Hay una partida guardada: empezar una nueva la sobrescribe (se pide confirmación).'}
+                {status === 'future'
+                  ? 'Hay una partida guardada de una versión más nueva: recargá la página antes de empezar otra.'
+                  : status !== 'ok'
+                    ? 'Hay una partida guardada que esta versión no puede leer: si empezás una nueva, queda sólo en el respaldo.'
+                    : 'Hay una partida guardada: empezar una nueva la sobrescribe (se pide confirmación y queda un respaldo).'}
               </p>
             )}
             <button className="pv1-volver" onClick={() => setPaso('inicio')}>
@@ -234,28 +312,124 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
             <p className="pv1-panel-p">
               {status === 'ok'
                 ? <>Hay una partida guardada: <b>{resumen ?? 'la de siempre'}</b>. El juego guarda solo, en este navegador, cada vez que pasa algo.</>
-                : status === 'incompatible'
-                  ? 'Hay una partida guardada de una versión que este juego ya no puede leer. No se va a cargar.'
+                : status !== 'none'
+                  ? PROBLEMA[status].largo
                   : 'No hay ninguna partida guardada en este navegador.'}
             </p>
-            {status !== 'none' && (
+            <div className="pv1-gestion-acciones">
+              {status !== 'none' && (
+                <button
+                  title="Bajar la partida guardada a un archivo .json, para llevarla a otro navegador o guardarla aparte"
+                  onClick={() => {
+                    const texto = exportSave();
+                    if (texto) descargar(exportFileName(loadGame()), texto);
+                  }}
+                >
+                  Bajar a un archivo
+                </button>
+              )}
               <button
-                className="danger pv1-borrar"
-                onClick={() =>
-                  ask({
-                    title: 'Borrar la partida guardada',
-                    message: 'Se pierden el club, el plantel y toda su historia. Esto no se puede deshacer.',
-                    confirmLabel: 'Borrar todo',
-                    danger: true,
-                    onConfirm: () => {
-                      clearSave();
-                      forceRender((n) => n + 1);
-                    },
-                  })
-                }
+                title="Cargar una partida desde un archivo .json bajado antes"
+                onClick={() => archivo.current?.click()}
               >
-                Borrar partida guardada
+                Cargar desde un archivo
               </button>
+              <input
+                ref={archivo}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  const fallo = (texto: string) => setMensaje({ ok: false, texto: `${texto} No se cambió nada.` });
+                  f.text().then(
+                    (texto) => {
+                      // Primero se mira el archivo: uno malo no pide confirmar nada.
+                      const leido = readSave(texto);
+                      if (!leido.ok) {
+                        fallo(ARCHIVO_MALO[leido.problem]);
+                        return;
+                      }
+                      const cargar = () => {
+                        const r = importSave(texto);
+                        if (r.ok) setMensaje({ ok: true, texto: `Cargada: ${resumenDe(r.state)}. Ya podés continuarla.` });
+                        else if (r.problem === 'storage') fallo('El navegador no dejó guardarla (¿sin espacio o en modo privado?).');
+                        else fallo(ARCHIVO_MALO[r.problem]);
+                        forceRender((n) => n + 1);
+                      };
+                      if (status === 'none') cargar();
+                      else
+                        ask({
+                          title: 'Cargar la partida del archivo',
+                          message: `Se carga ${resumenDe(leido.state)}. La partida guardada ahora pasa al respaldo, y desde acá se puede recuperar.`,
+                          confirmLabel: 'Cargar',
+                          onConfirm: cargar,
+                        });
+                    },
+                    () => fallo('No se pudo leer el archivo.'),
+                  );
+                }}
+              />
+              {status !== 'none' && (
+                <button
+                  className="danger"
+                  onClick={() =>
+                    ask({
+                      title: 'Borrar la partida guardada',
+                      message: 'Se van el club, el plantel y toda su historia. Queda en el respaldo hasta que otra cosa lo pise.',
+                      confirmLabel: 'Borrar',
+                      danger: true,
+                      onConfirm: () => {
+                        clearSave();
+                        setMensaje({ ok: true, texto: 'Partida borrada. Quedó en el respaldo.' });
+                        forceRender((n) => n + 1);
+                      },
+                    })
+                  }
+                >
+                  Borrar partida guardada
+                </button>
+              )}
+            </div>
+            {respaldo && (
+              <div className="pv1-respaldo">
+                <span className="pv1-respaldo-k">Respaldo</span>
+                <p>
+                  {respaldo.state ? <b>{resumenDe(respaldo.state)}</b> : <b>Una partida que esta versión no puede leer</b>}
+                  {' '}· guardado el {fechaCorta(respaldo.fecha)}, {MOTIVO_RESPALDO[respaldo.motivo]}.
+                </p>
+                {respaldo.status === 'ok' && (
+                  <button
+                    onClick={() =>
+                      ask({
+                        title: 'Recuperar el respaldo',
+                        message:
+                          status === 'none'
+                            ? 'El respaldo vuelve a ser la partida guardada.'
+                            : 'El respaldo vuelve a ser la partida guardada, y la de ahora pasa al respaldo: se puede volver atrás.',
+                        confirmLabel: 'Recuperar',
+                        onConfirm: () => {
+                          setMensaje(
+                            restoreBackup()
+                              ? { ok: true, texto: 'Respaldo recuperado. Ya podés continuarlo.' }
+                              : { ok: false, texto: 'No se pudo recuperar el respaldo.' },
+                          );
+                          forceRender((n) => n + 1);
+                        },
+                      })
+                    }
+                  >
+                    Recuperar respaldo
+                  </button>
+                )}
+              </div>
+            )}
+            {mensaje && (
+              <p className={`pv1-gestion-msj${mensaje.ok ? '' : ' mal'}`} role="status">
+                {mensaje.texto}
+              </p>
             )}
             <button className="pv1-volver" onClick={() => setPaso('inicio')}>
               ← Volver <kbd>Esc</kbd>

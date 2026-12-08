@@ -5,7 +5,8 @@
 // libreta de la Carrera— y revisa lo que ningún test escribe a mano:
 //
 //   - que el reducer nunca tire una excepción ni devuelva null;
-//   - que el guardado no lleve NaN ni undefined (lo que rompería "Continuar");
+//   - que el guardado no lleve NaN ni undefined (lo que rompería "Continuar")
+//     y que vuelva a cargarse igual por readSave, el camino de loadGame;
 //   - que los atributos sigan enteros y en 0-100, que nadie esté dos veces en
 //     el plantel ni en el quinteto y la rotación a la vez;
 //   - y que los textos que el juego escribe (noticias, historia, informe,
@@ -44,6 +45,7 @@ const { EVENTS, getEvent } = require(path.join(OUT, 'game', 'events.js'));
 const { inscriptionOffer } = require(path.join(OUT, 'game', 'preseason.js'));
 const { checkExpansion, eligibleForLeague } = require(path.join(OUT, 'game', 'secondTeam.js'));
 const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
+const { readSave } = require(path.join(OUT, 'persistence', 'storage.js'));
 
 const semillas = Number(process.argv[2] ?? 30);
 const temporadas = Number(process.argv[3] ?? 2);
@@ -110,6 +112,11 @@ function paso(s, a) {
   const json = JSON.stringify(next);
   const i = json.indexOf('NaN') >= 0 ? json.indexOf('NaN') : json.indexOf('undefined');
   if (i >= 0) nota(`NaN/undefined en el guardado tras ${a.type}: …${json.slice(Math.max(0, i - 120), i + 40)}…`);
+  // Lo que se guarda tiene que volver a cargarse igual ("Continuar" e importar
+  // pasan por readSave, el mismo camino que loadGame).
+  const r = readSave(json);
+  if (!r.ok) nota(`el guardado tras ${a.type} no se puede cargar: ${r.problem}`);
+  else if (r.migratedFrom !== null || JSON.stringify(r.state) !== json) nota(`el guardado tras ${a.type} cambia al cargarse`);
   return next;
 }
 
