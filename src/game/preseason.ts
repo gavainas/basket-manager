@@ -33,7 +33,8 @@ import { clubPosition, suggestRotation, suggestStarters } from './match';
 import { buildCoachMarket } from './coach';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
-import { logClubEvent, semanaDeCierre } from './timeline';
+import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
+import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
@@ -783,6 +784,36 @@ export function startPreseason(state: GameState): GameState {
 
   const seasonNumber = state.seasonNumber + 1;
 
+  // Lo que estaba en curso no se pierde en silencio en el verano (P0-02):
+  // - el sponsor con semanas de contrato sigue: el contrato se pausa en el
+  //   verano y retoma en la fecha 1, con lo que llevaba de la condición;
+  // - las reacciones diferidas que no llegaron a salir antes del cierre se
+  //   cuentan en las noticias del verano (sus efectos chicos de ánimo y clima
+  //   no: el verano rehace los dos).
+  const sponsor = state.sponsor && state.sponsor.weeksLeft > 0 ? { ...state.sponsor } : null;
+  const sponsorNews = sponsor
+    ? [{
+        week: 0,
+        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. Para renovar pide ${condicionTexto(sponsor)}.`,
+        tone: 'good' as NewsTone,
+      }]
+    : !state.sponsor && state.sponsorWeeks > 0
+      ? [{
+          week: 0,
+          text: `El sponsor sigue con el club: le ${state.sponsorWeeks === 1 ? 'queda 1 semana' : `quedan ${state.sponsorWeeks} semanas`} de contrato desde la fecha 1.`,
+          tone: 'good' as NewsTone,
+        }]
+      : [];
+  const pendientes = (state.delayed ?? []).filter((d) => {
+    if (d.season !== state.seasonNumber) return false;
+    const target = d.playerId ? players.find((p) => p.id === d.playerId) : undefined;
+    return !d.playerId || !!target;
+  });
+  for (const d of pendientes) {
+    const target = d.playerId ? players.find((p) => p.id === d.playerId) : undefined;
+    if (target) logPlayerEvent(target, state.seasonNumber, semanaDeCierre(state), 'social', d.text);
+  }
+
   const next: GameState = {
     saveVersion: SAVE_VERSION,
     seed: 0,
@@ -837,6 +868,8 @@ export function startPreseason(state: GameState): GameState {
             tone: 'neutral' as NewsTone,
           }]
         : []),
+      ...sponsorNews,
+      ...pendientes.map((d) => ({ week: 0, text: d.text, tone: d.tone })),
       { week: 0, text: `Termina la temporada ${state.seasonNumber}. Arranca la pretemporada: hay que rearmar el plantel.`, tone: 'neutral' as NewsTone },
     ],
     ledger: [
@@ -858,7 +891,8 @@ export function startPreseason(state: GameState): GameState {
       },
     ],
     playersLeftCount: 0,
-    sponsorWeeks: 0,
+    sponsor,
+    sponsorWeeks: sponsor ? sponsor.weeksLeft : state.sponsor ? 0 : state.sponsorWeeks,
     gameOverReason: null,
     startingMoney: inheritedMoney,
     promises: [],
@@ -910,6 +944,8 @@ export function startPreseason(state: GameState): GameState {
     titulo
   );
   if (promo.userMoved) next.preseason.movido = { kind: promo.userMoved, fromDivisionId: state.divisionId };
+  // El sponsor que sigue se cuenta también donde se mira en el verano.
+  for (const n of sponsorNews) psLog(next, n.text);
   next.seed = rng.nextSeed();
   return next;
 }

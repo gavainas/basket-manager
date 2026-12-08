@@ -323,8 +323,16 @@ for (let seed = 1; seed <= semillas; seed++) {
       }
       invariantes(s, 'cierre');
       if (s.phase === 'gameOver') break;
+      const antesDelVerano = s;
       s = paso(s, { type: 'NEW_SEASON' });
+      // Lo que estaba en curso cruza el verano (P0-02): el sponsor con semanas sigue.
+      if (antesDelVerano.sponsor && antesDelVerano.sponsor.weeksLeft > 0 && s.sponsor?.id !== antesDelVerano.sponsor.id) {
+        nota(`el sponsor ${antesDelVerano.sponsor.name} se perdió en el verano`);
+      }
       s = jugarPretemporada(s);
+      if (antesDelVerano.sponsor && antesDelVerano.sponsor.weeksLeft > 0 && s.phase !== 'gameOver' && s.sponsor?.id !== antesDelVerano.sponsor.id) {
+        nota(`el sponsor ${antesDelVerano.sponsor.name} se perdió en la pretemporada`);
+      }
       if (s.phase === 'gameOver') break;
     }
   } catch (e) {
