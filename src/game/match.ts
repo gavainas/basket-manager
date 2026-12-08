@@ -13,6 +13,7 @@ import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
+import { standingsPosition } from './standings';
 import type {
   AttackTactic,
   BoxScoreLine,
@@ -2713,10 +2714,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
 /** Posición del club en la tabla (1 = primero). */
 export function clubPosition(state: GameState): number {
-  const sorted = [...state.standings].sort(
-    (a, b) => b.wins - a.wins || (b.pointsFor - b.pointsAgainst) - (a.pointsFor - a.pointsAgainst)
-  );
-  return sorted.findIndex((r) => r.teamId === 'club') + 1;
+  return standingsPosition(state, 'club');
 }
 
 /** Fechas de fase regular que el club ya jugó (las que cuentan en la tabla). */

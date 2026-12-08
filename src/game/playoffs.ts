@@ -7,6 +7,7 @@ import { clamp } from './balance';
 import { logClubEvent, logPlayerEvent } from './timeline';
 import { userSeasonFate } from './pyramid';
 import { addCupFixture } from './world';
+import { standingsOrder } from './standings';
 import type { CupTier, GameState, PlayoffTie } from './types';
 import type { Rng } from './rng';
 
@@ -14,9 +15,7 @@ export const CUP_LABELS: Record<CupTier, string> = { oro: 'Copa de Oro', plata: 
 
 /** Ids clásicos ('club' / rivalId) ordenados por la tabla de la fase regular. */
 export function seedingOrder(state: GameState): string[] {
-  return [...state.standings]
-    .sort((a, b) => b.wins - a.wins || (b.pointsFor - b.pointsAgainst) - (a.pointsFor - a.pointsAgainst))
-    .map((r) => r.teamId);
+  return standingsOrder(state);
 }
 
 export function legacyTeamName(state: GameState, legacyId: string): string {

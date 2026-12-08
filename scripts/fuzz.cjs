@@ -360,6 +360,8 @@ const patrones = [
   // "Clásico del fútbol: El clásico del fútbol se juega…": el título repetido después de los dos puntos (dic 2026).
   ['título repetido después de los dos puntos', /^(?:\p{Extended_Pictographic}\s*)?([^:]{6,40}): (?:(?:el|la|los|las) )?\1/iu],
   // "2DO CUARTO · Cuarto ganado con claridad: 18-11 en el 2do cuarto": el momento clave ya lleva su cuarto (dic 2026).
+  // "No te alcanza la caja (necesitás $0)": el pase libre no pide caja (P0-24, dic 2026).
+  ['pide caja para algo gratis', /necesit[aá]s \$0\b|\(\$0\)/],
   ['momento clave que repite su cuarto', /^(1er|2do|3er|4to) cuarto: .*\b(en el|del) \1 cuarto/i],
 ];
 let rotos = 0;

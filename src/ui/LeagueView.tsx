@@ -11,6 +11,7 @@ import type { CupTier, GameState, League, PlayoffTie } from '../game/types';
 import { leagueOfDivision } from '../game/pyramid';
 import { divisionStandings, horariosVigentes, rosterDivisionIds, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { leaguePromotes, MOVE_COUNT } from '../game/pyramid';
+import { sortedStandings } from '../game/standings';
 import { WORLD_DIVISION_IDS } from '../data/worldData';
 import type { GameAction } from '../state/gameReducer';
 import { ClubLink } from './ClubLink';
@@ -319,9 +320,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
   const [expandLeague, setExpandLeague] = useState<string | null>(null);
   // Qué otra divisional de la pirámide se está mirando (null = la primera).
   const [pyramidTab, setPyramidTab] = useState<string | null>(null);
-  const sorted = [...state.standings].sort(
-    (a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst)
-  );
+  const sorted = sortedStandings(state);
   const teamName = (id: string) => <LegacyTeamName state={state} id={id} />;
 
   const world = state.world;
