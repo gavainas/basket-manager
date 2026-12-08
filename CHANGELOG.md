@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Los saves de v20 en adelante tienen test de migración (08/12/2026)** (P0-07, la parte que no depende de D-06): un save "de época" de cada versión v20 a v23 (la partida de hoy sin los campos que se agregaron después: sin pirámide, con la basura de punto flotante, sin quejas) migra a la versión actual, deja el respaldo y se juega una fecha entera por el reducer sin NaN ni undefined. Lo de antes de v20 espera la decisión D-06 (hoy se migra igual, con respaldo y aviso).
+
 - **La primera pretemporada de la Carrera abre en la libreta (08/12/2026)**: recién fundado el club, la pretemporada abría en "Inscripción" con cero confirmados, mientras "Lo que pasó" decía "Abriste la libreta. Empezá por el que seguro te dice que sí" (y la oferta de ligas avisa que el día de partido se cruza con cada uno que diga que sí). Ahora, con el plantel vacío, abre en "La libreta"; la inscripción sigue marcada y a un click ("Elegir liga →"). Visto en el navegador.
 
 - **El sim mide las incidencias del partido (08/12/2026)** (P1-04): `npm run sim` descartaba las incidencias sin efecto, así que su peso en el balance nunca se había medido. Ahora el reporte cierra con una tabla que juega lo mismo descartándolas, resolviéndolas con la primera opción y con la última: ~0,7 por partido, y las victorias se mueven ±2 puntos según la opción, sin una dominante (`design/BALANCE.md`).

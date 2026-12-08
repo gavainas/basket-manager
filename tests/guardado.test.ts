@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { WORLD_DIVISION_IDS } from '../src/data/worldData';
+import { DIVISION_SEEDS, WORLD_DIVISION_IDS } from '../src/data/worldData';
+import type { GameState } from '../src/game/types';
+import { jugarFecha, partidaNueva, paso } from './jugar';
 import { createNewGame, SAVE_VERSION } from '../src/game/week';
 import {
   backupInfo,
@@ -283,4 +285,49 @@ describe('guardar y cargar', () => {
     expect(r.ok && r.migratedFrom).toBe(null);
     expect(store.size).toBe(0);
   });
+});
+
+describe('los saves de v20 en adelante migran y se juegan (dic 2026)', () => {
+  /**
+   * Un save "de época": la partida de hoy llevada a la forma que tenía en esa
+   * versión (sin los campos que se agregaron después), con lo que la migración
+   * tiene que reconstruir. v20 a v23 se soportan en cualquier opción de D-06.
+   */
+  function saveDeVersion(v: 20 | 21 | 22 | 23): Record<string, unknown> {
+    const s = jugarFecha(partidaNueva(55)) as unknown as Record<string, unknown>;
+    s.saveVersion = v;
+    // v24: la pirámide. Antes había una sola "otra" divisional y el lugar guardado era una foto.
+    delete s.worldDivisions;
+    delete s.heldDivisionIds;
+    s.otherDivisionTeams = DIVISION_SEEDS['dv_lu_a'].map((t) => ({ ...t }));
+    s.heldDivision = null;
+    if (v <= 22) {
+      // v23 limpió la basura de punto flotante.
+      for (const p of s.players as Record<string, unknown>[]) p.physical = (p.physical as number) + 0.30000000000000004;
+    }
+    if (v <= 21) for (const p of s.players as Record<string, unknown>[]) delete p.grievance;
+    return s;
+  }
+
+  for (const v of [20, 21, 22, 23] as const) {
+    it(`v${v}: migra a la versión actual con respaldo, y se juega una fecha`, () => {
+      store.clear();
+      const viejo = saveDeVersion(v);
+      store.set(KEY, JSON.stringify(viejo));
+      expect(saveStatus()).toBe('ok');
+      const s = loadGame()!;
+      expect(s.saveVersion).toBe(SAVE_VERSION);
+      expect(backupInfo()?.motivo).toBe('migracion');
+      expect(s.players.every((p) => Number.isInteger(p.physical))).toBe(true);
+      // La queja es opcional; desde v21 la migración la deja en null si no estaba.
+      if (v <= 21) expect(s.players.every((p) => p.grievance === null)).toBe(true);
+      for (const id of WORLD_DIVISION_IDS) {
+        if (id !== s.divisionId) expect(Array.isArray(s.worldDivisions[id])).toBe(true);
+      }
+      // Y se sigue jugando: una fecha entera por el reducer.
+      const despues = jugarFecha(paso(null as unknown as GameState, { type: 'LOAD', state: s }));
+      expect(despues.week).toBe(s.week + 1);
+      expect(JSON.stringify(despues)).not.toMatch(/NaN|undefined/);
+    });
+  }
 });
