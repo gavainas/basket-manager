@@ -2006,7 +2006,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // Las piernas del rival también se gastan tramo a tramo: los dos lados se cansan por igual.
   ctx.rivalEff = rivalEffAhora(live, rival, ctx.rivalDay);
   const atkT = ctx.rivalTimeoutAt === k ? atk * M.timeoutCut : atk;
-  const defT = ctx.ourTimeoutAt === k ? defMult * M.timeoutCut : defMult;
+  const defT = ctx.ourTimeoutAt === k ? defMult * M.timeoutCutPropio : defMult;
 
   // --- Marcador del tramo: la parte que le toca del cuarto, con su ruido y
   // los restos decimales del tramo anterior, así el cuarto suma lo mismo que
@@ -2022,6 +2022,17 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   ctx.carryAgainst = Math.max(-1, Math.min(1, eRiv - rivalT));
   if (ctx.rachaOurAt === k) ourT += ctx.rachaOurPts;
   if (ctx.rachaRivalAt === k) rivalT += ctx.rachaRivalPts;
+  // El minuto se lee en el relato: cómo salieron los dos minutos que
+  // siguieron (P0-14). Va a la pelota muerta siguiente, debajo de esas jugadas.
+  if (ctx.ourTimeoutAt === k) {
+    live.pendingSubNotes.push(
+      ourT > rivalT
+        ? `El minuto sirvió: los dos minutos que siguieron fueron ${ourT}-${rivalT} para nosotros.`
+        : ourT === rivalT
+          ? `Después del minuto, dos minutos parejos: ${ourT}-${rivalT}.`
+          : `Ni con el minuto: los dos minutos que siguieron fueron ${rivalT}-${ourT} para ellos.`
+    );
+  }
 
   // --- Planilla del tramo: puntos, y la parte de rebotes y asistencias ---
   const perfOf = (id: string) => live.perfs[id] ?? 50;

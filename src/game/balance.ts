@@ -157,7 +157,12 @@ export const BALANCE = {
     // le metemos un parcial en los últimos dos tramos; vos tenés dos por partido.
     rivalPideMinuto: false, // apagado por pedido de Gabi ("enreda la sesión del partido"); el código queda
     timeoutRun: 6, // parcial (en dos tramos) que hace pedir minuto al rival
-    timeoutCut: 0.92, // el ataque del otro baja esto en el tramo del minuto
+    timeoutCut: 0.92, // el ataque nuestro baja esto en el tramo del minuto que pide el rival
+    // El minuto que pedís vos (dos por partido): el ataque del rival baja esto
+    // en ese tramo. Con 0.92 valía 0,25 puntos y no se notaba (P0-14, dic
+    // 2026); con 0.6, algo más de un punto: corta un parcial sin dar vuelta
+    // un partido. El del rival sigue en 0.92 (es automático y no tiene tope).
+    timeoutCutPropio: 0.6,
     timeoutFresh: 2, // piernas que recuperan los cinco con nuestro minuto
     pushDeficit: 8, // si el rival pierde por esto en el último cuarto, presiona
     pushFreshCost: 5,

@@ -160,3 +160,28 @@ describe('la pizarra avisa en el relato (sep 2026)', () => {
     expect(notas[0]).toBe('📋 Pizarra: pasamos a marcar hombre y a correr.');
   });
 });
+
+describe('el minuto pedido se nota (P0-14, dic 2026)', () => {
+  it('vale alrededor de un punto en los dos minutos que siguen, y el relato dice cómo salieron', () => {
+    let dif = 0;
+    let n = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      s = tramo(s);
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      // La misma pelota muerta, con y sin minuto: el azar es el mismo.
+      const sin = tramo(s);
+      const con = tramo(paso(s, { type: 'PEDIR_MINUTO' }));
+      const ultimo = (x: GameState) => x.live!.enCurso!.tramos!.at(-1)!;
+      dif += ultimo(con).for - ultimo(con).against - (ultimo(sin).for - ultimo(sin).against);
+      n++;
+      expect((ultimo(con).notes ?? []).some((t) => /Minuto pedido/.test(t))).toBe(true);
+      // Cómo salió se cuenta en la pelota muerta siguiente, debajo de esas jugadas.
+      expect(con.live!.pendingSubNotes.some((t) => /los dos minutos que siguieron|dos minutos parejos/.test(t))).toBe(true);
+      expect(sin.live!.pendingSubNotes.some((t) => /minutos que siguieron/.test(t))).toBe(false);
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(dif / n).toBeGreaterThanOrEqual(1);
+  });
+});
