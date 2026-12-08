@@ -45,11 +45,6 @@ import './portada.css';
  * · Semana 6 de 9". Antes la portada decía sólo "Hay una partida guardada" y
  * había que entrar para saber de qué club y en qué punto estaba.
  */
-function resumenGuardado(): string | null {
-  const s = loadGame();
-  return s ? resumenDe(s) : null;
-}
-
 function resumenDe(s: GameState): string {
   const donde =
     s.phase === 'preseason' || s.phase === 'preseasonEnd'
@@ -171,7 +166,12 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
   };
   const status = saveStatus();
   const saved = status === 'ok';
-  const resumen = saved ? resumenGuardado() : null;
+  const guardada = saved ? loadGame() : null;
+  const resumen = guardada ? resumenDe(guardada) : null;
+  // Una partida que terminó (quiebra o plantel desintegrado) se puede abrir
+  // para ver el cierre, pero lo que toca es empezar otra: el naranja va ahí.
+  const terminada = guardada?.phase === 'gameOver';
+  const continuarEsPrincipal = saved && !terminada;
   const respaldo = paso === 'gestionar' ? backupInfo() : null;
 
   // Escape vuelve al menú central desde cualquiera de los dos pasos.
@@ -216,10 +216,10 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
               {/* El único naranja de la portada es el acceso que toca: seguir
                   la partida guardada, o empezar una si no hay. */}
               <button
-                className={`pv1-acceso${saved ? ' principal' : ''}`}
+                className={`pv1-acceso${continuarEsPrincipal ? ' principal' : ''}`}
                 disabled={!saved}
                 aria-disabled={!saved}
-                title={saved ? 'Seguir la partida guardada' : 'No hay ninguna partida guardada'}
+                title={terminada ? 'Ver cómo terminó la partida guardada' : saved ? 'Seguir la partida guardada' : 'No hay ninguna partida guardada'}
                 onClick={onContinue}
               >
                 <img src={`${ARTE}continuar.webp`} alt="" draggable={false} />
@@ -233,7 +233,7 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
                 </span>
               </button>
               <button
-                className={`pv1-acceso${saved ? '' : ' principal'}`}
+                className={`pv1-acceso${continuarEsPrincipal ? '' : ' principal'}`}
                 title="Empezar un club nuevo o el de siempre"
                 onClick={() => setPaso('nueva')}
               >
