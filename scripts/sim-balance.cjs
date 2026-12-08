@@ -39,6 +39,7 @@ const {
   suggestRotation,
   matchAbsentIds,
 } = require(path.join(OUT, 'game', 'match.js'));
+const { resolveIncident } = require(path.join(OUT, 'game', 'narrative.js'));
 const { fragilityOf } = require(path.join(OUT, 'game', 'injuries.js'));
 const { BALANCE } = require(path.join(OUT, 'game', 'balance.js'));
 const { Rng } = require(path.join(OUT, 'game', 'rng.js'));
@@ -106,7 +107,12 @@ const STRATEGIES = {
   },
 };
 
-function playSeason(seed, strategy) {
+/**
+ * `incidencias`: qué hacer con las incidencias del partido. Por defecto (null)
+ * se descartan sin efecto, como siempre midió este harness; 'primera' y
+ * 'ultima' las resuelven eligiendo esa opción (P1-04: medirlas).
+ */
+function playSeason(seed, strategy, incidencias = null) {
   let s = createNewGame(seed);
   if (STRATEGIES[strategy].coach) {
     const coach = s.coachMarket.find((c) => c.profile === STRATEGIES[strategy].coach);
@@ -140,6 +146,7 @@ function playSeason(seed, strategy) {
     // Los diales sociales al cierre: ¿saturan ganando? (informe de testing: "moral 99 y ambiente 99").
     climaEnd: 0,
     moralEnd: 0,
+    incidencias: 0,
   };
 
   while (s.phase !== 'gameOver' && s.week <= s.seasonLength) {
@@ -174,6 +181,13 @@ function playSeason(seed, strategy) {
           s.live.quarters.reduce((t, x) => t + x.for, 0) - s.live.quarters.reduce((t, x) => t + x.against, 0);
         if (q > 0 && diff <= -9) trailedBy9 = true;
         if (q > 0 && diff >= 9) ledBy9 = true;
+        if (s.live.pendingIncident && incidencias) {
+          st.incidencias += 1;
+          const n = s.live.pendingIncident.options.length;
+          rng = new Rng(s.seed);
+          s = resolveIncident({ ...s, seed: rng.nextSeed() }, incidencias === 'primera' ? 0 : n - 1, rng);
+          continue;
+        }
         s = { ...s, live: { ...s.live, ...STRATEGIES[strategy].tactics(s), pendingIncident: null } };
         const rot = STRATEGIES[strategy].rotate;
         if (rot === 'frescos' && q > 0) s = applyLineupPreset(s, 'frescos');
@@ -322,6 +336,24 @@ for (const strat of Object.keys(STRATEGIES)) {
   console.log(
     `Clima social al cierre: ${media(a.clima).toFixed(0)} (≥90 en ${sobre90(a.clima)}/${a.clima.length} temporadas)  ·  Moral media al cierre: ${media(a.moral).toFixed(0)} (≥90 en ${sobre90(a.moral)}/${a.moral.length})`
   );
+}
+
+// Las incidencias del partido, medidas (P1-04, dic 2026): el resto del
+// reporte las descarta sin efecto; acá se juega lo mismo resolviéndolas con la
+// primera opción (la "prudente" de casi todas) y con la última.
+console.log('\n=== Incidencias del partido: descartadas, con la 1ª opción, con la última ===');
+for (const strat of ['zonaEquipo', 'mixta']) {
+  for (const modo of [null, 'primera', 'ultima']) {
+    let wins = 0, games = 0, injuries = 0, inc = 0, cf = 0, to = 0, ca = 0, lo = 0, left = 0;
+    for (let i = 0; i < RUNS; i++) {
+      const st = playSeason(1000 + i * 7919, strat, modo);
+      wins += st.wins; games += st.wins + st.losses; injuries += st.injuries; inc += st.incidencias;
+      cf += st.comebacksFor; to += st.trailOpps; ca += st.comebacksAgainst; lo += st.leadOpps; left += st.playersLeft;
+    }
+    console.log(
+      `${strat.padEnd(10)} · ${(modo ?? 'descartadas').padEnd(11)} · victorias ${((wins / games) * 100).toFixed(1)}%  ·  incidencias/partido ${(inc / games).toFixed(2)}  ·  lesiones/temp ${(injuries / RUNS).toFixed(2)}  ·  remontadas ${cf}/${to}, nos remontaron ${ca}/${lo}  ·  abandonos/temp ${(left / RUNS).toFixed(2)}`
+    );
+  }
 }
 
 // Fragilidad del plantel inicial: sirve para calibrar la pista de la ficha.

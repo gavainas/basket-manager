@@ -557,6 +557,15 @@ Lo que dice:
   antes de tiempo) son de balance y hoy se avisan: fallan sólo con `--estricto`, hasta que Gabi
   decida (D-04 y la economía de la carrera larga).
 
+## Las incidencias del partido, medidas (dic 2026, P1-04)
+
+El reporte de `npm run sim` descarta las incidencias sin efecto (así midió siempre). Desde dic
+2026 cierra con una tabla que juega lo mismo resolviéndolas con la primera opción y con la
+última. Con 40 temporadas (08/12/2026): salen ~0,7 por partido; con `zonaEquipo` las
+victorias van de 51,9% (descartadas) a 50,3% (la primera) y 51,9% (la última); con `mixta`,
+de 63,3% a 64,2% y 66,4%. Lesiones y abandonos se mueven dentro del ruido. Lectura: las
+incidencias pesan, pero ninguna opción fija es dominante ni rompe el balance.
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets
