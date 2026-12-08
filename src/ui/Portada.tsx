@@ -35,6 +35,7 @@ import {
 } from '../persistence/storage';
 import type { GameState } from '../game/types';
 import { Icon, type IconName } from './Icon';
+import { urlArte } from '../arte/manifiesto';
 import { CareerSetup } from './CareerSetup';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { weekLabel } from './helpers';
@@ -112,7 +113,7 @@ function descargar(nombre: string, texto: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const ARTE = `${import.meta.env.BASE_URL}arte/portada-menu-central/`;
+
 
 export const DIFFICULTY_INFO: Record<AbsenceDifficulty, { label: string; desc: string }> = {
   facil: { label: 'Fácil', desc: 'Casi siempre están todos, hay un colchón en la caja y los comercios se animan.' },
@@ -222,7 +223,7 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
                 title={terminada ? 'Ver cómo terminó la partida guardada' : saved ? 'Seguir la partida guardada' : 'No hay ninguna partida guardada'}
                 onClick={onContinue}
               >
-                <img src={`${ARTE}continuar.webp`} alt="" draggable={false} />
+                <img src={urlArte('portada-continuar')} alt="" draggable={false} />
                 <span className="pv1-etiqueta">Continuar partida</span>
                 <span className="pv1-nota">
                   {saved
@@ -237,13 +238,13 @@ export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinu
                 title="Empezar un club nuevo o el de siempre"
                 onClick={() => setPaso('nueva')}
               >
-                <img src={`${ARTE}nueva-partida.webp`} alt="" draggable={false} />
+                <img src={urlArte('portada-nueva-partida')} alt="" draggable={false} />
                 <span className="pv1-etiqueta">Nueva partida</span>
                 <span className="pv1-nota">Fundar un club o tomar uno en marcha</span>
               </button>
             </div>
             <button className="pv1-acceso pv1-acceso-chico" title="Bajar, cargar, recuperar o borrar la partida guardada" onClick={() => setPaso('gestionar')}>
-              <img src={`${ARTE}gestionar.webp`} alt="" draggable={false} />
+              <img src={urlArte('portada-gestionar')} alt="" draggable={false} />
               <span className="pv1-etiqueta">Gestionar partida</span>
             </button>
           </>

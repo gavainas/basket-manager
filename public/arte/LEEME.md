@@ -1,5 +1,12 @@
 # Arte de escena
 
+> **Desde dic 2026 (P0-18) el mapa de arte es `src/arte/manifiesto.ts`**: cada archivo de
+> esta carpeta (y `portada.webp`) tiene ahí su entrada con dimensiones y tope de peso, y las
+> pantallas lo leen de ahí. Para cambiar una escena: soltar el archivo nuevo, cambiar su
+> línea del manifiesto (o sumar una entrada con `fallback` al provisional) y correr
+> `npm test`: `tests/arte.test.ts` falla si falta un archivo, se pasa de peso o no mide lo
+> declarado. Ningún archivo de `src/` arma rutas de arte por su cuenta.
+
 Ilustraciones generadas con Higgsfield (nano_banana_pro) usando `public/portada.webp`
 como referencia de estilo, para que todo el juego se vea de la misma familia: 2D de
 película animada, paleta cálida saturada, cuerpos variados, club de barrio.

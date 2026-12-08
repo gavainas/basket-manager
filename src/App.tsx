@@ -34,6 +34,7 @@ import { useTeclasSecciones } from './ui/teclas';
 import { Icon, type IconName } from './ui/Icon';
 import { Crest } from './ui/Crest';
 import vestuarioBg from './assets/vestuario-bg.webp';
+import { fondoArte, urlArte } from './arte/manifiesto';
 import type { GameState } from './game/types';
 
 type Tab = AppTab;
@@ -91,7 +92,7 @@ const SECCIONES: { tab: Tab; label: string; icon: IconName; incluye?: Tab[] }[] 
  * Si el archivo faltara, el panel queda en grafito y el menú sigue usable.
  * Es arte provisional: se reemplaza pisando el archivo (ver public/LEEME.md).
  */
-const PORTADA = `${import.meta.env.BASE_URL}portada.webp`;
+const PORTADA = urlArte('portada');
 
 /**
  * La escena de cada pantalla (UI V1, sep 2026 — ver design/ART_BIBLE.md y el
@@ -106,30 +107,32 @@ const PORTADA = `${import.meta.env.BASE_URL}portada.webp`;
  * están registrados como pendientes de V2 en design/arte/ASSET_REGISTRY.md.
  */
 interface Escena {
+  /** El `background-image` (con su fallback, si el manifiesto lo declara). */
   img: string;
   modo: 'abierta' | 'velada';
   espejo?: boolean;
 }
-const arte = (f: string) => `${import.meta.env.BASE_URL}arte/${f}`;
+// Las imágenes salen del manifiesto de arte (src/arte/manifiesto.ts): cambiar
+// una escena es cambiar una línea allá. `vestuario` entra por import.
 const ESCENA = {
-  gimnasio: { img: arte('fondo-gimnasio.webp'), modo: 'abierta', espejo: true },
-  gimnasioVelado: { img: arte('fondo-gimnasio.webp'), modo: 'velada', espejo: true },
-  vestuario: { img: vestuarioBg, modo: 'velada' },
-  cancha: { img: arte('fondo-gimnasio-vacio.webp'), modo: 'velada' },
-  partido: { img: arte('fondo-hinchada.webp'), modo: 'velada' },
-  victoria: { img: arte('fondo-tribuna-festejo.webp'), modo: 'velada' },
-  derrota: { img: arte('cab-derrota.webp'), modo: 'velada' },
-  comision: { img: arte('cab-comision.webp'), modo: 'velada' },
-  oficina: { img: arte('fondo-oficina.webp'), modo: 'velada' },
-  fachada: { img: arte('fondo-fachada.webp'), modo: 'velada' },
-  arbitros: { img: arte('fondo-arbitro.webp'), modo: 'velada' },
-  bar: { img: arte('cab-bar.webp'), modo: 'velada' },
+  gimnasio: { img: fondoArte('fondo-gimnasio'), modo: 'abierta', espejo: true },
+  gimnasioVelado: { img: fondoArte('fondo-gimnasio'), modo: 'velada', espejo: true },
+  vestuario: { img: `url(${vestuarioBg})`, modo: 'velada' },
+  cancha: { img: fondoArte('fondo-gimnasio-vacio'), modo: 'velada' },
+  partido: { img: fondoArte('fondo-hinchada'), modo: 'velada' },
+  victoria: { img: fondoArte('fondo-tribuna-festejo'), modo: 'velada' },
+  derrota: { img: fondoArte('cab-derrota'), modo: 'velada' },
+  comision: { img: fondoArte('cab-comision'), modo: 'velada' },
+  oficina: { img: fondoArte('fondo-oficina'), modo: 'velada' },
+  fachada: { img: fondoArte('fondo-fachada'), modo: 'velada' },
+  arbitros: { img: fondoArte('fondo-arbitro'), modo: 'velada' },
+  bar: { img: fondoArte('cab-bar'), modo: 'velada' },
 } satisfies Record<string, Escena>;
 
 function Fondo({ escena }: { escena: Escena }) {
   return (
     <div className={`fondo-app ${escena.modo}${escena.espejo ? ' espejo' : ''}`}>
-      <div className="fondo-img" style={{ backgroundImage: `url(${escena.img})` }} />
+      <div className="fondo-img" style={{ backgroundImage: escena.img }} />
     </div>
   );
 }
