@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CLUB_COLORS, CLUB_COLOR_NAMES as NOMBRE_COLORES } from '../data/worldData';
+import { CLUB_COLORS, CLUB_COLOR_NAMES as NOMBRE_COLORES, clubConEseNombre } from '../data/worldData';
 import { BALANCE } from '../game/balance';
 import type { AbsenceDifficulty } from '../game/types';
 import { USER_CLUB_ID } from '../game/world';
@@ -77,6 +77,8 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
   const [sugerido] = useState(() => NOMBRES_SUGERIDOS[Math.floor(Math.random() * NOMBRES_SUGERIDOS.length)]);
   const colors = CLUB_COLORS[colorIdx] ?? CLUB_COLORS[0];
   const nombre = name.trim() || sugerido;
+  // Un club del mundo ya se llama así: no se puede fundar con ese nombre.
+  const repetido = clubConEseNombre(nombre);
   const base = import.meta.env.BASE_URL;
 
   // Las tres escenas de la historia, a pantalla completa.
@@ -171,7 +173,13 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
-            <span className="cv1-ayuda">El escudo saca las iniciales del nombre: dos o tres palabras con carácter.</span>
+            {repetido ? (
+              <span className="cv1-ayuda cv1-error" role="alert">
+                Ya hay un club que se llama {repetido}: elegí otro nombre.
+              </span>
+            ) : (
+              <span className="cv1-ayuda">El escudo saca las iniciales del nombre: dos o tres palabras con carácter.</span>
+            )}
           </label>
 
           <div className="cv1-campo">
@@ -198,7 +206,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
           </p>
 
           <div className="cv1-acta-pie">
-            <button className="primary v1-cta" onClick={() => onStart(nombre, colors)}>
+            <button className="primary v1-cta" disabled={!!repetido} onClick={() => !repetido && onStart(nombre, colors)}>
               Fundar {nombre} →
             </button>
             <div className="cv1-acta-otros">

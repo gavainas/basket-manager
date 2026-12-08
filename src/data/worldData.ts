@@ -484,3 +484,26 @@ export const CLUB_COLOR_NAMES: string[] = [
   'Vino y crema',
   'Verde agua y blanco',
 ];
+
+const normalizarNombre = (n: string) =>
+  n
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * El club del mundo que ya se llama así (sin mirar mayúsculas, tildes ni
+ * signos), o null. La fundación no deja repetir el nombre de un rival
+ * (P1-07): con "Unión Vecinal" fundado, la tabla tenía dos Unión Vecinal.
+ */
+export function clubConEseNombre(nombre: string): string | null {
+  const buscado = normalizarNombre(nombre);
+  if (!buscado) return null;
+  const todos = [
+    ...Object.values(DIVISION_SEEDS).flat().map((t) => t.name),
+    ...Object.values(EXPANSION_DIVISION_TEAMS).flat().map((t) => t.name),
+  ];
+  return todos.find((n) => normalizarNombre(n) === buscado) ?? null;
+}
