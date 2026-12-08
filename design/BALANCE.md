@@ -523,6 +523,40 @@ antes y después: victorias, abandonos y caja dentro del ruido en las nueve
 estrategias. Si se sienten repetidos, la perilla es esa; si se sienten raros,
 subirla a 0,9.
 
+## La carrera larga (dic 2026, P0-08, medida por primera vez)
+
+`npm run sim:carreralarga` juega diez temporadas seguidas por el reducer con el plantel propio
+(envejece, evoluciona, se va y se renueva en la pretemporada), con dos managers deterministas:
+uno con **gestión mínima** (cobra cuotas si un cuarto debe, busca sponsor si no hay, rifa con la
+caja corta y si no entrena; en la pretemporada habla con los que dudan, ficha si quedan menos de
+10 y rechaza las becas) y uno **quieto**. En el CI corre 4 × 10 (≈16 s).
+
+Primera medición (12 carreras × 10 temporadas, 08/12/2026):
+
+| | T1 | T2 | T3 | T5 | T10 |
+|---|---|---|---|---|---|
+| Gestión mínima · victorias | 69% | 45% | 74% | 57% | 68% |
+| Gestión mínima · técnica media del plantel | 63.7 | 66.7 | 69.7 | 72.7 | 74.2 |
+| Gestión mínima · carreras vivas | 12/12 | 12/12 | 12/12 | 11/12 | 9/12 |
+| Quieto · carreras vivas | 12/12 | 12/12 | 3/12 | 0/12 | 0/12 |
+
+Lo que dice:
+
+- **El motor y el plantel aguantan**: diez temporadas sin excepciones, ningún plantel arranca
+  con menos de 8 y la edad media sube despacio (27 → 31).
+- **La técnica sube sin techo visible** (63.7 → 74): con entrenamiento todas las semanas el club
+  se vuelve más fuerte temporada a temporada y juega casi siempre en el nivel 1 (la Divisional A).
+  Las victorias se quedan en banda porque la liga de arriba es más dura, pero la tendencia es la
+  del riesgo "el club arrasa" de §10 del plan.
+- **La caja es lo que corta las carreras**: 5 de 12 con gestión mínima terminan antes de la T10
+  por dos semanas seguidas en rojo, aun con una caja media de $1.100–1.500 al cierre (la varianza
+  es grande: inscripción de fiado + pocas cuotas al día + un imprevisto). Sin gestión, el club en
+  marcha quiebra en la T2 o la T3 en las doce carreras.
+- Umbrales: los duros (plantel ≥ 8 al arrancar, técnica media 35–85, sin excepciones) fallan el
+  CI; las bandas de §9 (victorias 25–75% por temporada, menos de 1 de cada 4 carreras terminadas
+  antes de tiempo) son de balance y hoy se avisan: fallan sólo con `--estricto`, hasta que Gabi
+  decida (D-04 y la economía de la carrera larga).
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets
