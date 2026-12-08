@@ -13,7 +13,7 @@ import { BALANCE, clamp } from './balance';
 import { fragilityOf, pickByFragility, rollInjuryWeeks } from './injuries';
 import { playerEffective } from './match';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
-import { clubIdentity, dayLabel, registerPlayer, USER_CLUB_ID } from './world';
+import { clubIdentity, coloresSinChoque, dayLabel, registerPlayer, USER_CLUB_ID } from './world';
 import { Rng, seedFromString } from './rng';
 import type { GameState, League, Player, SecondTeamRow, SecondTeamState } from './types';
 
@@ -148,7 +148,7 @@ export function registerSecondTeam(state: GameState, leagueId: string, playerIds
       s.world.clubs.push({
         id: clubId,
         name: seed.name,
-        colors: identity.colors,
+        colors: s.club.colors ? coloresSinChoque(identity.colors, s.club.colors) : identity.colors,
         founded: s.world.season.year - rng.int(3, 50),
         sportPrestige: clamp(seed.strength + rng.int(-8, 8), 15, 90),
         socialPrestige: rng.int(30, 80),
