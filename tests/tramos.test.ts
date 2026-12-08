@@ -242,3 +242,24 @@ describe('el suplementario se juega (P1-02, dic 2026)', () => {
     }
   });
 });
+
+describe('el minuto del último tramo no queda colgado (dic 2026)', () => {
+  it('si el partido termina, cómo salió el minuto queda en el último tramo y no "para el suplementario"', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 40 && vistos < 3; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      let guard = 0;
+      while (!(s.live!.quarters.length === 3 && (s.live!.enCurso?.tramos?.length ?? 0) === TRAMOS_POR_CUARTO - 1) && ++guard < 60) s = tramo(s);
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      s = paso(s, { type: 'PEDIR_MINUTO' });
+      s = tramo(s);
+      if (!s.live!.finished) continue; // empate: hay suplementario y la nota va ahí
+      vistos++;
+      expect(s.live!.pendingSubNotes).toEqual([]);
+      const ultimo = s.live!.quarters[3].tramos!.at(-1)!;
+      expect((ultimo.notes ?? []).some((n) => /minutos que siguieron|dos minutos parejos/.test(n))).toBe(true);
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});

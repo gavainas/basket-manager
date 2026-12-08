@@ -1847,10 +1847,26 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
       );
       return;
     }
+    const ultimo = live.quarters[live.quarters.length - 1];
     if (totalFor === totalAgainst) {
-      const ultimo = live.quarters[live.quarters.length - 1];
-      if (ctx.lastAtk >= ctx.rivalEff) ultimo.for += 1;
-      else ultimo.against += 1;
+      if (ctx.lastAtk >= ctx.rivalEff) {
+        // El libre lo mete la referencia (o el primero en cancha): la planilla cierra.
+        const quien = live.onCourt.includes(live.starId) ? live.starId : live.onCourt[0];
+        ultimo.for += 1;
+        if (quien) {
+          ultimo.box = { ...(ultimo.box ?? {}), [quien]: (ultimo.box?.[quien] ?? 0) + 1 };
+          const st = live.stats[quien] ?? (live.stats[quien] = { pts: 0, reb: 0, ast: 0 });
+          st.pts += 1;
+        }
+      } else ultimo.against += 1;
+    }
+    // Lo que quedó para la pelota muerta (cómo salió un minuto pedido en el
+    // último tramo) ya no tiene pelota muerta: va al último tramo del partido.
+    if (live.pendingSubNotes.length > 0) {
+      const t = ultimo.tramos?.[ultimo.tramos.length - 1];
+      if (t) t.notes = [...(t.notes ?? []), ...live.pendingSubNotes];
+      else ultimo.notes = [...ultimo.notes, ...live.pendingSubNotes];
+      live.pendingSubNotes = [];
     }
     live.finished = true;
   }
