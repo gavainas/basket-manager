@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
+import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, suggestStarters, suggestStartersFor, titularesSinRecambio } from '../src/game/match';
+import { lineupPromiseWarnings } from '../src/game/promises';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
@@ -462,5 +463,36 @@ describe('una incidencia no frena el plan de cambios (nov 2026)', () => {
       expect(notas.some((n) => /El plan respeta los cambios que hiciste a mano/.test(n))).toBe(false);
     }
     expect(incidencias).toBeGreaterThan(5);
+  });
+});
+
+describe('la sugerencia del quinteto respeta la titularidad prometida (P1-18, dic 2026)', () => {
+  it('con promesa vigente y disponible, el sugerido arranca aunque haya mejores', () => {
+    let probadas = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      if (s.phase !== 'lineup') continue;
+      const sinPromesa = suggestStarters(s.players, new Set(s.callUp.filter((c) => c.status !== 'confirmado' || c.lateArrival).map((c) => c.playerId)));
+      // El que la sugerencia de siempre deja afuera y vino al partido.
+      const relegado = s.callUp.find(
+        (c) => c.status === 'confirmado' && !c.lateArrival && !sinPromesa.includes(c.playerId) && isSelectable(s.players.find((p) => p.id === c.playerId)!)
+      );
+      if (!relegado) continue;
+      const p = s.players.find((x) => x.id === relegado.playerId)!;
+      s = { ...s, promises: [...s.promises, { playerId: p.id, playerName: p.name, type: 'titularidad', label: 'Titularidad', season: s.seasonNumber }] };
+      probadas++;
+      expect(suggestStartersFor(s)).toContain(p.id);
+      const auto = paso(s, { type: 'AUTO_LINEUP' });
+      expect(auto.starters).toContain(p.id);
+      expect(auto.starters).toHaveLength(5);
+      // Y la pizarra ya no avisa que la promesa queda en el aire.
+      expect(lineupPromiseWarnings(auto).some((w) => w.playerId === p.id)).toBe(false);
+      // Rota o de otra temporada, no cuenta.
+      const rota = { ...s, promises: s.promises.map((pr) => (pr.playerId === p.id ? { ...pr, broken: true } : pr)) };
+      expect(suggestStartersFor(rota)).toEqual(sinPromesa);
+    }
+    expect(probadas).toBeGreaterThan(0);
   });
 });

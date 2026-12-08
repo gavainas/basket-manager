@@ -66,6 +66,20 @@ export function availableForMatch(state: GameState, p: Player): boolean {
 
 /** Ids que no pueden ARRANCAR el partido: los ausentes y los que avisaron que
  *  llegan para el segundo tiempo (esos solo entran desde el banco). */
+/** Los que tienen titularidad prometida esta temporada y la promesa sigue en pie. */
+export function titularidadPrometida(state: GameState): Set<string> {
+  return new Set(
+    (state.promises ?? [])
+      .filter((pr) => pr.type === 'titularidad' && !pr.broken && pr.season === state.seasonNumber)
+      .map((pr) => pr.playerId)
+  );
+}
+
+/** El quinteto sugerido para la fecha: sin los que no pueden arrancar y con los de promesa. */
+export function suggestStartersFor(state: GameState): string[] {
+  return suggestStarters(state.players, noStartIds(state), titularidadPrometida(state));
+}
+
 export function noStartIds(state: GameState): Set<string> {
   const ids = matchAbsentIds(state);
   for (const c of state.callUp) {
@@ -91,7 +105,7 @@ export function sanitizeLineup(s: GameState): void {
     return !!p && isSelectable(p) && !noStart.has(id);
   });
   if (s.starters.length < 5) {
-    s.starters = suggestStarters(s.players, noStart);
+    s.starters = suggestStarters(s.players, noStart, titularidadPrometida(s));
     s.rotation = suggestRotation(s.players, s.starters, absent);
     return;
   }
@@ -2779,13 +2793,21 @@ export function suggestRotation(players: Player[], starterIds: string[], absent:
 }
 
 /** Quinteto sugerido: los 5 disponibles más fuertes cubriendo posiciones. */
-export function suggestStarters(players: Player[], absent: Set<string> = new Set()): string[] {
+export function suggestStarters(
+  players: Player[],
+  absent: Set<string> = new Set(),
+  prometidos: Set<string> = new Set()
+): string[] {
   const selectable = players
     .filter((p) => isSelectable(p) && !absent.has(p.id))
     .sort((a, b) => playerEffective(b) - playerEffective(a));
-  const chosen: Player[] = [];
-  // Primero, el mejor por posición.
+  // Primero los que tienen titularidad prometida y pueden jugar (P1-18): la
+  // sugerencia no puede ser la que rompe la promesa sin que lo decidas vos.
+  const chosen: Player[] = selectable.filter((p) => prometidos.has(p.id)).slice(0, 5);
+  // Después, el mejor de cada posición que todavía no esté cubierta.
   for (const pos of ALL_POSITIONS) {
+    if (chosen.length >= 5) break;
+    if (chosen.some((p) => p.position === pos)) continue;
     const best = selectable.find((p) => p.position === pos && !chosen.includes(p));
     if (best) chosen.push(best);
   }
