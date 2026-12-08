@@ -143,7 +143,13 @@ function invariantes(s, donde) {
   // Un rival no se llama igual que uno de los nuestros (world.ts, nombresReservados).
   // El que se fue del club y apareció con otra camiseta es la misma persona
   // (`exUserClub`), no un homónimo.
-  const nuestros = new Set(s.players.filter((p) => !p.leftClub).map((p) => p.name));
+  const nombresActivos = s.players.filter((p) => !p.leftClub).map((p) => p.name);
+  const nuestros = new Set(nombresActivos);
+  // Nadie del plantel activo se llama igual que otro (P0-10).
+  if (nuestros.size !== nombresActivos.length) {
+    const rep = nombresActivos.find((n, i) => nombresActivos.indexOf(n) !== i);
+    nota(`dos en el plantel se llaman ${rep} (${donde})`);
+  }
   for (const wp of s.world?.players ?? []) {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     if (nuestros.has(nombre) && !wp.exUserClub) nota(`${nombre} juega en ${wp.clubName ?? 'ningún club'} y también en el club (${donde})`);
