@@ -1,6 +1,7 @@
 import type { Appearance } from '../game/appearance';
 import { appearanceFromSeed } from '../game/appearance';
 import type { Personality } from '../game/types';
+import { urlArte, urlFallback, type IdArte } from '../arte/manifiesto';
 
 // La foto del jugador (decisión de dirección, ago 2026): con `personality`,
 // el componente muestra el RETRATO ILUSTRADO por arquetipo — esa es la foto
@@ -10,16 +11,28 @@ import type { Personality } from '../game/types';
 // repetidos: la variante (espejo + tono del fondo), estable por seed, los
 // separa hasta que exista el set grande por seed (Puerta 3 de ART_PIPELINE).
 
-export const ARCHIVO: Record<Personality, string> = {
-  veterano: 'p-veterano.webp',
-  talentoso_informal: 'p-talentoso.webp',
-  social: 'p-social.webp',
-  cumplidor: 'p-cumplidor.webp',
-  competitivo: 'p-competitivo.webp',
-  protagonista: 'p-protagonista.webp',
-  leal: 'p-leal.webp',
-  mercenario: 'p-mercenario.webp',
+/** El retrato de cada arquetipo, como id del manifiesto de arte (src/arte/manifiesto.ts). */
+export const RETRATO: Record<Personality, IdArte> = {
+  veterano: 'p-veterano',
+  talentoso_informal: 'p-talentoso',
+  social: 'p-social',
+  cumplidor: 'p-cumplidor',
+  competitivo: 'p-competitivo',
+  protagonista: 'p-protagonista',
+  leal: 'p-leal',
+  mercenario: 'p-mercenario',
 };
+
+/** Si el retrato no carga, prueba con su fallback del manifiesto (una vez). */
+export function onErrorRetrato(id: IdArte) {
+  return (e: { currentTarget: HTMLImageElement }) => {
+    const f = urlFallback(id);
+    if (f && !e.currentTarget.dataset.fallback) {
+      e.currentTarget.dataset.fallback = '1';
+      e.currentTarget.src = f;
+    }
+  };
+}
 
 /** Variante estable por persona: la misma seed muestra siempre la misma cara. */
 export function varianteFor(seed: string): number {
@@ -97,7 +110,8 @@ export function Avatar({ seed, age, size = 42, jersey = 'var(--sec-partidos)', a
     return (
       <img
         className={`retrato-img v${varianteFor(seed)}`}
-        src={`${import.meta.env.BASE_URL}arte/${ARCHIVO[personality]}`}
+        src={urlArte(RETRATO[personality])}
+        onError={onErrorRetrato(RETRATO[personality])}
         width={size}
         height={size}
         alt=""

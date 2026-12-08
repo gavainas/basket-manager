@@ -65,9 +65,15 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   // desciende leía "Club ordenado y sostenible: el club está mejor que como lo
   // encontraste" al lado del sello "Descendemos a la Divisional C".
   const desciende = !isGameOver && userSeasonFate(state)?.kind === 'descenso';
+  // El puesto pesa según cuántos equipos tiene la liga: con la cuenta fija en
+  // diez, el último de una liga de ocho sumaba como un 8° de 10 (P0-05).
+  const equipos = Math.max(2, state.standings.length);
+  const puestoRelativo = (equipos - position) / (equipos - 1);
   const sportScore = isGameOver
     ? Math.min(30, Math.round(winPct * 30))
-    : Math.min(100, Math.round(winPct * 65 + ((10 - position) / 9) * 35) + cupBonus);
+    : Math.min(100, Math.round(winPct * 65 + puestoRelativo * 35) + cupBonus);
+  // El fondo de la tabla: los tres últimos de diez, en proporción en otras ligas.
+  const enElFondo = position > equipos - Math.ceil(equipos * 0.3);
   const moneyRatio = state.club.money / Math.max(state.startingMoney, 1);
   const financeScore = state.club.money < 0 ? 0 : Math.round(Math.min(100, moneyRatio * 55 + (state.club.money > 0 ? 25 : 0)));
   const retentionScore = Math.max(0, 100 - state.playersLeftCount * 20);
@@ -197,7 +203,7 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   } else if (financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Club ordenado y sostenible';
     outcomeText = 'Caja sana, plantel estable. No hubo gloria, pero el club está mejor que como lo encontraste.';
-  } else if (position >= 8) {
+  } else if (enElFondo) {
     outcomeTitle = 'Mala campaña';
     outcomeText = 'Terminaron en el fondo de la tabla y quedaron cosas por resolver. A rearmar en el verano.';
   } else if (sportScore >= 50 && financeScore >= 40 && retentionScore >= 60) {

@@ -33,9 +33,42 @@ siguiente y anotar el bloqueo acá abajo.
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
 15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
 
-**Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
-opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
-y armado para Steam.
+**Bloque del 8/12 (PR #53, para revisar):** hechos P0-06 (guardado con respaldo, archivo y
+los tres casos), P0-05 (desempate y evaluación con el tamaño de la liga), P0-27, P0-02 (el
+sponsor cruza el verano), P0-17 y P0-16 (progresión visible), P0-12, P0-14 (el minuto se
+nota), P0-10, P0-08 (`sim:carreralarga` en el CI), P0-21 (PNG fuera de `public/`), P0-23
+(el README), P1-02 (el suplementario se juega), P1-03 (texto), P1-07 (el nombre del club),
+P1-16, P1-18 y P1-20.
+Comprobados ya hechos de antes: P0-24, P0-25, P0-26, P1-19 (Quinteto y partido a
+1280×720), P1-11 (partido a 1366×768) y los atajos de P1-14. Quedan sin hacer, sin
+bloqueo pero grandes: P1-12 (emojis fuera del motor: toca el relato), P1-13 (partir el
+chunk del juego) y P1-04 (incidencias en el sim). Con eso, la semana queda adelantada: lo que sigue en la lista de la semana está
+bloqueado por decisiones (abajo).
+
+**Bloqueado, esperando a Gabi** (preguntas concretas):
+
+- **D-05 → P0-04** (liberar jugador): ¿tope de plantel 14, 15 (el de "Reclutar") o sin tope?
+  ¿Y liberar a uno cuesta clima, prestigio social o nada?
+- **D-04 → P0-03** (quiebra en el cierre): ¿un aporte de la comisión por temporada, y el
+  segundo rojo seguido quiebra también en el cierre? El harness de la carrera larga muestra
+  que la caja corta 5 de 12 carreras con gestión mínima y que sin gestión el club en marcha
+  quiebra en la T2–T3 siempre (`design/BALANCE.md`).
+- **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
+  (El respaldo y el aviso de "save viejo" ya están.)
+- **D-03 → P0-11/P0-13**: ¿el "día" del jugador entra en la fuerza o sale de la UI?
+- **P1-08** (promesa "no entrenar seguido"): el plan dice "si entrena con la promesa, se
+  rompe", pero ir a entrenar lo decide el jugador. ¿La promesa debería hacer que falte a los
+  entrenamientos sin que nadie se queje, o que la rompa el club si lo obliga?
+- **P1-09** (colores únicos dentro de cada liga): con diez pares y ligas de diez, cumplirlo
+  obliga a que el club cambie de camiseta según la liga donde caiga, y hoy la identidad sale
+  del nombre. ¿Más pares de colores, o se acepta repetir entre rivales (ya no con el club)?
+- **P1-17** (mundo distinto entre carreras): el club en marcha arranca siempre contra Unión
+  Vecinal. ¿Es a propósito (primer partido conocido) o se sortea el fixture por partida?
+- **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
+  semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
+
+**Después, en orden:** opciones y pantalla completa (P0-22, espera D-01); arquitectura de
+arte (P0-18 a P0-21); arte definitivo y armado para Steam.
 
 **Arte:** no entra en la tarea nocturna. Nada de arte nuevo se integra sin aprobación
 visual de Gabi; la rama `art/72-player-portraits-preview` espera esa aprobación.

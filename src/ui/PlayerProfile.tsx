@@ -222,7 +222,11 @@ function DeportivaTab({ p, largo }: { p: Player; largo: (season: number) => numb
           </Renglon>
           <Renglon label="Entrenamientos">
             {p.seasonTrainings} esta temporada
-            {p.techniqueGain > 0 ? ' · la técnica viene mejorando' : ''}
+            {p.techniqueGain === 1
+              ? ' · mejoró la técnica una vez'
+              : p.techniqueGain > 1
+                ? ` · mejoró la técnica ${p.techniqueGain} veces`
+                : ''}
           </Renglon>
           <Renglon label="Proyección">{projection}</Renglon>
           <Renglon label="Durabilidad">

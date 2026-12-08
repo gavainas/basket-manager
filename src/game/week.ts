@@ -11,7 +11,7 @@ import { maybeFriendMessage } from './friendsAbroad';
 import { rollWeekMoment } from './moments';
 import { bumpGrievance, decayGrievance, grievanceNote, isBurning, isHot, sootheGrievance } from './mood';
 import { generateObjectives, midSeasonObjectiveCheck, settleObjectives } from './objectives';
-import { activePlayers, matchAbsentIds, noStartIds, suggestRotation, suggestStarters } from './match';
+import { activePlayers, matchAbsentIds, suggestRotation, suggestStarters, suggestStartersFor } from './match';
 import { rollCallUp } from './callup';
 import { buildCoachMarket, coachWeeklyTick } from './coach';
 import { advancePlayoffs } from './playoffs';
@@ -139,7 +139,7 @@ export function confirmActions(state: GameState, timing: 'temprana' | 'tarde' = 
   rollCallUp(s, rng);
   s.phase = 'callUp';
   // Los que llegan al segundo tiempo no se sugieren de titulares: solo banco.
-  s.starters = suggestStarters(s.players, noStartIds(s));
+  s.starters = suggestStartersFor(s);
   s.rotation = suggestRotation(s.players, s.starters, matchAbsentIds(s));
   s.seed = rng.nextSeed();
   return s;
@@ -162,7 +162,7 @@ export function resolveEvent(state: GameState, optionIndex: number): GameState {
     if (p) logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', `${def.title}. ${outcome}`);
   }
   s.pendingEvent = null;
-  s.starters = suggestStarters(s.players, noStartIds(s));
+  s.starters = suggestStartersFor(s);
   s.rotation = suggestRotation(s.players, s.starters, matchAbsentIds(s));
   s.seed = rng.nextSeed();
   return s;

@@ -5,7 +5,8 @@
 // libreta de la Carrera— y revisa lo que ningún test escribe a mano:
 //
 //   - que el reducer nunca tire una excepción ni devuelva null;
-//   - que el guardado no lleve NaN ni undefined (lo que rompería "Continuar");
+//   - que el guardado no lleve NaN ni undefined (lo que rompería "Continuar")
+//     y que vuelva a cargarse igual por readSave, el camino de loadGame;
 //   - que los atributos sigan enteros y en 0-100, que nadie esté dos veces en
 //     el plantel ni en el quinteto y la rotación a la vez;
 //   - y que los textos que el juego escribe (noticias, historia, informe,
@@ -44,6 +45,7 @@ const { EVENTS, getEvent } = require(path.join(OUT, 'game', 'events.js'));
 const { inscriptionOffer } = require(path.join(OUT, 'game', 'preseason.js'));
 const { checkExpansion, eligibleForLeague } = require(path.join(OUT, 'game', 'secondTeam.js'));
 const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
+const { readSave } = require(path.join(OUT, 'persistence', 'storage.js'));
 
 const semillas = Number(process.argv[2] ?? 30);
 const temporadas = Number(process.argv[3] ?? 2);
@@ -110,6 +112,11 @@ function paso(s, a) {
   const json = JSON.stringify(next);
   const i = json.indexOf('NaN') >= 0 ? json.indexOf('NaN') : json.indexOf('undefined');
   if (i >= 0) nota(`NaN/undefined en el guardado tras ${a.type}: …${json.slice(Math.max(0, i - 120), i + 40)}…`);
+  // Lo que se guarda tiene que volver a cargarse igual ("Continuar" e importar
+  // pasan por readSave, el mismo camino que loadGame).
+  const r = readSave(json);
+  if (!r.ok) nota(`el guardado tras ${a.type} no se puede cargar: ${r.problem}`);
+  else if (r.migratedFrom !== null || JSON.stringify(r.state) !== json) nota(`el guardado tras ${a.type} cambia al cargarse`);
   return next;
 }
 
@@ -136,7 +143,13 @@ function invariantes(s, donde) {
   // Un rival no se llama igual que uno de los nuestros (world.ts, nombresReservados).
   // El que se fue del club y apareció con otra camiseta es la misma persona
   // (`exUserClub`), no un homónimo.
-  const nuestros = new Set(s.players.filter((p) => !p.leftClub).map((p) => p.name));
+  const nombresActivos = s.players.filter((p) => !p.leftClub).map((p) => p.name);
+  const nuestros = new Set(nombresActivos);
+  // Nadie del plantel activo se llama igual que otro (P0-10).
+  if (nuestros.size !== nombresActivos.length) {
+    const rep = nombresActivos.find((n, i) => nombresActivos.indexOf(n) !== i);
+    nota(`dos en el plantel se llaman ${rep} (${donde})`);
+  }
   for (const wp of s.world?.players ?? []) {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     if (nuestros.has(nombre) && !wp.exUserClub) nota(`${nombre} juega en ${wp.clubName ?? 'ningún club'} y también en el club (${donde})`);
@@ -316,8 +329,16 @@ for (let seed = 1; seed <= semillas; seed++) {
       }
       invariantes(s, 'cierre');
       if (s.phase === 'gameOver') break;
+      const antesDelVerano = s;
       s = paso(s, { type: 'NEW_SEASON' });
+      // Lo que estaba en curso cruza el verano (P0-02): el sponsor con semanas sigue.
+      if (antesDelVerano.sponsor && antesDelVerano.sponsor.weeksLeft > 0 && s.sponsor?.id !== antesDelVerano.sponsor.id) {
+        nota(`el sponsor ${antesDelVerano.sponsor.name} se perdió en el verano`);
+      }
       s = jugarPretemporada(s);
+      if (antesDelVerano.sponsor && antesDelVerano.sponsor.weeksLeft > 0 && s.phase !== 'gameOver' && s.sponsor?.id !== antesDelVerano.sponsor.id) {
+        nota(`el sponsor ${antesDelVerano.sponsor.name} se perdió en la pretemporada`);
+      }
       if (s.phase === 'gameOver') break;
     }
   } catch (e) {
@@ -353,6 +374,8 @@ const patrones = [
   // "Clásico del fútbol: El clásico del fútbol se juega…": el título repetido después de los dos puntos (dic 2026).
   ['título repetido después de los dos puntos', /^(?:\p{Extended_Pictographic}\s*)?([^:]{6,40}): (?:(?:el|la|los|las) )?\1/iu],
   // "2DO CUARTO · Cuarto ganado con claridad: 18-11 en el 2do cuarto": el momento clave ya lleva su cuarto (dic 2026).
+  // "No te alcanza la caja (necesitás $0)": el pase libre no pide caja (P0-24, dic 2026).
+  ['pide caja para algo gratis', /necesit[aá]s \$0\b|\(\$0\)/],
   ['momento clave que repite su cuarto', /^(1er|2do|3er|4to) cuarto: .*\b(en el|del) \1 cuarto/i],
 ];
 let rotos = 0;

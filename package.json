@@ -13,6 +13,7 @@
     "sim": "node scripts/sim-balance.cjs",
     "sim:ligas": "node scripts/sim-ligas.cjs",
     "sim:carrera": "node scripts/sim-carrera.cjs",
+    "sim:carreralarga": "node scripts/sim-carreralarga.cjs",
     "sim:notas": "node scripts/sim-notas.cjs",
     "fuzz": "node scripts/fuzz.cjs"
   },

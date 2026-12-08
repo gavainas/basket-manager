@@ -118,12 +118,14 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const a = marketById(s, ids[0]);
       const b = marketById(s, ids[1]);
       const cost = a.signingCost + b.signingCost;
-      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. Costaría $${cost} en total.`;
+      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. ${cost > 0 ? `Costaría $${cost} en total.` : 'Los dos tienen el pase libre.'}`;
     },
     options: (s, ids) => {
       const cost = marketById(s, ids[0]).signingCost + marketById(s, ids[1]).signingCost;
       return [
-        { label: `Fichar a los dos ($${cost})`, hint: 'Dos refuerzos de un saque, si alcanza la caja' },
+        cost > 0
+          ? { label: `Fichar a los dos ($${cost})`, hint: 'Dos refuerzos de un saque, si alcanza la caja' }
+          : { label: 'Fichar a los dos (pase libre)', hint: 'Dos refuerzos de un saque, sin poner un peso' },
         { label: 'Dejarlo pasar', hint: 'Se pierden las dos opciones' },
       ];
     },
@@ -136,7 +138,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         return 'Les deseaste suerte. Van a jugar juntos, pero en otro club.';
       }
       const cost = a.signingCost + b.signingCost;
-      if (s.club.money < cost) {
+      // El pase libre no pide caja: con la caja en rojo decía "No te alcanza… ($0)" (P0-24).
+      if (cost > 0 && s.club.money < cost) {
         return `No te alcanza la caja para los dos ($${cost}). El dúo sigue esperando… por ahora.`;
       }
       if (cost > 0) spend(s, `Fichaje doble: ${listaY([a.name, b.name])}`, cost);

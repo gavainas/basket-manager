@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CLUB_COLORS } from '../data/worldData';
+import { CLUB_COLORS, CLUB_COLOR_NAMES as NOMBRE_COLORES, clubConEseNombre } from '../data/worldData';
+import { fondoArte, type IdArte } from '../arte/manifiesto';
 import { BALANCE } from '../game/balance';
 import type { AbsenceDifficulty } from '../game/types';
 import { USER_CLUB_ID } from '../game/world';
@@ -31,12 +32,10 @@ const NOMBRES_SUGERIDOS = [
   'Atlético Media Cancha',
 ];
 
-const NOMBRE_COLORES = ['Azul y blanco', 'Bordó y crema', 'Verde y blanco', 'Negro y oro', 'Violeta y blanco', 'Ladrillo y hueso'];
-
 /** Las tres escenas de la intro: imagen ya aprobada, encuadre y texto. */
-const ESCENAS: { art: string; pos: string; titulo: string; texto: string[] }[] = [
+const ESCENAS: { art: IdArte; pos: string; titulo: string; texto: string[] }[] = [
   {
-    art: 'cab-derrota.webp',
+    art: 'cab-derrota',
     pos: 'center 40%',
     titulo: 'Un martes a las once de la noche',
     texto: [
@@ -45,7 +44,7 @@ const ESCENAS: { art: string; pos: string; titulo: string; texto: string[] }[] =
     ],
   },
   {
-    art: 'cab-bar.webp',
+    art: 'cab-bar',
     pos: 'center 34%',
     titulo: 'Dos años sin pisar una cancha',
     texto: [
@@ -54,7 +53,7 @@ const ESCENAS: { art: string; pos: string; titulo: string; texto: string[] }[] =
     ],
   },
   {
-    art: 'fondo-gimnasio.webp',
+    art: 'fondo-gimnasio',
     pos: 'center 55%',
     titulo: 'Una libreta con nombres',
     texto: [
@@ -79,7 +78,8 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
   const [sugerido] = useState(() => NOMBRES_SUGERIDOS[Math.floor(Math.random() * NOMBRES_SUGERIDOS.length)]);
   const colors = CLUB_COLORS[colorIdx] ?? CLUB_COLORS[0];
   const nombre = name.trim() || sugerido;
-  const base = import.meta.env.BASE_URL;
+  // Un club del mundo ya se llama así: no se puede fundar con ese nombre.
+  const repetido = clubConEseNombre(nombre);
 
   // Las tres escenas de la historia, a pantalla completa.
   if (paso < ESCENAS.length) {
@@ -87,7 +87,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
     const ultima = paso === ESCENAS.length - 1;
     return (
       <div className="carrera-v1 cv1-escena">
-        <div className="cv1-img" style={{ backgroundImage: `url(${base}arte/${e.art})`, backgroundPosition: e.pos }} />
+        <div className="cv1-img" style={{ backgroundImage: fondoArte(e.art), backgroundPosition: e.pos }} />
         <div className="cv1-velo" />
         <div className="cv1-texto v1-hero">
           <div className="v1-eyebrow">
@@ -124,7 +124,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
   const dificultad = difficulty === 'facil' ? 'Fácil' : difficulty === 'dificil' ? 'Difícil' : 'Medio';
   return (
     <div className="carrera-v1 cv1-fundacion">
-      <div className="cv1-img" style={{ backgroundImage: `url(${base}arte/fondo-gimnasio.webp)`, backgroundPosition: 'center 55%' }} />
+      <div className="cv1-img" style={{ backgroundImage: fondoArte('fondo-gimnasio'), backgroundPosition: 'center 55%' }} />
       <div className="cv1-velo" />
 
       <div className="cv1-fund-grid">
@@ -173,7 +173,13 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
-            <span className="cv1-ayuda">El escudo saca las iniciales del nombre: dos o tres palabras con carácter.</span>
+            {repetido ? (
+              <span className="cv1-ayuda cv1-error" role="alert">
+                Ya hay un club que se llama {repetido}: elegí otro nombre.
+              </span>
+            ) : (
+              <span className="cv1-ayuda">El escudo saca las iniciales del nombre: dos o tres palabras con carácter.</span>
+            )}
           </label>
 
           <div className="cv1-campo">
@@ -184,8 +190,8 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
                   key={i}
                   type="button"
                   className={`cv1-color${i === colorIdx ? ' on' : ''}`}
-                  title={NOMBRE_COLORES[i] ?? 'Colores'}
-                  aria-label={NOMBRE_COLORES[i] ?? 'Colores'}
+                  title={NOMBRE_COLORES[i]}
+                  aria-label={NOMBRE_COLORES[i]}
                   aria-pressed={i === colorIdx}
                   onClick={() => setColorIdx(i)}
                   style={{ background: `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` }}
@@ -200,7 +206,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
           </p>
 
           <div className="cv1-acta-pie">
-            <button className="primary v1-cta" onClick={() => onStart(nombre, colors)}>
+            <button className="primary v1-cta" disabled={!!repetido} onClick={() => !repetido && onStart(nombre, colors)}>
               Fundar {nombre} →
             </button>
             <div className="cv1-acta-otros">

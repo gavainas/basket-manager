@@ -477,7 +477,7 @@ Formato sugerido:
 - Alcance: la composición del menú principal y tres íconos de acceso (carpeta con
   disquete, pizarra con pelota y silbato, archivador). Llegó como lote de recursos en
   la rama `art/portada-menu-central`, generado fuera de este repo, con su README.
-- Aprobado: **la referencia (`public/arte/portada-menu-central/referencia.png`)**,
+- Aprobado: **la referencia (`design/arte/fuentes/portada-menu-central/referencia.png`)**,
   según consta en ese README ("referencia visual aprobada por Gabi"), y el visto bueno
   de Gabi a implementarla el mismo día ("dale avanza").
 - No aprobado: ningún logo. El título sigue siendo texto (Oswald 700); el README del lote

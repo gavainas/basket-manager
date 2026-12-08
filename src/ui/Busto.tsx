@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Personality } from '../game/types';
-import { ARCHIVO, varianteFor } from './Avatar';
+import { RETRATO, varianteFor } from './Avatar';
+import { fondoArte } from '../arte/manifiesto';
 
 /**
  * El jugador de pie (UI V1, Tablero aprobado): el retrato ilustrado recortado
@@ -12,11 +13,11 @@ import { ARCHIVO, varianteFor } from './Avatar';
  * partido. Sin personalidad no hay retrato ilustrado: cae al hueco neutro.
  */
 export function Busto({ seed, personality, gris = false }: { seed: string; personality?: Personality; gris?: boolean }) {
-  const src = personality ? `${import.meta.env.BASE_URL}arte/${ARCHIVO[personality]}` : null;
+  const fondo = personality ? fondoArte(RETRATO[personality]) : null;
   return (
     <span
       className={`busto${varianteFor(seed) === 1 ? ' espejo' : ''}${gris ? ' gris' : ''}`}
-      style={src ? { backgroundImage: `url(${src})` } : undefined}
+      style={fondo ? { backgroundImage: fondo } : undefined}
       aria-hidden="true"
     />
   );

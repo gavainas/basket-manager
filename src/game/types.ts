@@ -380,6 +380,8 @@ export interface LiveTramo {
 export interface QuarterContext {
   /** El día del rival (±): se sortea una vez por cuarto. */
   rivalDay: number;
+  /** Cuánto del cuarto es este período: 1, o 0.5 en el suplementario (cinco minutos). Opcional en saves anteriores. */
+  escala?: number;
   /** La fuerza del rival en el último tramo (con sus piernas de ese momento). */
   rivalEff: number;
   luck: number;

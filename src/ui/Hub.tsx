@@ -8,6 +8,7 @@ import { lecturaDelCruce } from '../game/playoffs';
 import { clubByLegacyId, USER_CLUB_ID, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { weekTimeline } from '../game/weekTimeline';
 import { cortoEnPlantel } from '../game/nombres';
+import { sortedStandings } from '../game/standings';
 import { Crest } from './Crest';
 import { Busto, FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext } from './PlayerLink';
@@ -161,9 +162,7 @@ function categoria(state: GameState): string {
    una tabla vacía. Sin partidos jugados, `pos` es null y se muestra sólo 0-0. */
 function enLaTabla(state: GameState, teamId: string): { pos: number | null; record: string } | null {
   const arranco = state.standings.some((r) => r.wins + r.losses > 0);
-  const sorted = [...state.standings].sort(
-    (a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst)
-  );
+  const sorted = sortedStandings(state);
   const i = sorted.findIndex((r) => r.teamId === teamId);
   if (i < 0) return null;
   return { pos: arranco ? i + 1 : null, record: `${sorted[i].wins}-${sorted[i].losses}` };

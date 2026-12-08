@@ -7,6 +7,7 @@ import { userGameDay } from './moments';
 import { apodoOApellido, listaY } from './nombres';
 import { affinity } from './relations';
 import { logPlayerEvent } from './timeline';
+import { sortedStandings } from './standings';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { GameState, Personality, Player, Team, WorldPlayer } from './types';
 import type { Rng } from './rng';
@@ -165,7 +166,7 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
       text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". ${RESPUESTA_INSOMNIO[f.player.personality] ?? 'Charla larga.'}`;
     } else if (roll < 0.85) {
       // "Están para pelear arriba" se lo decía también al último de la tabla.
-      const tabla = [...s.standings].sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
+      const tabla = sortedStandings(s);
       const puesto = tabla.findIndex((r) => r.teamId === 'club') + 1;
       const jugados = tabla.find((r) => r.teamId === 'club');
       const arriba = !jugados || jugados.wins + jugados.losses === 0 || puesto <= Math.ceil(tabla.length / 2);

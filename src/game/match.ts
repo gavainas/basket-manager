@@ -13,6 +13,7 @@ import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
+import { standingsPosition } from './standings';
 import type {
   AttackTactic,
   BoxScoreLine,
@@ -65,6 +66,20 @@ export function availableForMatch(state: GameState, p: Player): boolean {
 
 /** Ids que no pueden ARRANCAR el partido: los ausentes y los que avisaron que
  *  llegan para el segundo tiempo (esos solo entran desde el banco). */
+/** Los que tienen titularidad prometida esta temporada y la promesa sigue en pie. */
+export function titularidadPrometida(state: GameState): Set<string> {
+  return new Set(
+    (state.promises ?? [])
+      .filter((pr) => pr.type === 'titularidad' && !pr.broken && pr.season === state.seasonNumber)
+      .map((pr) => pr.playerId)
+  );
+}
+
+/** El quinteto sugerido para la fecha: sin los que no pueden arrancar y con los de promesa. */
+export function suggestStartersFor(state: GameState): string[] {
+  return suggestStarters(state.players, noStartIds(state), titularidadPrometida(state));
+}
+
 export function noStartIds(state: GameState): Set<string> {
   const ids = matchAbsentIds(state);
   for (const c of state.callUp) {
@@ -90,7 +105,7 @@ export function sanitizeLineup(s: GameState): void {
     return !!p && isSelectable(p) && !noStart.has(id);
   });
   if (s.starters.length < 5) {
-    s.starters = suggestStarters(s.players, noStart);
+    s.starters = suggestStarters(s.players, noStart, titularidadPrometida(s));
     s.rotation = suggestRotation(s.players, s.starters, absent);
     return;
   }
@@ -834,7 +849,10 @@ export function substitute(state: GameState, outId: string, inId: string): GameS
       starName: star.name,
       // Si la referencia elegida fue la que salió, se suelta.
       starLocked: !!live.starLocked && onCourt.includes(star.id) && star.id === live.starId,
-      manualBreak: true,
+      // Sólo un cambio hecho en el descanso entre cuartos frena el plan del
+      // cuarto que viene (P0-12): el de una pelota muerta a mitad de cuarto ya
+      // se jugó ese cuarto, y la unidad del siguiente entra como estaba previsto.
+      manualBreak: !!live.manualBreak || !live.enCurso,
       heldOut: (live.heldOut ?? []).filter((id) => id !== inId),
       pendingSubNotes: [...live.pendingSubNotes, `Cambio: entra ${inP.name} por ${outP.name}.`],
     },
@@ -865,7 +883,8 @@ export const PLAN_LABELS: Record<MatchPlan, string> = {
  * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
  * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
  * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
- * se pisa), y en el siguiente vuelve a rotar.
+ * se pisa), y en el siguiente vuelve a rotar. Uno hecho en una pelota muerta,
+ * con el cuarto en juego, no lo frena.
  */
 function applyMatchPlan(s: GameState, live: LiveMatchState): void {
   const manual = live.manualBreak;
@@ -1032,7 +1051,8 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
   live.heldOut = (live.heldOut ?? []).filter((id) => !five.includes(id));
   const changed = five.some((id) => !live.onCourt.includes(id));
   live.onCourt = five;
-  live.manualBreak = true;
+  // Como con un cambio suelto: sólo frena el plan si se eligió en el descanso.
+  live.manualBreak = !!live.manualBreak || !live.enCurso;
   refreshStar(s, live);
   if (changed) live.pendingSubNotes.push(`↺ A la cancha la unidad "${PRESET_LABELS[preset]}".`);
   return s;
@@ -1637,6 +1657,21 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     }
   }
 
+  // El suplementario (P1-02, dic 2026): cinco minutos jugados por el mismo
+  // motor, con las piernas, las faltas y las decisiones que se traen. Si
+  // vuelve a quedar empatado, hay otro.
+  const overtime = qIndex >= 4;
+  if (overtime) {
+    const n = qIndex - 3;
+    notes.push(
+      // Sin "Suplementario:" adelante: el informe ya lo pone de rótulo.
+      n === 1
+        ? 'Cinco minutos más, con las piernas que quedan.'
+        : 'Siguen empatados y nadie se quiere ir: cinco minutos más.'
+    );
+  }
+  const escala = overtime ? M.otMinutes / M.quarterMinutes : 1;
+
   // Lo que se decide una vez por cuarto.
   const presionRota = rng.chance(
     M.presionBreakBase + Math.max(0, rival.strength - 55) * M.presionBreakStrength + (rival.style === 'corredores' ? 0.12 : 0)
@@ -1688,8 +1723,9 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     rachaOurPts,
     rachaRivalAt,
     rachaRivalPts,
-    rebQ: rng.int(M.boxRebMin, M.boxRebMax),
-    astQ: rng.int(M.boxAstMin, M.boxAstMax) + (live.attack === 'equipo' ? M.equipoAstExtra : 0),
+    rebQ: Math.round(rng.int(M.boxRebMin, M.boxRebMax) * escala),
+    astQ: Math.round((rng.int(M.boxAstMin, M.boxAstMax) + (live.attack === 'equipo' ? M.equipoAstExtra : 0)) * escala),
+    escala,
     rebBox: {},
     carryFor: 0,
     carryAgainst: 0,
@@ -1727,6 +1763,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     box: {},
     onCourt: [...live.onCourt],
     tramos: [],
+    ...(overtime ? { overtime: true } : {}),
     ctx,
   };
 }
@@ -1793,44 +1830,50 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
     box: qPts,
     onCourt: [...live.onCourt],
     tramos: q.tramos,
+    ...(q.overtime ? { overtime: true } : {}),
   });
   delete live.enCurso;
 
   // --- Final y suplementario ---
-  if (qIndex === 3) {
+  // Empatados al cierre del 4° cuarto (o de un suplementario), se juega otro
+  // suplementario: el próximo tramo lo arranca con su nota. Después de cinco
+  // (no pasa nunca), el que tuvo más ataque en el último tramo mete un libre.
+  if (qIndex >= 3) {
     const { f: totalFor, a: totalAgainst } = marcador(live);
-    if (totalFor === totalAgainst) {
-      let ourOT = rng.int(5, 10);
-      let rivalOT = rng.int(5, 10);
-      if (ourOT === rivalOT) {
-        if (ctx.lastAtk >= ctx.rivalEff) ourOT += rng.int(1, 3);
-        else rivalOT += rng.int(1, 3);
-      }
-      for (const id of live.onCourt) live.minutes[id] = (live.minutes[id] ?? 0) + M.otMinutes;
-      const perfOf = (id: string) => live.perfs[id] ?? 50;
-      const otPts = distributeBaskets(
-        ourOT,
-        live.onCourt.map((id) => ({ id, w: perfOf(id) })),
-        rng
+    const suplementarios = live.quarters.filter((x) => x.overtime).length;
+    if (totalFor === totalAgainst && suplementarios < MAX_SUPLEMENTARIOS) {
+      live.pendingSubNotes.push(
+        suplementarios === 0 ? `Empate en ${totalFor}: hay suplementario.` : `Otra vez iguales, ${totalFor}-${totalAgainst}: otro suplementario.`
       );
-      for (const id of live.onCourt) {
-        const st = live.stats[id] ?? (live.stats[id] = { pts: 0, reb: 0, ast: 0 });
-        st.pts += otPts[id] ?? 0;
-      }
-      live.quarters.push({
-        for: ourOT,
-        against: rivalOT,
-        defense: live.defense,
-        attack: live.attack,
-        overtime: true,
-        box: otPts,
-        onCourt: [...live.onCourt],
-        notes: [ourOT > rivalOT ? 'De infarto: lo ganamos con carácter.' : 'De infarto: se escapó en el final.'],
-      });
+      return;
+    }
+    const ultimo = live.quarters[live.quarters.length - 1];
+    if (totalFor === totalAgainst) {
+      if (ctx.lastAtk >= ctx.rivalEff) {
+        // El libre lo mete la referencia (o el primero en cancha): la planilla cierra.
+        const quien = live.onCourt.includes(live.starId) ? live.starId : live.onCourt[0];
+        ultimo.for += 1;
+        if (quien) {
+          ultimo.box = { ...(ultimo.box ?? {}), [quien]: (ultimo.box?.[quien] ?? 0) + 1 };
+          const st = live.stats[quien] ?? (live.stats[quien] = { pts: 0, reb: 0, ast: 0 });
+          st.pts += 1;
+        }
+      } else ultimo.against += 1;
+    }
+    // Lo que quedó para la pelota muerta (cómo salió un minuto pedido en el
+    // último tramo) ya no tiene pelota muerta: va al último tramo del partido.
+    if (live.pendingSubNotes.length > 0) {
+      const t = ultimo.tramos?.[ultimo.tramos.length - 1];
+      if (t) t.notes = [...(t.notes ?? []), ...live.pendingSubNotes];
+      else ultimo.notes = [...ultimo.notes, ...live.pendingSubNotes];
+      live.pendingSubNotes = [];
     }
     live.finished = true;
   }
 }
+
+/** Tope de suplementarios: cinco, y el que sigue lo define un libre. */
+const MAX_SUPLEMENTARIOS = 5;
 
 /** Cómo se anuncia cada pizarra nuestra cuando cambia (la nota abre con 📋 y cae en la pelota muerta). */
 const PIZARRA_DEFENSA: Record<DefenseTactic, string> = {
@@ -1903,7 +1946,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // fondo (en cualquier tramo, no sólo al arrancar); si le metimos un parcial
   // en los últimos tramos, pide minuto para cortarlo.
   const { f: sumFor, a: sumAgainst } = marcador(live);
-  if (qIndex === 3 && !live.rivalPush && sumFor - sumAgainst >= M.pushDeficit) {
+  if (qIndex >= 3 && !live.rivalPush && sumFor - sumAgainst >= M.pushDeficit) {
     live.rivalPush = true;
     for (const id of live.onCourt) live.playerFresh[id] = clamp(freshOf(id) - M.pushFreshCost);
     const n = `${rival.name} adelantó líneas y presiona a toda cancha: hay que aguantar el cierre.`;
@@ -1986,14 +2029,16 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // Las piernas del rival también se gastan tramo a tramo: los dos lados se cansan por igual.
   ctx.rivalEff = rivalEffAhora(live, rival, ctx.rivalDay);
   const atkT = ctx.rivalTimeoutAt === k ? atk * M.timeoutCut : atk;
-  const defT = ctx.ourTimeoutAt === k ? defMult * M.timeoutCut : defMult;
+  const defT = ctx.ourTimeoutAt === k ? defMult * M.timeoutCutPropio : defMult;
 
   // --- Marcador del tramo: la parte que le toca del cuarto, con su ruido y
   // los restos decimales del tramo anterior, así el cuarto suma lo mismo que
   // antes de partirlo. ---
   const pace = live.attack === 'correr' ? M.correrPace : 0;
-  const qBase = BALANCE.match.baseScore / 4 + pace;
-  const diffQ = ((atkT - ctx.rivalEff) * BALANCE.match.strengthToPoints) / 4 + ctx.luck + ctx.momentumPts;
+  // En el suplementario cada tramo es de un minuto: la mitad de todo.
+  const escala = ctx.escala ?? 1;
+  const qBase = (BALANCE.match.baseScore / 4 + pace) * escala;
+  const diffQ = (((atkT - ctx.rivalEff) * BALANCE.match.strengthToPoints) / 4 + ctx.luck + ctx.momentumPts) * escala;
   const eOur = (qBase + diffQ / 2) / K + rng.range(-0.7, 0.7) + ctx.carryFor;
   const eRiv = ((qBase - diffQ / 2) * defT) / K + rng.range(-0.7, 0.7) + ctx.carryAgainst;
   let ourT = Math.max(0, Math.round(eOur));
@@ -2002,6 +2047,17 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   ctx.carryAgainst = Math.max(-1, Math.min(1, eRiv - rivalT));
   if (ctx.rachaOurAt === k) ourT += ctx.rachaOurPts;
   if (ctx.rachaRivalAt === k) rivalT += ctx.rachaRivalPts;
+  // El minuto se lee en el relato: cómo salieron los dos minutos que
+  // siguieron (P0-14). Va a la pelota muerta siguiente, debajo de esas jugadas.
+  if (ctx.ourTimeoutAt === k) {
+    live.pendingSubNotes.push(
+      ourT > rivalT
+        ? `El minuto sirvió: los dos minutos que siguieron fueron ${ourT}-${rivalT} para nosotros.`
+        : ourT === rivalT
+          ? `Después del minuto, dos minutos parejos: ${ourT}-${rivalT}.`
+          : `Ni con el minuto: los dos minutos que siguieron fueron ${rivalT}-${ourT} para ellos.`
+    );
+  }
 
   // --- Planilla del tramo: puntos, y la parte de rebotes y asistencias ---
   const perfOf = (id: string) => live.perfs[id] ?? 50;
@@ -2041,11 +2097,11 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
     if (live.attack === 'correr') drain += M.correrDrainExtra;
     if (defRival === 'presion') drain += M.rivalDefensa.presionDesgasteNuestro;
     drain += Math.max(0, 60 - p.physical) * M.playerDrainLowPhysical;
-    live.playerFresh[p.id] = clamp(freshOf(p.id) - drain / K);
-    live.minutes[p.id] = (live.minutes[p.id] ?? 0) + M.quarterMinutes / K;
+    live.playerFresh[p.id] = clamp(freshOf(p.id) - (drain / K) * escala);
+    live.minutes[p.id] = (live.minutes[p.id] ?? 0) + (M.quarterMinutes / K) * escala;
   }
   for (const id of live.squad) {
-    if (!live.onCourt.includes(id)) live.playerFresh[id] = clamp((live.playerFresh[id] ?? 70) + M.benchRecovery / K);
+    if (!live.onCourt.includes(id)) live.playerFresh[id] = clamp((live.playerFresh[id] ?? 70) + (M.benchRecovery / K) * escala);
   }
   let rivalDrain = rival.style === 'corredores' ? M.rivalDrain - 2 : M.rivalDrain;
   if (live.defense === 'hombre') rivalDrain += M.hombreRivalDrain;
@@ -2054,7 +2110,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   if (defRival === 'presion') rivalDrain += M.rivalDefensa.presionDesgasteRival;
   // Si vinieron cortos de banco, se funden más rápido.
   if ((live.rivalSquad?.presentCount ?? 10) <= 6) rivalDrain += 2;
-  live.rivalFreshness = clamp(live.rivalFreshness - rivalDrain / K);
+  live.rivalFreshness = clamp(live.rivalFreshness - (rivalDrain / K) * escala);
 
   // Lesiones en cancha: correr fundido o defender a los golpes pasa factura,
   // y a los frágiles les pasa más seguido. Sale de la cancha y queda de baja.
@@ -2064,7 +2120,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
     const injuryDiffMult = BALANCE.absenceDifficulty[s.absenceDifficulty ?? 'medio'].injury;
     for (const p of onCourt) {
       const frag = fragilityOf(p);
-      let injChance = (M.matchInjuryBase * (0.5 + frag / 60) * injuryDiffMult) / K;
+      let injChance = ((M.matchInjuryBase * (0.5 + frag / 60) * injuryDiffMult) / K) * escala;
       if (freshOf(p.id) < 35) injChance *= M.matchInjuryTiredMult;
       injChance *= live.riesgoLesion?.[p.id] ?? 1;
       if (aggressiveDef) injChance *= M.matchInjuryAggressiveMult;
@@ -2151,7 +2207,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   // Desgaste según minutos realmente jugados; la defensa agresiva suma cansancio
   // extra (la presión a toda cancha gasta el doble que la marca hombre).
-  const totalMinutes = 40 + (live.quarters.some((q) => q.overtime) ? M.otMinutes : 0);
+  const totalMinutes = 40 + live.quarters.filter((q) => q.overtime).length * M.otMinutes;
   const hombreQ = live.quarters.filter((q) => !q.overtime && q.defense === 'hombre').length;
   const presionQ = live.quarters.filter((q) => !q.overtime && q.defense === 'presion').length;
   const extraWear = hombreQ * M.hombreWearPerQuarter + presionQ * M.hombreWearPerQuarter * 2;
@@ -2572,7 +2628,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // Lo de la previa cae en las notas del 1er cuarto, pero pasó antes del salto.
   const previa = new Set(live.previa ?? []);
   const highlights = live.quarters.flatMap((q, i) => {
-    const etiqueta = q.overtime ? 'Suplementario' : Q_NAMES[i];
+    const etiqueta = q.overtime ? (i === 4 ? 'Suplementario' : `${i - 3}° suplementario`) : Q_NAMES[i];
     const notas = q.notes
       .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
       .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
@@ -2713,10 +2769,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
 /** Posición del club en la tabla (1 = primero). */
 export function clubPosition(state: GameState): number {
-  const sorted = [...state.standings].sort(
-    (a, b) => b.wins - a.wins || (b.pointsFor - b.pointsAgainst) - (a.pointsFor - a.pointsAgainst)
-  );
-  return sorted.findIndex((r) => r.teamId === 'club') + 1;
+  return standingsPosition(state, 'club');
 }
 
 /** Fechas de fase regular que el club ya jugó (las que cuentan en la tabla). */
@@ -2776,13 +2829,21 @@ export function suggestRotation(players: Player[], starterIds: string[], absent:
 }
 
 /** Quinteto sugerido: los 5 disponibles más fuertes cubriendo posiciones. */
-export function suggestStarters(players: Player[], absent: Set<string> = new Set()): string[] {
+export function suggestStarters(
+  players: Player[],
+  absent: Set<string> = new Set(),
+  prometidos: Set<string> = new Set()
+): string[] {
   const selectable = players
     .filter((p) => isSelectable(p) && !absent.has(p.id))
     .sort((a, b) => playerEffective(b) - playerEffective(a));
-  const chosen: Player[] = [];
-  // Primero, el mejor por posición.
+  // Primero los que tienen titularidad prometida y pueden jugar (P1-18): la
+  // sugerencia no puede ser la que rompe la promesa sin que lo decidas vos.
+  const chosen: Player[] = selectable.filter((p) => prometidos.has(p.id)).slice(0, 5);
+  // Después, el mejor de cada posición que todavía no esté cubierta.
   for (const pos of ALL_POSITIONS) {
+    if (chosen.length >= 5) break;
+    if (chosen.some((p) => p.position === pos)) continue;
     const best = selectable.find((p) => p.position === pos && !chosen.includes(p));
     if (best) chosen.push(best);
   }

@@ -108,6 +108,7 @@
 .carrera-v1 .cv1-campo input:focus { outline: none; border-color: var(--accent); }
 .carrera-v1 .cv1-campo input::placeholder { color: var(--text-faint); }
 .carrera-v1 .cv1-ayuda { font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.4; }
+.carrera-v1 .cv1-ayuda.cv1-error { color: #ff8a7e; }
 .carrera-v1 .cv1-dificultad { margin: 0; padding: 1rem 1.5rem 0; }
 .carrera-v1 .cv1-ayuda b { color: var(--text); }
 .carrera-v1 .cv1-colores { display: flex; flex-wrap: wrap; gap: 0.5rem; }
