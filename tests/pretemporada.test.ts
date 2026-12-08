@@ -634,6 +634,25 @@ describe('el pase libre no pide caja (dic 2026)', () => {
   });
 });
 
+describe('el dúo con pase libre tampoco pide caja (dic 2026)', () => {
+  it('con la caja en rojo y los dos libres, vienen; el texto no dice "$0"', () => {
+    const evento = PRESEASON_EVENTS.find((e) => e.id === 'ps_duo_amigos')!;
+    const s = createPreseasonNewGame(3);
+    s.club.money = -20;
+    const libres = s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand).slice(0, 2);
+    expect(libres).toHaveLength(2);
+    for (const m of libres) m.signingCost = 0;
+    const ids = libres.map((m) => m.id);
+    expect(evento.text(s, ids)).not.toMatch(/\$0/);
+    expect(evento.options(s, ids)[0].label).toBe('Fichar a los dos (pase libre)');
+    const antes = s.players.length;
+    const texto = evento.resolve(s, ids, 0, new Rng(1));
+    expect(texto).not.toMatch(/No te alcanza/);
+    expect(s.players.length).toBe(antes + 2);
+    expect(s.club.money).toBe(-20);
+  });
+});
+
 describe('negociar con uno del plantel (dic 2026)', () => {
   it('nadie pide la beca que ya tiene', () => {
     for (let seed = 1; seed <= 40; seed++) {
@@ -715,5 +734,33 @@ describe('lo que estaba en curso cruza el verano (P0-02, dic 2026)', () => {
     expect(textos).not.toContain(`${b.name} manda saludos.`);
     const ficha = verano.players.find((p) => p.id === a.id)!;
     expect(ficha.timeline.some((e) => e.text === `${a.name} sigue hablando del asado de la otra vez.`)).toBe(true);
+  });
+});
+
+describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
+  it('la valoración visible se mueve sólo con la técnica real, y el que cambia se cuenta', () => {
+    let contados = 0;
+    for (const seed of [31, 32, 33]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const verano = paso(fin, { type: 'NEW_SEASON' });
+      for (const np of verano.players) {
+        const antes = fin.players.find((p) => p.id === np.id)!;
+        // El error de estimación de cada uno se conserva: no hay sorteo nuevo.
+        const esperado = Math.max(0, Math.min(100, antes.visibleRating + (np.technique - antes.technique)));
+        expect(np.visibleRating).toBe(esperado);
+        const delta = np.visibleRating - antes.visibleRating;
+        const linea = np.timeline.find((e) => e.week === 0 && /Volvió del verano/.test(e.text));
+        if (Math.abs(delta) >= 2) {
+          contados++;
+          expect(linea?.text).toContain(`≈${antes.visibleRating} → ≈${np.visibleRating}`);
+          const log = verano.preseason!.log.join(' ');
+          expect(log).toContain(`${np.name} (≈${antes.visibleRating} → ≈${np.visibleRating})`);
+        } else {
+          expect(linea).toBeUndefined();
+        }
+      }
+    }
+    expect(contados).toBeGreaterThan(0);
   });
 });

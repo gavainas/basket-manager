@@ -702,6 +702,8 @@ export function createCareerNewGame(
  * Cierra la temporada terminada y abre la pretemporada de la siguiente:
  * el plantel evoluciona en el verano y cada jugador define su situación.
  */
+const seasonNumberNuevo = (s: GameState) => s.seasonNumber + 1;
+
 export function startPreseason(state: GameState): GameState {
   const rng = new Rng(state.seed);
   const survivors = state.players.filter((p) => !p.leftClub);
@@ -749,7 +751,10 @@ export function startPreseason(state: GameState): GameState {
     if (np.age <= 25) np.technique = clamp(np.technique + rng.int(0, 4) + (trained ? 1 : 0), 20, 92);
     else if (np.age <= 30) np.technique = clamp(np.technique + rng.int(-1, 1) + (trained ? 1 : 0), 20, 92);
     else np.technique = clamp(np.technique - (trained ? rng.int(0, 2) : rng.int(1, 4)), 20, 92);
-    np.visibleRating = Math.round(np.technique + rng.range(-7, 7));
+    // La valoración visible se mueve con la técnica real y nada más (P0-16):
+    // antes se volvía a sortear ±7 cada verano y saltaba sin causa. El error
+    // de estimación de cada uno se conserva.
+    np.visibleRating = clamp(Math.round(p.visibleRating + (np.technique - p.technique)));
     np.seasonTrainings = 0;
     np.techniqueGain = 0;
     np.physical = clamp(75 - Math.max(0, np.age - 28) * 2 + rng.int(-8, 8));
@@ -771,6 +776,38 @@ export function startPreseason(state: GameState): GameState {
     }
     return np;
   });
+
+  // El verano se cuenta (P0-16): quién llegó mejor y quién perdió un paso, con
+  // la valoración que se ve en el plantel. En la ficha de cada uno y en lo que
+  // pasó en la pretemporada.
+  const cambioDeVerano = players
+    .map((np) => {
+      const antes = survivors.find((x) => x.id === np.id)!;
+      return { np, antes: antes.visibleRating, ahora: np.visibleRating };
+    })
+    .filter((c) => Math.abs(c.ahora - c.antes) >= 2);
+  for (const c of cambioDeVerano) {
+    logPlayerEvent(
+      c.np,
+      seasonNumberNuevo(state),
+      0,
+      'hito',
+      c.ahora > c.antes
+        ? `Volvió del verano mejor que se fue (≈${c.antes} → ≈${c.ahora}).`
+        : `Volvió del verano con un paso menos (≈${c.antes} → ≈${c.ahora}).`
+    );
+  }
+  const mejoraron = cambioDeVerano.filter((c) => c.ahora > c.antes).sort((a, b) => b.ahora - b.antes - (a.ahora - a.antes));
+  const bajaron = cambioDeVerano.filter((c) => c.ahora < c.antes).sort((a, b) => a.ahora - a.antes - (b.ahora - b.antes));
+  const enLista = (cs: typeof cambioDeVerano) => listaY(cs.map((c) => `${c.np.name} (≈${c.antes} → ≈${c.ahora})`));
+  const veranoNews = [
+    ...(mejoraron.length > 0
+      ? [`El verano les sentó bien: ${enLista(mejoraron)} ${mejoraron.length === 1 ? 'vuelve' : 'vuelven'} mejor que se ${mejoraron.length === 1 ? 'fue' : 'fueron'}.`]
+      : []),
+    ...(bajaron.length > 0
+      ? [`Los años pesan: ${enLista(bajaron)} ${bajaron.length === 1 ? 'volvió' : 'volvieron'} con un paso menos.`]
+      : []),
+  ];
 
   // Ascensos y descensos: mueve toda la pirámide (divisional por divisional,
   // la juegue el club o no) y, si toca, cambia de categoría al club.
@@ -868,6 +905,7 @@ export function startPreseason(state: GameState): GameState {
             tone: 'neutral' as NewsTone,
           }]
         : []),
+      ...veranoNews.map((text) => ({ week: 0, text, tone: 'neutral' as NewsTone })),
       ...sponsorNews,
       ...pendientes.map((d) => ({ week: 0, text: d.text, tone: d.tone })),
       { week: 0, text: `Termina la temporada ${state.seasonNumber}. Arranca la pretemporada: hay que rearmar el plantel.`, tone: 'neutral' as NewsTone },
@@ -944,7 +982,8 @@ export function startPreseason(state: GameState): GameState {
     titulo
   );
   if (promo.userMoved) next.preseason.movido = { kind: promo.userMoved, fromDivisionId: state.divisionId };
-  // El sponsor que sigue se cuenta también donde se mira en el verano.
+  // El sponsor que sigue y cómo volvió el plantel se cuentan donde se mira en el verano.
+  for (const t of veranoNews) psLog(next, t);
   for (const n of sponsorNews) psLog(next, n.text);
   next.seed = rng.nextSeed();
   return next;
