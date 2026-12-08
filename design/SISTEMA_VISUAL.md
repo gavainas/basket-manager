@@ -248,7 +248,7 @@ diseño, no una solución: el que mira tiene que elegir cuál de los dos mover.
 
 ## La portada: menú central (sep 2026)
 
-Composición aprobada por Gabi (`public/arte/portada-menu-central/README.md`): la
+Composición aprobada por Gabi (`design/arte/fuentes/portada-menu-central/README.md`): la
 ilustración del asado a sangre, un velo oscuro aparte (`--portada-velo`, ajustable sin
 tocar la imagen), el título centrado arriba en texto, dos accesos grandes en el medio y
 uno chico debajo. Los accesos son **imagen + etiqueta, sin caja**: el fondo se ve entre

@@ -378,7 +378,7 @@ como está hoy.** Si la intención es volver a paneles claros, es una decisión 
 | `src/assets/vestuario-bg.webp` | 1279×720 | 87 | Plantel, Vestuario, CT, Convocatoria, Informe tras ganar |
 | `public/arte/cab-vestuario.webp` | 1600×893 | 221 | **Sin uso** (no se borra: es arte aprobado) |
 | `public/arte/p-*.webp` (8) | 512×512 | 23–33 | Retratos |
-| `public/arte/portada-menu-central/*.png` (4) | ~1250–1670 | **7,7 MB** | **Sin uso, pero se publican en `dist/`** |
+| `design/arte/fuentes/portada-menu-central/*.png` (4) | ~1250–1670 | 7,7 MB | Fuentes; desde el 08/12 fuera de `public/` (P0-21), no se publican |
 
 - **Ninguna pantalla de la temporada tiene arte pensado para ella**: 9 escenas son 8 imágenes
   reasignadas (`ESCENA`, `App.tsx:113-175`). 5 de 9 miden 1280×714, menos que la pantalla

@@ -1,6 +1,6 @@
 // La portada del juego: el menú central sobre la ilustración del asado.
 //
-// Composición aprobada por Gabi (public/arte/portada-menu-central/README.md):
+// Composición aprobada por Gabi (design/arte/fuentes/portada-menu-central/README.md):
 // la ilustración original a pantalla completa con un velo encima, el título
 // centrado arriba, los dos accesos grandes en el medio —la carpeta con el
 // disquete para continuar, la pizarra con la pelota para empezar— y el
