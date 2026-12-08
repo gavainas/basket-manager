@@ -8,6 +8,7 @@ import { createCareerNewGame, createPreseasonNewGame, inscriptionOffer, startPre
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
 import { worldPlayerName } from '../src/game/world';
+import { CLUB_COLOR_NAMES, CLUB_COLORS } from '../src/data/worldData';
 import { jugarTemporada, paso } from './jugar';
 
 const C = BALANCE.carrera;
@@ -354,5 +355,12 @@ describe('la libreta no repite nombres de pila ni apellidos (nov 2026)', () => {
       expect(new Set(nombres.map(pila)).size).toBe(nombres.length);
       expect(new Set(nombres.map(ape)).size).toBe(nombres.length);
     }
+  });
+});
+
+describe('los colores de la fundación tienen nombre (P1-20, dic 2026)', () => {
+  it('cada par de colores tiene el suyo, sin repetir', () => {
+    expect(CLUB_COLOR_NAMES).toHaveLength(CLUB_COLORS.length);
+    expect(new Set(CLUB_COLOR_NAMES).size).toBe(CLUB_COLOR_NAMES.length);
   });
 });

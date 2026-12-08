@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CLUB_COLORS } from '../data/worldData';
+import { CLUB_COLORS, CLUB_COLOR_NAMES as NOMBRE_COLORES } from '../data/worldData';
 import { BALANCE } from '../game/balance';
 import type { AbsenceDifficulty } from '../game/types';
 import { USER_CLUB_ID } from '../game/world';
@@ -30,8 +30,6 @@ const NOMBRES_SUGERIDOS = [
   'Bohemios del Sur',
   'Atlético Media Cancha',
 ];
-
-const NOMBRE_COLORES = ['Azul y blanco', 'Bordó y crema', 'Verde y blanco', 'Negro y oro', 'Violeta y blanco', 'Ladrillo y hueso'];
 
 /** Las tres escenas de la intro: imagen ya aprobada, encuadre y texto. */
 const ESCENAS: { art: string; pos: string; titulo: string; texto: string[] }[] = [
@@ -184,8 +182,8 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
                   key={i}
                   type="button"
                   className={`cv1-color${i === colorIdx ? ' on' : ''}`}
-                  title={NOMBRE_COLORES[i] ?? 'Colores'}
-                  aria-label={NOMBRE_COLORES[i] ?? 'Colores'}
+                  title={NOMBRE_COLORES[i]}
+                  aria-label={NOMBRE_COLORES[i]}
                   aria-pressed={i === colorIdx}
                   onClick={() => setColorIdx(i)}
                   style={{ background: `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` }}

@@ -470,3 +470,17 @@ export const CLUB_COLORS: [string, string][] = [
   ['#7a2f45', '#e6dfd4'], // vino y crema
   ['#356b6b', '#eef0e8'], // verde agua y blanco
 ];
+
+/** El nombre de cada par de `CLUB_COLORS`, en el mismo orden (la fundación los muestra). */
+export const CLUB_COLOR_NAMES: string[] = [
+  'Azul y blanco',
+  'Bordó y crema',
+  'Verde y blanco',
+  'Negro y oro',
+  'Violeta y blanco',
+  'Ladrillo y hueso',
+  'Pizarra y celeste',
+  'Oro y negro',
+  'Vino y crema',
+  'Verde agua y blanco',
+];
