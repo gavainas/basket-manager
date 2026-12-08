@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El README dice lo que el juego hace hoy (08/12/2026)** (P0-23, la parte del README): decía que la derrota llega con la caja por debajo de $0 (son dos semanas seguidas en rojo), que había 19 eventos (hay más de 50), que el CI corría "las dos simulaciones" y que el guardado era sólo automático. Ahora cuenta el guardado con respaldo y archivo, la quiebra en dos pasos, los scripts y el CI de hoy, y apunta al plan de la V1.0.
+
 - **La fundación no deja repetir el nombre de un club que ya existe (08/12/2026)** (P1-07, la parte del nombre): en el acta de la Carrera se podía fundar "Unión Vecinal" y la tabla tenía dos Unión Vecinal. Ahora, si el nombre coincide con un club del mundo (sin mirar mayúsculas, tildes ni signos), el acta lo dice en rojo ("Ya hay un club que se llama Unión Vecinal: elegí otro nombre.") y "Fundar" queda apagado. Test en `tests/carrera.test.ts`; visto en el navegador. Queda de P1-07 el escudo elegible entre variantes, que pasa por arte.
 
 - **Los PNG fuente de la portada ya no se publican (08/12/2026)** (P0-21): los cuatro PNG de los accesos de la portada (y la referencia de composición), 7,7 MB que el juego no usa (carga los WebP de 640 px), viajaban en cada deploy. Se movieron con su README a `design/arte/fuentes/portada-menu-central/`, sin borrar nada; las referencias en el código y los documentos de arte apuntan ahí. `dist/` pasa de 13 MB a 4,8 MB; la portada se ve igual (captura comparada).
