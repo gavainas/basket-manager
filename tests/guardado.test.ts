@@ -259,6 +259,24 @@ describe('guardar y cargar', () => {
     }
   });
 
+  it('importar con el storage lleno no suelta el respaldo: falla y deja todo como estaba', () => {
+    const a = createNewGame(1);
+    saveGame(a);
+    const antes = store.get(KEY);
+    const original = fakeStorage.setItem;
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      expect(importSave(JSON.stringify(createNewGame(2)))).toEqual({ ok: false, problem: 'storage' });
+      expect(store.get(KEY)).toBe(antes);
+      expect(backupInfo()?.state).toEqual(a);
+    } finally {
+      fakeStorage.setItem = original;
+    }
+  });
+
   it('readSave no toca el storage', () => {
     const s = createNewGame(8);
     const r = readSave(JSON.stringify(s));

@@ -505,7 +505,13 @@ export type ImportResult = { ok: true; state: GameState } | { ok: false; problem
 export function importSave(text: string): ImportResult {
   const r = readSave(text);
   if (r.ok === false) return { ok: false, problem: r.problem };
-  backupSave('importacion');
-  if (!saveGame(r.state)) return { ok: false, problem: 'storage' };
+  if (!backupSave('importacion')) return { ok: false, problem: 'storage' };
+  // Sin el atajo de `saveGame` (soltar el respaldo si no hay lugar): acá el
+  // respaldo ES la partida que había, y no se puede perder por importar.
+  try {
+    localStorage.setItem(KEY, JSON.stringify(r.state));
+  } catch {
+    return { ok: false, problem: 'storage' };
+  }
   return { ok: true, state: r.state };
 }
