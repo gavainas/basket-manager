@@ -41,12 +41,13 @@ import { advanceWeek, confirmActions, createNewGame, resolveEvent } from '../gam
 import type { AbsenceDifficulty, AttackTactic, DefenseTactic, GameState, LineupPreset, MatchPlan } from '../game/types';
 
 export type GameAction =
-  | { type: 'NEW_GAME'; difficulty?: AbsenceDifficulty }
-  | { type: 'NEW_GAME_PRESEASON'; difficulty?: AbsenceDifficulty }
-  | { type: 'NEW_GAME_CAREER'; difficulty?: AbsenceDifficulty; clubName: string; colors: [string, string] }
+  | { type: 'NEW_GAME'; difficulty: AbsenceDifficulty }
+  | { type: 'NEW_GAME_PRESEASON'; difficulty: AbsenceDifficulty }
+  | { type: 'NEW_GAME_CAREER'; difficulty: AbsenceDifficulty; clubName: string; colors: [string, string] }
   | { type: 'NEW_SEASON' }
   | { type: 'LOAD'; state: GameState }
-  | { type: 'QUIT_TO_MENU' }
+  /** Vuelve a la portada. Con `nueva`, la portada abre directo en Nueva partida (modo y dificultad). */
+  | { type: 'QUIT_TO_MENU'; nueva?: boolean }
   | { type: 'TOGGLE_ACTION'; id: string }
   | { type: 'CONFIRM_ACTIONS'; timing?: 'temprana' | 'tarde' }
   | { type: 'ASADO_BET'; accept: boolean }

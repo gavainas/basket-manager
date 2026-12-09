@@ -183,7 +183,15 @@ function escenaDe(state: GameState, tab: Tab): Escena {
    `return` condicionales antes de la mitad de los hooks. Se mudaron a
    `main.tsx`, que las carga sólo si se piden (ver el comentario de allá). */
 export default function App() {
-  const [state, dispatch] = useReducer(gameReducer, null);
+  const [state, dispatchJuego] = useReducer(gameReducer, null);
+  /* La portada se monta de nuevo al salir de la partida; `QUIT_TO_MENU` con
+     `nueva` (el "Empezar de cero" de los cierres, P0-01) la abre directo en
+     Nueva partida en vez del menú central. */
+  const [portadaEnNueva, setPortadaEnNueva] = useState(false);
+  const dispatch = (action: GameAction) => {
+    if (action.type === 'QUIT_TO_MENU') setPortadaEnNueva(!!action.nueva);
+    dispatchJuego(action);
+  };
   const [reloj, setReloj] = useState<Reloj | null>(null);
   useEffect(() => { if (!state?.live) setReloj(null); }, [state?.live]);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -267,6 +275,7 @@ export default function App() {
       <>
         <Portada
           portada={PORTADA}
+          pasoInicial={portadaEnNueva ? 'nueva' : 'inicio'}
           ask={setConfirmReq}
           onNew={(difficulty) => startNew({ type: 'NEW_GAME', difficulty })}
           onNewPreseason={(difficulty) => startNew({ type: 'NEW_GAME_PRESEASON', difficulty })}

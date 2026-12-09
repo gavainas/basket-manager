@@ -70,17 +70,19 @@ type Paso = 'inicio' | 'nueva' | 'gestionar';
 interface Props {
   /** La ilustración de fondo (`public/portada.webp`, armada con BASE_URL). */
   portada: string;
-  onNew: (difficulty: AbsenceDifficulty) => void;
+  /** Con qué paso abre: 'nueva' cuando se viene de "Empezar de cero" en un cierre. */
+  pasoInicial?: 'inicio' | 'nueva';
+  onNew:(difficulty: AbsenceDifficulty) => void;
   onNewPreseason: (difficulty: AbsenceDifficulty) => void;
   onNewCareer: (difficulty: AbsenceDifficulty, clubName: string, colors: [string, string]) => void;
   onContinue: () => void;
   ask: (req: ConfirmRequest) => void;
 }
 
-export function Portada({ portada, onNew, onNewPreseason, onNewCareer, onContinue, ask }: Props) {
+export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason, onNewCareer, onContinue, ask }: Props) {
   const [, forceRender] = useState(0);
   const [difficulty, setDifficulty] = useState<AbsenceDifficulty>('medio');
-  const [paso, setPaso] = useState<Paso>('inicio');
+  const [paso, setPaso] = useState<Paso>(pasoInicial);
   const [carrera, setCarrera] = useState(false);
   const [modalidad, setModalidad] = useState<Modalidad>('carrera');
   const nuevaTitulo = useRef<HTMLHeadingElement>(null);
