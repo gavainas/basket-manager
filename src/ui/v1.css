@@ -140,7 +140,13 @@ button.v1-cta {
   display: block;
   width: var(--busto-ancho, 100px);
   height: var(--busto-alto, 122px);
-  background: center top / 104% no-repeat;
+  /* Apoyado abajo, sobre la línea donde se para (dic 2026). Los retratos son
+     cuadrados y la caja es ~1:1,22: alineados arriba, el corte del busto
+     quedaba entre 5 y 26 px por encima de la línea (19 px en la fila del
+     Tablero a 1440×900, 26 en la figura del informe) y la gente flotaba. Las
+     caras en círculo fijan su propia posición. Arriba sobra aire (≥7% de la
+     imagen), así que en ventanas anchas y bajas no se corta ninguna cabeza. */
+  background: center bottom / 104% no-repeat;
   -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
 }
