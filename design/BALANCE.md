@@ -460,6 +460,24 @@ cancha de $120 en vez de $165 (medida para todos los clubes del harness, que en 
 son todos de la T1) lo baja a 38% sin gestión, 30% con rifa y 3% con rifa y sponsor. El
 club en marcha, con gestión mínima, quiebra 0 de 60.
 
+### La libreta trae de todos los puestos (dic 2026)
+
+El motor resta `positionMissingPenalty` (5,5%) por cada posición natural que el quinteto
+no cubre, y la libreta del arranque sorteaba el puesto de cada contacto por separado: el
+77% de las libretas no tenía algún puesto y el 25% no tenía base. Desde el 9/12 los
+contactos sin cuerpo escrito en su "por qué" toman el puesto de una bolsa con los cinco
+(la libreta tiene 6 a 8, así que trae todos); la bola de nieve sigue al azar.
+`sim:carrera` reporta ahora cuántos planteles inscriptos arrancan la T1 con algún puesto
+sin nadie (con la política "con cabeza", que no mira puestos):
+
+| 150 carreras (dificultad medio) | Planteles con un puesto vacío | Inscriptos con cabeza | Retiro T1 sin gestión / rifa y sponsor |
+| --- | --- | --- | --- |
+| Antes (puesto sorteado) | 50% | 99% | 75% / 22% |
+| Con la bolsa | 33% | 99% | 77% / 20% |
+
+El resto del reporte no se mueve fuera del ruido. Lo que queda de huecos depende de quién
+dice que sí y de a quién se llama: es decisión del jugador.
+
 ## El banco sugerido cubre los puestos (septiembre 2026, 10ª pasada)
 
 De jugarlo: con once confirmados y diez lugares, "Sugerir" armaba el banco con los cinco
