@@ -1050,7 +1050,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
                           ))}
                         </ul>
                       )}
-                      {jugadas.length === 0 && notas.length === 0 && <p className="vivo-vacio">Cuarto parejo, sin sobresaltos.</p>}
+                      {/* El veredicto es del cuarto cerrado: en vivo, a los 0:28 y 0-0, decía "Cuarto parejo, sin sobresaltos" debajo de "Salta la pelota…". */}
+                      {!enVivo && jugadas.length === 0 && notas.length === 0 && <p className="vivo-vacio">Cuarto parejo, sin sobresaltos.</p>}
                     </div>
                   );
                 })}

@@ -33,6 +33,18 @@ siguiente y anotar el bloqueo acá abajo.
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
 15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
 
+**Bloque del 9/12 (PR #54, para revisar; parte de `main`, no del #53):** la tarea del día
+(P0-04) sigue bloqueada por D-05 y P0-24 ya estaba hecha (lo comprobó el bloque del 8/12).
+Hechos: **P0-01** ("Empezar de cero" lleva a Nueva partida con modo y dificultad), la
+libreta de la Carrera con todos los puestos (la mitad de los clubes arrancaba con un puesto
+vacío por sorteo; `sim:carrera` lo mide), los bustos de pie apoyados en su línea, el relato
+que no da por parejo un cuarto recién empezado y "La semana →" en la semana tranquila.
+Comprobado ya hecho: **P1-15** (`cortoEnPlantel` y `apellidoEnEquipo`, con tests).
+Sin hacer a propósito: **P1-13** (el chunk inicial no baja de 500 kB sin cargar el motor
+aparte, que reescribe App y Portada justo donde las toca el #53; para un juego de PC que se
+instala, el beneficio es chico: propongo bajarlo a P2) y **P1-12** (toca `match.ts` y
+`relato.ts`, que el #53 cambia mucho: mejor después de integrarlo).
+
 **Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
 opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
 y armado para Steam.

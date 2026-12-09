@@ -356,3 +356,16 @@ describe('la libreta no repite nombres de pila ni apellidos (nov 2026)', () => {
     }
   });
 });
+
+describe('la libreta trae de todos los puestos (dic 2026)', () => {
+  it('en ninguna semilla falta un puesto, y el pibe de uno noventa y cinco sigue siendo interno', () => {
+    const PUESTOS = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
+    for (let seed = 1; seed <= 500; seed++) {
+      const libreta = buildLibreta(new Rng(seed));
+      const tiene = new Set(libreta.map((c) => c.position));
+      expect(PUESTOS.filter((x) => !tiene.has(x as never)), `semilla ${seed}`).toEqual([]);
+      const pibe = libreta.find((c) => c.relacion === 'El pibe del edificio');
+      if (pibe) expect(['Ala-Pívot', 'Pívot']).toContain(pibe.position);
+    }
+  });
+});
