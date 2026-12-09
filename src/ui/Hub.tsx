@@ -355,7 +355,19 @@ export function Hub({ state }: { state: GameState }) {
         {warnings.length === 0 ? (
           /* "Nada urgente", no "nadie con problemas": el radar avisa desde la segunda
              semana de deuda y el Plantel ya marca al que debe una (nov 2026). */
-          <p className="tablero-tranquila">Semana tranquila: nada urgente a la vista.{sugerenciaTranquila(state)}</p>
+          /* La sugerencia ("buen momento para entrenar o hacer un asado") lleva
+             adonde se hace, como los avisos: antes no llevaba a ningún lado. */
+          <p className="tablero-tranquila">
+            Semana tranquila: nada urgente a la vista.{sugerenciaTranquila(state)}
+            {state.phase === 'planning' && (
+              <>
+                {' '}
+                <button className="tablero-tranquila-ir" onClick={() => navigate(...ROUTES.lista)}>
+                  {DESTINO.lista} →
+                </button>
+              </>
+            )}
+          </p>
         ) : (
           <div className="tablero-avisos">{visibles.map(aviso)}</div>
         )}
