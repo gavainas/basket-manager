@@ -315,6 +315,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const conIncidencia = !!live?.pendingIncident && sinReloj;
   // Lo que decidiste en la pelota muerta, que va debajo de la última jugada.
   const pendientes = live?.pendingSubNotes.length ?? 0;
+  // Y al preparar un cambio: la barra "Sale → Entra" aparece arriba de la
+  // consola, el relato se achica y la última jugada quedaba escondida debajo
+  // (dic 2026: entre cuartos o en la pelota muerta, tocabas ⇄ y el marcador
+  // decía 12-13 pero lo último que se leía era el 9-13).
+  const conCambio = !!(saleSel || entraSel);
   useEffect(() => {
     if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
@@ -347,7 +352,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       ro?.disconnect();
       window.clearTimeout(fin);
     };
-  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes]);
+  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes, conCambio]);
 
   const jugarCuarto = () => {
     if (!live) return;
