@@ -251,13 +251,24 @@ function moodText(
         '"Después me duele todo, pero ahora no lo siento."',
       ]);
     case 'contento':
+      // El que jugó casi todo no habla como el que entró del banco (dic 2026:
+      // titulares de 35 minutos decían "Entré, defendí y ayudé" o "Los minutos
+      // que me dieron los aproveché").
       return pick([
-        '"Entré, defendí y ayudé al equipo. Buen triunfo."',
-        '"Cumplí con lo mío y nos llevamos el partido. Bien ahí."',
+        ...(ctx.minutes >= 25
+          ? [
+              '"Cumplí con lo mío y nos llevamos el partido. Bien ahí."',
+              '"Jugué casi todo y ganamos. El cansancio, ganando, ni se siente."',
+              '"Hoy se laburó en serio, de punta a punta. Ganado con justicia."',
+              '"Me tocó bancar muchos minutos y salió bien. A seguir así."',
+            ]
+          : [
+              '"Entré, defendí y ayudé al equipo. Buen triunfo."',
+              '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
+              '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
+              '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
+            ]),
         '"Buen clima, buen partido. Así dan ganas de venir a entrenar."',
-        '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
-        '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
-        '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
         ...(ctx.huboLesion ? [] : ['"Salimos todos enteros y ganamos. ¿Qué más querés?"']),
       ]);
     case 'conforme':

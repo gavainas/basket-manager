@@ -385,3 +385,19 @@ describe('el goleador rival según el resultado (dic 2026)', () => {
     expect(perdidos).toBeGreaterThan(0);
   });
 });
+
+describe('el titular contento no habla como suplente (dic 2026)', () => {
+  it('con 25 minutos o más nadie dice "Entré, defendí" ni "los minutos que me dieron"', () => {
+    let titulares = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const min = new Map(m.box.map((b) => [b.playerId, b.minutes]));
+      for (const mood of m.moods ?? []) {
+        if (mood.emotion !== 'contento' || (min.get(mood.playerId) ?? 0) < 25) continue;
+        titulares++;
+        expect(mood.text).not.toMatch(/Entré,|minutos que me dieron|Sumé mis minutos|De a poco me voy soltando/);
+      }
+    }
+    expect(titulares).toBeGreaterThan(0);
+  });
+});
