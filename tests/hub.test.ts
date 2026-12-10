@@ -92,6 +92,25 @@ describe('el que se rompió en el partido no "sigue" en la enfermería (dic 2026
     expect(textos).toContain(`${antes.name} sigue en la enfermería: le faltan 2 semanas.`);
     expect(watchItems({ ...s, phase: 'planning' }).map((i) => i.text).join(' | ')).toContain(`${hoy.name} y ${antes.name} siguen en la enfermería`);
   });
+
+  it('con una semana de baja tampoco "recibe el alta": salió lesionado, como el otro de esa noche', () => {
+    const base = partidaNueva(11);
+    const s: GameState = structuredClone({ ...base, phase: 'matchResult' as const });
+    const [uno, dos] = s.players.filter((p) => !p.leftClub);
+    for (const [p, w] of [[uno, 1], [dos, 2]] as const) {
+      p.status = 'lesionado';
+      p.injuryWeeks = w;
+      p.injuryReason = 'fisica';
+      p.timeline.push({ season: s.seasonNumber, week: s.week, kind: 'lesion', text: 'Se lesionó en pleno partido: se dobló el tobillo.' });
+    }
+    const textos = watchItems(s).map((i) => i.text).join(' | ');
+    expect(textos).not.toMatch(/alta/);
+    expect(textos).toContain(`${uno.name} (una semana) y ${dos.name} (2 semanas) salieron lesionados del partido.`);
+    // Solo, con una semana.
+    const solo: GameState = structuredClone(s);
+    solo.players.find((p) => p.id === dos.id)!.status = 'disponible';
+    expect(watchItems(solo).map((i) => i.text).join(' | ')).toContain(`${uno.name} salió lesionado del partido: una semana afuera.`);
+  });
 });
 
 describe('la semana tranquila sugiere lo que la caja deja hacer (dic 2026)', () => {
