@@ -42,17 +42,18 @@ const POS_CORTA: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A
 function tonoDe(e: PlayerEmotion): 'good' | 'warn' | 'bad' | null {
   if (e === 'euforico' || e === 'orgulloso' || e === 'contento') return 'good';
   if (e === 'molesto_minutos') return 'bad';
-  if (e === 'frustrado' || e === 'decepcionado') return 'warn';
+  if (e === 'frustrado' || e === 'decepcionado' || e === 'lesionado') return 'warn';
   return null;
 }
 /** El orden en que se escucha al vestuario: primero lo que preocupa, después la euforia. */
 const PESO: Record<PlayerEmotion, number> = {
-  molesto_minutos: 0, frustrado: 1, decepcionado: 1, euforico: 2, orgulloso: 2, indiferente: 3, conforme: 3, contento: 4,
+  molesto_minutos: 0, lesionado: 1, frustrado: 1, decepcionado: 1, euforico: 2, orgulloso: 2, indiferente: 3, conforme: 3, contento: 4,
 };
 /** El estado debajo de cada uno en la fila: una o dos palabras (el texto entero va en su voz). */
 const CORTO: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico', orgulloso: 'Orgulloso', contento: 'Contento', conforme: 'Conforme',
   indiferente: 'Indiferente', frustrado: 'Frustrado', molesto_minutos: 'Con bronca', decepcionado: 'Decepcionado',
+  lesionado: 'Lesionado',
 };
 
 /** En la fila entra el apodo si lo tiene, y si no el apellido (como en el Tablero). */

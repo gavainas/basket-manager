@@ -2648,7 +2648,12 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // El cruce que se perdió (o la final, se gane o no) es el último partido del año.
   const cruce = cruceDelClub(s, s.week);
   const finDeTemporada = !!cruce && (!won || cruce.round === 'final');
-  const moodPlayers = s.players.filter((p) => !p.leftClub && isSelectable(p) && !absent.has(p.id));
+  // El que se lesionó hoy ya no es seleccionable, pero estuvo: va al vestuario
+  // con lo suyo (dic 2026: antes desaparecía de la fila del informe).
+  const lesionHoy = new Map((live.injuries ?? []).map((i) => [i.playerId, i.weeks]));
+  const moodPlayers = s.players.filter(
+    (p) => !p.leftClub && (isSelectable(p) || lesionHoy.has(p.id)) && !absent.has(p.id)
+  );
   const moodCtx = (p: Player): EmotionContext => ({
     won,
     margin,
@@ -2665,7 +2670,8 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     huboLesion:
       (live.injuries ?? []).length > 0 ||
       (live.fueraDelPartido ?? []).some((id) => !(live.expulsados ?? []).some((e) => e.playerId === id)),
-    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || (live.injuries ?? []).some((i) => i.playerId === p.id),
+    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || lesionHoy.has(p.id),
+    semanasDeLesion: lesionHoy.get(p.id),
   });
 
   // Lo que sintió hoy deja rastro: alimenta su queja activa (o la apaga si le

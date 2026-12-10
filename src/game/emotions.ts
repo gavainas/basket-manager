@@ -31,6 +31,11 @@ export interface EmotionContext {
   /** Salió del partido antes de tiempo (resentido, lesionado, expulsado): sus pocos minutos no son una decisión del DT. */
   salioAntes?: boolean;
   /**
+   * Se lesionó en este partido y se pierde las próximas fechas (dic 2026): antes
+   * quedaba fuera del vestuario del informe, como si no hubiera venido.
+   */
+  semanasDeLesion?: number;
+  /**
    * Fue el último partido del club en la temporada (la semifinal perdida, la
    * final): nadie dice "semana que viene, más" ni "a revisarlo el martes".
    */
@@ -50,6 +55,7 @@ const LABELS: Record<PlayerEmotion, string> = {
   // "Molesto" es el ESTADO accionable (status); acá recién está masticando.
   molesto_minutos: 'Masticando bronca por sus minutos',
   decepcionado: 'Decepcionado consigo',
+  lesionado: 'Lesionado en el partido',
 };
 
 /** Hash estable para elegir una frase distinta por jugador y semana. */
@@ -118,6 +124,8 @@ function causeOf(e: PlayerEmotion, ctx: EmotionContext): GrievanceCause | undefi
 }
 
 function pickEmotion(p: Player, ctx: EmotionContext): PlayerEmotion {
+  // El que se rompió en el partido habla de eso, gane o pierda el equipo.
+  if (ctx.semanasDeLesion && ctx.semanasDeLesion > 0) return 'lesionado';
   const wantsMinutes =
     p.personality === 'protagonista' || p.expectedRole === 'titular' || ctx.promisedMinutes;
 
@@ -180,6 +188,23 @@ function moodText(
     );
   const weeks = ctx.grievanceWeeks ?? 0;
   switch (e) {
+    case 'lesionado': {
+      const larga = (ctx.semanasDeLesion ?? 0) >= 3;
+      return pick([
+        ...(larga
+          ? [
+              '"Sentí el pinchazo y ya sabía. Va para largo: me toca mirarlos desde afuera un rato."',
+              '"Lo que más me jode es dejarlos cortos justo ahora. Voy a volver, eso téngalo claro."',
+            ]
+          : [
+              '"Fue un pinchazo. Hielo, paciencia y en un par de semanas estoy."',
+              '"Justo ahora que venía bien. Bueno, a la camilla y a volver rápido."',
+            ]),
+        ...(ctx.won
+          ? ['"Ganamos, que es lo que importa. Yo ahora me voy con la bolsa de hielo."', '"Me voy rengueando pero contento: la sacamos igual."']
+          : ['"Encima de perder, esto. Qué noche, por favor."', '"Perder ya duele. Perder y salir rengueando, el doble."']),
+      ]);
+    }
     case 'euforico':
       return ctx.bigGame
         ? voiced(EUFORICO_GRANDE, [

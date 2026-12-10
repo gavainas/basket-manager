@@ -94,7 +94,9 @@ export type PlayerEmotion =
   | 'indiferente'
   | 'frustrado'
   | 'molesto_minutos'
-  | 'decepcionado';
+  | 'decepcionado'
+  /** Se lesionó en este partido: habla del cuerpo, no de sus minutos ni del resultado. */
+  | 'lesionado';
 
 export interface PlayerMood {
   playerId: string;

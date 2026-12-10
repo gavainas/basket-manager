@@ -341,3 +341,23 @@ describe('el "por qué" nombra la defensa que se jugó (dic 2026)', () => {
     expect(nombrada).toBeGreaterThan(0);
   });
 });
+
+describe('el que se lesionó en el partido está en el vestuario (dic 2026)', () => {
+  it('aparece en el informe como lesionado, con una frase del cuerpo y no de sus minutos', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 150 && vistos < 3; seed++) {
+      const fin = jugarPartidoEntero(hastaElPartido(seed));
+      const heridos = fin.live?.injuries ?? [];
+      if (heridos.length === 0) continue;
+      const m = paso(fin, { type: 'FINISH_MATCH' }).lastMatch!;
+      for (const h of heridos) {
+        const mood = (m.moods ?? []).find((x) => x.playerId === h.playerId);
+        expect(mood, `${h.name} no está en el vestuario (semilla ${seed})`).toBeDefined();
+        expect(mood!.emotion).toBe('lesionado');
+        expect(mood!.text).not.toMatch(/minutos|banco|no jugué/i);
+        vistos++;
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
