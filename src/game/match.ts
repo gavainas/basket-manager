@@ -2516,9 +2516,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const subsMade = played.filter((x) => !delSalto.has(x.p.id)).length;
   const extraReasons: Reason[] = [];
   if (live.hombreQuarters >= 3) {
+    // "Presión" es una táctica con nombre: el motivo nombra la que se jugó de
+    // verdad (antes decía "la presión constante" después de cuatro cuartos en hombre).
+    const agresiva =
+      presionQ === 0 ? 'La marca hombre a hombre' : hombreQ === 0 ? 'La presión a toda cancha' : 'La defensa agresiva';
     if (endFresh < 35 && !won)
-      extraReasons.push({ weight: 11, text: 'La defensa agresiva todo el partido nos dejó sin piernas en el cierre.', sign: 'contra' });
-    else if (won) extraReasons.push({ weight: 8, text: 'La presión constante incomodó al rival de principio a fin.', sign: 'pro' });
+      extraReasons.push({ weight: 11, text: `${agresiva} todo el partido nos dejó sin piernas en el cierre.`, sign: 'contra' });
+    else if (won) extraReasons.push({ weight: 8, text: `${agresiva} incomodó al rival de principio a fin.`, sign: 'pro' });
   }
   if (live.estrellaQuarters >= 3) {
     if (hot < 0.92) extraReasons.push({ weight: 10, text: `Apostamos todo a ${live.starName} y no era su noche.`, sign: 'contra' });

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El "por qué" del informe nombra la defensa que se jugó (10/12/2026)**: después de ganar con cuatro cuartos en **Hombre**, el informe decía "La presión constante incomodó al rival de principio a fin", y "Presión" es la otra táctica (a toda cancha) de la consola: se leía como que el juego no había registrado lo que elegiste. El motivo contaba juntos los cuartos en hombre y en presión. Ahora dice "La marca hombre a hombre incomodó al rival…", "La presión a toda cancha…" o, mezcladas, "La defensa agresiva…" (igual en la versión de la derrota sin piernas). Test nuevo en `tests/partido.test.ts` (60 partidos en hombre: ninguno dice "presión"; sin el arreglo falla). Visto jugando la fecha 2 de una T2 en el navegador.
+
 - **El que viene sin condiciones se nombra antes (07/12/2026)**: al rechazar lo que pedía un fichaje (o un amigo de la libreta) y que viniera igual, el desenlace arrancaba sin sujeto: "Aceptó venir sin condiciones. ¡Bruno Pereyra dijo que sí! Se suma al club." Ahora: "¡Bruno Pereyra dijo que sí! Se suma al club. Viene sin condiciones: paga la cuota entera y no se le prometió nada." (lo que pasa de verdad en el motor). Visto jugando la pretemporada de la Carrera con un bot.
 
 - **El acto escolar dice de quién es la cancha que ofrece la liga (07/12/2026)**: "La liga ofrece jugar en Gimnasio de la Terminal (Tres Cruces), con su tribuna" no decía que esa era la cancha del rival de la fecha (La Terminal): se leía como un gimnasio cualquiera y la pista "De local en cancha ajena" no se entendía. Ahora: "La liga ofrece jugar en la cancha de La Terminal, Gimnasio de la Terminal (Tres Cruces), con su tribuna…". Visto jugando en difícil.

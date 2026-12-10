@@ -321,3 +321,23 @@ describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
     expect(despues.players.find((x) => x.id === p.id)!.status).not.toBe('lesionado');
   });
 });
+
+describe('el "por qué" nombra la defensa que se jugó (dic 2026)', () => {
+  it('cuatro cuartos en hombre no se cuentan como "la presión constante"', () => {
+    let nombrada = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_TACTIC', defense: 'hombre' });
+      let guard = 0;
+      while (s.live && !s.live.finished) {
+        if (++guard > 40) throw new Error('el partido no termina nunca');
+        s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+        if (s.live && !s.live.finished && s.live.defense !== 'hombre') s = paso(s, { type: 'SET_TACTIC', defense: 'hombre' });
+      }
+      const m = paso(s, { type: 'FINISH_MATCH' }).lastMatch!;
+      const motivos = m.reasons.join(' ');
+      expect(motivos).not.toMatch(/presión/i);
+      if (/marca hombre a hombre/.test(motivos)) nombrada++;
+    }
+    expect(nombrada).toBeGreaterThan(0);
+  });
+});
