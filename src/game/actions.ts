@@ -47,6 +47,20 @@ function aBecar(s: GameState): Player | undefined {
 }
 
 /** Cómo se nombra el tema en la charla del manager. */
+/**
+ * Lo que queda pendiente después de una charla que bajó la espuma sin cerrar el
+ * tema (dic 2026: "por el tema de la cuota… te va a mirar la pizarra en el
+ * próximo partido" mezclaba la plata con los minutos).
+ */
+const CAUSE_PENDIENTE: Record<GrievanceCause, string> = {
+  minutos: 'te va a mirar la pizarra en el próximo partido',
+  promesa: 'va a estar atento a que se cumpla',
+  plata: 'lo de la cuota no quedó cerrado',
+  trato: 'todavía le queda algo atragantado',
+  grupo: 'va a mirar cómo lo tratan los demás esta semana',
+  proyecto: 'va a mirar cómo le va al equipo',
+};
+
 const CAUSE_TALK: Record<GrievanceCause, string> = {
   minutos: 'los minutos',
   promesa: 'la promesa que le quedaste debiendo',
@@ -261,7 +275,7 @@ export const ACTIONS: ActionDef[] = [
       if (g) {
         sootheGrievance(s, target, 'charla');
         return target.grievance
-          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero te va a mirar la pizarra en el próximo partido.`
+          ? `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Bajó la espuma, pero ${CAUSE_PENDIENTE[g.cause]}.`
           : `Larga charla con ${target.name} por ${CAUSE_TALK[g.cause]}. Quedaron a mano.`;
       }
       return `Larga charla con ${target.name}. Se fue más tranquilo y con ganas de volver a jugar.`;

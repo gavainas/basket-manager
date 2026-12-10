@@ -7,7 +7,7 @@ import { pairKey } from '../src/game/relations';
 import { Rng } from '../src/game/rng';
 import type { CallUpEntry, ConductRecord, GameState, Player } from '../src/game/types';
 import { watchItems } from '../src/ui/watch';
-import { jugarFecha, partidaNueva, paso } from './jugar';
+import { jugarFecha, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Un jugador de mentira con la ficha que se le pase. */
 function conFicha(record: Partial<ConductRecord> | undefined): Player {
@@ -354,5 +354,34 @@ describe('el que va a buscar al que falta viene él mismo (dic 2026)', () => {
       const res = next.callUp.find((c) => c.playerId === p.id)!.resolution ?? '';
       expect(res).not.toContain(amigo.name);
     }
+  });
+});
+
+describe('la charla cierra con lo suyo (dic 2026)', () => {
+  it('la bronca por la cuota no termina "mirando la pizarra"; la de minutos, sí puede', () => {
+    const vistos: Record<string, number> = { plata: 0, minutos: 0 };
+    for (const cause of ['plata', 'minutos'] as const) {
+      for (let seed = 1; seed <= 40; seed++) {
+        let s = resolverEventos(partidaNueva(seed));
+        const p = s.players.find((x) => !x.leftClub && x.status === 'disponible')!;
+        s = {
+          ...s,
+          players: s.players.map((x) =>
+            x.id === p.id
+              ? { ...x, status: 'molesto' as const, grievance: { cause, level: 3, hits: 3, season: s.seasonNumber, sinceWeek: 1, lastHitWeek: s.week } }
+              : x
+          ),
+        };
+        s = paso(s, { type: 'TOGGLE_ACTION', id: 'talk' });
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        const linea = s.actionsLog.find((l) => l.includes('Bajó la espuma'));
+        if (!linea) continue;
+        vistos[cause]++;
+        if (cause === 'plata') expect(linea).not.toMatch(/pizarra/);
+        else expect(linea).toMatch(/pizarra/);
+      }
+    }
+    expect(vistos.plata).toBeGreaterThan(0);
+    expect(vistos.minutos).toBeGreaterThan(0);
   });
 });
