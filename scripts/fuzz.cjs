@@ -354,6 +354,10 @@ const patrones = [
   ['título repetido después de los dos puntos', /^(?:\p{Extended_Pictographic}\s*)?([^:]{6,40}): (?:(?:el|la|los|las) )?\1/iu],
   // "2DO CUARTO · Cuarto ganado con claridad: 18-11 en el 2do cuarto": el momento clave ya lleva su cuarto (dic 2026).
   ['momento clave que repite su cuarto', /^(1er|2do|3er|4to) cuarto: .*\b(en el|del) \1 cuarto/i],
+  // "Al día siguiente La inmobiliaria Techera cortó el contrato": el sponsor a mitad de frase va en minúscula (dic 2026).
+  // "Objetivo de la comisión incumplido: Juntar al plantel: 1 asado…": el objetivo va entre comillas (dic 2026).
+  ['objetivo de la comisión sin comillas', /objetivo: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b|incumplido: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b/],
+  ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {
