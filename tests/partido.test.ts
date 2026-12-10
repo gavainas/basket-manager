@@ -364,3 +364,24 @@ describe('el que se lesionó en el partido está en el vestuario (dic 2026)', ()
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('el goleador rival según el resultado (dic 2026)', () => {
+  it('ganando, nadie "nos lastimó"; perdiendo, sí', () => {
+    let ganados = 0;
+    let perdidos = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const linea = m.highlights.find((h) => /el que más (nos lastimó|nos complicó|sumó) fue/i.test(h));
+      if (!linea) continue;
+      if (m.won) {
+        ganados++;
+        expect(linea).not.toMatch(/lastimó/);
+      } else {
+        perdidos++;
+        expect(linea).toMatch(/lastimó/);
+      }
+    }
+    expect(ganados).toBeGreaterThan(0);
+    expect(perdidos).toBeGreaterThan(0);
+  });
+});

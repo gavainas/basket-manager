@@ -2605,8 +2605,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const rivalBox = buildRivalBox(s, live);
   const goleadorRival = rivalBox[0];
   if (goleadorRival && goleadorRival.points > 0) {
+    // "Nos lastimó" es de la derrota (dic 2026: salía también ganando por 17).
     highlights.push(
-      `El que más nos lastimó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+      !won
+        ? `El que más nos lastimó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+        : margin <= 6
+          ? `El que más nos complicó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+          : `Del otro lado, el que más sumó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
     );
   }
 
