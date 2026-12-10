@@ -38,6 +38,7 @@ export const EMOTION_EXPRESSION: Record<PlayerEmotion, number> = {
   frustrado: 2,
   molesto_minutos: 2,
   decepcionado: 3,
+  lesionado: 3,
 };
 
 /**

@@ -321,3 +321,83 @@ describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
     expect(despues.players.find((x) => x.id === p.id)!.status).not.toBe('lesionado');
   });
 });
+
+describe('el "por qué" nombra la defensa que se jugó (dic 2026)', () => {
+  it('cuatro cuartos en hombre no se cuentan como "la presión constante"', () => {
+    let nombrada = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_TACTIC', defense: 'hombre' });
+      let guard = 0;
+      while (s.live && !s.live.finished) {
+        if (++guard > 40) throw new Error('el partido no termina nunca');
+        s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+        if (s.live && !s.live.finished && s.live.defense !== 'hombre') s = paso(s, { type: 'SET_TACTIC', defense: 'hombre' });
+      }
+      const m = paso(s, { type: 'FINISH_MATCH' }).lastMatch!;
+      const motivos = m.reasons.join(' ');
+      expect(motivos).not.toMatch(/presión/i);
+      if (/marca hombre a hombre/.test(motivos)) nombrada++;
+    }
+    expect(nombrada).toBeGreaterThan(0);
+  });
+});
+
+describe('el que se lesionó en el partido está en el vestuario (dic 2026)', () => {
+  it('aparece en el informe como lesionado, con una frase del cuerpo y no de sus minutos', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 150 && vistos < 12; seed++) {
+      const fin = jugarPartidoEntero(hastaElPartido(seed));
+      const heridos = fin.live?.injuries ?? [];
+      if (heridos.length === 0) continue;
+      const m = paso(fin, { type: 'FINISH_MATCH' }).lastMatch!;
+      for (const h of heridos) {
+        const mood = (m.moods ?? []).find((x) => x.playerId === h.playerId);
+        expect(mood, `${h.name} no está en el vestuario (semilla ${seed})`).toBeDefined();
+        expect(mood!.emotion).toBe('lesionado');
+        expect(mood!.text).not.toMatch(/minutos|banco|no jugué/i);
+        // Lo que dice que le falta es lo que le falta.
+        if (h.weeks === 1) expect(mood!.text).not.toMatch(/par de semanas|para largo/);
+        if (h.weeks >= 3) expect(mood!.text).not.toMatch(/par de semanas|una fecha|unos días/);
+        vistos++;
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
+describe('el goleador rival según el resultado (dic 2026)', () => {
+  it('ganando, nadie "nos lastimó"; perdiendo, sí', () => {
+    let ganados = 0;
+    let perdidos = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const linea = m.highlights.find((h) => /el que más (nos lastimó|nos complicó|sumó) fue/i.test(h));
+      if (!linea) continue;
+      if (m.won) {
+        ganados++;
+        expect(linea).not.toMatch(/lastimó/);
+      } else {
+        perdidos++;
+        expect(linea).toMatch(/lastimó/);
+      }
+    }
+    expect(ganados).toBeGreaterThan(0);
+    expect(perdidos).toBeGreaterThan(0);
+  });
+});
+
+describe('el titular contento no habla como suplente (dic 2026)', () => {
+  it('con 25 minutos o más nadie dice "Entré, defendí" ni "los minutos que me dieron"', () => {
+    let titulares = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = paso(jugarPartidoEntero(hastaElPartido(seed)), { type: 'FINISH_MATCH' }).lastMatch!;
+      const min = new Map(m.box.map((b) => [b.playerId, b.minutes]));
+      for (const mood of m.moods ?? []) {
+        if (mood.emotion !== 'contento' || (min.get(mood.playerId) ?? 0) < 25) continue;
+        titulares++;
+        expect(mood.text).not.toMatch(/Entré,|minutos que me dieron|Sumé mis minutos|De a poco me voy soltando/);
+      }
+    }
+    expect(titulares).toBeGreaterThan(0);
+  });
+});

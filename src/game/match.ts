@@ -2516,9 +2516,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const subsMade = played.filter((x) => !delSalto.has(x.p.id)).length;
   const extraReasons: Reason[] = [];
   if (live.hombreQuarters >= 3) {
+    // "Presión" es una táctica con nombre: el motivo nombra la que se jugó de
+    // verdad (antes decía "la presión constante" después de cuatro cuartos en hombre).
+    const agresiva =
+      presionQ === 0 ? 'La marca hombre a hombre' : hombreQ === 0 ? 'La presión a toda cancha' : 'La defensa agresiva';
     if (endFresh < 35 && !won)
-      extraReasons.push({ weight: 11, text: 'La defensa agresiva todo el partido nos dejó sin piernas en el cierre.', sign: 'contra' });
-    else if (won) extraReasons.push({ weight: 8, text: 'La presión constante incomodó al rival de principio a fin.', sign: 'pro' });
+      extraReasons.push({ weight: 11, text: `${agresiva} todo el partido nos dejó sin piernas en el cierre.`, sign: 'contra' });
+    else if (won) extraReasons.push({ weight: 8, text: `${agresiva} incomodó al rival de principio a fin.`, sign: 'pro' });
   }
   if (live.estrellaQuarters >= 3) {
     if (hot < 0.92) extraReasons.push({ weight: 10, text: `Apostamos todo a ${live.starName} y no era su noche.`, sign: 'contra' });
@@ -2601,8 +2605,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const rivalBox = buildRivalBox(s, live);
   const goleadorRival = rivalBox[0];
   if (goleadorRival && goleadorRival.points > 0) {
+    // "Nos lastimó" es de la derrota (dic 2026: salía también ganando por 17).
     highlights.push(
-      `El que más nos lastimó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+      !won
+        ? `El que más nos lastimó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+        : margin <= 6
+          ? `El que más nos complicó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
+          : `Del otro lado, el que más sumó fue ${goleadorRival.name}: ${goleadorRival.points} puntos para ${rival.name}.`
     );
   }
 
@@ -2644,7 +2653,12 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // El cruce que se perdió (o la final, se gane o no) es el último partido del año.
   const cruce = cruceDelClub(s, s.week);
   const finDeTemporada = !!cruce && (!won || cruce.round === 'final');
-  const moodPlayers = s.players.filter((p) => !p.leftClub && isSelectable(p) && !absent.has(p.id));
+  // El que se lesionó hoy ya no es seleccionable, pero estuvo: va al vestuario
+  // con lo suyo (dic 2026: antes desaparecía de la fila del informe).
+  const lesionHoy = new Map((live.injuries ?? []).map((i) => [i.playerId, i.weeks]));
+  const moodPlayers = s.players.filter(
+    (p) => !p.leftClub && (isSelectable(p) || lesionHoy.has(p.id)) && !absent.has(p.id)
+  );
   const moodCtx = (p: Player): EmotionContext => ({
     won,
     margin,
@@ -2661,7 +2675,8 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     huboLesion:
       (live.injuries ?? []).length > 0 ||
       (live.fueraDelPartido ?? []).some((id) => !(live.expulsados ?? []).some((e) => e.playerId === id)),
-    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || (live.injuries ?? []).some((i) => i.playerId === p.id),
+    salioAntes: (live.fueraDelPartido ?? []).includes(p.id) || lesionHoy.has(p.id),
+    semanasDeLesion: lesionHoy.get(p.id),
   });
 
   // Lo que sintió hoy deja rastro: alimenta su queja activa (o la apaga si le

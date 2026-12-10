@@ -273,7 +273,8 @@ export function Hub({ state }: { state: GameState }) {
     <div className="tablero pantalla">
       <section className="tablero-hero v1-hero" aria-label="El partido">
         <div className="v1-eyebrow">
-          {score ? 'Partido en curso' : jugado ? 'El partido de hoy' : 'La próxima fecha'}
+          {/* Con el pitazo final y el informe sin abrir, el partido ya no está "en curso" (dic 2026). */}
+          {score ? (state.live?.finished ? 'El partido de hoy · terminó' : 'Partido en curso') : jugado ? 'El partido de hoy' : 'La próxima fecha'}
           {' · '}<b>{jugado && cruce ? cruce.etapa : etapaProxima ?? weekLabel(jugado ? state.week : upcomingWeek, state.seasonLength).replace('Semana', 'Fecha')}</b>
           {liga && <> · {liga}</>}
         </div>
@@ -351,7 +352,7 @@ export function Hub({ state }: { state: GameState }) {
 
       <aside className="tablero-semana v1-planilla" aria-label="Esta semana">
         <i className="v1-cinta a" /><i className="v1-cinta b" />
-        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
+        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : state.phase === 'match' && state.live?.finished ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
         {warnings.length === 0 ? (
           /* "Nada urgente", no "nadie con problemas": el radar avisa desde la segunda
              semana de deuda y el Plantel ya marca al que debe una (nov 2026). */
