@@ -254,9 +254,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const el = relatoRef.current;
     if (!el) return;
     const pie = el.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+    const cuerpo = el.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     if (!pie || window.matchMedia('(max-width: 900px)').matches) {
       el.style.maxHeight = '';
       el.style.minHeight = '';
+      if (cuerpo) cuerpo.style.paddingBottom = '';
       return;
     }
     const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
@@ -270,6 +272,15 @@ export function PartidoVivo({ state, dispatch }: Props) {
     // 3 o 4 px de scroll en una pantalla que entra entera.)
     el.style.minHeight = `${Math.max(RELATO_MIN_PX, libre - scroll - 6)}px`;
     el.style.maxHeight = `${Math.max(RELATO_MIN_PX, libre)}px`;
+    // Si el mínimo lo mete debajo del pie (a 1280x720 con la barra de cambio
+    // abierta), lo último del relato no tenía cómo subir por encima del pie:
+    // se le da ese margen al final para que el scroll lo deje a la vista.
+    // (Con `libre` ≥ el mínimo, el tope deja el relato 10 px arriba del pie;
+    // por debajo, mide exactamente el mínimo y lo tapado es la diferencia.)
+    if (cuerpo) {
+      const tapado = RELATO_MIN_PX - libre - 6;
+      cuerpo.style.paddingBottom = tapado > 0 ? `${tapado}px` : '';
+    }
   };
   useLayoutEffect(ajustarRelato);
   useEffect(() => {
@@ -291,7 +302,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const panel = fila?.closest('.vivo-relato-cuerpo');
     if (!reloj || !fila || !(panel instanceof HTMLElement) || panel.scrollHeight <= panel.clientHeight) return;
     const r = fila.getBoundingClientRect();
-    const c = panel.getBoundingClientRect();
+    // Lo que se ve del panel termina donde empieza el pie fijo, si lo tapa.
+    const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
+    const caja = panel.getBoundingClientRect();
+    const c = { top: caja.top, height: caja.height, bottom: Math.min(caja.bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity) };
     // Si la fila no entra entera en el panel, se alinea arriba (y no se mueve
     // ida y vuelta entre un render y otro).
     if (r.height >= c.height - 6) panel.scrollTop += r.top - c.top;
@@ -531,6 +545,16 @@ export function PartidoVivo({ state, dispatch }: Props) {
     setEntraSel(null);
   };
   const cambioEnCurso = (saleSel || entraSel) && !live.finished;
+  // El hueco que abre el cambio, antes de confirmarlo (dic 2026): sacar al único
+  // pívot por un alero se enteraba recién después, en la línea de abajo de la
+  // cancha. Cuenta si este quinteto es el que juega: el del cuarto en curso
+  // (pelota muerta) o el que sale al próximo sin plan que lo rehaga.
+  const huecoNuevo =
+    preparado && (salenEstos || !!live.enCurso)
+      ? posicionesSinCubrir(onCourt.map((p) => (p.id === saleSel ? byId(entraSel) : p))).filter(
+          (pos) => !posicionesSinCubrir(onCourt).includes(pos)
+        )
+      : [];
   // Escape deshace el cambio a medio armar; sin cambio armado, el marco lo usa para volver al Tablero.
   useEscape(() => {
     if (!cambioEnCurso) return false;
@@ -564,6 +588,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
         Confirmar cambio
       </button>
       <button className="ghost" onClick={cancelar}>Cancelar</button>
+      {huecoNuevo.length > 0 && (
+        <span className="vivo-cambio-aviso">
+          Queda sin {huecoNuevo.map((x) => x.toLowerCase()).join(' ni ')} de oficio
+        </span>
+      )}
     </div>
   ) : null;
   const onDropFila = (lado: 'court' | 'bench', target: Player) => (e: React.DragEvent) => {

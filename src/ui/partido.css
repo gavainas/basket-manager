@@ -428,6 +428,7 @@
 .vivo .vivo-cambio-caja.vacia { border-style: dashed; border-color: var(--linea-suave); background: transparent; color: var(--text-dim); font-weight: 400; }
 .vivo .vivo-cambio-caja small { font: 700 0.66rem var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
 .vivo .vivo-cambio-flecha { color: var(--text-faint); }
+.vivo .vivo-cambio-aviso { margin-left: auto; color: var(--warn); font-weight: 600; font-size: 0.9rem; }
 .vivo button.vivo-confirmar { background: var(--tiza); border-color: var(--tiza); color: var(--bm-bg-deep); font-weight: 700; }
 .vivo button.vivo-confirmar:disabled { background: transparent; color: var(--text-dim); border-color: var(--linea-suave); }
 
