@@ -134,6 +134,8 @@ export function weekLabel(week: number, seasonLength: number): string {
  * leían "S10" y "S11" como si fueran fechas más de la liga.
  */
 export function weekShort(week: number, seasonLength: number): string {
+  // Lo de la pretemporada (inscripción, aportes, mantenimiento) se anota en la semana 0.
+  if (week <= 0) return 'Pret.';
   if (week <= seasonLength) return `S${week}`;
   return week === seasonLength + 1 ? 'Semis' : 'Final';
 }

@@ -232,6 +232,7 @@ describe('de una temporada a la siguiente', () => {
     expect(fechaCorta(0, fin.seasonLength)).toBe('Pretemp.');
     // La columna corta de la crónica, los movimientos y los últimos partidos.
     expect(weekShort(4, 9)).toBe('S4');
+    expect(weekShort(0, 9)).toBe('Pret.');
     expect(weekShort(10, 9)).toBe('Semis');
     expect(weekShort(11, 9)).toBe('Final');
     expect(weekShort(8, 7)).toBe('Semis');

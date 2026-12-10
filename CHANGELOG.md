@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Lo de la pretemporada se rotula "Pret." y no "S0" (10/12/2026)**: en el libro de caja de Finanzas (inscripción, aportes, mantenimiento, la caja heredada), en la crónica del Club y de la Historia y en los momentos de la ficha, lo anotado en la pretemporada salía como "S0", una semana que no existe. Ahora dice "Pret.", como ya hacía la línea de tiempo ("Pretemp."). Visto en Finanzas en la fecha 2 de una T2.
+
 - **El "por qué" del informe nombra la defensa que se jugó (10/12/2026)**: después de ganar con cuatro cuartos en **Hombre**, el informe decía "La presión constante incomodó al rival de principio a fin", y "Presión" es la otra táctica (a toda cancha) de la consola: se leía como que el juego no había registrado lo que elegiste. El motivo contaba juntos los cuartos en hombre y en presión. Ahora dice "La marca hombre a hombre incomodó al rival…", "La presión a toda cancha…" o, mezcladas, "La defensa agresiva…" (igual en la versión de la derrota sin piernas). Test nuevo en `tests/partido.test.ts` (60 partidos en hombre: ninguno dice "presión"; sin el arreglo falla). Visto jugando la fecha 2 de una T2 en el navegador.
 
 - **El que viene sin condiciones se nombra antes (07/12/2026)**: al rechazar lo que pedía un fichaje (o un amigo de la libreta) y que viniera igual, el desenlace arrancaba sin sujeto: "Aceptó venir sin condiciones. ¡Bruno Pereyra dijo que sí! Se suma al club." Ahora: "¡Bruno Pereyra dijo que sí! Se suma al club. Viene sin condiciones: paga la cuota entera y no se le prometió nada." (lo que pasa de verdad en el motor). Visto jugando la pretemporada de la Carrera con un bot.
