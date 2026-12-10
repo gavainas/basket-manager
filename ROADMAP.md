@@ -33,6 +33,22 @@ siguiente y anotar el bloqueo acá abajo.
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
 15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
 
+**Bloque del 10/12 (PR #55, para revisar; parte de `main`, no apila sobre #53 ni #54):** la
+tarea del día (P0-08) ya está en el #53, y lo que sigue de la lista espera decisiones (D-03,
+D-05), así que el bloque fue jugar por la interfaz y leer en barridos lo que el motor escribe
+(informes de 60 partidos con tácticas al azar, 25 temporadas de vestuario, 30 de acciones de
+la semana, 400 partidos con incidencias, los ~8.000 textos del fuzz y los avisos del Tablero
+en 40 temporadas). Arreglado: el "por qué" que decía "presión" con defensa en hombre, el
+lesionado del partido que desaparecía del vestuario (y su frase según las semanas), el
+relato que escondía la última jugada al preparar un cambio, la barra de cambio que avisa el
+puesto que queda sin cubrir, el goleador rival que "nos lastimó" en un triunfo, el titular
+contento que hablaba como suplente, la charla por la cuota que terminaba "mirando la
+pizarra", el Tablero del partido terminado ("en curso", "recibe el alta" al lado de "salió
+lesionado"), el sponsor con mayúscula a mitad de frase, objetivos y lesiones con dos puntos
+encadenados, y "S0" por "Pret.". Probado combinado con #53 y #54: compila, 365 tests y el fuzz
+en 0 (sólo choca `CHANGELOG.md`, y entre #53 y #54 `tests/carrera.test.ts`, como ya decía el
+#54). Sin preguntas nuevas: las de abajo siguen abiertas.
+
 **Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
 opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
 y armado para Steam.
