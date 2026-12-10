@@ -189,17 +189,33 @@ function moodText(
   const weeks = ctx.grievanceWeeks ?? 0;
   switch (e) {
     case 'lesionado': {
-      const larga = (ctx.semanasDeLesion ?? 0) >= 3;
+      const semanas = ctx.semanasDeLesion ?? 0;
+      // Cuánto le falta lo dice el motor: "un par de semanas" con una sola de
+      // baja, o "me pierdo una fecha" después de la final, no cierran.
+      if (ctx.finDeTemporada)
+        return pick(
+          ctx.won
+            ? ['"Lo festejo rengueando, pero lo festejo. Tengo todo el verano para curarme."']
+            : [
+                '"Terminar el año rengueando… Bueno, tengo todo el verano para curarme."',
+                '"Me voy con hielo en la pierna y la cabeza en lo que se escapó. Ya va a pasar."',
+              ]
+        );
       return pick([
-        ...(larga
+        ...(semanas >= 3
           ? [
               '"Sentí el pinchazo y ya sabía. Va para largo: me toca mirarlos desde afuera un rato."',
               '"Lo que más me jode es dejarlos cortos justo ahora. Voy a volver, eso téngalo claro."',
             ]
-          : [
-              '"Fue un pinchazo. Hielo, paciencia y en un par de semanas estoy."',
-              '"Justo ahora que venía bien. Bueno, a la camilla y a volver rápido."',
-            ]),
+          : semanas === 2
+            ? [
+                '"Fue un pinchazo. Hielo, paciencia y en un par de semanas estoy."',
+                '"Justo ahora que venía bien. Bueno, a la camilla y a volver rápido."',
+              ]
+            : [
+                '"Fue un pinchazo, nada más. Me pierdo una fecha y vuelvo."',
+                '"Justo ahora que venía bien. Unos días de hielo y estoy."',
+              ]),
         ...(ctx.won
           ? ['"Ganamos, que es lo que importa. Yo ahora me voy con la bolsa de hielo."', '"Me voy rengueando pero contento: la sacamos igual."']
           : ['"Encima de perder, esto. Qué noche, por favor."', '"Perder ya duele. Perder y salir rengueando, el doble."']),

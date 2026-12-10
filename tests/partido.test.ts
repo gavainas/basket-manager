@@ -345,7 +345,7 @@ describe('el "por qué" nombra la defensa que se jugó (dic 2026)', () => {
 describe('el que se lesionó en el partido está en el vestuario (dic 2026)', () => {
   it('aparece en el informe como lesionado, con una frase del cuerpo y no de sus minutos', () => {
     let vistos = 0;
-    for (let seed = 1; seed <= 150 && vistos < 3; seed++) {
+    for (let seed = 1; seed <= 150 && vistos < 12; seed++) {
       const fin = jugarPartidoEntero(hastaElPartido(seed));
       const heridos = fin.live?.injuries ?? [];
       if (heridos.length === 0) continue;
@@ -355,6 +355,9 @@ describe('el que se lesionó en el partido está en el vestuario (dic 2026)', ()
         expect(mood, `${h.name} no está en el vestuario (semilla ${seed})`).toBeDefined();
         expect(mood!.emotion).toBe('lesionado');
         expect(mood!.text).not.toMatch(/minutos|banco|no jugué/i);
+        // Lo que dice que le falta es lo que le falta.
+        if (h.weeks === 1) expect(mood!.text).not.toMatch(/par de semanas|para largo/);
+        if (h.weeks >= 3) expect(mood!.text).not.toMatch(/par de semanas|una fecha|unos días/);
         vistos++;
       }
     }
