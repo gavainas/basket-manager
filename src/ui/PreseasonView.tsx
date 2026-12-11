@@ -30,6 +30,7 @@ import { RivalLink } from './RivalLink';
 import { USER_CLUB_ID } from '../game/world';
 import { dayLabel } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { OpcionesModal } from './OpcionesModal';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
@@ -301,6 +302,15 @@ function PreseasonTopbar({
   onTab,
 }: Props & { items: PsNavItem[]; tab: PsTab; onTab: (t: PsTab) => void }) {
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
+  const [opciones, setOpciones] = useState(false);
+  const pedirSalir = () =>
+    setConfirmReq({
+      title: 'Volver al menú',
+      message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
+      confirmLabel: 'Volver al menú',
+      icon: 'salir',
+      onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
+    });
   const userClub = state.world.clubs.find((c) => c.id === USER_CLUB_ID);
   // Los números eligen la parte de la pretemporada, como las secciones de la
   // temporada (nov 2026, UI_V2_PENDIENTES §3). Escape no hace nada: acá no
@@ -357,23 +367,16 @@ function PreseasonTopbar({
         </nav>
 
         <div className="spacer" />
-        <button
-          className="salir"
-          title="Volver al menú"
-          onClick={() =>
-            setConfirmReq({
-              title: 'Volver al menú',
-              message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
-              confirmLabel: 'Volver al menú',
-              icon: 'salir',
-              onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
-            })
-          }
-        >
+        <button className="salir opciones" title="Opciones: pantalla completa, movimiento y teclado" aria-label="Opciones" onClick={() => setOpciones(true)}>
+          <Icon name="ajustes" size={17} />
+          <span className="salir-txt">Opciones</span>
+        </button>
+        <button className="salir" title="Volver al menú" onClick={pedirSalir}>
           <Icon name="salir" size={17} />
           Salir
         </button>
       </div>
+      {opciones && enElCuerpo(<OpcionesModal onClose={() => setOpciones(false)} onSalir={pedirSalir} />)}
       {enElCuerpo(<ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />)}
     </header>
   );

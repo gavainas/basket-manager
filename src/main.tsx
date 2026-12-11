@@ -23,6 +23,10 @@ import '@fontsource/caveat/latin-700.css';
 import './styles.css';
 import './ui/v1.css';
 import App from './App';
+import { aplicarOpciones } from './ui/opciones';
+
+// Las Opciones (menos movimiento) se aplican antes del primer cuadro.
+aplicarOpciones();
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 

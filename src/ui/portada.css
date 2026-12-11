@@ -491,5 +491,29 @@
   .nueva-partida .np-titulo { max-width: 24rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nueva-partida .np-modo { transition: none; }
+  :root:not(.mas-movimiento) .nueva-partida .np-modo { transition: none; }
 }
+:root.menos-movimiento .nueva-partida .np-modo { transition: none; }
+
+/* Opciones (P0-22, dic 2026): arriba a la derecha, callado como el "Salir" de
+   la barra del juego. Lo pone App, por fuera del menú central. */
+.portada-opciones {
+  position: fixed;
+  top: clamp(0.8rem, 2vh, 1.4rem);
+  right: clamp(0.8rem, 2vw, 1.6rem);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  background: rgba(4, 14, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  color: var(--text-light, #eef2f4);
+  font: 600 0.9rem var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.portada-opciones:hover:not(:disabled) { background: rgba(4, 14, 23, 0.8); border-color: rgba(255, 255, 255, 0.45); }

@@ -250,6 +250,12 @@ paliza que se da, títulos repetidos que ahora vigila el fuzz, la figura de una 
 cortada, la cancha del rival en el acto escolar). Lo que pide decisión, abajo (el clásico del
 barrio). Detalle en el changelog.
 
+**Bloque autónomo del 11/12/2026** (contra `main`, no apila sobre #53–#55): la tarea del día
+(P0-11 y P0-13) sigue bloqueada por D-03 y la del sábado (P0-05, P0-02) ya está en el #53, así
+que se tomó **P0-22: menú de Opciones** (pantalla completa, menos movimiento, atajos de teclado
+y volver al menú) desde la barra de arriba y la portada. Lo del audio queda para D-11. Detalle en
+el changelog.
+
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
 (tiene diez columnas): anda, pero se podría pensar una versión en tarjetas.
 

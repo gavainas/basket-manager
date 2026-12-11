@@ -51,6 +51,7 @@ import { RivalLink } from './RivalLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useEscape, useEspacio, useTeclasOpciones } from './teclas';
+import { menosMovimiento } from './opciones';
 import './partido.css';
 
 interface Props {
@@ -147,10 +148,8 @@ const PISTA_DEFENSA_RIVAL: Record<DefenseTactic, string> = {
   zona: 'La referencia con la mano caliente la castiga. Correr no sirve.',
 };
 
-/** Quien pidió menos movimiento no ve correr el reloj: el cuarto aparece jugado. */
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+/** Quien pidió menos movimiento (en las Opciones o en el sistema) no ve correr el reloj: el cuarto aparece jugado. */
+const reducedMotion = menosMovimiento;
 
 /** Segundos reales que tarda un cuarto de diez minutos en el reloj en vivo. */
 /** Lo mínimo del relato: la cabecera y dos jugadas. */
