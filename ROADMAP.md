@@ -250,11 +250,12 @@ paliza que se da, títulos repetidos que ahora vigila el fuzz, la figura de una 
 cortada, la cancha del rival en el acto escolar). Lo que pide decisión, abajo (el clásico del
 barrio). Detalle en el changelog.
 
-**Bloque autónomo del 11/12/2026** (contra `main`, no apila sobre #53–#55): la tarea del día
+**Bloque autónomo del 11/12/2026** (PR #56, contra `main`, no apila sobre #53–#55): la tarea del día
 (P0-11 y P0-13) sigue bloqueada por D-03 y la del sábado (P0-05, P0-02) ya está en el #53, así
 que se tomó **P0-22: menú de Opciones** (pantalla completa, menos movimiento, atajos de teclado
 y volver al menú) desde la barra de arriba y la portada, y **P1-14** en lo que faltaba (Espacio en la
-pretemporada y los cierres). Lo del audio queda para D-11. Detalle en
+pretemporada y los cierres), más el aviso de las gestiones que se pierden al cerrar la lista.
+Lo del audio queda para D-11; P0-11/P0-13 siguen esperando D-03 y P0-04 espera D-05. Detalle en
 el changelog.
 
 **Pendiente del celular**: la lista del Plantel se desliza de costado dentro de su planilla
