@@ -464,9 +464,11 @@ function PreseasonRecursos({ state, dispatch }: Props) {
               las gestiones que quedan sin usar, que no se guardan (dic 2026:
               en la Carrera se podía pasar la semana 1 con las tres gestiones
               y nadie confirmado sin enterarse de lo que se perdía). */}
-          <span className={`s${!isLastWeek && ps.gestionesLeft > 0 ? ' warn' : ''}`}>
+          <span className={`s${ps.gestionesLeft > 0 ? ' warn' : ''}`}>
             {isLastWeek
-              ? 'Se cierra la lista y se paga la inscripción'
+              ? ps.gestionesLeft > 0
+                ? `${ps.gestionesLeft === 1 ? 'Queda 1 gestión sin usar' : `Quedan ${ps.gestionesLeft} gestiones sin usar`}: al cerrar se pierden. Se cierra la lista y se paga la inscripción`
+                : 'Se cierra la lista y se paga la inscripción'
               : ps.gestionesLeft > 0
                 ? `${ps.gestionesLeft === 1 ? 'Queda 1 gestión sin usar' : `Quedan ${ps.gestionesLeft} gestiones sin usar`}: no se guardan. Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento`
                 : `Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento; las gestiones se renuevan`}
