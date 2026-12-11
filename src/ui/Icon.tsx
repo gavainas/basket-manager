@@ -22,6 +22,7 @@ export type IconName =
   | 'gimnasio'
   | 'asado'
   | 'salir'
+  | 'ajustes'
   // Cabezales de card
   | 'destacado'
   | 'chat'
@@ -85,6 +86,8 @@ const PATHS: Record<IconName, string> = {
   asado: 'M4 11.5h16 M6.5 11.5v7 M17.5 11.5v7 M9 4.5c0 1.5-1.5 2-1.5 3.5 M12 3.5c0 1.8-1.5 2.3-1.5 4 M15 4.5c0 1.5-1.5 2-1.5 3.5',
   // Salir: la puerta.
   salir: 'M10 3.5H4.5v17H10 M14.5 8l-4 4 4 4 M10.5 12H21',
+  // Ajustes: tres perillas en sus rieles (las Opciones, dic 2026).
+  ajustes: 'M4 6.5h16 M4 12h16 M4 17.5h16 M9 4.5v4 M15.5 10v4 M7 15.5v4',
 
   // ---- Cabezales de card ----
   // Destacado: la chinche del corcho.

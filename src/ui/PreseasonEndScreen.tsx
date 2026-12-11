@@ -5,6 +5,7 @@ import type { GameAction } from '../state/gameReducer';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { formatMoney } from './helpers';
+import { useEspacio } from './teclas';
 import './cierre.css';
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
@@ -48,6 +49,9 @@ const POS_ABBR: Record<string, string> = {
 export function PreseasonEndScreen({ state, dispatch }: Props) {
   const open = useContext(OpenProfileContext);
   const summary = state.preseason?.summary;
+  // Espacio arranca la temporada, como el botón naranja (P1-14). Va antes del
+  // return temprano: un hook no puede depender de que haya resumen.
+  useEspacio(summary && state.phase !== 'gameOver' ? () => dispatch({ type: 'START_SEASON' }) : null);
   if (!summary) return null;
 
   const byId = new Map(state.players.map((p) => [p.id, p]));
@@ -253,7 +257,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
               Volver al menú y fundarlo de nuevo
             </button>
           ) : (
-            <button className="primary v1-cta" onClick={() => dispatch({ type: 'START_SEASON' })}>
+            <button className="primary v1-cta" title="Tecla Espacio" onClick={() => dispatch({ type: 'START_SEASON' })}>
               Comenzar la temporada {state.seasonNumber} →
             </button>
           )}

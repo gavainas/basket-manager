@@ -30,6 +30,7 @@ import { PreseasonView } from './ui/PreseasonView';
 import { PreseasonEndScreen } from './ui/PreseasonEndScreen';
 import { formatMoney, weekLabel } from './ui/helpers';
 import { ConfirmDialog, type ConfirmRequest } from './ui/ConfirmDialog';
+import { OpcionesModal } from './ui/OpcionesModal';
 import { useTeclasSecciones } from './ui/teclas';
 import { Icon, type IconName } from './ui/Icon';
 import { Crest } from './ui/Crest';
@@ -192,6 +193,8 @@ export default function App() {
   const [focus, setFocus] = useState<AppFocus | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
+  // Las Opciones (P0-22): desde la barra de la temporada y desde la portada.
+  const [opcionesAbiertas, setOpcionesAbiertas] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [rivalProfileId, setRivalProfileId] = useState<string | null>(null);
   const [worldPlayerId, setWorldPlayerId] = useState<string | null>(null);
@@ -276,6 +279,15 @@ export default function App() {
             if (saved) dispatch({ type: 'LOAD', state: saved });
           }}
         />
+        <button
+          className="portada-opciones"
+          title="Opciones: pantalla completa, movimiento y teclado"
+          onClick={() => setOpcionesAbiertas(true)}
+        >
+          <Icon name="ajustes" size={18} />
+          Opciones
+        </button>
+        {opcionesAbiertas && <OpcionesModal onClose={() => setOpcionesAbiertas(false)} />}
         <ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />
       </>
     );
@@ -377,6 +389,27 @@ export default function App() {
       ? `${Math.min(state.week, state.seasonLength)}`
       : weekLabel(state.week, state.seasonLength);
 
+  const pedirSalir = () =>
+    setConfirmReq(
+      saveFailed
+        ? {
+            title: 'El guardado está fallando',
+            message:
+              'El guardado automático no está funcionando (storage bloqueado o lleno). Si salís al menú, esta partida se pierde.',
+            confirmLabel: 'Salir igual',
+            danger: true,
+            icon: 'alerta',
+            onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
+          }
+        : {
+            title: 'Volver al menú',
+            message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
+            confirmLabel: 'Volver al menú',
+            icon: 'salir',
+            onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
+          }
+    );
+
   return withProviders(
     <>
       {/* El marco fijo (design/PLAN_MARCO_FIJO.md): tres filas de alto de
@@ -429,31 +462,11 @@ export default function App() {
 
           <div className="spacer" />
           {saveFailed && <span className="chip bad">⚠ No se pudo guardar</span>}
-          <button
-            className="salir"
-            title="Volver al menú"
-            onClick={() =>
-            setConfirmReq(
-              saveFailed
-                ? {
-                    title: 'El guardado está fallando',
-                    message:
-                      'El guardado automático no está funcionando (storage bloqueado o lleno). Si salís al menú, esta partida se pierde.',
-                    confirmLabel: 'Salir igual',
-                    danger: true,
-                    icon: 'alerta',
-                    onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
-                  }
-                : {
-                    title: 'Volver al menú',
-                    message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
-                    confirmLabel: 'Volver al menú',
-                    icon: 'salir',
-                    onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
-                  }
-            )
-          }
-          >
+          <button className="salir opciones" title="Opciones: pantalla completa, movimiento y teclado" aria-label="Opciones" onClick={() => setOpcionesAbiertas(true)}>
+            <Icon name="ajustes" size={17} />
+            <span className="salir-txt">Opciones</span>
+          </button>
+          <button className="salir" title="Volver al menú" onClick={pedirSalir}>
             <Icon name="salir" size={17} />
             Salir
           </button>
@@ -566,6 +579,7 @@ export default function App() {
           aunque `position: fixed` se le escapa igual, dejarlos afuera evita que
           mañana un `transform` en el marco los convierta en recortables. */}
       <EventModal state={state} dispatch={dispatch} />
+      {opcionesAbiertas && <OpcionesModal onClose={() => setOpcionesAbiertas(false)} onSalir={pedirSalir} />}
       <ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />
     </>
   );
