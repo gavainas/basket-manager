@@ -33,7 +33,7 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { OpcionesModal } from './OpcionesModal';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
+import { useEspacio, useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
 import './pretemporada.css';
 
 /**
@@ -425,6 +425,13 @@ function PreseasonRecursos({ state, dispatch }: Props) {
     });
   };
 
+  const avanzar = () => (isLastWeek ? cerrar() : dispatch({ type: 'PS_ADVANCE' }));
+  /* Espacio pasa de semana (o cierra la lista, con la misma pregunta si hay
+     riesgos) sólo con las gestiones gastadas: con alguna sin usar, pasar es
+     tirarla, y eso se decide con el mouse (como "La semana" de la temporada,
+     donde Espacio tampoco elige por vos). */
+  useEspacio(ps.gestionesLeft === 0 ? avanzar : null);
+
   return (
     <footer className="recursos">
       <div className="recursos-inner">
@@ -466,7 +473,8 @@ function PreseasonRecursos({ state, dispatch }: Props) {
           </span>
           <button
             className="avanzar primary v1-cta"
-            onClick={() => (isLastWeek ? cerrar() : dispatch({ type: 'PS_ADVANCE' }))}
+            title={ps.gestionesLeft === 0 ? 'Tecla Espacio' : undefined}
+            onClick={avanzar}
           >
             {isLastWeek ? 'Cerrar la lista e inscribir →' : `Pasar a la semana ${ps.week + 1} →`}
           </button>

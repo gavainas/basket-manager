@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CupTier, GameState } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { useEspacio } from './teclas';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
@@ -44,6 +45,9 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   // bajar: el sello "Descendemos a la Divisional C" salía debajo de "Fracaso financiero".
   const fate = ev.isGameOver ? null : userSeasonFate(state);
   const canContinue = !ev.isGameOver;
+  // Espacio sigue con el club, como el botón naranja (P1-14). Con la partida
+  // terminada no hace nada: empezar de cero se elige con el mouse.
+  useEspacio(canContinue ? () => dispatch({ type: 'NEW_SEASON' }) : null);
   // La ficha de la liga en la que está el club, no la de $300 fija (dic 2026:
   // a un club de la Plaza, gratis, le avisaba que no llegaba a $300).
   const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
@@ -282,7 +286,7 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             </button>
           </div>
           {canContinue ? (
-            <button className="primary v1-cta" onClick={() => dispatch({ type: 'NEW_SEASON' })}>
+            <button className="primary v1-cta" title="Tecla Espacio" onClick={() => dispatch({ type: 'NEW_SEASON' })}>
               Seguir con el club: pretemporada de la T{state.seasonNumber + 1} →
             </button>
           ) : (

@@ -60,7 +60,7 @@ function Interruptor({
 const ATAJOS: Array<[string, string]> = [
   ['1 a 7', 'Las secciones de la barra de arriba (en la pretemporada, sus partes)'],
   ['Esc', 'Cierra la ficha abierta; en la temporada, vuelve al Tablero'],
-  ['Espacio', 'El botón naranja de la pantalla (seguir, jugar el cuarto)'],
+  ['Espacio', 'El botón naranja para seguir (jugar el cuarto, pasar de semana) donde no hay nada que elegir'],
   ['1, 2, 3', 'Eligen la opción de un evento o una incidencia'],
   ['Enter', 'Confirma un diálogo que no borra nada'],
 ];
