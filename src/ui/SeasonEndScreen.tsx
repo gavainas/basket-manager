@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { CupTier, GameState } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
-import { useEspacio } from './teclas';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
@@ -14,6 +13,7 @@ import { RivalLink } from './RivalLink';
 import { PlayerLink } from './PlayerLink';
 import { Busto } from './Busto';
 import { decimal, formatMoney } from './helpers';
+import { useEspacio } from './teclas';
 import './cierre.css';
 
 interface Props {
