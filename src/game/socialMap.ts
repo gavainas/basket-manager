@@ -162,8 +162,10 @@ export function buildSocialMap(state: GameState): SocialMapData {
       if (reach >= 2 && linked.length >= 1) {
         bridges.push({
           p,
+          // El que tiene mesa no "se sienta en cualquiera" (dic 2026: Chino figuraba
+          // en "La banda de Batista" y, en la misma pantalla, como sin mesa).
           text: own
-            ? `Se sienta en cualquier mesa: tiene buena onda con ${reach} grupos.`
+            ? `Es de ${enFrase(own.label)}, pero tiene buena onda con ${linked.length === 1 ? enFrase(linked[0].label) : `${linked.length} grupos más`}.`
             : `No tiene mesa fija: se sienta en cualquiera y tiene buena onda con ${reach} grupos.`,
         });
         if (bridges.length >= 2) break;
