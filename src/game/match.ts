@@ -861,6 +861,39 @@ export const PLAN_LABELS: Record<MatchPlan, string> = {
   manual: 'A mano',
 };
 
+/**
+ * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
+ * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
+ * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
+ * se pisa), y en el siguiente vuelve a rotar.
+ */
+function applyMatchPlan(s: GameState, live: LiveMatchState): void {
+  const plan = planDelProximoCuarto(s, live);
+  live.manualBreak = false;
+  if (!plan) return;
+  if (plan.frenado) {
+    live.pendingSubNotes.push('El plan respeta los cambios que hiciste a mano en este descanso.');
+    return;
+  }
+  const { preset, five, recienLlegados } = plan;
+  if (five.length < 5) return;
+  const changed = five.some((id) => !live.onCourt.includes(id));
+  if (!changed) return;
+  live.onCourt = five;
+  refreshStar(s, live);
+  const why =
+    preset === 'frescos'
+      ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
+      : preset === 'titulares'
+        ? 'vuelven los titulares para el 3° cuarto'
+        : 'salen los cerradores para el último cuarto';
+  const conLlegados =
+    recienLlegados.length > 0
+      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
+      : '';
+  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
+}
+
 /** Lo que el plan "Rota solo" va a hacer al arrancar el próximo cuarto. */
 export interface PlanProximoCuarto {
   /** El cuarto que viene, contado desde 0 (1 = el 2° cuarto). */
@@ -912,39 +945,6 @@ export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanPr
     }
   }
   return { qIndex, preset, frenado: false, five, recienLlegados };
-}
-
-/**
- * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
- * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
- * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
- * se pisa), y en el siguiente vuelve a rotar.
- */
-function applyMatchPlan(s: GameState, live: LiveMatchState): void {
-  const plan = planDelProximoCuarto(s, live);
-  live.manualBreak = false;
-  if (!plan) return;
-  if (plan.frenado) {
-    live.pendingSubNotes.push('El plan respeta los cambios que hiciste a mano en este descanso.');
-    return;
-  }
-  const { preset, five, recienLlegados } = plan;
-  if (five.length < 5) return;
-  const changed = five.some((id) => !live.onCourt.includes(id));
-  if (!changed) return;
-  live.onCourt = five;
-  refreshStar(s, live);
-  const why =
-    preset === 'frescos'
-      ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
-      : preset === 'titulares'
-        ? 'vuelven los titulares para el 3° cuarto'
-        : 'salen los cerradores para el último cuarto';
-  const conLlegados =
-    recienLlegados.length > 0
-      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
-      : '';
-  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
@@ -1201,11 +1201,6 @@ export function setMatchPlan(state: GameState, plan: MatchPlan): GameState {
 }
 
 /**
- * Piloto automático de cambios: corre antes de cada cuarto si está activado.
- * "Ganar": descansa a los fundidos y mete a los mejores para cerrar.
- * "Repartir": además se asegura de que el banco sume minutos.
- */
-/**
  * Los cinco con los que el DT (si está al mando de los cambios) va a arrancar
  * el próximo cuarto, sin tocar nada: corre su piloto sobre una copia del
  * partido. No hay azar en el piloto, así que es lo que va a pasar (dic 2026,
@@ -1219,6 +1214,11 @@ export function cincoDelDT(s: GameState, live: LiveMatchState): string[] | null 
   return copia.onCourt;
 }
 
+/**
+ * Piloto automático de cambios: corre antes de cada cuarto si está activado.
+ * "Ganar": descansa a los fundidos y mete a los mejores para cerrar.
+ * "Repartir": además se asegura de que el banco sume minutos.
+ */
 function autoRotate(s: GameState, live: LiveMatchState): void {
   if (!live.autoRotation) return;
   const qIndex = live.quarters.length;

@@ -2,9 +2,10 @@ import { useContext } from 'react';
 import type { GameState, Position, PreseasonSummaryEntry } from '../game/types';
 import { apodoOApellido, cortoEnPlantel } from '../game/nombres';
 import type { GameAction } from '../state/gameReducer';
+import { POS_CORTA } from './helpers';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
-import { formatMoney, POS_CORTA } from './helpers';
+import { formatMoney } from './helpers';
 import './cierre.css';
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
