@@ -141,6 +141,9 @@
 .vivo .vivo-j-nom > .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .vivo .vivo-j-ref { color: var(--warn); display: inline-flex; flex: none; }
 .vivo .vivo-j-nota { flex: none; font: 600 0.62rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+/* Lo que el plan "Rota solo" hará al arrancar el próximo cuarto: se lee en el descanso. */
+.vivo .vivo-j-nota.plan-entra { color: var(--good); }
+.vivo .vivo-j-nota.plan-sale { color: var(--text-dim); }
 .vivo .vivo-j-pts { font: 700 1.05rem var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 .vivo .vivo-j-piernas { display: grid; grid-template-columns: minmax(0, 1fr) 1.5rem; align-items: center; gap: 0.3rem; }
 .vivo .vivo-j-piernas .mini-medidor { margin: 0; }
@@ -175,6 +178,8 @@
 .vivo .vivo-unidades { display: flex; gap: 0.25rem; }
 .vivo .vivo-unidades button { flex: 1 1 auto; padding: 0.22rem 0.25rem; font-size: 0.74rem; white-space: nowrap; background: transparent; border-color: var(--linea-suave); color: var(--text-dim); }
 .vivo .vivo-unidades button:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
+/* La unidad que el plan "Rota solo" pone en el cuarto que viene (se ve en el descanso). */
+.vivo .vivo-unidades button.del-plan { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 .vivo .vivo-select {
   width: 100%;
   min-width: 0;

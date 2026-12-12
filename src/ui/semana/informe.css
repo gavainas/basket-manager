@@ -46,6 +46,8 @@
 .informe-v1 .inf-cuartos b { color: var(--text-dim); margin-right: 0.2rem; }
 .informe-v1 .inf-resumen { margin-top: 0.6rem; max-width: 72ch; font-size: 1rem; }
 .informe-v1 .inf-resumen b { font: 600 1rem var(--font-ui); letter-spacing: 0; }
+/* La clave más pesada del porqué, a continuación del resumen. */
+.informe-v1 .inf-clave-k { font: 700 0.72rem var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); margin: 0 0.2rem 0 0.15rem; }
 
 /* Sobre la escena de la derrota (gente sentada, luz baja) la letra chica
    necesita una sombra más dura que la del héroe común. */

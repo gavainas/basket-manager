@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import type { GameState, Position, PreseasonSummaryEntry } from '../game/types';
 import { apodoOApellido, cortoEnPlantel } from '../game/nombres';
 import type { GameAction } from '../state/gameReducer';
+import { POS_CORTA } from './helpers';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { formatMoney } from './helpers';
@@ -27,14 +28,6 @@ function partir(label: string): [string, string | null] {
 
 /** En la fila de pie entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
 const shortName = apodoOApellido;
-
-const POS_ABBR: Record<string, string> = {
-  Base: 'BAS',
-  Escolta: 'ESC',
-  Alero: 'ALE',
-  'Ala-Pívot': 'ALA',
-  Pívot: 'PIV',
-};
 
 /**
  * El cierre de la pretemporada (UI V1): un momento, no un informe. Pasa en el
@@ -62,7 +55,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
       id,
       nombre: p ? cortoEnPlantel(p.name, state.players.filter((x) => !x.leftClub).map((x) => x.name)) : shortName(nombre),
       personality: p?.personality,
-      sub: p ? (POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase()) : undefined,
+      sub: p ? POS_CORTA[p.position] : undefined,
       estado: fuera
         ? { cls: 'bad', label: 'No siguió' }
         : emergency.has(e.id)

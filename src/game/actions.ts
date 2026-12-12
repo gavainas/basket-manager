@@ -24,6 +24,12 @@ export interface ActionDef {
   name: string;
   description: string;
   costLabel: string;
+  /**
+   * Lo que sale de la caja al hacerla (dic 2026), para que La semana descuente
+   * lo ya elegido: dos acciones que por separado entraban y juntas no, la
+   * segunda terminaba en "ya no se pudo realizar" recién al pasar lista.
+   */
+  cost?: number;
   oncePerSeason?: boolean;
   available: (state: GameState) => ActionAvailability;
   /**
@@ -38,6 +44,16 @@ export interface ActionDef {
 }
 
 const A = BALANCE.actions;
+
+/** Lo que anota la ficha del que se resiente en el entrenamiento extra (la UI lo busca por este texto). */
+export const ENTRENAMIENTO_LESION = 'Se resintió en el entrenamiento: una semana afuera.';
+
+/** Si el jugador se resintió en el entrenamiento de esta misma semana. */
+export function lesionDeEntrenamiento(state: Pick<GameState, 'seasonNumber' | 'week'>, p: Player): boolean {
+  return p.timeline.some(
+    (e) => e.kind === 'lesion' && e.season === state.seasonNumber && e.week === state.week && e.text === ENTRENAMIENTO_LESION
+  );
+}
 
 /** A quién beca "Becar a un jugador importante": la figura, con el mercenario y el que debe un poco adelante. */
 function aBecar(s: GameState): Player | undefined {
@@ -80,6 +96,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar entrenamiento',
     description: 'Un entrenamiento extra en la semana. Mejora el físico y el orden, con leve riesgo de lesión.',
     costLabel: `Cuesta $${A.training.cost}`,
+    cost: A.training.cost,
     // Entrenar y descansar se excluyen (dic 2026): "semana liviana sin
     // entrenamientos" se podía elegir junto al entrenamiento y sumaba los dos.
     available: (s) =>
@@ -136,6 +153,10 @@ export const ACTIONS: ActionDef[] = [
         const injured = pickByFragility(attendees, rng);
         injured.status = 'lesionado';
         injured.injuryWeeks = 1;
+        // Queda en la ficha, como la lesión del partido (dic 2026: no quedaba en
+        // ningún lado del jugador, y la Convocatoria y el Tablero decían que
+        // "sigue" lesionado uno que se había roto esa misma semana).
+        logPlayerEvent(injured, s.seasonNumber, s.week, 'lesion', ENTRENAMIENTO_LESION);
         s.news.unshift({ week: s.week, text: `${injured.name} se resintió en el entrenamiento. Una semana afuera.`, tone: 'bad' });
         return `Buen entrenamiento, pero ${injured.name} terminó tocado (1 semana afuera).${absent}`;
       }
@@ -150,6 +171,7 @@ export const ACTIONS: ActionDef[] = [
     description:
       'Convocás al plantel a un asado: cada uno confirma según su momento. Si va la mayoría, el grupo sale otro; si van cuatro, es un papelón.',
     costLabel: `Cuesta $${A.asado.cost}, vaya quien vaya`,
+    cost: A.asado.cost,
     // Con una apuesta ganada en el bolsillo, este asado lo paga el rival.
     available: (s) => (s.asadoBetPrize ? { ok: true } : needMoney(s, A.asado.cost)),
     apply: (s, rng) => {
@@ -169,6 +191,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Hacer una rifa',
     description: 'Organizar una rifa en el barrio. Recauda según el prestigio social del club; si le vendés otra enseguida, el barrio se cansa.',
     costLabel: `Cuesta $${A.raffle.cost} (recauda según prestigio)`,
+    cost: A.raffle.cost,
     available: (s) => needMoney(s, A.raffle.cost),
     apply: (s, rng) => {
       spend(s, 'Premios y papelería de la rifa', A.raffle.cost);
@@ -189,6 +212,14 @@ export const ACTIONS: ActionDef[] = [
         return `La rifa recaudó $${income}. "¿Otra vez?", te dijeron en la panadería: el barrio compró la anterior hace nada.`;
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige + 1);
+      // Lo que dejó, contra lo que costó armarla (dic 2026: "El barrio
+      // respondió" salía igual con $44 recaudados que con $165).
+      if (income < A.raffle.cost) {
+        return `La rifa recaudó $${income}: no cubrió ni los $${A.raffle.cost} que costó armarla. En el barrio compraron pocos.`;
+      }
+      if (income < A.raffle.cost * 2) {
+        return `La rifa recaudó $${income}: después de los $${A.raffle.cost} de números y premios, quedó poco. El barrio compró, pero sin ganas.`;
+      }
       return `La rifa recaudó $${income}. El barrio respondió.`;
     },
   },
@@ -351,6 +382,7 @@ export const ACTIONS: ActionDef[] = [
       let paidCount = 0;
       const aCuenta: string[] = [];
       const pagaron = new Set<string>();
+      const conBronca: string[] = [];
       for (const p of debtors) {
         const payChance = 0.15 + (p.commitment / 100) * 0.75;
         if (rng.chance(payChance)) {
@@ -373,17 +405,25 @@ export const ACTIONS: ActionDef[] = [
         }
         // Al que le pasaste la gorra y no pudo pagar le queda el mal trago:
         // apretarlo todas las semanas es una forma de romper una relación.
-        if (!pagaron.has(p.id) && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
+        if (!pagaron.has(p.id) && rng.chance(0.3)) {
+          bumpGrievance(s, p, 'trato');
+          conBronca.push(p.name);
+        }
       }
       if (collected > 0) earn(s, `Cuotas atrasadas (${paidCount} jugador${paidCount === 1 ? '' : 'es'})`, collected);
-      const grumbled = debtors.length - paidCount;
+      // Los que no pusieron, con nombre; y la bronca sólo para el que la
+      // agarró (dic 2026: "Uno sigue debiendo y quedó masticando bronca" no
+      // decía quién, y la bronca sale tres de cada diez veces).
+      const noPusieron = debtors.filter((p) => !pagaron.has(p.id)).map((p) => p.name);
+      const bronca =
+        conBronca.length === 0
+          ? ''
+          : conBronca.length === noPusieron.length
+            ? `, y ${conBronca.length === 1 ? 'quedó' : 'quedaron'} con bronca por el apriete`
+            : `; ${listaY(conBronca)} ${conBronca.length === 1 ? 'quedó' : 'quedaron'} con bronca por el apriete`;
       return paidCount > 0
         ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${aCuenta.length ? ` ${aCuenta.join('; ')}.` : ''}${
-            grumbled > 0
-              ? grumbled === 1
-                ? ' Uno sigue debiendo y quedó masticando bronca.'
-                : ` ${grumbled} siguen debiendo y quedaron masticando bronca.`
-              : ''
+            noPusieron.length > 0 ? ` ${listaY(noPusieron)} no ${noPusieron.length === 1 ? 'puso' : 'pusieron'} nada${bronca}.` : ''
           }`
         : debtors.length === 1
           ? `${debtors[0].name} no pagó: puras excusas, y encima quedó molesto por el apriete.`
@@ -431,6 +471,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Comprar camisetas nuevas',
     description: 'Juego de camisetas nuevo. Gran salto de imagen y organización. Una vez por temporada.',
     costLabel: `Cuesta $${A.jerseys.cost} (única vez)`,
+    cost: A.jerseys.cost,
     oncePerSeason: true,
     available: (s) => {
       if (s.actionsUsed.includes('jerseys')) return { ok: false, reason: 'Ya se compraron esta temporada' };
@@ -465,6 +506,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Reclutar un jugador',
     description: 'Correr la voz para sumar un jugador nuevo al plantel. No hay garantías de calidad.',
     costLabel: `Cuesta $${A.recruit.cost}`,
+    cost: A.recruit.cost,
     available: (s) => {
       if (actives(s).length >= 15) return { ok: false, reason: 'El plantel está completo (15)' };
       return needMoney(s, A.recruit.cost);
@@ -487,4 +529,15 @@ export function getAction(id: string): ActionDef {
   const def = ACTIONS.find((a) => a.id === id);
   if (!def) throw new Error(`Acción desconocida: ${id}`);
   return def;
+}
+
+/** Lo que ya comprometen en caja las acciones elegidas esta semana. */
+export function cajaComprometida(s: GameState): number {
+  return s.actionsChosen.reduce((t, id) => t + (ACTIONS.find((a) => a.id === id)?.cost ?? 0), 0);
+}
+
+/** Si la acción, sumada a las ya elegidas, entra en la caja (las gratis siempre entran). */
+export function entraEnLaCaja(s: GameState, id: string): boolean {
+  const cost = ACTIONS.find((a) => a.id === id)?.cost ?? 0;
+  return cost === 0 || s.club.money - cajaComprometida(s) >= cost;
 }

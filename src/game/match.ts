@@ -868,18 +868,62 @@ export const PLAN_LABELS: Record<MatchPlan, string> = {
  * se pisa), y en el siguiente vuelve a rotar.
  */
 function applyMatchPlan(s: GameState, live: LiveMatchState): void {
-  const manual = live.manualBreak;
+  const plan = planDelProximoCuarto(s, live);
   live.manualBreak = false;
-  if (live.autoRotation || (live.plan ?? 'manual') !== 'rotar') return;
-  const qIndex = live.quarters.length;
-  const preset = PLAN_BY_QUARTER[qIndex];
-  if (!preset) return;
-  if (manual) {
+  if (!plan) return;
+  if (plan.frenado) {
     live.pendingSubNotes.push('El plan respeta los cambios que hiciste a mano en este descanso.');
     return;
   }
-  const five = presetFive(s, live, preset);
+  const { preset, five, recienLlegados } = plan;
   if (five.length < 5) return;
+  const changed = five.some((id) => !live.onCourt.includes(id));
+  if (!changed) return;
+  live.onCourt = five;
+  refreshStar(s, live);
+  const why =
+    preset === 'frescos'
+      ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
+      : preset === 'titulares'
+        ? 'vuelven los titulares para el 3° cuarto'
+        : 'salen los cerradores para el último cuarto';
+  const conLlegados =
+    recienLlegados.length > 0
+      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
+      : '';
+  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
+}
+
+/** Lo que el plan "Rota solo" va a hacer al arrancar el próximo cuarto. */
+export interface PlanProximoCuarto {
+  /** El cuarto que viene, contado desde 0 (1 = el 2° cuarto). */
+  qIndex: number;
+  preset: LineupPreset;
+  /** Un cambio a mano en este descanso frena el plan por este cuarto. */
+  frenado: boolean;
+  /** Los cinco que pone el plan (vacío si está frenado o el banco no alcanza). */
+  five: string[];
+  /** Los que llegaron para el segundo tiempo y el plan mete con los titulares. */
+  recienLlegados: string[];
+}
+
+/**
+ * Lo que va a hacer el plan de cambios cuando arranque el próximo cuarto, sin
+ * tocar nada. Es la misma cuenta que usa `applyMatchPlan` (no hay azar entre
+ * el descanso y el salto), así que la pantalla del descanso puede mostrar
+ * quiénes entran y quiénes salen antes de que pase (dic 2026: antes la cancha
+ * del descanso mostraba a los cinco que se iban y el cambio de cinco recién se
+ * leía en el relato del cuarto siguiente). Null si el plan no tiene nada que
+ * hacer: lo manejás a mano, el DT está al mando, o no quedan cuartos del plan.
+ */
+export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanProximoCuarto | null {
+  if (live.finished || live.autoRotation || (live.plan ?? 'manual') !== 'rotar') return null;
+  const qIndex = live.quarters.length;
+  const preset = PLAN_BY_QUARTER[qIndex];
+  if (!preset) return null;
+  if (live.manualBreak) return { qIndex, preset, frenado: true, five: [], recienLlegados: [] };
+  const five = presetFive(s, live, preset);
+  if (five.length < 5) return { qIndex, preset, frenado: false, five: [], recienLlegados: [] };
   // El que llegó para el segundo tiempo entra con los titulares del 3° cuarto, por el
   // de su puesto con menos piernas. Antes el plan nunca lo miraba: no podía ser de la
   // unidad fresca del 2° (no había llegado), el 3° es de los titulares que elegiste y
@@ -900,21 +944,7 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       recienLlegados.push(id);
     }
   }
-  const changed = five.some((id) => !live.onCourt.includes(id));
-  if (!changed) return;
-  live.onCourt = five;
-  refreshStar(s, live);
-  const why =
-    preset === 'frescos'
-      ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
-      : preset === 'titulares'
-        ? 'vuelven los titulares para el 3° cuarto'
-        : 'salen los cerradores para el último cuarto';
-  const conLlegados =
-    recienLlegados.length > 0
-      ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
-      : '';
-  live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
+  return { qIndex, preset, frenado: false, five, recienLlegados };
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
@@ -1168,6 +1198,20 @@ export function setMatchPlan(state: GameState, plan: MatchPlan): GameState {
   const live = state.live;
   if (!live || live.finished) return state;
   return { ...state, live: { ...live, plan } };
+}
+
+/**
+ * Los cinco con los que el DT (si está al mando de los cambios) va a arrancar
+ * el próximo cuarto, sin tocar nada: corre su piloto sobre una copia del
+ * partido. No hay azar en el piloto, así que es lo que va a pasar (dic 2026,
+ * como `planDelProximoCuarto` para "Rota solo"). Null si los cambios son tuyos,
+ * en el salto inicial o con el cuarto en juego.
+ */
+export function cincoDelDT(s: GameState, live: LiveMatchState): string[] | null {
+  if (live.finished || !live.autoRotation || live.enCurso || live.quarters.length === 0) return null;
+  const copia = structuredClone(live);
+  autoRotate(s, copia);
+  return copia.onCourt;
 }
 
 /**

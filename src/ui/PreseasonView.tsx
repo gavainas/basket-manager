@@ -20,7 +20,7 @@ import { DIVISIONS } from '../data/worldData';
 import { ORIGIN_SITUATIONS, originSentence } from '../data/market';
 import type { DemandType, GameState, KnowledgeLevel, MarketPlayer, Player, Position } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
-import { formatMoney, starsFor } from './helpers';
+import { formatMoney, POS_CORTA, starsFor } from './helpers';
 import { Avatar } from './Avatar';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { Crest } from './Crest';
@@ -749,14 +749,6 @@ function InscriptionSection({ state, dispatch }: Props) {
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
 
-const POS_ABBR: Record<string, string> = {
-  Base: 'BAS',
-  Escolta: 'ESC',
-  Alero: 'ALE',
-  'Ala-Pívot': 'ALA',
-  Pívot: 'PIV',
-};
-
 /** En la fila de pie entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
 
 /** El estado de continuidad dicho con las clases del semáforo (sin el acento). */
@@ -849,7 +841,7 @@ function RosterSection({ state, dispatch }: Props) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, roster.map((x) => x.name)),
         personality: p.personality,
-        sub: POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase(),
+        sub: POS_CORTA[p.position],
         estado:
           st === 'confirmado'
             ? fee

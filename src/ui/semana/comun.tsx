@@ -13,16 +13,12 @@ import { userFixtureOfWeek } from '../../game/world';
 import { apellido } from '../../game/nombres';
 import { Icon, type IconName } from '../Icon';
 import { Busto } from '../Busto';
+import { POS_CORTA } from '../helpers';
 import './semana.css';
 
 export const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-export const POS_ABBR: Record<Position, string> = {
-  Base: 'BA',
-  Escolta: 'ES',
-  Alero: 'AL',
-  'Ala-Pívot': 'AP',
-  Pívot: 'PI',
-};
+/** El puesto en dos letras: el de todo el juego (helpers.ts). */
+export const POS_ABBR = POS_CORTA;
 
 export interface Props {
   state: GameState;

@@ -140,3 +140,23 @@ describe('los avisos del Tablero tienen título corto (dic 2026)', () => {
     expect(largos).toEqual([]);
   });
 });
+
+describe('la lesión del entrenamiento es de esta semana (dic 2026)', () => {
+  it('queda en la ficha y el Tablero no dice que "sigue" en la enfermería', () => {
+    let casos = 0;
+    for (let seed = 1; seed <= 120 && casos < 3; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const roto = s.players.find((p) => p.timeline.some((e) => e.text === 'Se resintió en el entrenamiento: una semana afuera.'));
+      if (!roto) continue;
+      casos++;
+      expect(roto.status).toBe('lesionado');
+      const textos = watchItems(s).map((w) => w.text);
+      expect(textos.some((t) => t.includes(`${roto.name} se resintió en el entrenamiento: se pierde esta fecha`))).toBe(true);
+      expect(textos.some((t) => t.includes(roto.name) && /recibe el alta/.test(t))).toBe(false);
+      expect(textos.some((t) => t.includes(roto.name) && /sigue[n]? en la enfermería/.test(t))).toBe(false);
+    }
+    expect(casos).toBeGreaterThan(0);
+  });
+});
