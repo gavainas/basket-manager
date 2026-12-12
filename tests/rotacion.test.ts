@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
+import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, planDelProximoCuarto, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
@@ -438,5 +438,55 @@ describe('una incidencia no frena el plan de cambios (nov 2026)', () => {
       expect(notas.some((n) => /El plan respeta los cambios que hiciste a mano/.test(n))).toBe(false);
     }
     expect(incidencias).toBeGreaterThan(5);
+  });
+});
+
+describe('el descanso dice qué va a hacer el plan (dic 2026)', () => {
+  it('los cinco que anuncia el descanso son los que arrancan el cuarto', () => {
+    let anunciados = 0;
+    let conCambio = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = hastaElPartido(seed);
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+          continue;
+        }
+        const plan = planDelProximoCuarto(s, s.live);
+        if (!plan || plan.frenado || plan.five.length < 5) {
+          s = paso(s, { type: 'PLAY_QUARTER' });
+          continue;
+        }
+        anunciados++;
+        if (plan.five.some((id) => !s.live!.onCourt.includes(id))) conCambio++;
+        // El primer tramo arranca el cuarto: el plan ya corrió y el cuarto guarda con quiénes salió.
+        s = paso(s, { type: 'PLAY_TRAMO' });
+        expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...plan.five].sort());
+        s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(anunciados).toBeGreaterThan(60);
+    expect(conCambio).toBeGreaterThan(30);
+  });
+
+  it('con un cambio a mano en el descanso, el anuncio dice que el plan queda en pausa', () => {
+    let s = cuarto(hastaElPartido(11));
+    expect(planDelProximoCuarto(s, s.live!)?.frenado).toBe(false);
+    const sale = s.live!.onCourt[0];
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: sale, inId: entra });
+    expect(planDelProximoCuarto(s, s.live!)).toMatchObject({ qIndex: 1, frenado: true });
+  });
+
+  it('a mano, con el DT o después del 4° cuarto, no hay nada que anunciar', () => {
+    let s = hastaElPartido(11);
+    expect(planDelProximoCuarto(s, s.live!)).toBeNull(); // el arranque es tuyo
+    s = cuarto(s);
+    expect(planDelProximoCuarto(s, s.live!)).not.toBeNull();
+    const aMano = paso(s, { type: 'SET_MATCH_PLAN', plan: 'manual' });
+    expect(planDelProximoCuarto(aMano, aMano.live!)).toBeNull();
+    const conDT = paso(s, { type: 'SET_AUTO_ROTATION', on: true });
+    expect(planDelProximoCuarto(conDT, conDT.live!)).toBeNull();
   });
 });

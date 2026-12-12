@@ -861,25 +861,36 @@ export const PLAN_LABELS: Record<MatchPlan, string> = {
   manual: 'A mano',
 };
 
+/** Lo que el plan "Rota solo" va a hacer al arrancar el próximo cuarto. */
+export interface PlanProximoCuarto {
+  /** El cuarto que viene, contado desde 0 (1 = el 2° cuarto). */
+  qIndex: number;
+  preset: LineupPreset;
+  /** Un cambio a mano en este descanso frena el plan por este cuarto. */
+  frenado: boolean;
+  /** Los cinco que pone el plan (vacío si está frenado o el banco no alcanza). */
+  five: string[];
+  /** Los que llegaron para el segundo tiempo y el plan mete con los titulares. */
+  recienLlegados: string[];
+}
+
 /**
- * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
- * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
- * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
- * se pisa), y en el siguiente vuelve a rotar.
+ * Lo que va a hacer el plan de cambios cuando arranque el próximo cuarto, sin
+ * tocar nada. Es la misma cuenta que usa `applyMatchPlan` (no hay azar entre
+ * el descanso y el salto), así que la pantalla del descanso puede mostrar
+ * quiénes entran y quiénes salen antes de que pase (dic 2026: antes la cancha
+ * del descanso mostraba a los cinco que se iban y el cambio de cinco recién se
+ * leía en el relato del cuarto siguiente). Null si el plan no tiene nada que
+ * hacer: lo manejás a mano, el DT está al mando, o no quedan cuartos del plan.
  */
-function applyMatchPlan(s: GameState, live: LiveMatchState): void {
-  const manual = live.manualBreak;
-  live.manualBreak = false;
-  if (live.autoRotation || (live.plan ?? 'manual') !== 'rotar') return;
+export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanProximoCuarto | null {
+  if (live.finished || live.autoRotation || (live.plan ?? 'manual') !== 'rotar') return null;
   const qIndex = live.quarters.length;
   const preset = PLAN_BY_QUARTER[qIndex];
-  if (!preset) return;
-  if (manual) {
-    live.pendingSubNotes.push('El plan respeta los cambios que hiciste a mano en este descanso.');
-    return;
-  }
+  if (!preset) return null;
+  if (live.manualBreak) return { qIndex, preset, frenado: true, five: [], recienLlegados: [] };
   const five = presetFive(s, live, preset);
-  if (five.length < 5) return;
+  if (five.length < 5) return { qIndex, preset, frenado: false, five: [], recienLlegados: [] };
   // El que llegó para el segundo tiempo entra con los titulares del 3° cuarto, por el
   // de su puesto con menos piernas. Antes el plan nunca lo miraba: no podía ser de la
   // unidad fresca del 2° (no había llegado), el 3° es de los titulares que elegiste y
@@ -900,6 +911,25 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       recienLlegados.push(id);
     }
   }
+  return { qIndex, preset, frenado: false, five, recienLlegados };
+}
+
+/**
+ * El plan de cambios entre cuartos, cuando los cambios son tuyos. Corre antes
+ * del piloto del DT: si el DT está al mando, el plan no toca nada. Un cambio
+ * hecho a mano en el descanso lo frena por ese cuarto (lo que vos armaste no
+ * se pisa), y en el siguiente vuelve a rotar.
+ */
+function applyMatchPlan(s: GameState, live: LiveMatchState): void {
+  const plan = planDelProximoCuarto(s, live);
+  live.manualBreak = false;
+  if (!plan) return;
+  if (plan.frenado) {
+    live.pendingSubNotes.push('El plan respeta los cambios que hiciste a mano en este descanso.');
+    return;
+  }
+  const { preset, five, recienLlegados } = plan;
+  if (five.length < 5) return;
   const changed = five.some((id) => !live.onCourt.includes(id));
   if (!changed) return;
   live.onCourt = five;

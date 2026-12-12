@@ -30,7 +30,9 @@ import {
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  planDelProximoCuarto,
   posicionesSinCubrir,
+  PRESET_LABELS,
   RIVAL_DEFENSE_LABELS,
   rivalBoxScore,
   rivalDefenseDe,
@@ -39,8 +41,8 @@ import {
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
-import { apellido, apellidoEnEquipo, cortoEnPlantel } from '../game/nombres';
-import type { DefenseTactic, GameState, Player, Position, WorldPlayer } from '../game/types';
+import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
+import type { DefenseTactic, GameState, LineupPreset, Player, Position, WorldPlayer } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Busto } from './Busto';
@@ -63,6 +65,14 @@ const POS_ABBR: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A'
 const Q_LABELS = ['1er', '2do', '3er', '4to'];
 
 const shortName = apellido;
+
+/** Cómo se dice, en el descanso, lo que el plan va a hacer en el cuarto que viene. */
+const PLAN_FRASE: Record<LineupPreset, string> = {
+  frescos: `mete la unidad "${PRESET_LABELS.frescos}"`,
+  titulares: 'vuelve a los titulares',
+  cerradores: 'manda a los cerradores',
+  segunda: `mete la "${PRESET_LABELS.segunda}"`,
+};
 
 /** El apellido en la cancha, con la inicial si otro del plantel se apellida igual ("M. Techera"). */
 function apellidoEnPlantel(p: Player, plantel: Player[]): string {
@@ -493,10 +503,28 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // Quién acaba de anotar: la ficha late un momento en la cancha.
   const acabaDeAnotar = reloj && ultimaVisible && reloj.t - ultimaVisible.t < 0.9 ? ultimaVisible.quienId : null;
 
-  // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
-  const cansado = onCourt.find((p) => freshOf(p.id) < 45);
+  // Lo que va a hacer el plan "Rota solo" al arrancar el próximo cuarto (dic
+  // 2026): en el descanso la cancha muestra a los que terminaron el cuarto, y
+  // el cambio de cinco recién se leía en el relato del cuarto siguiente. Ahora
+  // el descanso dice quiénes entran y quiénes salen, y que un cambio tuyo lo frena.
+  const planProx = enDescanso && !live.finished ? planDelProximoCuarto(state, live) : null;
+  const planCinco = planProx && !planProx.frenado && planProx.five.length === 5 ? planProx.five : null;
+  const entranPlan = planCinco ? planCinco.filter((id) => !live.onCourt.includes(id)) : [];
+  const salenPlan = planCinco ? live.onCourt.filter((id) => !planCinco.includes(id)) : [];
+  const cuartoPlan = planProx ? `${planProx.qIndex + 1}°` : '';
+  // Con el nombre corto de la fila ("Chino", no "Rodríguez"): la frase y la marca dicen lo mismo.
+  const plantelNombres = state.players.filter((x) => !x.leftClub).map((x) => x.name);
+  const cortoNuestro = (id: string) => cortoEnPlantel(byId(id).name, plantelNombres);
+  // Los cinco que van a jugar el próximo cuarto: los del plan, o los que están.
+  const losQueJuegan = entranPlan.length > 0 ? planCinco!.map(byId) : onCourt;
+
+  // El aviso de cansancio: alguien que va a jugar fundido y un recambio con piernas.
+  const cansado = losQueJuegan.find((p) => freshOf(p.id) < 45);
   const recambio = cansado
-    ? bench.find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
+    ? live.squad
+        .filter((id) => !losQueJuegan.some((p) => p.id === id))
+        .map(byId)
+        .find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
     : undefined;
   // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
   // relato lo dice después ("falta un base natural y se nota"); antes del
@@ -589,7 +617,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
     const bloqueado = fuera || noLlego;
     const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
-    const conMarca = esRef || fuera || noLlego || reservado;
+    // Lo que el plan va a hacer con él al arrancar el próximo cuarto.
+    const planMarca = lado === 'court' ? salenPlan.includes(p.id) && 'sale' : entranPlan.includes(p.id) && 'entra';
+    const conMarca = esRef || fuera || noLlego || reservado || !!planMarca;
     const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
@@ -643,6 +673,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
           )}
           {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
           {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
+          {planMarca && (
+            <small
+              className={`vivo-j-nota plan-${planMarca}`}
+              title={`El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto. Un cambio tuyo en este descanso frena el plan.`}
+            >
+              {planMarca} al {cuartoPlan}
+            </small>
+          )}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
         <span className="vivo-j-piernas" title={`Piernas ${fresh}`}>
@@ -734,7 +772,21 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
         </>
       )}
-      Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}
+      {planProx?.frenado ? (
+        <>
+          <b>Plan en pausa:</b> hiciste cambios en este descanso, así que el {cuartoPlan} cuarto lo juegan estos cinco
+          {planProx.qIndex < 3 ? ' y en el siguiente vuelve a rotar' : ''}.{' '}
+        </>
+      ) : entranPlan.length > 0 ? (
+        <>
+          <b>Para el {cuartoPlan} cuarto</b>, el plan {PLAN_FRASE[planProx!.preset]}:{' '}
+          entra{entranPlan.length > 1 ? 'n' : ''} <b>{listaY(entranPlan.map(cortoNuestro))}</b>
+          {entranPlan.length < 5 && <> por {listaY(salenPlan.map(cortoNuestro))}</>}
+          {' '}(piernas {Math.round(courtFreshness({ onCourt: planCinco!, playerFresh: vitals.playerFresh }))}). Un cambio tuyo ahora frena el plan.{' '}
+        </>
+      ) : (
+        <>Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}</>
+      )}
       {live.enCurso ? 'La táctica entra en la próxima pelota muerta.' : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
       <b>Espacio</b> juega.
     </>
