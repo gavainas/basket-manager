@@ -932,7 +932,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
                     ['cerradores', 'Cerradores', 'Los mejores acá y ahora, para cerrar'],
                   ] as const
                 ).map(([id, label, tip]) => (
-                  <button key={id} disabled={live.finished} title={tip} onClick={() => dispatch({ type: 'APPLY_PRESET', preset: id })}>
+                  <button
+                    key={id}
+                    className={planCinco && planProx?.preset === id ? 'del-plan' : undefined}
+                    disabled={live.finished}
+                    title={planCinco && planProx?.preset === id ? `${tip}. Es la que pone el plan en el ${cuartoPlan} cuarto.` : tip}
+                    onClick={() => dispatch({ type: 'APPLY_PRESET', preset: id })}
+                  >
                     {label}
                   </button>
                 ))}

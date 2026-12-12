@@ -178,6 +178,8 @@
 .vivo .vivo-unidades { display: flex; gap: 0.25rem; }
 .vivo .vivo-unidades button { flex: 1 1 auto; padding: 0.22rem 0.25rem; font-size: 0.74rem; white-space: nowrap; background: transparent; border-color: var(--linea-suave); color: var(--text-dim); }
 .vivo .vivo-unidades button:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
+/* La unidad que el plan "Rota solo" pone en el cuarto que viene (se ve en el descanso). */
+.vivo .vivo-unidades button.del-plan { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 .vivo .vivo-select {
   width: 100%;
   min-width: 0;
