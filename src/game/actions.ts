@@ -203,6 +203,14 @@ export const ACTIONS: ActionDef[] = [
         return `La rifa recaudó $${income}. "¿Otra vez?", te dijeron en la panadería: el barrio compró la anterior hace nada.`;
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige + 1);
+      // Lo que dejó, contra lo que costó armarla (dic 2026: "El barrio
+      // respondió" salía igual con $44 recaudados que con $165).
+      if (income < A.raffle.cost) {
+        return `La rifa recaudó $${income}: no cubrió ni los $${A.raffle.cost} que costó armarla. En el barrio compraron pocos.`;
+      }
+      if (income < A.raffle.cost * 2) {
+        return `La rifa recaudó $${income}: después de los $${A.raffle.cost} de números y premios, quedó poco. El barrio compró, pero sin ganas.`;
+      }
       return `La rifa recaudó $${income}. El barrio respondió.`;
     },
   },
@@ -365,6 +373,7 @@ export const ACTIONS: ActionDef[] = [
       let paidCount = 0;
       const aCuenta: string[] = [];
       const pagaron = new Set<string>();
+      const conBronca: string[] = [];
       for (const p of debtors) {
         const payChance = 0.15 + (p.commitment / 100) * 0.75;
         if (rng.chance(payChance)) {
@@ -387,17 +396,25 @@ export const ACTIONS: ActionDef[] = [
         }
         // Al que le pasaste la gorra y no pudo pagar le queda el mal trago:
         // apretarlo todas las semanas es una forma de romper una relación.
-        if (!pagaron.has(p.id) && rng.chance(0.3)) bumpGrievance(s, p, 'trato');
+        if (!pagaron.has(p.id) && rng.chance(0.3)) {
+          bumpGrievance(s, p, 'trato');
+          conBronca.push(p.name);
+        }
       }
       if (collected > 0) earn(s, `Cuotas atrasadas (${paidCount} jugador${paidCount === 1 ? '' : 'es'})`, collected);
-      const grumbled = debtors.length - paidCount;
+      // Los que no pusieron, con nombre; y la bronca sólo para el que la
+      // agarró (dic 2026: "Uno sigue debiendo y quedó masticando bronca" no
+      // decía quién, y la bronca sale tres de cada diez veces).
+      const noPusieron = debtors.filter((p) => !pagaron.has(p.id)).map((p) => p.name);
+      const bronca =
+        conBronca.length === 0
+          ? ''
+          : conBronca.length === noPusieron.length
+            ? `, y ${conBronca.length === 1 ? 'quedó' : 'quedaron'} con bronca por el apriete`
+            : `; ${listaY(conBronca)} ${conBronca.length === 1 ? 'quedó' : 'quedaron'} con bronca por el apriete`;
       return paidCount > 0
         ? `Se recuperaron $${collected} de ${paidCount} deudor${paidCount > 1 ? 'es' : ''}.${aCuenta.length ? ` ${aCuenta.join('; ')}.` : ''}${
-            grumbled > 0
-              ? grumbled === 1
-                ? ' Uno sigue debiendo y quedó masticando bronca.'
-                : ` ${grumbled} siguen debiendo y quedaron masticando bronca.`
-              : ''
+            noPusieron.length > 0 ? ` ${listaY(noPusieron)} no ${noPusieron.length === 1 ? 'puso' : 'pusieron'} nada${bronca}.` : ''
           }`
         : debtors.length === 1
           ? `${debtors[0].name} no pagó: puras excusas, y encima quedó molesto por el apriete.`
