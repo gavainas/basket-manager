@@ -30,6 +30,7 @@ import {
 } from '../game/preseason';
 import { resolvePreseasonEvent } from '../game/preseasonEvents';
 import { planAsado } from '../game/asado';
+import { entraEnLaCaja } from '../game/actions';
 import { Rng, randomSeed } from '../game/rng';
 import { attemptAbsenceAction, type AbsenceActionId } from '../game/absences';
 import { respondAsadoBet } from '../game/banter';
@@ -158,7 +159,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
       if (state.phase !== 'planning') return state;
       const chosen = state.actionsChosen.includes(action.id)
         ? state.actionsChosen.filter((id) => id !== action.id)
-        : state.actionsChosen.length < BALANCE.actions.maxPerWeek
+        : state.actionsChosen.length < BALANCE.actions.maxPerWeek && entraEnLaCaja(state, action.id)
           ? [...state.actionsChosen, action.id]
           : state.actionsChosen;
       // Proponer el asado dispara la convocatoria: el plantel responde una sola

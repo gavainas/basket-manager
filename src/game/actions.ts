@@ -24,6 +24,12 @@ export interface ActionDef {
   name: string;
   description: string;
   costLabel: string;
+  /**
+   * Lo que sale de la caja al hacerla (dic 2026), para que La semana descuente
+   * lo ya elegido: dos acciones que por separado entraban y juntas no, la
+   * segunda terminaba en "ya no se pudo realizar" recién al pasar lista.
+   */
+  cost?: number;
   oncePerSeason?: boolean;
   available: (state: GameState) => ActionAvailability;
   /**
@@ -90,6 +96,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Organizar entrenamiento',
     description: 'Un entrenamiento extra en la semana. Mejora el físico y el orden, con leve riesgo de lesión.',
     costLabel: `Cuesta $${A.training.cost}`,
+    cost: A.training.cost,
     // Entrenar y descansar se excluyen (dic 2026): "semana liviana sin
     // entrenamientos" se podía elegir junto al entrenamiento y sumaba los dos.
     available: (s) =>
@@ -164,6 +171,7 @@ export const ACTIONS: ActionDef[] = [
     description:
       'Convocás al plantel a un asado: cada uno confirma según su momento. Si va la mayoría, el grupo sale otro; si van cuatro, es un papelón.',
     costLabel: `Cuesta $${A.asado.cost}, vaya quien vaya`,
+    cost: A.asado.cost,
     // Con una apuesta ganada en el bolsillo, este asado lo paga el rival.
     available: (s) => (s.asadoBetPrize ? { ok: true } : needMoney(s, A.asado.cost)),
     apply: (s, rng) => {
@@ -183,6 +191,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Hacer una rifa',
     description: 'Organizar una rifa en el barrio. Recauda según el prestigio social del club; si le vendés otra enseguida, el barrio se cansa.',
     costLabel: `Cuesta $${A.raffle.cost} (recauda según prestigio)`,
+    cost: A.raffle.cost,
     available: (s) => needMoney(s, A.raffle.cost),
     apply: (s, rng) => {
       spend(s, 'Premios y papelería de la rifa', A.raffle.cost);
@@ -462,6 +471,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Comprar camisetas nuevas',
     description: 'Juego de camisetas nuevo. Gran salto de imagen y organización. Una vez por temporada.',
     costLabel: `Cuesta $${A.jerseys.cost} (única vez)`,
+    cost: A.jerseys.cost,
     oncePerSeason: true,
     available: (s) => {
       if (s.actionsUsed.includes('jerseys')) return { ok: false, reason: 'Ya se compraron esta temporada' };
@@ -496,6 +506,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'Reclutar un jugador',
     description: 'Correr la voz para sumar un jugador nuevo al plantel. No hay garantías de calidad.',
     costLabel: `Cuesta $${A.recruit.cost}`,
+    cost: A.recruit.cost,
     available: (s) => {
       if (actives(s).length >= 15) return { ok: false, reason: 'El plantel está completo (15)' };
       return needMoney(s, A.recruit.cost);
@@ -518,4 +529,15 @@ export function getAction(id: string): ActionDef {
   const def = ACTIONS.find((a) => a.id === id);
   if (!def) throw new Error(`Acción desconocida: ${id}`);
   return def;
+}
+
+/** Lo que ya comprometen en caja las acciones elegidas esta semana. */
+export function cajaComprometida(s: GameState): number {
+  return s.actionsChosen.reduce((t, id) => t + (ACTIONS.find((a) => a.id === id)?.cost ?? 0), 0);
+}
+
+/** Si la acción, sumada a las ya elegidas, entra en la caja (las gratis siempre entran). */
+export function entraEnLaCaja(s: GameState, id: string): boolean {
+  const cost = ACTIONS.find((a) => a.id === id)?.cost ?? 0;
+  return cost === 0 || s.club.money - cajaComprometida(s) >= cost;
 }
