@@ -789,20 +789,25 @@ export function PartidoVivo({ state, dispatch }: Props) {
       ) : dtCinco && entranPlan.length > 0 ? (
         <>
           <b>Para el {cuartoPlan} cuarto</b>, {quienDT} hace cambios: entra{entranPlan.length > 1 ? 'n' : ''}{' '}
-          <b>{listaY(entranPlan.map(cortoNuestro))}</b> por {listaY(salenPlan.map(cortoNuestro))}
-          {' '}(piernas {Math.round(courtFreshness({ onCourt: dtCinco, playerFresh: vitals.playerFresh }))}). Si querés decidir vos, pasá los cambios a <b>Vos</b>.{' '}
+          <b>{listaY(entranPlan.map(cortoNuestro))}</b> por {listaY(salenPlan.map(cortoNuestro))}. Para decidir vos, tocá <b>Vos</b>.{' '}
         </>
       ) : entranPlan.length > 0 ? (
         <>
           <b>Para el {cuartoPlan} cuarto</b>, el plan {PLAN_FRASE[planProx!.preset]}:{' '}
           entra{entranPlan.length > 1 ? 'n' : ''} <b>{listaY(entranPlan.map(cortoNuestro))}</b>
-          {entranPlan.length < 5 && <> por {listaY(salenPlan.map(cortoNuestro))}</>}
-          {' '}(piernas {Math.round(courtFreshness({ onCourt: planCinco!, playerFresh: vitals.playerFresh }))}). Un cambio tuyo ahora frena el plan.{' '}
+          {entranPlan.length < 5 && <> por {listaY(salenPlan.map(cortoNuestro))}</>}. Un cambio tuyo lo frena.{' '}
         </>
       ) : (
         <>Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}</>
       )}
-      {live.enCurso ? 'La táctica entra en la próxima pelota muerta.' : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
+      {/* Con el anuncio de los cambios, la línea ya ocupa dos renglones: la de
+          la táctica (la misma en cada descanso) se omite para no comerle el
+          relato a 1366×768. */}
+      {live.enCurso
+        ? 'La táctica entra en la próxima pelota muerta. '
+        : entranPlan.length === 0 && !planProx?.frenado
+          ? 'La táctica se aplica desde el próximo cuarto; el rival también juega. '
+          : ''}
       <b>Espacio</b> juega.
     </>
   );
