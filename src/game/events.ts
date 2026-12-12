@@ -200,6 +200,24 @@ function rivalDeLaFecha(s: GameState): string {
   return s.rivals.find((r) => r.id === s.schedule[s.week - 1])?.name ?? 'el club de enfrente';
 }
 
+/**
+ * Cobra lo que cuesta una opción si la caja alcanza; si no, no toca nada y
+ * devuelve false para que la resolución cuente qué pasó en su lugar (dic 2026:
+ * nueve eventos cobraban lo que hubiera, aunque fuera $0, y daban el efecto
+ * entero, mientras la opción avisaba "Hay $4 en caja: no alcanza").
+ */
+function pagar(s: GameState, monto: number, concepto: string): boolean {
+  if (s.club.money < monto) return false;
+  s.club.money -= monto;
+  s.ledger.push({ week: s.week, concept: concepto, amount: -monto });
+  return true;
+}
+
+/** "con $4 en caja" o "con la caja vacía", para el desenlace de lo que no se pudo pagar. */
+function conLaCaja(s: GameState): string {
+  return s.club.money > 0 ? `con $${s.club.money} en caja` : 'con la caja vacía';
+}
+
 function makeLeave(s: GameState, p: Player, reason: string): void {
   p.leftClub = true;
   s.playersLeftCount += 1;
@@ -643,9 +661,9 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt) => {
       if (opt === 0) {
-        const cost = Math.min(30, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: 'Puesta a punto organizativa', amount: -cost });
+        if (!pagar(s, 30, 'Puesta a punto organizativa')) {
+          return `Lo reconociste en el grupo, pero ${conLaCaja(s)} no hubo planilla nueva ni pelotas: quedó en promesa. Por ahora, nadie se enojó más.`;
+        }
         s.club.organization = clamp(s.club.organization + 9);
         s.club.socialClimate = clamp(s.club.socialClimate + 3);
         return 'Planilla nueva, horarios fijos y responsables claros. El grupo notó el cambio enseguida.';
@@ -670,9 +688,10 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const cost = Math.min(30, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: 'Ronda de festejo', amount: -cost });
+        if (!pagar(s, 30, 'Ronda de festejo')) {
+          s.club.socialClimate = clamp(s.club.socialClimate + 2);
+          return `Fuiste, pero ${conLaCaja(s)} la ronda no salió: cada uno pagó lo suyo. Estuvo bien, sin más.`;
+        }
         s.club.socialClimate = clamp(s.club.socialClimate + 8);
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         if (rng.chance(0.3)) {
@@ -780,9 +799,10 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const cost = Math.min(20, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: 'Reclamo formal a la liga', amount: -cost });
+        if (!pagar(s, 20, 'Reclamo formal a la liga')) {
+          for (const p of actives(s).filter((x) => x.personality === 'competitivo')) p.motivation = clamp(p.motivation - 3);
+          return `El reclamo formal se presenta con $20 de arancel, y ${conLaCaja(s)} no llegó a la liga. Los competitivos lo leyeron como no hacer olas.`;
+        }
         if (rng.chance(0.5)) {
           s.club.sportPrestige = clamp(s.club.sportPrestige + 3);
           for (const p of actives(s).filter((x) => x.personality === 'competitivo')) p.motivation = clamp(p.motivation + 4);
@@ -811,9 +831,10 @@ export const EVENTS: EventDef[] = [
     resolve: (s, ev, opt, rng) => {
       const p = byId(s, ev.playerId);
       if (opt === 0) {
-        const cost = Math.min(25, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: `Festejo de cumpleaños de ${p.name}`, amount: -cost });
+        if (!pagar(s, 25, `Festejo de cumpleaños de ${p.name}`)) {
+          p.motivation = clamp(p.motivation + 1);
+          return `La torta no salió: ${conLaCaja(s)} no había ni para las velitas. Saludo en el grupo, veinte memes, y ${p.name} agradeció igual.`;
+        }
         p.motivation = clamp(p.motivation + 8);
         p.social = clamp(p.social + 4);
         s.club.socialClimate = clamp(s.club.socialClimate + 5);
@@ -887,9 +908,10 @@ export const EVENTS: EventDef[] = [
     resolve: (s, ev, opt, rng) => {
       const p = byId(s, ev.playerId);
       if (opt === 0) {
-        const cost = Math.min(40, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: `Despedida de ${p.name}`, amount: -cost });
+        if (!pagar(s, 40, `Despedida de ${p.name}`)) {
+          makeLeave(s, p, 'Se mudó por trabajo.');
+          return `El asado no se pudo hacer: ${conLaCaja(s)} no alcanzaba para la carne. ${p.name} pasó a saludar por el entrenamiento y se fue con abrazos, sin parrilla.`;
+        }
         s.club.socialClimate = clamp(s.club.socialClimate + 6);
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         makeLeave(s, p, 'Se mudó por trabajo, despedido como se debe.');
@@ -1096,9 +1118,9 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const cost = Math.min(20, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: 'Clínica de fundamentos', amount: -cost });
+        if (!pagar(s, 20, 'Clínica de fundamentos')) {
+          return `Quisiste armarla, pero ${conLaCaja(s)} no había para la cancha ni el mate. El exjugador entendió: "Cuando se pueda, avisen".`;
+        }
         const learners = rng.shuffle(actives(s)).slice(0, 3);
         for (const p of learners) {
           if (p.technique < 90) {
@@ -1424,9 +1446,10 @@ export const EVENTS: EventDef[] = [
         logClubEvent(s, 'animo', 'Después de una paliza, el plantel metió doble turno toda la semana.');
         return `Martes y jueves, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero el viernes más de uno subía la escalera del gimnasio agarrado de la baranda.`;
       }
-      const cost = Math.min(25, Math.max(0, s.club.money));
-      s.club.money -= cost;
-      if (cost > 0) s.ledger.push({ week: s.week, concept: 'Pizzas después de la paliza', amount: -cost });
+      if (!pagar(s, 25, 'Pizzas después de la paliza')) {
+        s.club.socialClimate = clamp(s.club.socialClimate + 1);
+        return `Ni para las pizzas: ${conLaCaja(s)}, cada uno se fue a su casa. ${voz.name} dejó un "bueno" en el grupo y nadie contestó.`;
+      }
       s.club.socialClimate = clamp(s.club.socialClimate + 5);
       for (const p of grupo) {
         if (p.personality === 'competitivo') p.motivation = clamp(p.motivation - 3);
@@ -1978,8 +2001,9 @@ export const EVENTS: EventDef[] = [
     resolve: (s, ev, opt, rng) => {
       const p = byId(s, ev.playerId);
       if (opt === 0) {
-        s.club.money -= 70;
-        s.ledger.push({ week: s.week, concept: `Préstamo a ${p.name}`, amount: -70 });
+        if (!pagar(s, 70, `Préstamo a ${p.name}`)) {
+          return `Le hubieras prestado, pero ${conLaCaja(s)} no había $70 para darle. ${p.name} entendió: "Tranqui, veo cómo hago".`;
+        }
         p.motivation = clamp(p.motivation + 6);
         chain(s, 4, { defId: 'prestamo_saldado', playerId: p.id });
         return `${p.name} te lo agradeció mil veces: "Te lo devuelvo, quedate tranquilo". Ojalá sea de palabra.`;
@@ -2500,9 +2524,10 @@ export const EVENTS: EventDef[] = [
       const m = s.lastMatch!;
       const team = teamByLegacyRival(s.world, m.rivalId);
       if (opt === 0) {
-        const cost = Math.min(25, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: `Ronda en la cantina de ${m.rivalName}`, amount: -cost });
+        if (!pagar(s, 25, `Ronda en la cantina de ${m.rivalName}`)) {
+          s.club.socialClimate = clamp(s.club.socialClimate + 2);
+          return `Se quedaron, pero ${conLaCaja(s)} la ronda la pagó cada uno. Un chorizo de parado y a los autos; con los vecinos quedó bien.`;
+        }
         s.club.socialClimate = clamp(s.club.socialClimate + 5);
         for (const p of rng.shuffle(actives(s)).slice(0, 3)) p.social = clamp(p.social + 1);
         const roster = team ? teamRoster(s.world, team.id) : [];
@@ -2674,7 +2699,13 @@ export const EVENTS: EventDef[] = [
       };
       if (opt === 0) {
         const cost = costoDeIrABuscar(wp);
-        const chance = Math.max(0.2, Math.min(0.85, 0.45 + (s.club.sportPrestige - wp.prestige) / 200 + s.club.socialClimate / 400));
+        // Como las otras opciones con costo: si la caja no llega, no se va (dic
+        // 2026: se fichaba igual y la caja quedaba en rojo, con el aviso de
+        // "no alcanza" a la vista).
+        if (s.club.money < cost) {
+          return `Quisiste ir, pero ${conLaCaja(s)} no había para la ficha ni los viáticos. El dato quedó en el cuaderno de ${PERSONAJES.tesorera}.`;
+        }
+        const chance =Math.max(0.2, Math.min(0.85, 0.45 + (s.club.sportPrestige - wp.prestige) / 200 + s.club.socialClimate / 400));
         if (rng.chance(chance)) {
           const player = fichar(cost);
           return `Fuiste, lo escuchaste despotricar contra su DT una hora, y firmó. ${player.name} ya es nuestro, y en ${club} no lo pueden creer. Algún protagonista ya cuenta minutos.`;
@@ -2854,9 +2885,11 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const cost = Math.min(20, Math.max(0, s.club.money));
-        s.club.money -= cost;
-        if (cost > 0) s.ledger.push({ week: s.week, concept: 'Multa de la liga: planilla fuera de hora', amount: -cost });
+        if (!pagar(s, 20, 'Multa de la liga: planilla fuera de hora')) {
+          // La multa no se perdona por no tener: queda anotada y vuelve, como si no se pagara.
+          chain(s, 2, { defId: 'multa_duplicada' });
+          return `Quisiste pagarla, pero ${conLaCaja(s)} no llegaste a los $20. ${SECRETARIO_LIGA} la dejó anotada: va a volver a escribir.`;
+        }
         s.club.organization = clamp(s.club.organization + 4);
         return `Pagaste los $20 y pusiste a alguien a cargo de la planilla. ${SECRETARIO_LIGA} contestó con un "recibido" sin punto final.`;
       }
