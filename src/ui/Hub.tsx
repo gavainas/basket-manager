@@ -15,7 +15,7 @@ import { RivalLink } from './RivalLink';
 import { NavigateTabContext, type AppFocus, type AppTab } from './nav';
 import { useEspacio } from './teclas';
 import { partirAviso, watchItems, type TileId, type WatchItem } from './watch';
-import { formatDateLong, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { formatDateLong, POS_CORTA, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
 import './Hub.css';
 
@@ -49,14 +49,6 @@ function playerSignals(p: Player): { cls: string; label: string }[] {
 
   return [animo, cuota, fisico];
 }
-
-const POS_ABBR: Record<string, string> = {
-  Base: 'BAS',
-  Escolta: 'ESC',
-  Alero: 'ALE',
-  'Ala-Pívot': 'ALA',
-  Pívot: 'PIV',
-};
 
 /** En la tira entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
 
@@ -248,7 +240,7 @@ export function Hub({ state }: { state: GameState }) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
-        sub: POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase(),
+        sub: POS_CORTA[p.position],
         estado: est.label ? { cls: est.cls, label: est.label } : null,
         fuera: est.fuera,
         title: `${p.name} — ${playerSignals(p).map((s) => s.label).join(' · ')}`,

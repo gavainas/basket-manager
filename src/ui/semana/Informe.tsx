@@ -17,7 +17,7 @@
 // El único naranja es seguir, en el pie.
 
 import { useContext, useState } from 'react';
-import type { PlayerEmotion, Position } from '../../game/types';
+import type { PlayerEmotion } from '../../game/types';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../../game/match';
 import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
 import { lecturaDelCruce } from '../../game/playoffs';
@@ -30,13 +30,10 @@ import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
 import { Tip } from '../Tip';
-import { weekLabel } from '../helpers';
+import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
 import type { Props } from './comun';
 import './informe.css';
-
-/** La sigla del puesto (la misma que usa el partido en vivo). */
-const POS_CORTA: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A', 'Ala-Pívot': 'AP', Pívot: 'P' };
 
 /** Cómo se pinta cada emoción: bien, a mirar, mal o nada (neutra). */
 function tonoDe(e: PlayerEmotion): 'good' | 'warn' | 'bad' | null {

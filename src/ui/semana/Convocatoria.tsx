@@ -10,7 +10,7 @@
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
-import type { CallUpEntry, GameState, Player, Position } from '../../game/types';
+import type { CallUpEntry, GameState, Player } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
 import { getAction } from '../../game/actions';
@@ -18,7 +18,7 @@ import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
-import { weekLabel } from '../helpers';
+import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
 import { Cara, POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
 
@@ -28,8 +28,6 @@ const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: stri
   flojo: { icon: 'animo', title: 'Asado flojo', cls: 'warn' },
   papelon: { icon: 'alerta', title: 'Papelón', cls: 'bad' },
 };
-
-const POS_CORTO: Record<Position, string> = { Base: 'BAS', Escolta: 'ESC', Alero: 'ALE', 'Ala-Pívot': 'ALA', Pívot: 'PIV' };
 
 /**
  * Crónica del asado: quiénes estuvieron en la mesa y qué dejó la noche.
@@ -249,7 +247,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
-        sub: POS_CORTO[p.position],
+        sub: POS_CORTA[p.position],
         estado,
         fuera,
         title: `${p.name}${estado ? ` — ${estado.label}` : ' — Confirmado'}`,

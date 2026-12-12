@@ -51,7 +51,7 @@ import { Icon, TextoConIcono } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
-import { rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { POS_CORTA, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useEscape, useEspacio, useTeclasOpciones } from './teclas';
 import './partido.css';
 
@@ -61,7 +61,7 @@ interface Props {
 }
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-const POS_ABBR: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A', 'Ala-Pívot': 'AP', Pívot: 'P' };
+const POS_ABBR = POS_CORTA;
 const Q_LABELS = ['1er', '2do', '3er', '4to'];
 
 const shortName = apellido;
