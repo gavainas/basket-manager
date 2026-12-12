@@ -500,3 +500,18 @@ describe('La semana descuenta lo ya elegido (dic 2026)', () => {
     expect(t.actionsChosen).toEqual(['rest']);
   });
 });
+
+describe('la cuenta de la semana cuenta lo ya elegido (dic 2026)', () => {
+  it('con el asado tildado, el cierre previsto baja $110 y coincide con la caja después de pasar lista', () => {
+    let s = resolverEventos(partidaNueva(3));
+    const sin = projectedWeekClose(s).close;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    const con = projectedWeekClose(s);
+    expect(con.close).toBe(sin - getAction('asado').cost!);
+    expect(weeklyEstimate(s).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(true);
+    // Después de pasar lista el asado ya salió de la caja: no se cuenta dos veces.
+    const despues = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    expect(weeklyEstimate(despues).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(false);
+    expect(projectedWeekClose(despues).close).toBe(con.close);
+  });
+});

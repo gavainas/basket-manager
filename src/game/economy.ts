@@ -1,3 +1,4 @@
+import { ACTIONS } from './actions';
 import { BALANCE, clamp } from './balance';
 import { recordFee } from './conduct';
 import { condicionTexto, semanaDelSponsor } from './sponsors';
@@ -79,6 +80,16 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
   if (state.secondTeam && !state.secondTeam.finished) {
     const E = BALANCE.expansion;
     expenses.push({ concept: `Segundo equipo: cancha y árbitros (neto de cantina)`, amount: -(E.weeklyUpkeep - E.canteenIncome) });
+  }
+  // Lo que ya elegiste en La semana y todavía no se pagó (dic 2026): se cobra
+  // al pasar lista, y hasta entonces la cuenta decía que la semana cerraba
+  // arriba con el asado de $110 tildado y la caja justa. Después de pasar
+  // lista ya está descontado de la caja, así que sólo cuenta en la planificación.
+  if (state.phase === 'planning') {
+    for (const id of state.actionsChosen) {
+      const a = ACTIONS.find((x) => x.id === id);
+      if (a?.cost) expenses.push({ concept: `${a.name} (elegida esta semana)`, amount: -a.cost });
+    }
   }
   const debt = state.inscriptionDebt;
   if (debt && debt.remaining > 0) {
