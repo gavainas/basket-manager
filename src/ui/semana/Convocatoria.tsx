@@ -13,7 +13,7 @@ import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
-import { getAction } from '../../game/actions';
+import { getAction, lesionDeEntrenamiento } from '../../game/actions';
 import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
@@ -421,7 +421,14 @@ export function CallUpPanel({ state, dispatch }: Props) {
                       <span className="v1-est bad">{p.injuryReason === 'laboral' ? 'Laburo' : 'Lesionado'}</span>
                     </div>
                     <p className="sem-baja-nota">
-                      {p.injuryReason === 'laboral' ? 'Sigue a full con el laburo' : 'Sigue lesionado'}: le queda
+                      {/* "Sigue" sólo si viene de antes: el que se resintió en el
+                          entrenamiento de esta semana recién se rompió (dic 2026). */}
+                      {p.injuryReason === 'laboral'
+                        ? 'Sigue a full con el laburo'
+                        : lesionDeEntrenamiento(state, p)
+                          ? 'Se resintió en el entrenamiento de esta semana'
+                          : 'Sigue lesionado'}
+                      : le queda
                       {p.injuryWeeks > 1 ? 'n' : ''} {p.injuryWeeks} semana{p.injuryWeeks > 1 ? 's' : ''}.
                     </p>
                   </div>

@@ -39,6 +39,16 @@ export interface ActionDef {
 
 const A = BALANCE.actions;
 
+/** Lo que anota la ficha del que se resiente en el entrenamiento extra (la UI lo busca por este texto). */
+export const ENTRENAMIENTO_LESION = 'Se resintió en el entrenamiento: una semana afuera.';
+
+/** Si el jugador se resintió en el entrenamiento de esta misma semana. */
+export function lesionDeEntrenamiento(state: Pick<GameState, 'seasonNumber' | 'week'>, p: Player): boolean {
+  return p.timeline.some(
+    (e) => e.kind === 'lesion' && e.season === state.seasonNumber && e.week === state.week && e.text === ENTRENAMIENTO_LESION
+  );
+}
+
 /** A quién beca "Becar a un jugador importante": la figura, con el mercenario y el que debe un poco adelante. */
 function aBecar(s: GameState): Player | undefined {
   const candidates = actives(s).filter((p) => p.feeStatus !== 'beca_total');
@@ -136,6 +146,10 @@ export const ACTIONS: ActionDef[] = [
         const injured = pickByFragility(attendees, rng);
         injured.status = 'lesionado';
         injured.injuryWeeks = 1;
+        // Queda en la ficha, como la lesión del partido (dic 2026: no quedaba en
+        // ningún lado del jugador, y la Convocatoria y el Tablero decían que
+        // "sigue" lesionado uno que se había roto esa misma semana).
+        logPlayerEvent(injured, s.seasonNumber, s.week, 'lesion', ENTRENAMIENTO_LESION);
         s.news.unshift({ week: s.week, text: `${injured.name} se resintió en el entrenamiento. Una semana afuera.`, tone: 'bad' });
         return `Buen entrenamiento, pero ${injured.name} terminó tocado (1 semana afuera).${absent}`;
       }

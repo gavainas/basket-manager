@@ -1,5 +1,6 @@
 import type { GameState } from '../game/types';
 import { BALANCE } from '../game/balance';
+import { lesionDeEntrenamiento } from '../game/actions';
 import { CUANDO_QUIERE, conductLabel, recordOf } from '../game/conduct';
 import { projectedWeekClose } from '../game/economy';
 import { refereeOfWeek } from '../game/leagueLife';
@@ -196,8 +197,26 @@ export function watchItems(state: GameState): WatchItem[] {
   // el que seguía roto no se nombraba).
   const injured = active.filter((x) => x.status === 'lesionado' && x.injuryWeeks !== 1);
   if (returning.length > 0) {
-    const backPhys = returning.filter((p) => p.injuryReason !== 'laboral');
+    // El que se resintió en el entrenamiento de esta semana no "recibe el alta":
+    // recién se rompió, y lo que importa es que se pierde la fecha (dic 2026).
+    const delEntrenamiento =
+      state.phase === 'planning' || state.phase === 'callUp' || state.phase === 'lineup'
+        ? returning.filter((p) => p.injuryReason !== 'laboral' && lesionDeEntrenamiento(state, p))
+        : [];
+    const backPhys = returning.filter((p) => p.injuryReason !== 'laboral' && !delEntrenamiento.includes(p));
     const backWork = returning.filter((p) => p.injuryReason === 'laboral');
+    if (delEntrenamiento.length > 0) {
+      items.push({
+        kind: 'fisico',
+        cls: 'warn',
+        text:
+          delEntrenamiento.length === 1
+            ? `${delEntrenamiento[0].name} se resintió en el entrenamiento: se pierde esta fecha y vuelve la semana que viene.`
+            : `${listaY(delEntrenamiento.map((p) => p.name))} se resintieron en el entrenamiento: se pierden esta fecha y vuelven la semana que viene.`,
+        tile: 'plantilla',
+        who: delEntrenamiento.map((p) => p.id),
+      });
+    }
     if (backPhys.length > 0) {
       items.push({
         kind: 'fisico',
