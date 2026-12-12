@@ -124,8 +124,9 @@ export function buildScoutView(state: GameState): ScoutView | null {
     if (rumor && rng.chance(0.7)) {
       view.teamLines.push(
         rumor.injuryWeeks > 0
-          ? `Se comenta que ${rumor.firstName} ${rumor.lastName} está lesionado.`
-          : `Se comenta que ${rumor.firstName} podría no llegar.`
+          ? `Se comenta que ${worldPlayerName(rumor)} está lesionado.`
+          : // Con nombre y apellido, como en la planilla del rival (dic 2026: "Leandro" a secas no se encontraba en la lista).
+            `Se comenta que ${worldPlayerName(rumor)} podría no llegar.`
       );
     }
     view.teamLines.push('No hay demasiada información disponible: habrá que verlos en cancha.');
