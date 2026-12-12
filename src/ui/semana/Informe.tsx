@@ -216,6 +216,15 @@ export function MatchResultPanel({ state, dispatch }: Props) {
             {cruce && <b className={`inf-cruce ${tono}`}>{cruce.linea} </b>}
             <b className={tono}>{m.summary}</b>
             {tablaLinea && <> {tablaLinea}</>}
+            {/* La clave más pesada del "por qué", arriba (dic 2026): el porqué
+                entero queda en "Lo que dejó el partido", debajo del pliegue, y
+                el que no bajaba se quedaba sin saber por qué ganó o perdió. */}
+            {m.reasons.length > 0 && (
+              <span className="inf-clave">
+                {' '}
+                <span className="inf-clave-k">La clave</span> {m.reasons[0]}
+              </span>
+            )}
           </p>
         </div>
 
