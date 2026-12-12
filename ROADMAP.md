@@ -40,6 +40,15 @@ y armado para Steam.
 **Arte:** no entra en la tarea nocturna. Nada de arte nuevo se integra sin aprobación
 visual de Gabi; la rama `art/72-player-portraits-preview` espera esa aprobación.
 
+**Bloque del 12/12 (PR #57, contra `main`, para revisar):** la tarea del día (P0-05, P0-02)
+ya estaba en el #53, y lo que sigue espera decisiones. Se jugó por la interfaz sobre una
+combinación local de #53–#56 y se arregló lo encontrado: el descanso del partido anuncia
+qué va a hacer el plan de cambios (o el DT) en el cuarto siguiente, el puesto se abrevia
+igual en todas las pantallas, la lesión del entrenamiento queda en la ficha y no se lee
+como vieja, y la rifa y el cobro de cuotas dicen lo que pasó. Comprobado: recargar en
+pleno cuarto en vivo retoma bien (criterio de salida §9). **P0-19** (una sola cara) conviene
+después de integrar #53, que reescribe `Avatar.tsx` y `Busto.tsx`.
+
 ## Dónde estamos (sep 2026)
 
 El juego no está flojo de contenido: tiene liga viva con pirámide de 8 divisionales, mundo
