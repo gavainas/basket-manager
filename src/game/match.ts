@@ -1205,6 +1205,20 @@ export function setMatchPlan(state: GameState, plan: MatchPlan): GameState {
  * "Ganar": descansa a los fundidos y mete a los mejores para cerrar.
  * "Repartir": además se asegura de que el banco sume minutos.
  */
+/**
+ * Los cinco con los que el DT (si está al mando de los cambios) va a arrancar
+ * el próximo cuarto, sin tocar nada: corre su piloto sobre una copia del
+ * partido. No hay azar en el piloto, así que es lo que va a pasar (dic 2026,
+ * como `planDelProximoCuarto` para "Rota solo"). Null si los cambios son tuyos,
+ * en el salto inicial o con el cuarto en juego.
+ */
+export function cincoDelDT(s: GameState, live: LiveMatchState): string[] | null {
+  if (live.finished || !live.autoRotation || live.enCurso || live.quarters.length === 0) return null;
+  const copia = structuredClone(live);
+  autoRotate(s, copia);
+  return copia.onCourt;
+}
+
 function autoRotate(s: GameState, live: LiveMatchState): void {
   if (!live.autoRotation) return;
   const qIndex = live.quarters.length;

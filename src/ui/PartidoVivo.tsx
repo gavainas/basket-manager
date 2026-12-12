@@ -30,6 +30,7 @@ import {
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  cincoDelDT,
   planDelProximoCuarto,
   posicionesSinCubrir,
   PRESET_LABELS,
@@ -509,14 +510,18 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // el descanso dice quiénes entran y quiénes salen, y que un cambio tuyo lo frena.
   const planProx = enDescanso && !live.finished ? planDelProximoCuarto(state, live) : null;
   const planCinco = planProx && !planProx.frenado && planProx.five.length === 5 ? planProx.five : null;
-  const entranPlan = planCinco ? planCinco.filter((id) => !live.onCourt.includes(id)) : [];
-  const salenPlan = planCinco ? live.onCourt.filter((id) => !planCinco.includes(id)) : [];
-  const cuartoPlan = planProx ? `${planProx.qIndex + 1}°` : '';
+  // Con el DT al mando, lo mismo: lo que va a hacer su piloto en el descanso.
+  const dtCinco = enDescanso && live.quarters.length <= 3 ? cincoDelDT(state, live) : null;
+  const quienDT = state.coach ? shortName(state.coach.name) : 'el DT';
+  const cincoProx = planCinco ?? dtCinco;
+  const entranPlan = cincoProx ? cincoProx.filter((id) => !live.onCourt.includes(id)) : [];
+  const salenPlan = cincoProx ? live.onCourt.filter((id) => !cincoProx.includes(id)) : [];
+  const cuartoPlan = planProx || dtCinco ? `${live.quarters.length + 1}°` : '';
   // Con el nombre corto de la fila ("Chino", no "Rodríguez"): la frase y la marca dicen lo mismo.
   const plantelNombres = state.players.filter((x) => !x.leftClub).map((x) => x.name);
   const cortoNuestro = (id: string) => cortoEnPlantel(byId(id).name, plantelNombres);
   // Los cinco que van a jugar el próximo cuarto: los del plan, o los que están.
-  const losQueJuegan = entranPlan.length > 0 ? planCinco!.map(byId) : onCourt;
+  const losQueJuegan = entranPlan.length > 0 ? cincoProx!.map(byId) : onCourt;
 
   // El aviso de cansancio: alguien que va a jugar fundido y un recambio con piernas.
   const cansado = losQueJuegan.find((p) => freshOf(p.id) < 45);
@@ -676,7 +681,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {planMarca && (
             <small
               className={`vivo-j-nota plan-${planMarca}`}
-              title={`El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto. Un cambio tuyo en este descanso frena el plan.`}
+              title={
+                planCinco
+                  ? `El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto. Un cambio tuyo en este descanso frena el plan.`
+                  : `${quienDT.charAt(0).toUpperCase()}${quienDT.slice(1)} lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto.`
+              }
             >
               {planMarca} al {cuartoPlan}
             </small>
@@ -776,6 +785,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
         <>
           <b>Plan en pausa:</b> hiciste cambios en este descanso, así que el {cuartoPlan} cuarto lo juegan estos cinco
           {planProx.qIndex < 3 ? ' y en el siguiente vuelve a rotar' : ''}.{' '}
+        </>
+      ) : dtCinco && entranPlan.length > 0 ? (
+        <>
+          <b>Para el {cuartoPlan} cuarto</b>, {quienDT} hace cambios: entra{entranPlan.length > 1 ? 'n' : ''}{' '}
+          <b>{listaY(entranPlan.map(cortoNuestro))}</b> por {listaY(salenPlan.map(cortoNuestro))}
+          {' '}(piernas {Math.round(courtFreshness({ onCourt: dtCinco, playerFresh: vitals.playerFresh }))}). Si querés decidir vos, pasá los cambios a <b>Vos</b>.{' '}
         </>
       ) : entranPlan.length > 0 ? (
         <>

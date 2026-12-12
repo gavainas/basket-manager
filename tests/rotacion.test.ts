@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, planDelProximoCuarto, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
+import { cincoDelDT, defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, planDelProximoCuarto, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
@@ -477,6 +477,34 @@ describe('el descanso dice qué va a hacer el plan (dic 2026)', () => {
     const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
     s = paso(s, { type: 'SUBSTITUTE', outId: sale, inId: entra });
     expect(planDelProximoCuarto(s, s.live!)).toMatchObject({ qIndex: 1, frenado: true });
+  });
+
+  it('con el DT al mando, los cinco que anuncia el descanso son los que arrancan', () => {
+    let conCambio = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_AUTO_ROTATION', on: true, directive: seed % 2 ? 'ganar' : 'repartir' });
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+          continue;
+        }
+        const antes = [...s.live.onCourt];
+        const cinco = cincoDelDT(s, s.live);
+        // Anunciar no toca nada: el descanso sigue con los mismos cinco.
+        expect(s.live.onCourt).toEqual(antes);
+        if (!cinco) {
+          s = paso(s, { type: 'PLAY_QUARTER' });
+          continue;
+        }
+        expect(planDelProximoCuarto(s, s.live)).toBeNull();
+        if (cinco.some((id) => !s.live!.onCourt.includes(id))) conCambio++;
+        s = paso(s, { type: 'PLAY_TRAMO' });
+        expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...cinco].sort());
+        s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(conCambio).toBeGreaterThan(20);
   });
 
   it('a mano, con el DT o después del 4° cuarto, no hay nada que anunciar', () => {
