@@ -220,6 +220,20 @@ for (let i = 0; i < RUNS; i++) {
 }
 const cajaInicial = inscriptas.reduce((t, s) => t + s.club.money, 0) / Math.max(1, inscriptas.length);
 console.log(`=== La primera temporada (${inscriptas.length} clubes inscriptos con cabeza, caja al arrancar $${Math.round(cajaInicial)}) ===`);
+// Los puestos del plantel que se armó (dic 2026): el motor resta fuerza por
+// cada posición natural que el quinteto no cubre, y la libreta sortea el
+// puesto de cada contacto. Un plantel sin base juega toda la temporada en falta.
+{
+  const PUESTOS = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
+  const faltan = inscriptas.map((s) => {
+    const tiene = new Set(s.players.filter((p) => !p.leftClub).map((p) => p.position));
+    return PUESTOS.filter((x) => !tiene.has(x));
+  });
+  const n = Math.max(1, faltan.length);
+  const conHueco = faltan.filter((f) => f.length > 0).length;
+  const porPuesto = PUESTOS.map((x) => `${x} ${faltan.filter((f) => f.includes(x)).length}`).join(' · ');
+  console.log(`Planteles con algún puesto sin nadie: ${conHueco}/${faltan.length} (${Math.round((conHueco / n) * 100)}%)  ·  sin: ${porPuesto}`);
+}
 for (const [nombre, acciones] of Object.entries(POLITICAS_TEMPORADA)) {
   const rs = inscriptas.map((s) => jugarTemporada(structuredClone(s), acciones));
   const quiebras = rs.filter((r) => r.quebro);

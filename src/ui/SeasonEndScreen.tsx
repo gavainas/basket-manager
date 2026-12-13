@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import type { CupTier, GameState } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
-import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
@@ -48,20 +46,12 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   // a un club de la Plaza, gratis, le avisaba que no llegaba a $300).
   const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
   const shortOnMoney = ficha > 0 && state.club.money < ficha;
-  /* "Empezar de cero" pisaba la partida con un click: el club, el plantel y
-     la historia entera. Pide confirmación como la portada, y en rojo. */
-  const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
-  const empezarDeCero = () =>
-    setConfirmReq({
-      title: 'Empezar de cero',
-      message: canContinue
-        ? `Se pierden ${state.club.name}, el plantel y toda su historia: arranca otro club en la temporada 1. Si querés seguir con este, la pretemporada está al lado.`
-        : `Se pierden ${state.club.name}, el plantel y toda su historia: arranca otro club en la temporada 1.`,
-      confirmLabel: 'Empezar de cero',
-      danger: true,
-      icon: 'alerta',
-      onConfirm: () => dispatch({ type: 'NEW_GAME' }),
-    });
+  /* "Empezar de cero" despachaba `NEW_GAME` sin más: creaba Atlético El Parque
+     en partida directa y dificultad media aunque se viniera de una Carrera en
+     Difícil (P0-01). Ahora lleva a Nueva partida, donde se elige modo y
+     dificultad. La partida guardada no se toca hasta elegir: la portada pide
+     confirmación antes de pisarla, y desde ahí se puede volver con Continuar. */
+  const empezarDeCero = () => dispatch({ type: 'QUIT_TO_MENU', nueva: true });
 
   const P = state.playoffs;
   // La figura del año (UI_V2_PENDIENTES §3): el que más veces fue figura del partido.
@@ -292,7 +282,6 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
           )}
         </div>
       </footer>
-      <ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />
     </div>
   );
 }

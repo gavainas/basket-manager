@@ -249,7 +249,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
               : `La temporada ${state.seasonNumber} arranca con la primera fecha.`}
           </p>
           {perdida ? (
-            <button className="primary v1-cta" onClick={() => dispatch({ type: 'QUIT_TO_MENU' })}>
+            <button className="primary v1-cta" onClick={() => dispatch({ type: 'QUIT_TO_MENU', nueva: true })}>
               Volver al menú y fundarlo de nuevo
             </button>
           ) : (

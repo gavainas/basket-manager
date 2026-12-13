@@ -286,15 +286,32 @@ function contactFrom(
   };
 }
 
-/** La libreta del arranque: 6 a 8 contactos, el íntimo siempre primero. */
+/**
+ * La libreta del arranque: 6 a 8 contactos, el íntimo siempre primero.
+ *
+ * Los puestos salen de una bolsa con los cinco (dic 2026): sorteados uno por
+ * uno, el 77% de las libretas no tenía a alguno y el 25% no tenía base, y el
+ * motor resta fuerza en cada partido por la posición que el quinteto no
+ * cubre. La mitad de los clubes de la Carrera arrancaba la temporada con un
+ * puesto vacío por el sorteo, no por lo que eligió el jugador. Ahora la
+ * libreta trae de todo, y armar un plantel parejo es decisión de a quién
+ * llamar. El que tiene el cuerpo escrito en su "por qué" (el pibe de uno
+ * noventa y cinco) conserva sus puestos; la bola de nieve sigue al azar.
+ */
 export function buildLibreta(rng: Rng): MarketPlayer[] {
   const taken = new Set<string>();
   const n = rng.int(C.contactosMin, C.contactosMax);
   const intimo = LIBRETA.find((c) => c.intimo)!;
   const resto = rng.shuffle(LIBRETA.filter((c) => !c.intimo)).slice(0, n - 1);
+  let bolsa: Position[] = [];
+  const delaBolsa = (): Position => {
+    if (bolsa.length === 0) bolsa = rng.shuffle([...POSITIONS]);
+    return bolsa.pop()!;
+  };
   return [intimo, ...resto].map((c) =>
     contactFrom(rng, taken, taken, {
       ...c,
+      positions: c.positions ?? [delaBolsa()],
       knowledge: c.intimo ? 'muy_conocido' : 'conocido',
       viaDe: 'vos',
       abre: c.intimo ? rng.int(2, C.abreMax) : rng.int(C.abreMin, C.abreMax),

@@ -166,3 +166,19 @@ describe('"Salir campeones" es ganar la copa (dic 2026)', () => {
     expect(objectiveStatus({ ...s, playoffs: otro }, campeones, true)).toBe('fallado');
   });
 });
+
+describe('empezar de cero desde el cierre (P0-01)', () => {
+  it('volver al menú para elegir no crea un club: la partida queda guardada hasta elegir', async () => {
+    const { gameReducer } = await import('../src/state/gameReducer');
+    const final = jugarTemporada(partidaNueva(3));
+    expect(gameReducer(final, { type: 'QUIT_TO_MENU', nueva: true })).toBeNull();
+  });
+
+  it('cada modalidad nueva respeta la dificultad elegida', async () => {
+    const { gameReducer } = await import('../src/state/gameReducer');
+    const directa = gameReducer(null, { type: 'NEW_GAME', difficulty: 'dificil' });
+    const pretemporada = gameReducer(null, { type: 'NEW_GAME_PRESEASON', difficulty: 'dificil' });
+    const carrera = gameReducer(null, { type: 'NEW_GAME_CAREER', difficulty: 'dificil', clubName: 'Club Prueba', colors: ['#123456', '#ffffff'] });
+    for (const s of [directa, pretemporada, carrera]) expect(s?.absenceDifficulty).toBe('dificil');
+  });
+});
