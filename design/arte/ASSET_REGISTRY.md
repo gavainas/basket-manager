@@ -37,7 +37,7 @@
 | `public/arte/cab-arbitros.webp` | 1280×714 | — | candidate | **En el repo, sin uso.** |
 | `public/arte/p-*.webp` (8) | 512×512 | Retratos de jugador por arquetipo (`Avatar.tsx`) | integrated | Sólo 8 caras para todo el plantel y el mundo: se repiten. Ver `design/AVATAR_SYSTEM.md`. |
 | `public/portada.webp` | 2048×2048 | Portada / menú principal | integrated | Asado del club. |
-| `public/arte/portada-menu-central/*` | — | Accesos de la portada (continuar, nueva, gestionar) | integrated | Hay PNG y WebP de cada uno; el juego usa los WebP. |
+| `public/arte/portada-menu-central/*.webp` | — | Accesos de la portada (continuar, nueva, gestionar) | integrated | El juego usa los WebP; los PNG fuente y la referencia están en `design/arte/fuentes/portada-menu-central/` (no se publican, dic 2026). |
 | `design/arte/referencias/ui-final-partido-centro.png` | 1536×1024 | Referencia maestra de UI (lámina 05) | approved (referencia) | No es asset del juego. |
 | `design/arte/referencias/2026-09-09-partido.png` | — | Referencia anterior del partido | deprecated (referencia) | Paneles crema; reemplazada por la lámina 05. |
 

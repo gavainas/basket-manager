@@ -1,5 +1,8 @@
 # Portada: menú central
 
+> Desde dic 2026 (P0-21) esta carpeta vive en `design/arte/fuentes/`: los PNG son fuente y
+> no se publican. Lo que el juego carga son los WebP de `public/arte/portada-menu-central/`.
+
 Referencia visual aprobada por Gabi y tres assets PNG con transparencia real (RGBA). Los assets fueron recreados individualmente, por lo que no son recortes idénticos del boceto.
 
 - `referencia.png`: guía de composición; no usar como fondo ni como interfaz completa.

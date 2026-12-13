@@ -4,7 +4,6 @@ import {
   availableForMatch,
   finishLiveMatch,
   matchAbsentIds,
-  noStartIds,
   pedirMinuto,
   playQuarter,
   playTramo,
@@ -14,7 +13,7 @@ import {
   startLiveMatch,
   substitute,
   suggestRotation,
-  suggestStarters,
+  suggestStartersFor,
 } from '../game/match';
 import {
   advancePreseasonWeek,
@@ -264,7 +263,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
     case 'AUTO_LINEUP': {
       if (state.phase !== 'lineup') return state;
       // Para sugerir titulares, los que llegan tarde cuentan como ausentes.
-      const starters = suggestStarters(state.players, noStartIds(state));
+      const starters = suggestStartersFor(state);
       return { ...state, starters, rotation: suggestRotation(state.players, starters, matchAbsentIds(state)) };
     }
     case 'CLEAR_LINEUP': {

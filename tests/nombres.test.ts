@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apellido, apellidoEnEquipo, apodoOApellido, cortoEnPlantel, listaY } from '../src/game/nombres';
+import { createRecruit, RECRUIT_NAMES } from '../src/data/recruits';
+import { Rng } from '../src/game/rng';
 
 describe('cómo se nombra a la gente en corto (sep 2026)', () => {
   it('el apellido compuesto va entero: "Da Silva", no "Silva"', () => {
@@ -76,6 +78,24 @@ describe('el que llega no tiene un apellido a una letra de uno del plantel (dic 
     for (let seed = 1; seed <= 200; seed++) {
       const r = createRecruit(new Rng(seed), { taken: ['Martín Techera'] });
       expect(r.name).not.toMatch(/Techeira|Techera/);
+    }
+  });
+});
+
+describe('los reclutas no repiten nombre aunque se gaste la lista (P0-10, dic 2026)', () => {
+  it('treinta reclutas seguidos en el mismo club tienen treinta nombres distintos', () => {
+    const rng = new Rng(77);
+    const taken: string[] = ['Martín Techera', 'Facundo Silva'];
+    for (let i = 0; i < 30; i++) {
+      const r = createRecruit(rng, { taken });
+      expect(taken, `recluta ${i + 1}: ${r.name}`).not.toContain(r.name);
+      taken.push(r.name);
+    }
+    // Los de la lista se usaron (menos Techeira, a una letra de Techera) y
+    // después se armaron nombres nuevos.
+    for (const n of RECRUIT_NAMES) {
+      if (n === 'Pablo Techeira') expect(taken).not.toContain(n);
+      else expect(taken).toContain(n);
     }
   });
 });

@@ -13,7 +13,7 @@ import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
 import { weekShort } from '../src/ui/helpers';
-import { jugarTemporada, partidaNueva, paso } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso } from './jugar';
 
 /** Avanza la pretemporada semana a semana sin contactar a nadie y la cierra. */
 function cerrarSinJugarla(s: GameState): GameState {
@@ -634,6 +634,25 @@ describe('el pase libre no pide caja (dic 2026)', () => {
   });
 });
 
+describe('el dúo con pase libre tampoco pide caja (dic 2026)', () => {
+  it('con la caja en rojo y los dos libres, vienen; el texto no dice "$0"', () => {
+    const evento = PRESEASON_EVENTS.find((e) => e.id === 'ps_duo_amigos')!;
+    const s = createPreseasonNewGame(3);
+    s.club.money = -20;
+    const libres = s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand).slice(0, 2);
+    expect(libres).toHaveLength(2);
+    for (const m of libres) m.signingCost = 0;
+    const ids = libres.map((m) => m.id);
+    expect(evento.text(s, ids)).not.toMatch(/\$0/);
+    expect(evento.options(s, ids)[0].label).toBe('Fichar a los dos (pase libre)');
+    const antes = s.players.length;
+    const texto = evento.resolve(s, ids, 0, new Rng(1));
+    expect(texto).not.toMatch(/No te alcanza/);
+    expect(s.players.length).toBe(antes + 2);
+    expect(s.club.money).toBe(-20);
+  });
+});
+
 describe('negociar con uno del plantel (dic 2026)', () => {
   it('nadie pide la beca que ya tiene', () => {
     for (let seed = 1; seed <= 40; seed++) {
@@ -661,5 +680,87 @@ describe('negociar con uno del plantel (dic 2026)', () => {
       expect(despues.preseason!.continuity[id]).toBe('pide_condicion');
     }
     expect(probadas).toBeGreaterThan(0);
+  });
+});
+
+describe('lo que estaba en curso cruza el verano (P0-02, dic 2026)', () => {
+  const fin = jugarTemporada(partidaNueva(31));
+
+  it('el sponsor con semanas de contrato sigue en la temporada nueva, con lo que llevaba', () => {
+    expect(fin.phase).toBe('seasonEnd');
+    const s = structuredClone(fin);
+    s.sponsor = { id: 'pizzeria', name: 'Pizzería Don Tito', weekly: 30, weeksLeft: 4, weeksTotal: 8, condicion: 'ganar', meta: 3, progreso: 2, renovaciones: 1 };
+    s.sponsorWeeks = 4;
+
+    const verano = paso(s, { type: 'NEW_SEASON' });
+    expect(verano.sponsor).toEqual(s.sponsor);
+    expect(verano.sponsorWeeks).toBe(4);
+    expect(verano.news.some((n) => n.text.startsWith('Pizzería Don Tito sigue con el club: pone $30 por semana y le quedan 4 semanas'))).toBe(true);
+
+    let t = cerrarSinJugarla(verano);
+    t = paso(t, { type: 'START_SEASON' });
+    expect(t.sponsor?.weeksLeft).toBe(4);
+    // Y en la fecha 1 cobra.
+    t = jugarFecha(t);
+    expect(t.ledger.some((l) => l.concept.includes('Don Tito') && l.amount === 30)).toBe(true);
+    expect(t.sponsor?.weeksLeft).toBe(3);
+  });
+
+  it('sin sponsor no aparece ninguno', () => {
+    const s = structuredClone(fin);
+    s.sponsor = null;
+    s.sponsorWeeks = 0;
+    const verano = paso(s, { type: 'NEW_SEASON' });
+    expect(verano.sponsor).toBeNull();
+    expect(verano.sponsorWeeks).toBe(0);
+  });
+
+  it('la reacción diferida que no llegó a salir se cuenta en el verano, si el jugador sigue', () => {
+    const s = structuredClone(fin);
+    const [a, b] = s.players.filter((p) => !p.leftClub);
+    s.delayed = [
+      { season: s.seasonNumber, week: s.week + 3, text: `${a.name} sigue hablando del asado de la otra vez.`, tone: 'good', playerId: a.id, motivation: 3 },
+      { season: s.seasonNumber, week: s.week + 2, text: 'En el barrio todavía se comenta la final.', tone: 'neutral', climate: 2 },
+      { season: s.seasonNumber - 1, week: 2, text: 'Una vieja que ya prescribió.', tone: 'neutral' },
+    ];
+    b.leftClub = true;
+    s.delayed.push({ season: s.seasonNumber, week: s.week + 1, text: `${b.name} manda saludos.`, tone: 'neutral', playerId: b.id });
+
+    const verano = paso(s, { type: 'NEW_SEASON' });
+    const textos = verano.news.map((n) => n.text);
+    expect(textos).toContain(`${a.name} sigue hablando del asado de la otra vez.`);
+    expect(textos).toContain('En el barrio todavía se comenta la final.');
+    expect(textos).not.toContain('Una vieja que ya prescribió.');
+    expect(textos).not.toContain(`${b.name} manda saludos.`);
+    const ficha = verano.players.find((p) => p.id === a.id)!;
+    expect(ficha.timeline.some((e) => e.text === `${a.name} sigue hablando del asado de la otra vez.`)).toBe(true);
+  });
+});
+
+describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
+  it('la valoración visible se mueve sólo con la técnica real, y el que cambia se cuenta', () => {
+    let contados = 0;
+    for (const seed of [31, 32, 33]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const verano = paso(fin, { type: 'NEW_SEASON' });
+      for (const np of verano.players) {
+        const antes = fin.players.find((p) => p.id === np.id)!;
+        // El error de estimación de cada uno se conserva: no hay sorteo nuevo.
+        const esperado = Math.max(0, Math.min(100, antes.visibleRating + (np.technique - antes.technique)));
+        expect(np.visibleRating).toBe(esperado);
+        const delta = np.visibleRating - antes.visibleRating;
+        const linea = np.timeline.find((e) => e.week === 0 && /Volvió del verano/.test(e.text));
+        if (Math.abs(delta) >= 2) {
+          contados++;
+          expect(linea?.text).toContain(`≈${antes.visibleRating} → ≈${np.visibleRating}`);
+          const log = verano.preseason!.log.join(' ');
+          expect(log).toContain(`${np.name} (≈${antes.visibleRating} → ≈${np.visibleRating})`);
+        } else {
+          expect(linea).toBeUndefined();
+        }
+      }
+    }
+    expect(contados).toBeGreaterThan(0);
   });
 });

@@ -123,9 +123,14 @@ export function arranqueDelCuarto(live: LiveMatchState, qIndex: number): number 
   return live.quarters.slice(0, qIndex).reduce((t, x) => t + largoDelCuarto(x.overtime), 0);
 }
 
-/** Cuánto dura un tramo del cuarto en el reloj (el suplementario es un solo tramo). */
-export function largoDelTramo(q: Pick<LiveQuarter, 'overtime'>): number {
-  return q.overtime ? largoDelCuarto(true) : largoDelCuarto(false) / TRAMOS_POR_CUARTO;
+/**
+ * Cuánto dura un tramo del cuarto en el reloj. Desde dic 2026 el suplementario
+ * se juega por tramos (cinco de un minuto); el de las partidas guardadas antes
+ * era un solo bloque de cinco minutos, sin tramos.
+ */
+export function largoDelTramo(q: Pick<LiveQuarter, 'overtime' | 'tramos'>): number {
+  if (q.overtime && !(q.tramos && q.tramos.length > 0)) return largoDelCuarto(true);
+  return largoDelCuarto(q.overtime) / TRAMOS_POR_CUARTO;
 }
 
 /** Un cambio o una nota de la pelota muerta, como fila del relato. */

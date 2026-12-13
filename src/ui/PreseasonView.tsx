@@ -1610,7 +1610,14 @@ export function PreseasonView({ state, dispatch }: Props) {
   // Saves de antes de la oferta de ligas: siguen inscriptos en la de siempre y
   // no tienen pestaña de inscripción.
   const hasInscription = ps.chosenDivisionId !== undefined;
-  const [tab, setTab] = useState<PsTab>(hasInscription && ps.chosenDivisionId === null ? 'inscripcion' : 'plantel');
+  // La Carrera arranca sin nadie: lo primero es la libreta (lo dice el registro,
+  // "Empezá por el que seguro te dice que sí"), y la liga se elige después,
+  // cuando se sabe qué día puede la gente. Antes abría en la inscripción con
+  // cero confirmados.
+  const arrancaDeCero = !!ps.libreta && state.players.every((p) => p.leftClub);
+  const [tab, setTab] = useState<PsTab>(
+    arrancaDeCero ? 'mercado' : hasInscription && ps.chosenDivisionId === null ? 'inscripcion' : 'plantel'
+  );
 
   const roster = state.players.filter((p) => !p.leftClub);
   const pending = roster.filter((p) => {

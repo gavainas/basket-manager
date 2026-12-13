@@ -348,6 +348,28 @@ export function clubIdentity(name: string): ClubIdentity {
   };
 }
 
+/**
+ * Los colores de un rival, sin chocar con los del club del usuario (P1-16):
+ * fundado verde y blanco, el primer rival era verde y blanco y en el marcador
+ * los dos escudos casi no se distinguían. Choca el par igual, el mismo par al
+ * revés y el mismo color de campo; en ese caso el rival usa el siguiente par
+ * de la lista que no choque. Determinista: el mismo rival se viste igual todas
+ * las temporadas de la misma carrera.
+ */
+export function coloresSinChoque(colors: [string, string], user: [string, string] | undefined): [string, string] {
+  if (!user) return colors;
+  const norm = (c: string) => c.toLowerCase();
+  const choca = (c: [string, string]) =>
+    norm(c[0]) === norm(user[0]) || (norm(c[0]) === norm(user[1]) && norm(c[1]) === norm(user[0]));
+  if (!choca(colors)) return colors;
+  const i = Math.max(0, CLUB_COLORS.findIndex((c) => norm(c[0]) === norm(colors[0]) && norm(c[1]) === norm(colors[1])));
+  for (let k = 1; k < CLUB_COLORS.length; k++) {
+    const alt = CLUB_COLORS[(i + k) % CLUB_COLORS.length];
+    if (!choca(alt)) return alt;
+  }
+  return colors;
+}
+
 /** Edad con pirámide: el grueso en 22-31, colas de pibes y veteranos. */
 function rollAge(rng: Rng, archetype: ClubArchetype): number {
   const base = Math.round((rng.int(19, 36) + rng.int(19, 36)) / 2); // triangular ~27
@@ -657,7 +679,7 @@ export function buildWorld(state: GameState, rng: Rng): WorldState {
     world.clubs.push({
       id: clubId,
       name: rival.name,
-      colors: identity.colors,
+      colors: coloresSinChoque(identity.colors, state.club.colors ?? CLUB_COLORS[0]),
       founded: identity.founded,
       sportPrestige: Math.max(15, Math.min(90, Math.round(rival.strength))),
       socialPrestige: identity.socialPrestige,
@@ -770,7 +792,7 @@ export function buildWorld(state: GameState, rng: Rng): WorldState {
       world.clubs.push({
         id: clubId,
         name: seed.name,
-        colors: identity.colors,
+        colors: coloresSinChoque(identity.colors, state.club.colors ?? CLUB_COLORS[0]),
         founded: identity.founded,
         sportPrestige: Math.max(20, Math.min(95, seed.strength)),
         socialPrestige: identity.socialPrestige,

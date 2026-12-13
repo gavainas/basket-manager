@@ -426,7 +426,8 @@ const MOLESTO_GANANDO: VoicePools = {
   ],
   cumplidor: [
     '"Estuve a las ocho, como siempre. Los minutos que jugué contalos vos."',
-    '"No falté a un entrenamiento en todo el año. Lo dejo ahí, nomás."',
+    // Sin "en todo el año": salía en la fecha 1 (dic 2026).
+    '"Nunca falto a entrenar, eh. Lo dejo ahí, nomás."',
   ],
   veterano: [
     '"Yo ya jugué mil partidos, tranquilo. Pero si no me vas a usar, decímelo de frente."',
@@ -512,7 +513,7 @@ const EUFORICO_GRANDE: VoicePools = {
   protagonista: ['"Los partidos grandes son míos. Alguien tenía que agarrarla."'],
   leal: ['"Toda una vida en el club para una noche así. Toda una vida."'],
   mercenario: ['"Hasta yo me emocioné, mirá lo que te digo."'],
-  cumplidor: ['"No falté a un entrenamiento en todo el año. Hoy me lo cobré."'],
+  cumplidor: ['"Tantos martes de entrenamiento con frío. Hoy me los cobré."'],
   veterano: ['"Ya no me quedan muchas de estas. Me la voy a guardar."'],
   talentoso_informal: ['"Y yo que casi no vengo. Mirá si me lo perdía."'],
 };

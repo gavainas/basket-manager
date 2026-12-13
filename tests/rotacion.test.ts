@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, titularesSinRecambio } from '../src/game/match';
+import { defaultMatchPlan, isSelectable, PLAN_MIN_BENCH, posicionesSinCubrir, suggestStarters, suggestStartersFor, titularesSinRecambio } from '../src/game/match';
+import { lineupPromiseWarnings } from '../src/game/promises';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
@@ -83,6 +84,30 @@ describe('T4 · jugar con cinco dejó de ser el default', () => {
     // El 3° cuarto vuelve al plan: titulares.
     s = cuarto(s);
     expect(s.live!.quarters[2].notes.some((n) => /Plan de cambios: vuelven los titulares/.test(n))).toBe(true);
+  });
+
+  it('un cambio a mano en una pelota muerta, con el cuarto en juego, no frena el plan del siguiente (P0-12)', () => {
+    let s = hastaElPartido(11);
+    // Se juega el 1er cuarto hasta el tercer tramo y ahí se hace un cambio.
+    for (let i = 0; i < 3; i++) {
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      s = paso(s, { type: 'PLAY_TRAMO' });
+    }
+    expect(s.live!.enCurso).toBeTruthy();
+    const sale = s.live!.onCourt[0];
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: sale, inId: entra });
+    expect(s.live!.onCourt).toContain(entra);
+    expect(s.live!.manualBreak).toBe(false);
+    // Termina el 1er cuarto y arranca el 2°: entra la unidad de piernas frescas.
+    let guard = 0;
+    while (s.live!.quarters.length < 2) {
+      if (++guard > 20) throw new Error('el cuarto no termina');
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      else s = paso(s, { type: 'PLAY_TRAMO' });
+    }
+    expect(s.live!.quarters[1].notes.some((n) => /respeta los cambios/.test(n))).toBe(false);
+    expect(s.live!.quarters[1].notes.some((n) => /Plan de cambios/.test(n))).toBe(true);
   });
 });
 
@@ -438,5 +463,49 @@ describe('una incidencia no frena el plan de cambios (nov 2026)', () => {
       expect(notas.some((n) => /El plan respeta los cambios que hiciste a mano/.test(n))).toBe(false);
     }
     expect(incidencias).toBeGreaterThan(5);
+  });
+});
+
+describe('la sugerencia del quinteto respeta la titularidad prometida (P1-18, dic 2026)', () => {
+  it('con promesa vigente y disponible, el sugerido arranca aunque haya mejores', () => {
+    let probadas = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      if (s.phase !== 'lineup') continue;
+      const sinPromesa = suggestStarters(s.players, new Set(s.callUp.filter((c) => c.status !== 'confirmado' || c.lateArrival).map((c) => c.playerId)));
+      // El que la sugerencia de siempre deja afuera y vino al partido.
+      const relegado = s.callUp.find(
+        (c) => c.status === 'confirmado' && !c.lateArrival && !sinPromesa.includes(c.playerId) && isSelectable(s.players.find((p) => p.id === c.playerId)!)
+      );
+      if (!relegado) continue;
+      const p = s.players.find((x) => x.id === relegado.playerId)!;
+      s = { ...s, promises: [...s.promises, { playerId: p.id, playerName: p.name, type: 'titularidad', label: 'Titularidad', season: s.seasonNumber }] };
+      probadas++;
+      expect(suggestStartersFor(s)).toContain(p.id);
+      const auto = paso(s, { type: 'AUTO_LINEUP' });
+      expect(auto.starters).toContain(p.id);
+      expect(auto.starters).toHaveLength(5);
+      // Y la pizarra ya no avisa que la promesa queda en el aire.
+      expect(lineupPromiseWarnings(auto).some((w) => w.playerId === p.id)).toBe(false);
+      // Rota o de otra temporada, no cuenta.
+      const rota = { ...s, promises: s.promises.map((pr) => (pr.playerId === p.id ? { ...pr, broken: true } : pr)) };
+      expect(suggestStartersFor(rota)).toEqual(sinPromesa);
+    }
+    expect(probadas).toBeGreaterThan(0);
+  });
+});
+
+describe('la táctica elegida antes del salto se juega desde el 1er cuarto (P1-03, dic 2026)', () => {
+  it('presión y correr antes del salto: el primer tramo ya se juega así', () => {
+    let s = hastaElPartido(11);
+    expect(s.live!.quarters).toHaveLength(0);
+    s = paso(s, { type: 'SET_TACTIC', defense: 'presion', attack: 'correr' });
+    if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+    s = paso(s, { type: 'PLAY_TRAMO' });
+    const tramo = s.live!.enCurso!.tramos![0];
+    expect(tramo.defense).toBe('presion');
+    expect(tramo.attack).toBe('correr');
   });
 });

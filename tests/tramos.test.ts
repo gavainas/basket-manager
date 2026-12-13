@@ -160,3 +160,106 @@ describe('la pizarra avisa en el relato (sep 2026)', () => {
     expect(notas[0]).toBe('📋 Pizarra: pasamos a marcar hombre y a correr.');
   });
 });
+
+describe('el minuto pedido se nota (P0-14, dic 2026)', () => {
+  it('vale alrededor de un punto en los dos minutos que siguen, y el relato dice cómo salieron', () => {
+    let dif = 0;
+    let n = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      s = tramo(s);
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      // La misma pelota muerta, con y sin minuto: el azar es el mismo.
+      const sin = tramo(s);
+      const con = tramo(paso(s, { type: 'PEDIR_MINUTO' }));
+      const ultimo = (x: GameState) => x.live!.enCurso!.tramos!.at(-1)!;
+      dif += ultimo(con).for - ultimo(con).against - (ultimo(sin).for - ultimo(sin).against);
+      n++;
+      expect((ultimo(con).notes ?? []).some((t) => /Minuto pedido/.test(t))).toBe(true);
+      // Cómo salió se cuenta en la pelota muerta siguiente, debajo de esas jugadas.
+      expect(con.live!.pendingSubNotes.some((t) => /los dos minutos que siguieron|dos minutos parejos/.test(t))).toBe(true);
+      expect(sin.live!.pendingSubNotes.some((t) => /minutos que siguieron/.test(t))).toBe(false);
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(dif / n).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('el suplementario se juega (P1-02, dic 2026)', () => {
+  /** Un partido que terminó empatado los 40 minutos, jugado por el reducer. */
+  function conSuplementario(): GameState[] {
+    const out: GameState[] = [];
+    for (let seed = 1; seed <= 400 && out.length < 3; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      s = jugarPartidoEntero(s);
+      if (s.live!.quarters.some((q) => q.overtime)) out.push(s);
+    }
+    return out;
+  }
+  const partidos = conSuplementario();
+
+  it('aparece en algunos partidos y se juega por tramos, con planilla, piernas y minutos', () => {
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s of partidos) {
+      const live = s.live!;
+      expect(live.finished).toBe(true);
+      const regulares = live.quarters.filter((q) => !q.overtime);
+      const sup = live.quarters.filter((q) => q.overtime);
+      expect(regulares).toHaveLength(4);
+      // Al cierre de los 40 minutos estaban iguales.
+      const f40 = regulares.reduce((t, q) => t + q.for, 0);
+      const a40 = regulares.reduce((t, q) => t + q.against, 0);
+      expect(f40).toBe(a40);
+      for (const q of sup) {
+        expect(q.tramos).toHaveLength(TRAMOS_POR_CUARTO);
+        expect(q.tramos!.reduce((t, x) => t + x.for, 0)).toBe(q.for);
+        expect(Object.values(q.box!).reduce((t, n) => t + n, 0)).toBe(q.for);
+        // Cinco minutos: menos puntos que un cuarto, pero puntos al fin.
+        expect(q.for + q.against).toBeGreaterThan(0);
+        expect(q.for + q.against).toBeLessThan(40);
+      }
+      // El partido no termina empatado.
+      const m = marcador(live);
+      expect(m.f).not.toBe(m.a);
+      // Los minutos suman 40 más cinco por suplementario, de a cinco jugadores.
+      const total = Object.values(live.minutes).reduce((t, n) => t + n, 0);
+      expect(Math.round(total)).toBe(5 * (40 + 5 * sup.length));
+      // El relato del suplementario tiene sus jugadas.
+      const qi = live.quarters.findIndex((q) => q.overtime);
+      expect(jugadasDelCuarto(s, live, qi).length).toBeGreaterThan(0);
+      expect(live.quarters[qi].notes.some((n) => /uplementario/.test(n))).toBe(true);
+    }
+  });
+
+  it('el informe lo cuenta: el partido cierra con el resultado del suplementario', () => {
+    for (const s0 of partidos) {
+      const s = paso(s0, { type: 'FINISH_MATCH' });
+      const m = s.lastMatch!;
+      expect(m.scoreFor).not.toBe(m.scoreAgainst);
+      expect(m.quarters.length).toBe(s0.live!.quarters.length);
+    }
+  });
+});
+
+describe('el minuto del último tramo no queda colgado (dic 2026)', () => {
+  it('si el partido termina, cómo salió el minuto queda en el último tramo y no "para el suplementario"', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 40 && vistos < 3; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      let guard = 0;
+      while (!(s.live!.quarters.length === 3 && (s.live!.enCurso?.tramos?.length ?? 0) === TRAMOS_POR_CUARTO - 1) && ++guard < 60) s = tramo(s);
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      s = paso(s, { type: 'PEDIR_MINUTO' });
+      s = tramo(s);
+      if (!s.live!.finished) continue; // empate: hay suplementario y la nota va ahí
+      vistos++;
+      expect(s.live!.pendingSubNotes).toEqual([]);
+      const ultimo = s.live!.quarters[3].tramos!.at(-1)!;
+      expect((ultimo.notes ?? []).some((n) => /minutos que siguieron|dos minutos parejos/.test(n))).toBe(true);
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});

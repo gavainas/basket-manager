@@ -22,6 +22,7 @@ import {
   leagueEntryOf,
 } from '../data/worldData';
 import { divisionStandings } from './world';
+import { standingsOrder } from './standings';
 import { listaY } from './nombres';
 import { Rng, seedFromString } from './rng';
 import type { Division, GameState, League, Rival } from './types';
@@ -199,9 +200,7 @@ export function userSeasonFate(state: GameState): { kind: 'ascenso' | 'descenso'
   if (above && inFinal) return { kind: 'ascenso', division: above };
 
   if (below) {
-    const order = [...state.standings]
-      .sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst))
-      .map((r) => r.teamId);
+    const order = standingsOrder(state);
     if (order.slice(-MOVE_COUNT).includes('club')) return { kind: 'descenso', division: below };
   }
   return null;
@@ -272,11 +271,7 @@ export function applyPromotionRelegation(state: GameState): PromotionResult {
   /** Los equipos de una divisional ordenados de primero a último de la tabla. */
   const tableOf = (divisionId: string): string[] => {
     if (divisionId === userDivision) {
-      return [...state.standings]
-        .sort(
-          (a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst)
-        )
-        .map((r) => r.teamId);
+      return standingsOrder(state);
     }
     const rows = divisionStandings(state.world, divisionId, state.seasonLength + 1, state.seasonNumber);
     const fromWorld = rows.map((r) => r.teamId.replace(/^tm_/, '')).filter((k) => byKey.get(k)?.division === divisionId);

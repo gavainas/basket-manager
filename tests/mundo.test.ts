@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DIVISION_SEEDS, DIVISIONS, WORLD_DIVISION_IDS } from '../src/data/worldData';
+import { CLUB_COLORS, DIVISION_SEEDS, DIVISIONS, WORLD_DIVISION_IDS } from '../src/data/worldData';
+import { createNewGame } from '../src/game/week';
 import { closePreseason, inscriptionOffer, startPreseason, startSeasonFromPreseason } from '../src/game/preseason';
 import type { GameState } from '../src/game/types';
 import { Rng } from '../src/game/rng';
-import { nombresReservados, rollRivalMatchday, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from '../src/game/world';
+import { buildWorld, coloresSinChoque, nombresReservados, rollRivalMatchday, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from '../src/game/world';
 import { jugarTemporada, partidaNueva } from './jugar';
 
 /** Total de equipos del mundo (todas las divisionales) + el club del usuario. */
@@ -209,5 +210,35 @@ describe('el motivo de la figura rival que falta (dic 2026)', () => {
       }
     }
     expect(visto).toBe(true);
+  });
+});
+
+describe('ningún rival se viste como el club (P1-16, dic 2026)', () => {
+  it('con cualquiera de los diez pares, ningún club del mundo tiene el mismo color de campo ni el par al revés', () => {
+    for (const par of CLUB_COLORS) {
+      for (const seed of [1, 2, 3]) {
+        const s = createNewGame(seed);
+        s.club.colors = par;
+        s.world = buildWorld(s, new Rng(seed));
+        for (const c of s.world.clubs) {
+          if (c.isUser) {
+            expect(c.colors).toEqual(par);
+            continue;
+          }
+          expect(c.colors[0].toLowerCase(), `${c.name} contra ${par.join('/')}`).not.toBe(par[0].toLowerCase());
+          expect(c.colors[0] === par[1] && c.colors[1] === par[0], `${c.name} al revés`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('el que no choca se queda con sus colores de siempre', () => {
+    const s = createNewGame(4);
+    s.club.colors = CLUB_COLORS[0];
+    s.world = buildWorld(s, new Rng(4));
+    const otros = s.world.clubs.filter((c) => !c.isUser);
+    expect(otros.some((c) => c.colors[0] !== CLUB_COLORS[0][0])).toBe(true);
+    expect(coloresSinChoque(CLUB_COLORS[2], CLUB_COLORS[0])).toEqual(CLUB_COLORS[2]);
+    expect(coloresSinChoque(CLUB_COLORS[0], CLUB_COLORS[0])).not.toEqual(CLUB_COLORS[0]);
   });
 });

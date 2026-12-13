@@ -22,7 +22,8 @@ export function visibleVitals(live: LiveMatchState, reloj: Reloj | null) {
   const current = { minutes: live.minutes, playerFresh: live.playerFresh, rivalFreshness: live.rivalFreshness, onCourt: live.onCourt };
   if (!reloj) return current;
   const q = cuartosDe(live)[reloj.q];
-  if (q?.overtime) {
+  // El suplementario de las partidas viejas (un bloque, sin tramos).
+  if (q?.overtime && !q.tramos?.length) {
     const remaining = Math.max(0, 5 - (reloj.t - arranqueDelCuarto(live, reloj.q)));
     return { ...current, minutes: Object.fromEntries(live.squad.map(id => [id, Math.max(0, (live.minutes[id] ?? 0) - ((q.onCourt ?? []).includes(id) ? remaining : 0))])) };
   }

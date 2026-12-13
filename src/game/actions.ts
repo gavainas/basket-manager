@@ -88,7 +88,7 @@ export const ACTIONS: ActionDef[] = [
       spend(s, 'Alquiler para entrenamiento', A.training.cost);
       s.club.organization = clamp(s.club.organization + 3);
       const T = A.training;
-      let improved = 0;
+      const improved: Player[] = [];
       const skipped: string[] = [];
       const attendees: Player[] = [];
       for (const p of actives(s)) {
@@ -117,7 +117,10 @@ export const ACTIONS: ActionDef[] = [
         if (canGrow && p.technique < 90) {
           p.technique += 1;
           p.techniqueGain += 1;
-          improved += 1;
+          improved.push(p);
+          // La mejora se ve: queda en su ficha (P0-17). La técnica no tiene
+          // número en la UI, así que se cuenta con palabras.
+          logPlayerEvent(p, s.seasonNumber, s.week, 'hito', 'Mejoró la técnica en el entrenamiento.');
           // Cada 2 puntos ganados, el salto se nota también en la valoración visible.
           if (p.techniqueGain % 2 === 0) {
             p.visibleRating += 1;
@@ -131,16 +134,24 @@ export const ACTIONS: ActionDef[] = [
       }
       const absent =
         skipped.length === 0 ? '' : skipped.length === 1 ? ` Faltó ${skipped[0]}.` : ` Faltaron ${listaY(skipped)}.`;
+      // Quién mejoró, con nombre: antes era "algún joven mostró progresos" y
+      // el entrenamiento no tenía respuesta a la vista.
+      const mejoras =
+        improved.length === 0
+          ? ''
+          : improved.length === 1
+            ? ` ${improved[0].name} se vio mejor con la pelota: mejoró su técnica.`
+            : ` ${listaY(improved.map((p) => p.name))} se vieron mejor con la pelota: mejoraron su técnica.`;
       if (attendees.length > 0 && rng.chance(A.training.injuryChance)) {
         // El que se resiente no es al azar: los cuerpos frágiles pagan primero.
         const injured = pickByFragility(attendees, rng);
         injured.status = 'lesionado';
         injured.injuryWeeks = 1;
         s.news.unshift({ week: s.week, text: `${injured.name} se resintió en el entrenamiento. Una semana afuera.`, tone: 'bad' });
-        return `Buen entrenamiento, pero ${injured.name} terminó tocado (1 semana afuera).${absent}`;
+        return `Buen entrenamiento, pero ${injured.name} terminó tocado (1 semana afuera).${mejoras}${absent}`;
       }
-      return improved > 0
-        ? `Entrenamiento intenso: el plantel mejoró el físico y algún joven mostró progresos que ilusionan.${absent}`
+      return improved.length > 0
+        ? `Entrenamiento intenso: el plantel mejoró el físico.${mejoras}${absent}`
         : `Entrenamiento intenso: el plantel mejoró su estado físico y el club se ve más ordenado.${absent}`;
     },
   },

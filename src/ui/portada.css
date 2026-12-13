@@ -1,5 +1,5 @@
 /* La portada (UI V1). La composición es la aprobada por Gabi
-   (public/arte/portada-menu-central/README.md): la ilustración del asado a
+   (design/arte/fuentes/portada-menu-central/README.md): la ilustración del asado a
    sangre, un velo aparte, el título arriba al centro, dos accesos grandes en
    el medio y uno chico debajo, sin cajas alrededor de los íconos.
    Lo que cambia es el idioma, el del Tablero: velo azul noche (no marrón),
@@ -291,7 +291,29 @@
 .portada-v1 .pv1-dif-d { grid-column: 1 / -1; margin: 0; font-size: var(--fs-sm); color: var(--text-dim); min-height: 1.4em; }
 .portada-v1 .pv1-aviso { margin: 0; padding: 0.4rem 1.5rem 0; font-size: var(--fs-sm); color: #ff8a7e; }
 
-.portada-v1 button.pv1-borrar { justify-self: start; margin: 0 1.5rem; background: transparent; }
+/* Gestionar: las acciones en fila, el respaldo como un renglón aparte de la planilla. */
+.portada-v1 .pv1-gestion-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1.5rem; }
+.portada-v1 .pv1-gestion-acciones button { background: transparent; }
+.portada-v1 .pv1-respaldo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 1rem 1.5rem 0;
+  padding: 0.7rem 0 0;
+  border-top: 1px dashed var(--linea-suave);
+}
+.portada-v1 .pv1-respaldo-k {
+  font: 600 var(--fs-2xs) var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.portada-v1 .pv1-respaldo p { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-dim); }
+.portada-v1 .pv1-respaldo p b { color: var(--text); font-weight: 600; }
+.portada-v1 .pv1-respaldo button { background: transparent; }
+.portada-v1 .pv1-gestion-msj { margin: 0.8rem 1.5rem 0; font-size: var(--fs-sm); color: #9fd4a3; }
+.portada-v1 .pv1-gestion-msj.mal { color: #ff8a7e; }
 .portada-v1 button.pv1-volver {
   justify-self: start;
   margin: 0.8rem 1.5rem 0;
@@ -328,6 +350,7 @@
   .portada-v1 .pv1-accesos { flex-direction: column; align-items: center; }
   .portada-v1 .pv1-acceso img { max-width: 70vw; }
   .portada-v1 .pv1-dificultad { grid-template-columns: 1fr; }
+  .portada-v1 .pv1-respaldo { grid-template-columns: 1fr; }
 }
 
 /* Nueva partida: selección local; el CTA conserva los flujos del juego.

@@ -470,3 +470,40 @@ export const CLUB_COLORS: [string, string][] = [
   ['#7a2f45', '#e6dfd4'], // vino y crema
   ['#356b6b', '#eef0e8'], // verde agua y blanco
 ];
+
+/** El nombre de cada par de `CLUB_COLORS`, en el mismo orden (la fundación los muestra). */
+export const CLUB_COLOR_NAMES: string[] = [
+  'Azul y blanco',
+  'Bordó y crema',
+  'Verde y blanco',
+  'Negro y oro',
+  'Violeta y blanco',
+  'Ladrillo y hueso',
+  'Pizarra y celeste',
+  'Oro y negro',
+  'Vino y crema',
+  'Verde agua y blanco',
+];
+
+const normalizarNombre = (n: string) =>
+  n
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * El club del mundo que ya se llama así (sin mirar mayúsculas, tildes ni
+ * signos), o null. La fundación no deja repetir el nombre de un rival
+ * (P1-07): con "Unión Vecinal" fundado, la tabla tenía dos Unión Vecinal.
+ */
+export function clubConEseNombre(nombre: string): string | null {
+  const buscado = normalizarNombre(nombre);
+  if (!buscado) return null;
+  const todos = [
+    ...Object.values(DIVISION_SEEDS).flat().map((t) => t.name),
+    ...Object.values(EXPANSION_DIVISION_TEAMS).flat().map((t) => t.name),
+  ];
+  return todos.find((n) => normalizarNombre(n) === buscado) ?? null;
+}

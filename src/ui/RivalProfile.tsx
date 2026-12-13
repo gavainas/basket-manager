@@ -11,6 +11,7 @@ import { WorldPlayerLink } from './WorldPlayerLink';
 import { initials, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useTeclasModal } from './teclas';
 import { listaY } from '../game/nombres';
+import { sortedStandings } from '../game/standings';
 
 interface Props {
   state: GameState;
@@ -27,9 +28,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   const style = rivalStyleInfo(rival.style);
   const difficulty = rivalDifficulty(rival);
   const row = state.standings.find((r) => r.teamId === rival.id);
-  const sorted = [...state.standings].sort(
-    (a, b) => b.wins - a.wins || (b.pointsFor - b.pointsAgainst) - (a.pointsFor - a.pointsAgainst)
-  );
+  const sorted = sortedStandings(state);
   const position = sorted.findIndex((r) => r.teamId === rival.id) + 1;
 
   const headToHead = state.history.filter((m) => m.rivalId === rival.id);

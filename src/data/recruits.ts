@@ -3,6 +3,7 @@ import type { Rng } from '../game/rng';
 import { appearanceFromSeed } from '../game/appearance';
 import { rollBackground } from './backgrounds';
 import { apellido } from '../game/nombres';
+import { FIRST_NAMES, LAST_NAMES } from './names';
 
 // Pool de nombres para reclutas y amigos invitados. Exportado para que el
 // mundo no le ponga el mismo nombre a un rival (world.ts, nombresReservados).
@@ -54,6 +55,20 @@ function casiIgual(a: string, b: string): boolean {
   return diferencias + (a.length - i) + (b.length - j) <= 1;
 }
 
+/** Un nombre armado que no esté tomado ni tenga un apellido a una letra de otro. */
+function nombreNuevo(rng: Rng, taken: Set<string>, apellidosTomados: string[]): string {
+  for (let i = 0; i < 80; i++) {
+    const name = `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)}`;
+    const ap = apellido(name).toLowerCase();
+    if (!taken.has(name) && !apellidosTomados.some((a) => casiIgual(a, ap))) return name;
+  }
+  for (let i = 0; i < 40; i++) {
+    const name = `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)}`;
+    if (!taken.has(name)) return name;
+  }
+  return `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)} (h)`;
+}
+
 /**
  * Un recluta nuevo (amigo invitado, pibe del barrio, refuerzo de emergencia).
  * Todo sale del RNG y de `opts.taken` (los nombres que ya están en uso): antes
@@ -77,7 +92,10 @@ export function createRecruit(
   const apellidosTomados = [...taken].map((n) => apellido(n).toLowerCase());
   const free = RECRUIT_NAMES.filter((n) => !taken.has(n));
   const sinParecidos = free.filter((n) => !apellidosTomados.some((a) => casiIgual(a, apellido(n).toLowerCase())));
-  const name = rng.pick(sinParecidos.length > 0 ? sinParecidos : free.length > 0 ? free : RECRUIT_NAMES);
+  // Con los diez de la lista usados (una carrera larga los gasta), se arma uno
+  // nuevo con nombre y apellido sueltos que tampoco choque (P0-10): antes se
+  // repetía alguno de la lista y el plantel tenía dos "Emi Duarte".
+  const name = sinParecidos.length > 0 ? rng.pick(sinParecidos) : nombreNuevo(rng, taken, apellidosTomados);
   const id = `n${rng.int(0, 0xffffff).toString(36)}${rng.int(0, 0xffffff).toString(36)}`;
   const age = rng.int(20, 33);
   return {
