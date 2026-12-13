@@ -323,8 +323,32 @@ function buildReasons(
  * misma (dic 2026: "despidió a X con aplausos: partidazo" salía igual una y
  * otra vez en la misma temporada).
  */
-function rotar(state: GameState, variantes: string[]): string {
-  return variantes[(state.week + state.seasonNumber) % variantes.length];
+function rotar(state: GameState, variantes: string[], nombre?: string): string {
+  const inicio = (state.week + state.seasonNumber) % variantes.length;
+  // Con memoria (dic 2026): la rotación por fecha repetía la frase cada tres
+  // fechas, y el festejo que sale "cada tanto" caía siempre en la misma ("Batista
+  // propuso unas birras…" cuatro veces en diez partidos). Desde la variante de la
+  // fecha, la que el vestuario hace más tiempo que no dice esta temporada (o no
+  // dijo nunca). Se compara sin el nombre, que cambia de una vez a otra.
+  const ultimaVez = (v: string) => {
+    const pedazos = (nombre ? v.split(nombre) : [v]).map((x) => x.trim()).filter((x) => x.length >= 8);
+    if (pedazos.length === 0) return -1;
+    for (let i = state.history.length - 1; i >= 0; i--) {
+      if ((state.history[i].lockerRoom ?? []).some((d) => pedazos.every((x) => d.includes(x)))) return i;
+    }
+    return -1;
+  };
+  let elegida = variantes[inicio];
+  let masVieja = Infinity;
+  for (let k = 0; k < variantes.length; k++) {
+    const v = variantes[(inicio + k) % variantes.length];
+    const u = ultimaVez(v);
+    if (u < masVieja) {
+      masVieja = u;
+      elegida = v;
+    }
+  }
+  return elegida;
 }
 
 function lockerRoomNotes(
@@ -404,7 +428,7 @@ function lockerRoomNotes(
             `El grupo despidió a ${mvp.name} con aplausos: partidazo.`,
             `Cuando entró ${mvp.name} al vestuario lo recibieron aplaudiendo: partidazo.`,
             `"¡Que hable, que hable!", le pedían a ${mvp.name}. Partidazo, y lo sabe.`,
-          ])
+          ], mvp.name)
     );
   }
   if (!result.won && result.margin > 15) {
@@ -423,7 +447,7 @@ function lockerRoomNotes(
           `${n} se sentó solo en el fondo del vestuario, con la toalla en la cabeza. Perder no le entra.`,
           `${n} se fue sin bañarse y sin saludar: "mañana hablamos". No tolera perder.`,
           `${n} le dio un manotazo a la puerta del locker. La puerta ganó; él sigue sin tolerar perder.`,
-        ])
+        ], n)
       );
     }
   }
@@ -438,9 +462,9 @@ function lockerRoomNotes(
           `${host.name} organizó unas pizzas post partido. Sumó al ambiente.`,
           `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
           `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
-        ])
+        ], host.name)
       );
-      logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Organizó las pizzas post victoria para todo el grupo.');
+      logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Armó el festejo post victoria para todo el grupo.');
     }
   }
   // Un partido sin historia también deja un vestuario (dic 2026): una derrota
