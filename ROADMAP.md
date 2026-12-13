@@ -9,53 +9,78 @@ el estado del juego medido y el plan de acción completo, en
 > inventario de assets y decisiones abiertas). Lo de abajo queda como contexto hasta que se
 > reescriba esta página en la Etapa 0 del plan.
 
-## Plan de la semana (7 al 13/12/2026)
+## Plan de la semana (14 al 20/12/2026)
 
 Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agentes (Claude
 y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
-domingo. Gabi revisa cada tanto. El 7/12 se integraron los PR #41 a #52 y las ramas de
-documentación; `main` volvió a ser la base de todo.
+domingo. Gabi revisa cada tanto.
+
+**Revisión del domingo 13/12.** Se integraron a `main` los PR **#53, #54, #55, #56 y #58**
+(en ese orden, cada uno con build, tests, fuzz y sim en verde sobre el anterior; 393 tests al
+final). Se devolvió el **#57** (ver el martes). El detalle de lo que trajo cada bloque está
+en el [`CHANGELOG.md`](CHANGELOG.md).
 
 **Reglas para la tarea nocturna:** partir siempre de `main` actualizado (no apilar sobre la
 rama de la noche anterior), un PR por noche contra `main`, y tomar la tarea del día de esta
 lista antes que pulido de textos. Si la tarea del día está bloqueada, seguir con la
-siguiente y anotar el bloqueo acá abajo.
+siguiente y anotar el bloqueo acá abajo. Lo hecho va al changelog, no a esta página: acá
+sólo se anotan bloqueos y preguntas para Gabi. El bloque "Plan de la semana" lo reescribe
+la revisión del domingo; la tarea nocturna no lo reemplaza. Un cambio de regla del motor o
+de la economía (qué cobra un evento, cuándo se rompe una promesa) se declara en el PR con
+su medición, aunque nazca de un arreglo de texto.
 
 | Día | Tarea (id de `RELEASE_V1_PLAN.md` §7) |
 |---|---|
-| Mar 8 | P0-06: guardado con respaldo antes de migrar o pisar, exportar e importar a archivo, mensajes de save viejo, futuro o roto |
-| Mié 9 | P0-04: liberar jugador y tope de plantel único. P0-24: fichar con pase libre no exige caja positiva |
-| Jue 10 | P0-08: harness de 10 temporadas con el plantel propio (`sim:carreralarga`) en el CI |
-| Vie 11 | P0-11 y P0-13: el "día" del jugador entra en la fuerza; pronóstico y claves del informe con el modelo del motor |
-| Sáb 12 | P0-05: desempate por enfrentamiento directo y evaluación con el tamaño real de la liga. P0-02: el estado vivo cruza el verano |
-| Dom 13 | Revisión semanal: integrar lo que pase, cerrar lo que no, y escribir el plan de la semana siguiente |
+| Mar 15 | **Corregir el PR #57** sobre `main` actualizado (rebase o PR nuevo): (1) el asado ganado en una apuesta es gratis y hoy queda bloqueado si la caja no cubre los $110, y Finanzas lo muestra como gasto (`entraEnLaCaja`, `cajaComprometida` y `weeklyEstimate` no miran `asadoBetPrize`); (2) el costo de una acción tildada es de una sola vez, pero `cajaAlFinDeLaFase` lo multiplica por las semanas que quedan y puede pasar el encargo de caja a "en riesgo"; (3) resolver el choque de `src/ui/PartidoVivo.tsx` con el #53; (4) separar en la descripción los cambios de regla (promesas, eventos sin plata) con su medición. Cada arreglo con su test |
+| Mié 16 | **Remate de P0-06 (guardado)**: si el respaldo falla, "Nueva partida" y "Borrar" no siguen como si hubiera quedado (`startNew` en `App.tsx` y `clearSave` ignoran el resultado de `backupSave`); `restoreBackup` no pierde la partida actual si falla la segunda escritura; `saveGame` no suelta el respaldo en silencio (avisar). Tests en `tests/guardado.test.ts`. Y documentar en `design/BALANCE.md` la medición de `timeoutCutPropio` y del suplementario por tramos |
+| Jue 17 | **P0-19**: componente único de cara (reemplaza las seis), con capturas iguales a las de hoy |
+| Vie 18 | **P0-20**: retrato por capas con camiseta tintable, con capas de prueba hechas en código (sin arte nuevo); sin capas sigue el `p-*.webp` |
+| Sáb 19 | **P1-12**: emojis fuera de los textos del motor (el tipo de línea viaja como dato), con su invariante en el fuzz |
+| Dom 20 | Revisión semanal: integrar lo que pase, devolver lo que no, y escribir el plan de la semana siguiente |
 
-Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
-15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
+Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
-**Bloque del 8/12 (PR #53, para revisar):** hechos P0-06 (guardado con respaldo, archivo y
-los tres casos), P0-05 (desempate y evaluación con el tamaño de la liga), P0-27, P0-02 (el
-sponsor cruza el verano), P0-17 y P0-16 (progresión visible), P0-12, P0-14 (el minuto se
-nota), P0-10, P0-08 (`sim:carreralarga` en el CI), P0-21 (PNG fuera de `public/`), P0-23
-(el README), P1-02 (el suplementario se juega), P1-03 (texto), P1-07 (el nombre del club),
-P1-16, P1-18 y P1-20.
-Comprobados ya hechos de antes: P0-24, P0-25, P0-26, P1-19 (Quinteto y partido a
-1280×720), P1-11 (partido a 1366×768) y los atajos de P1-14. Quedan sin hacer, sin
-bloqueo pero grandes: P1-12 (emojis fuera del motor: toca el relato), P1-13 (partir el
-chunk del juego) y P1-04 (incidencias en el sim). Con eso, la semana queda adelantada: lo que sigue en la lista de la semana está
-bloqueado por decisiones (abajo).
+**Backlog P0 de la V1 (comprobado el 13/12): 18 hechas de 27.**
 
-**Bloqueado, esperando a Gabi** (preguntas concretas):
+- Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-10, P0-12, P0-14, P0-16, P0-17, P0-18,
+  P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27.
+- Sin bloqueo, en el plan de esta semana: P0-19 y P0-20.
+- Bloqueadas por una decisión de Gabi: P0-03 (D-04), P0-04 (D-05), P0-07 (D-06), P0-09
+  (D-02), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15.
+- Del P1 ya están: P1-02, P1-03, P1-04, P1-07 (el nombre), P1-11, P1-14 (teclado), P1-15,
+  P1-16, P1-18, P1-19 y P1-20. Sin bloqueo quedan P1-12 (sábado) y P1-13 (partir el chunk
+  del juego, 865 kB; el #54 propone bajarlo a P2 por ser un juego de PC que se instala:
+  decisión de Gabi). Bloqueadas: P1-08, P1-09 y P1-17 (preguntas abajo), y P1-01, P1-05,
+  P1-06 y P1-10 por sus dependencias.
 
+**Bloqueado, esperando a Gabi** (preguntas concretas, las más importantes primero):
+
+- **La caja de la primera temporada de la Carrera** (la más urgente; el detalle y las
+  perillas medidas están en "Decisiones que están en la cancha de Gabi", más abajo). Medido
+  de nuevo el 13/12 con la libreta nueva: se retiran por caja 48 de 59 clubes sin gestión.
+- **D-03 → P0-11, P0-13 y P0-15**: ¿el "día" del jugador entra en la fuerza o sale de la UI?
+  Es la que más backlog destraba (tres P0).
 - **D-05 → P0-04** (liberar jugador): ¿tope de plantel 14, 15 (el de "Reclutar") o sin tope?
   ¿Y liberar a uno cuesta clima, prestigio social o nada?
 - **D-04 → P0-03** (quiebra en el cierre): ¿un aporte de la comisión por temporada, y el
   segundo rojo seguido quiebra también en el cierre? El harness de la carrera larga muestra
   que la caja corta 5 de 12 carreras con gestión mínima y que sin gestión el club en marcha
   quiebra en la T2–T3 siempre (`design/BALANCE.md`).
+- **D-02 → P0-09**: ¿Playwright como dependencia de desarrollo para el recorrido e2e en el
+  CI? (Es una dependencia nueva: no entra sin tu visto bueno.)
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
   (El respaldo y el aviso de "save viejo" ya están.)
-- **D-03 → P0-11/P0-13**: ¿el "día" del jugador entra en la fuerza o sale de la UI?
+- **Eventos sin plata (del PR #57, devuelto)**: en nueve eventos, cuando la caja no alcanza,
+  el PR deja de cobrar a medias y escribe un desenlace alternativo con efectos nuevos (clima
+  +1 o +2, motivación +1, competitivos −3, el jugador que se va sin despedida, la multa
+  impaga que encadena `multa_duplicada`). ¿Van esos efectos, o el que no puede pagar
+  simplemente no tiene la opción?
+- **Promesas de cancha (del PR #57)**: además de no romper la titularidad la fecha en que
+  fue titular (arreglo), el PR deja de evaluar la promesa la semana en que el jugador no
+  estuvo disponible. ¿Va?
+- **D-01**: ¿la V1.0 es la versión web o ya el build de Steam? Las Opciones (P0-22) entraron
+  porque sirven igual en los dos casos; el audio (D-11) y la pantalla completa nativa
+  dependen de esta respuesta.
 - **P1-08** (promesa "no entrenar seguido"): el plan dice "si entrena con la promesa, se
   rompe", pero ir a entrenar lo decide el jugador. ¿La promesa debería hacer que falte a los
   entrenamientos sin que nadie se queje, o que la rompa el club si lo obliga?
@@ -66,71 +91,17 @@ bloqueado por decisiones (abajo).
   Vecinal. ¿Es a propósito (primer partido conocido) o se sortea el fixture por partida?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
+- **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
+  confirmación, como el botón naranja. ¿Está bien, o el cierre se pasa sólo con el mouse?
 
-**Después, en orden:** opciones y pantalla completa (P0-22, espera D-01); arquitectura de
-arte (P0-18 a P0-21); arte definitivo y armado para Steam.
-**Bloque del 9/12 (PR #54, para revisar; parte de `main`, no del #53):** la tarea del día
-(P0-04) sigue bloqueada por D-05 y P0-24 ya estaba hecha (lo comprobó el bloque del 8/12).
-Hechos: **P0-01** ("Empezar de cero" lleva a Nueva partida con modo y dificultad), la
-libreta de la Carrera con todos los puestos (la mitad de los clubes arrancaba con un puesto
-vacío por sorteo; `sim:carrera` lo mide), los bustos de pie apoyados en su línea, el relato
-que no da por parejo un cuarto recién empezado y "La semana →" en la semana tranquila.
-Comprobado ya hecho: **P1-15** (`cortoEnPlantel` y `apellidoEnEquipo`, con tests).
-Sin hacer a propósito: **P1-13** (el chunk inicial no baja de 500 kB sin cargar el motor
-aparte, que reescribe App y Portada justo donde las toca el #53; para un juego de PC que se
-instala, el beneficio es chico: propongo bajarlo a P2) y **P1-12** (toca `match.ts` y
-`relato.ts`, que el #53 cambia mucho: mejor después de integrarlo).
-**Bloque del 10/12 (PR #55, para revisar; parte de `main`, no apila sobre #53 ni #54):** la
-tarea del día (P0-08) ya está en el #53, y lo que sigue de la lista espera decisiones (D-03,
-D-05), así que el bloque fue jugar por la interfaz y leer en barridos lo que el motor escribe
-(informes de 60 partidos con tácticas al azar, 25 temporadas de vestuario, 30 de acciones de
-la semana, 400 partidos con incidencias, los ~8.000 textos del fuzz y los avisos del Tablero
-en 40 temporadas). Arreglado: el "por qué" que decía "presión" con defensa en hombre, el
-lesionado del partido que desaparecía del vestuario (y su frase según las semanas), el
-relato que escondía la última jugada al preparar un cambio, la barra de cambio que avisa el
-puesto que queda sin cubrir, el goleador rival que "nos lastimó" en un triunfo, el titular
-contento que hablaba como suplente, la charla por la cuota que terminaba "mirando la
-pizarra", el Tablero del partido terminado ("en curso", "recibe el alta" al lado de "salió
-lesionado"), el sponsor con mayúscula a mitad de frase, objetivos y lesiones con dos puntos
-encadenados, y "S0" por "Pret.". Probado combinado con #53 y #54: compila, 365 tests y el fuzz
-en 0 (sólo choca `CHANGELOG.md`, y entre #53 y #54 `tests/carrera.test.ts`, como ya decía el
-#54). Sin preguntas nuevas: las de abajo siguen abiertas.
-**Revisión del domingo 13/12 (PR de este bloque, contra `main`, para revisar).** La tarea
-nocturna no integra (la consigna de la rutina es dejar todo en PR), así que la revisión quedó
-en verificar y ordenar:
-- **Abiertos sin integrar: #53, #54, #55, #56 y #57**; `main` sigue en el 7/12.
-- **Se combinan.** En ese orden y con este PR encima: build limpio, 404 tests, fuzz en 0
-  problemas y 0 textos rotos, y `sim -- 20`, `sim:ligas -- 4 4` y `sim:carrera -- 20` en
-  verde (las corridas del CI).
-- **Choques al integrar, todos chicos:** `CHANGELOG.md` y `ROADMAP.md` (quedarse con todo);
-  `tests/carrera.test.ts` entre #53 y #54 (los dos suman un `describe` al final: cerrar
-  las llaves); `src/ui/PartidoVivo.tsx` entre #53 y #57 (la frase de la táctica: la
-  resolución está escrita en el cuerpo del #57).
-- **Jugado por la interfaz sobre esa combinación:** una T1 de Partida directa entera
-  (campeón de Oro y ascenso) y la pretemporada de la T2, con un bot. Lo encontrado está
-  arreglado en este PR, con tests: las cuatro faltas decían "falta medio partido" después
-  del 3er cuarto, "guardarlo para el final" no avisaba que el plan no lo devuelve, el
-  relato cantaba "Diez arriba" siete veces por partido, y el vestuario repetía su festejo
-  cada tres fechas.
+**Para seguir (anotado en la revisión, sin día todavía):** con pantalla completa, Esc sale
+de la pantalla completa y además es atajo del juego (falta probarlo en el navegador); la
+nota del minuto dice "los dos minutos que siguieron" también en el suplementario, donde el
+tramo dura uno; en el suplementario no corre el plan de rotación ni el cierre del DT; el
+desempate por enfrentamiento directo cuenta victorias y no porcentaje a mitad de temporada.
 
-**Plan propuesto para la semana del 14 al 20/12:**
-
-| Día | Tarea |
-|---|---|
-| Lun 14 | Integrar #53 a #57 y este PR, en ese orden (con el OK de Gabi) |
-| Mar 15 | P1-12: emojis fuera de los textos del motor (esperaba a que #53 entrara, porque toca `match.ts` y `relato.ts`) |
-| Mié 16 | P0-19: un solo componente de cara (esperaba a que #53 entrara, porque reescribe `Avatar.tsx` y `Busto.tsx`) |
-| Jue 17 | La decisión que llegue primero de la lista de abajo (D-03, D-04, D-05, D-06 o la caja de la Carrera) |
-| Vie 18 | Jugar por la interfaz la Carrera hasta la T2 sobre `main` integrado |
-| Sáb 19 | P1-13 (partir el chunk) o bajarlo a P2, como propone el #54 |
-| Dom 20 | Revisión semanal |
-
-Si `main` no se integró, las tareas del martes y del miércoles chocan con el #53: en ese
-caso conviene seguir jugando y corrigiendo lo que no toque esos archivos.
-
-**Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
-opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
-y armado para Steam.
+**Después, en orden:** lo que destraben las decisiones de arriba (P0-11 primero); P1-13 si
+no baja a P2; P1-10 (escenas en `image-set()`); arte definitivo (Etapa 5) y armado para Steam.
 
 **Arte:** no entra en la tarea nocturna. Nada de arte nuevo se integra sin aprobación
 visual de Gabi; la rama `art/72-player-portraits-preview` espera esa aprobación.
