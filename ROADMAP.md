@@ -33,6 +33,39 @@ siguiente y anotar el bloqueo acá abajo.
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha (el plan es del
 15/10 y los bloques de noviembre y diciembre cerraron varias cosas sin marcarlas).
 
+**Revisión del domingo 13/12 (PR de este bloque, contra `main`, para revisar).** La tarea
+nocturna no integra (la consigna de la rutina es dejar todo en PR), así que la revisión quedó
+en verificar y ordenar:
+- **Abiertos sin integrar: #53, #54, #55, #56 y #57**; `main` sigue en el 7/12.
+- **Se combinan.** En ese orden y con este PR encima: build limpio, 404 tests, fuzz en 0
+  problemas y 0 textos rotos, y `sim -- 20`, `sim:ligas -- 4 4` y `sim:carrera -- 20` en
+  verde (las corridas del CI).
+- **Choques al integrar, todos chicos:** `CHANGELOG.md` y `ROADMAP.md` (quedarse con todo);
+  `tests/carrera.test.ts` entre #53 y #54 (los dos suman un `describe` al final: cerrar
+  las llaves); `src/ui/PartidoVivo.tsx` entre #53 y #57 (la frase de la táctica: la
+  resolución está escrita en el cuerpo del #57).
+- **Jugado por la interfaz sobre esa combinación:** una T1 de Partida directa entera
+  (campeón de Oro y ascenso) y la pretemporada de la T2, con un bot. Lo encontrado está
+  arreglado en este PR, con tests: las cuatro faltas decían "falta medio partido" después
+  del 3er cuarto, "guardarlo para el final" no avisaba que el plan no lo devuelve, el
+  relato cantaba "Diez arriba" siete veces por partido, y el vestuario repetía su festejo
+  cada tres fechas.
+
+**Plan propuesto para la semana del 14 al 20/12:**
+
+| Día | Tarea |
+|---|---|
+| Lun 14 | Integrar #53 a #57 y este PR, en ese orden (con el OK de Gabi) |
+| Mar 15 | P1-12: emojis fuera de los textos del motor (esperaba a que #53 entrara, porque toca `match.ts` y `relato.ts`) |
+| Mié 16 | P0-19: un solo componente de cara (esperaba a que #53 entrara, porque reescribe `Avatar.tsx` y `Busto.tsx`) |
+| Jue 17 | La decisión que llegue primero de la lista de abajo (D-03, D-04, D-05, D-06 o la caja de la Carrera) |
+| Vie 18 | Jugar por la interfaz la Carrera hasta la T2 sobre `main` integrado |
+| Sáb 19 | P1-13 (partir el chunk) o bajarlo a P2, como propone el #54 |
+| Dom 20 | Revisión semanal |
+
+Si `main` no se integró, las tareas del martes y del miércoles chocan con el #53: en ese
+caso conviene seguir jugando y corrigiendo lo que no toque esos archivos.
+
 **Después, en orden:** progresión visible y entrenamiento con efecto (P0-16, P0-17);
 opciones y pantalla completa (P0-22); arquitectura de arte (P0-18 a P0-21); arte definitivo
 y armado para Steam.
