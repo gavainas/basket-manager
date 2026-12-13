@@ -30,9 +30,10 @@ import { RivalLink } from './RivalLink';
 import { USER_CLUB_ID } from '../game/world';
 import { dayLabel } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { OpcionesModal } from './OpcionesModal';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
+import { useEspacio, useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
 import './pretemporada.css';
 
 /**
@@ -301,6 +302,15 @@ function PreseasonTopbar({
   onTab,
 }: Props & { items: PsNavItem[]; tab: PsTab; onTab: (t: PsTab) => void }) {
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
+  const [opciones, setOpciones] = useState(false);
+  const pedirSalir = () =>
+    setConfirmReq({
+      title: 'Volver al menú',
+      message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
+      confirmLabel: 'Volver al menú',
+      icon: 'salir',
+      onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
+    });
   const userClub = state.world.clubs.find((c) => c.id === USER_CLUB_ID);
   // Los números eligen la parte de la pretemporada, como las secciones de la
   // temporada (nov 2026, UI_V2_PENDIENTES §3). Escape no hace nada: acá no
@@ -357,23 +367,16 @@ function PreseasonTopbar({
         </nav>
 
         <div className="spacer" />
-        <button
-          className="salir"
-          title="Volver al menú"
-          onClick={() =>
-            setConfirmReq({
-              title: 'Volver al menú',
-              message: 'La partida queda guardada automáticamente: retomás cuando quieras.',
-              confirmLabel: 'Volver al menú',
-              icon: 'salir',
-              onConfirm: () => dispatch({ type: 'QUIT_TO_MENU' }),
-            })
-          }
-        >
+        <button className="salir opciones" title="Opciones: pantalla completa, movimiento y teclado" aria-label="Opciones" onClick={() => setOpciones(true)}>
+          <Icon name="ajustes" size={17} />
+          <span className="salir-txt">Opciones</span>
+        </button>
+        <button className="salir" title="Volver al menú" onClick={pedirSalir}>
           <Icon name="salir" size={17} />
           Salir
         </button>
       </div>
+      {opciones && enElCuerpo(<OpcionesModal onClose={() => setOpciones(false)} onSalir={pedirSalir} />)}
       {enElCuerpo(<ConfirmDialog req={confirmReq} onClose={() => setConfirmReq(null)} />)}
     </header>
   );
@@ -422,6 +425,13 @@ function PreseasonRecursos({ state, dispatch }: Props) {
     });
   };
 
+  const avanzar = () => (isLastWeek ? cerrar() : dispatch({ type: 'PS_ADVANCE' }));
+  /* Espacio pasa de semana (o cierra la lista, con la misma pregunta si hay
+     riesgos) sólo con las gestiones gastadas: con alguna sin usar, pasar es
+     tirarla, y eso se decide con el mouse (como "La semana" de la temporada,
+     donde Espacio tampoco elige por vos). */
+  useEspacio(ps.gestionesLeft === 0 ? avanzar : null);
+
   return (
     <footer className="recursos">
       <div className="recursos-inner">
@@ -454,16 +464,19 @@ function PreseasonRecursos({ state, dispatch }: Props) {
               las gestiones que quedan sin usar, que no se guardan (dic 2026:
               en la Carrera se podía pasar la semana 1 con las tres gestiones
               y nadie confirmado sin enterarse de lo que se perdía). */}
-          <span className={`s${!isLastWeek && ps.gestionesLeft > 0 ? ' warn' : ''}`}>
+          <span className={`s${ps.gestionesLeft > 0 ? ' warn' : ''}`}>
             {isLastWeek
-              ? 'Se cierra la lista y se paga la inscripción'
+              ? ps.gestionesLeft > 0
+                ? `${ps.gestionesLeft === 1 ? 'Queda 1 gestión sin usar' : `Quedan ${ps.gestionesLeft} gestiones sin usar`}: al cerrar se pierden. Se cierra la lista y se paga la inscripción`
+                : 'Se cierra la lista y se paga la inscripción'
               : ps.gestionesLeft > 0
                 ? `${ps.gestionesLeft === 1 ? 'Queda 1 gestión sin usar' : `Quedan ${ps.gestionesLeft} gestiones sin usar`}: no se guardan. Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento`
                 : `Pasar cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento; las gestiones se renuevan`}
           </span>
           <button
             className="avanzar primary v1-cta"
-            onClick={() => (isLastWeek ? cerrar() : dispatch({ type: 'PS_ADVANCE' }))}
+            title={ps.gestionesLeft === 0 ? 'Tecla Espacio' : undefined}
+            onClick={avanzar}
           >
             {isLastWeek ? 'Cerrar la lista e inscribir →' : `Pasar a la semana ${ps.week + 1} →`}
           </button>

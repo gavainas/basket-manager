@@ -721,6 +721,8 @@
 .semana-v1 .sem-slot.lleno .sem-cara,
 .semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: sem-entra 240ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
 @media (prefers-reduced-motion: reduce) {
-  .semana-v1 .sem-slot.lleno .sem-cara,
-  .semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: none; }
+  :root:not(.mas-movimiento) .semana-v1 .sem-slot.lleno .sem-cara,
+  :root:not(.mas-movimiento) .semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: none; }
 }
+:root.menos-movimiento .semana-v1 .sem-slot.lleno .sem-cara,
+:root.menos-movimiento .semana-v1 .sem-suplente:not(.vacio) .sem-cara { animation: none; }

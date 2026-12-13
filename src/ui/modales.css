@@ -802,3 +802,76 @@ button.ficha-mas:focus-visible { outline: 2px solid var(--accent); outline-offse
   .modal.negociacion .options > button:not(.primary):not(.danger):not(.ghost) { padding-left: 0.9rem; }
   .modal.negociacion .options > button::before { display: none; }
 }
+
+/* ---------- Opciones (P0-22, dic 2026) ----------
+   El diálogo de confirmar con una planilla de interruptores y los atajos de
+   teclado abajo. Sin naranja salvo "Listo". */
+.modal.opciones { max-width: 540px; width: 100%; padding: 1.5rem 1.7rem 1.3rem; }
+.modal.opciones h2 { font: 700 1.55rem / 1.05 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; margin: 0; }
+.opc-planilla { margin: 1rem 0 0.4rem; display: grid; }
+.opc-fila {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--linea-suave);
+}
+.opc-fila:first-child { border-top: 1px dashed var(--linea-suave); }
+.opc-texto { flex: 1; display: grid; gap: 0.2rem; }
+.opc-titulo { font: 700 1.08rem var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; color: var(--text); }
+.opc-bajada { font-size: 0.92rem; line-height: 1.4; color: var(--text-dim); }
+.opc-switch {
+  flex: none;
+  position: relative;
+  width: 4.6rem;
+  height: 2.1rem;
+  padding: 0 0.6rem 0 2.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(4, 16, 26, 0.6);
+  color: var(--text-dim);
+  font: 700 0.9rem var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.opc-switch-perilla {
+  position: absolute;
+  left: 0.3rem;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.75rem;
+  border-radius: 50%;
+  background: var(--text-faint);
+  transition: left 0.15s, background 0.15s;
+}
+.opc-switch.on { background: var(--accent); border-color: var(--accent); color: #fff; padding: 0 2.2rem 0 0.6rem; }
+.opc-switch.on .opc-switch-perilla { left: calc(100% - 1.8rem); background: #fff; }
+.opc-switch:disabled { opacity: 0.45; }
+.opc-sub {
+  margin: 1.1rem 0 0.5rem;
+  font: 600 0.85rem var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.opc-atajos { margin: 0 0 1.2rem; display: grid; gap: 0.35rem; }
+.opc-atajo { display: grid; grid-template-columns: 5.2rem 1fr; align-items: baseline; gap: 0.6rem; }
+.opc-atajo dt { margin: 0; }
+.opc-atajo dd { margin: 0; font-size: 0.93rem; color: var(--text-dim); }
+.opc-atajo kbd {
+  display: inline-block;
+  font: 600 0.82rem var(--font-display);
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  color: var(--text);
+  background: rgba(4, 16, 26, 0.5);
+}
+.confirmar-botones .opc-salir { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: auto; }

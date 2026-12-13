@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-
-/** Quien pidió menos movimiento en el sistema operativo, no lo recibe. */
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+import { menosMovimiento as reducedMotion } from './opciones';
 
 /**
  * Un número que sube (o baja) número a número hasta el valor nuevo, en vez de
  * saltar de golpe: es el marcador del partido, y es la primera de las cinco
  * animaciones de T5. Mientras cuenta lleva la clase `contando`, que en CSS
- * hace latir el número una vez. Con `prefers-reduced-motion` salta directo.
+ * hace latir el número una vez. Con menos movimiento (las Opciones o el sistema) salta directo.
  */
 export function CountUp({ value, duration = 600, className = '' }: { value: number; duration?: number; className?: string }) {
   const [shown, setShown] = useState(value);

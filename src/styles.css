@@ -465,6 +465,13 @@ button:focus-visible,
   gap: 0.35rem;
 }
 
+/* En el celular, Opciones queda en su ícono: con el nombre empujaba a Salir a
+   otro renglón. */
+@media (max-width: 900px) {
+  .topbar .salir.opciones { padding: 0.4rem 0.6rem; }
+  .topbar .salir.opciones .salir-txt { display: none; }
+}
+
 .topbar .salir:hover:not(:disabled) {
   background: var(--sec-ajustes);
   border-color: var(--sec-ajustes);
@@ -2561,16 +2568,28 @@ button.mini.on {
 
 /* Quien pidió menos movimiento, no lo recibe: ni estas cinco ni las que ya
    había (el pop del marcador, las alertas, las transiciones de hover). */
+/* Las Opciones (dic 2026) pueden pedir menos movimiento aunque el sistema no lo
+   pida (`.menos-movimiento` en el <html>) o dejarlo pasar aunque lo pida
+   (`.mas-movimiento`). Ver src/ui/opciones.ts. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not(.mas-movimiento) *,
+  :root:not(.mas-movimiento) *::before,
+  :root:not(.mas-movimiento) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+:root.menos-movimiento *,
+:root.menos-movimiento *::before,
+:root.menos-movimiento *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* ---------- Modo celular: la página vuelve a scrollear (sep 2026) ---------- */
