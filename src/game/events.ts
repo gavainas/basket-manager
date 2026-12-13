@@ -16,6 +16,7 @@ import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
+import { deSponsor, sponsorEnFrase } from './sponsors';
 
 export interface EventOptionDef {
   label: string;
@@ -2703,7 +2704,7 @@ export const EVENTS: EventDef[] = [
     weight: 5,
     canFire: (s) => !!s.sponsor && actives(s).length < 15,
     text: (s) =>
-      `${s.sponsor!.name} manda un mensaje con foto: "Mi hijo tiene veinte años, mide uno noventa y juega más o menos. ¿Lo pueden probar? Es por los pibes, no por la plata". La plata, igual, la pone él.`,
+      `El dueño ${deSponsor(s.sponsor!.name)} manda un mensaje con foto: "Mi hijo tiene veinte años, mide uno noventa y juega más o menos. ¿Lo pueden probar? Es por los pibes, no por la plata". La plata, igual, la pone él.`,
     options: () => [
       { label: 'Sumarlo al plantel', hint: 'El sponsor pone más; alguno cuenta minutos' },
       { label: 'Que entrene con el grupo, sin ficha', hint: 'Queda bien con todos y no compromete nada' },
@@ -2715,7 +2716,7 @@ export const EVENTS: EventDef[] = [
         const kid = createRecruit(rng, { minTechnique: 30, maxTechnique: 46, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
         kid.age = 20;
         kid.height = 190;
-        kid.description = `El hijo del dueño de ${sp.name}. Juega más o menos, como dijo el padre, y nunca falta.`;
+        kid.description = `El hijo del dueño ${deSponsor(sp.name)}. Juega más o menos, como dijo el padre, y nunca falta.`;
         kid.commitment = rng.int(70, 90);
         s.players.push(kid);
         sp.weekly = Math.min(BALANCE.economy.sponsorMaxWeekly, sp.weekly + 15);
@@ -2726,7 +2727,7 @@ export const EVENTS: EventDef[] = [
       if (opt === 1) {
         s.club.socialClimate = clamp(s.club.socialClimate + 1);
         later(s, 2, {
-          text: `El hijo de ${sp.name} dejó de venir a entrenar: "mucho para mí". El padre lo entendió y sigue poniendo.`,
+          text: `El hijo del dueño ${deSponsor(sp.name)} dejó de venir a entrenar: "mucho para mí". El padre lo entendió y sigue poniendo.`,
           tone: 'neutral',
         });
         return 'Entrenó con el grupo el martes y el jueves. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.';
@@ -2734,11 +2735,11 @@ export const EVENTS: EventDef[] = [
       if (rng.chance(0.4)) {
         s.sponsor = null;
         s.sponsorWeeks = 0;
-        s.news.unshift({ week: s.week, text: `${sp.name} cortó el aporte: "Si no hay lugar para mi hijo, no hay lugar para mi plata". Se fue el sponsor.`, tone: 'bad' });
-        return `Le dijiste que no con todas las buenas palabras. Al día siguiente ${sp.name} cortó el contrato. Las buenas palabras no alcanzaron.`;
+        s.news.unshift({ week: s.week, text: `El dueño ${deSponsor(sp.name)} cortó el aporte: "Si no hay lugar para mi hijo, no hay lugar para mi plata". Se fue el sponsor.`, tone: 'bad' });
+        return `Le dijiste que no con todas las buenas palabras. Al día siguiente, ${sponsorEnFrase(sp.name)} cortó el contrato. Las buenas palabras no alcanzaron.`;
       }
       sp.weekly = Math.max(30, sp.weekly - 10);
-      return `Le dijiste que no. ${sp.name} se lo tomó como un padre: con una semana de silencio y el aporte recortado a $${sp.weekly}.`;
+      return `Le dijiste que no. El dueño ${deSponsor(sp.name)} se lo tomó como un padre: con una semana de silencio y el aporte recortado a $${sp.weekly}.`;
     },
   },
   {

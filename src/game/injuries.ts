@@ -39,7 +39,7 @@ export function pickByFragility<T extends { id: string; age: number }>(players: 
 
 export const MATCH_INJURY_NOTES = [
   'cayó mal después de una bandeja y el tobillo dijo basta.',
-  'se tomó el isquio corriendo una contra: sintió el pinchazo.',
+  'se tomó el isquio corriendo una contra y sintió el pinchazo.',
   'chocó en la lucha por un rebote y quedó sentido el hombro.',
   'pisó un pie ajeno bajo el aro y se dobló el tobillo.',
   'sintió un tirón en la pantorrilla al volver a defender.',

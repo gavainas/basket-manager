@@ -377,6 +377,10 @@ const patrones = [
   // "No te alcanza la caja (necesitás $0)": el pase libre no pide caja (P0-24, dic 2026).
   ['pide caja para algo gratis', /necesit[aá]s \$0\b|\(\$0\)/],
   ['momento clave que repite su cuarto', /^(1er|2do|3er|4to) cuarto: .*\b(en el|del) \1 cuarto/i],
+  // "Al día siguiente La inmobiliaria Techera cortó el contrato": el sponsor a mitad de frase va en minúscula (dic 2026).
+  // "Objetivo de la comisión incumplido: Juntar al plantel: 1 asado…": el objetivo va entre comillas (dic 2026).
+  ['objetivo de la comisión sin comillas', /objetivo: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b|incumplido: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b/],
+  ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {

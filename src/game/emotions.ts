@@ -31,6 +31,11 @@ export interface EmotionContext {
   /** Salió del partido antes de tiempo (resentido, lesionado, expulsado): sus pocos minutos no son una decisión del DT. */
   salioAntes?: boolean;
   /**
+   * Se lesionó en este partido y se pierde las próximas fechas (dic 2026): antes
+   * quedaba fuera del vestuario del informe, como si no hubiera venido.
+   */
+  semanasDeLesion?: number;
+  /**
    * Fue el último partido del club en la temporada (la semifinal perdida, la
    * final): nadie dice "semana que viene, más" ni "a revisarlo el martes".
    */
@@ -50,6 +55,7 @@ const LABELS: Record<PlayerEmotion, string> = {
   // "Molesto" es el ESTADO accionable (status); acá recién está masticando.
   molesto_minutos: 'Masticando bronca por sus minutos',
   decepcionado: 'Decepcionado consigo',
+  lesionado: 'Lesionado en el partido',
 };
 
 /** Hash estable para elegir una frase distinta por jugador y semana. */
@@ -118,6 +124,8 @@ function causeOf(e: PlayerEmotion, ctx: EmotionContext): GrievanceCause | undefi
 }
 
 function pickEmotion(p: Player, ctx: EmotionContext): PlayerEmotion {
+  // El que se rompió en el partido habla de eso, gane o pierda el equipo.
+  if (ctx.semanasDeLesion && ctx.semanasDeLesion > 0) return 'lesionado';
   const wantsMinutes =
     p.personality === 'protagonista' || p.expectedRole === 'titular' || ctx.promisedMinutes;
 
@@ -180,6 +188,39 @@ function moodText(
     );
   const weeks = ctx.grievanceWeeks ?? 0;
   switch (e) {
+    case 'lesionado': {
+      const semanas = ctx.semanasDeLesion ?? 0;
+      // Cuánto le falta lo dice el motor: "un par de semanas" con una sola de
+      // baja, o "me pierdo una fecha" después de la final, no cierran.
+      if (ctx.finDeTemporada)
+        return pick(
+          ctx.won
+            ? ['"Lo festejo rengueando, pero lo festejo. Tengo todo el verano para curarme."']
+            : [
+                '"Terminar el año rengueando… Bueno, tengo todo el verano para curarme."',
+                '"Me voy con hielo en la pierna y la cabeza en lo que se escapó. Ya va a pasar."',
+              ]
+        );
+      return pick([
+        ...(semanas >= 3
+          ? [
+              '"Sentí el pinchazo y ya sabía. Va para largo: me toca mirarlos desde afuera un rato."',
+              '"Lo que más me jode es dejarlos cortos justo ahora. Voy a volver, eso téngalo claro."',
+            ]
+          : semanas === 2
+            ? [
+                '"Fue un pinchazo. Hielo, paciencia y en un par de semanas estoy."',
+                '"Justo ahora que venía bien. Bueno, a la camilla y a volver rápido."',
+              ]
+            : [
+                '"Fue un pinchazo, nada más. Me pierdo una fecha y vuelvo."',
+                '"Justo ahora que venía bien. Unos días de hielo y estoy."',
+              ]),
+        ...(ctx.won
+          ? ['"Ganamos, que es lo que importa. Yo ahora me voy con la bolsa de hielo."', '"Me voy rengueando pero contento: la sacamos igual."']
+          : ['"Encima de perder, esto. Qué noche, por favor."', '"Perder ya duele. Perder y salir rengueando, el doble."']),
+      ]);
+    }
     case 'euforico':
       return ctx.bigGame
         ? voiced(EUFORICO_GRANDE, [
@@ -210,13 +251,24 @@ function moodText(
         '"Después me duele todo, pero ahora no lo siento."',
       ]);
     case 'contento':
+      // El que jugó casi todo no habla como el que entró del banco (dic 2026:
+      // titulares de 35 minutos decían "Entré, defendí y ayudé" o "Los minutos
+      // que me dieron los aproveché").
       return pick([
-        '"Entré, defendí y ayudé al equipo. Buen triunfo."',
-        '"Cumplí con lo mío y nos llevamos el partido. Bien ahí."',
+        ...(ctx.minutes >= 25
+          ? [
+              '"Cumplí con lo mío y nos llevamos el partido. Bien ahí."',
+              '"Jugué casi todo y ganamos. El cansancio, ganando, ni se siente."',
+              '"Hoy se laburó en serio, de punta a punta. Ganado con justicia."',
+              '"Me tocó bancar muchos minutos y salió bien. A seguir así."',
+            ]
+          : [
+              '"Entré, defendí y ayudé al equipo. Buen triunfo."',
+              '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
+              '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
+              '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
+            ]),
         '"Buen clima, buen partido. Así dan ganas de venir a entrenar."',
-        '"Sumé mis minutos, aporté lo mío y ganamos. No pido más nada."',
-        '"De a poco me voy soltando. Y si el equipo gana, todo vale doble."',
-        '"Los minutos que me dieron los aproveché. Es lo que hay que hacer."',
         ...(ctx.huboLesion ? [] : ['"Salimos todos enteros y ganamos. ¿Qué más querés?"']),
       ]);
     case 'conforme':
