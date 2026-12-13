@@ -397,3 +397,41 @@ describe('nadie repite su frase en la temporada (dic 2026)', () => {
     expect(repetidas).toBeLessThanOrEqual(10);
   });
 });
+
+describe('el vestuario del informe no repite su festejo (dic 2026)', () => {
+  it('las frases con variantes (el festejo, el aplauso a la figura, la bronca del competitivo) no se repiten hasta agotarlas', () => {
+    // Plantillas sin el nombre: "Batista propuso unas birras…" salía cuatro veces en diez partidos.
+    const PLANTILLAS = [
+      /organizó unas pizzas post partido/,
+      /armó la juntada en la cantina/,
+      /propuso unas birras en el bar de la esquina/,
+      /despidió a .* con aplausos: partidazo/,
+      /lo recibieron aplaudiendo: partidazo/,
+      /"¡Que hable, que hable!"/,
+      /pateó un bolso/,
+      /con la toalla en la cabeza/,
+      /se fue sin bañarse y sin saludar/,
+      /manotazo a la puerta del locker/,
+      /^Ganada en la hora/,
+      /^Ganada en la última/,
+      /^En la hora y con el corazón en la boca/,
+    ];
+    // Cada grupo tiene tres o cuatro variantes: hasta agotarlas, ninguna se repite.
+    const GRUPOS = [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9], [10, 11, 12]];
+    let vistas = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = partidaNueva(seed);
+      let guard = 0;
+      while (s.phase !== 'seasonEnd' && s.phase !== 'gameOver' && guard++ < 30) s = jugarFecha(s);
+      const usos = PLANTILLAS.map(() => 0);
+      for (const m of s.history) for (const linea of m.lockerRoom) PLANTILLAS.forEach((re, i) => { if (re.test(linea)) usos[i] += 1; });
+      for (const g of GRUPOS) {
+        const total = g.reduce((t, i) => t + usos[i], 0);
+        vistas += total;
+        // Con `total` apariciones y `g.length` variantes, ninguna sale más de ceil(total / variantes) veces.
+        for (const i of g) expect(usos[i], `semilla ${seed}, ${PLANTILLAS[i]}`).toBeLessThanOrEqual(Math.ceil(total / g.length));
+      }
+    }
+    expect(vistas).toBeGreaterThan(10);
+  });
+});

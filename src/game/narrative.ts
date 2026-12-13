@@ -337,9 +337,13 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
       kind: 'cuatro_faltas',
       playerId: p.id,
       playerName: p.name,
-      text: `${p.name} ya tiene cuatro faltas y falta medio partido. Una más y se va.${esRef ? ' Es tu referencia.' : ''}`,
+      // Sale tras el 2° o el 3° cuarto (dic 2026): después del 3° decía
+      // "falta medio partido" con un solo cuarto por jugar.
+      text: `${p.name} ya tiene cuatro faltas y ${qIndex >= 2 ? 'queda todo el último cuarto' : 'falta medio partido'}. Una más y se va.${esRef ? ' Es tu referencia.' : ''}`,
       options: [
-        { label: 'Sacarlo y guardarlo para el final', hint: 'Descansa ahora. Lo ponés cuando quieras.' },
+        // El plan y el DT no lo devuelven (ver `heldOut`): vuelve sólo con un
+        // cambio a mano, y simulando no vuelve. La pista lo dice (dic 2026).
+        { label: 'Sacarlo y guardarlo para el final', hint: 'Descansa ahora y vuelve cuando lo metas vos: el plan de cambios no lo pone.' },
         { label: 'Dejarlo, que juegue con cuidado', hint: 'Defiende más blando: el rival anota un poco más. La quinta puede caer igual.' },
         { label: 'Dejarlo a full', hint: 'Rinde entero, pero la quinta está a un manotazo.' },
       ],
