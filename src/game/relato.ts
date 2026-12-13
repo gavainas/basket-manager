@@ -89,6 +89,20 @@ const REPITE = ['Otra vez {n}.', '{n} de nuevo.', 'Insiste {n}: {p} más.'];
  * que el motor ya calculó, así que nunca afirma nada que no haya pasado; y
  * calla cuando no hay nada que contar, que es la mayoría de las veces.
  */
+/**
+ * Lo que el relato ya cantó de la diferencia (dic 2026): "Diez arriba" salía
+ * cada vez que la ventaja volvía a 10 (siete veces en un partido que se jugó
+ * entre 8 y 12). Se canta una vez y vuelve a cantarse sólo si la diferencia
+ * bajó antes a 5 o menos. Cruza los tramos y los cuartos.
+ */
+interface MemoDelMarcador {
+  arriba: boolean;
+  abajo: boolean;
+}
+
+/** Hasta cuánto tiene que achicarse la diferencia para volver a cantar los diez. */
+const DIEZ_SE_OLVIDA = 5;
+
 function notaDelMarcador(
   antes: number,
   ahora: number,
@@ -96,16 +110,23 @@ function notaDelMarcador(
   lado: 'nosotros' | 'rival',
   f: number,
   a: number,
-  rng: Rng
+  rng: Rng,
+  memo: MemoDelMarcador
 ): string | undefined {
+  if (ahora <= DIEZ_SE_OLVIDA) memo.arriba = false;
+  if (ahora >= -DIEZ_SE_OLVIDA) memo.abajo = false;
+  const diezArriba = ahora >= 10 && antes < 10 && !memo.arriba;
+  const diezAbajo = ahora <= -10 && antes > -10 && !memo.abajo;
+  if (ahora >= 10 && antes < 10) memo.arriba = true;
+  if (ahora <= -10 && antes > -10) memo.abajo = true;
   const nuestra = lado === 'nosotros';
   // En un partido parejo el empate se repite mucho: no se canta siempre.
   if (ahora === 0) return rng.chance(0.7) ? rng.pick([`Partido igualado: ${f}-${a}.`, 'Quedamos iguales.', 'Todo igual.']) : undefined;
   if (antes < 0 && ahora > 0) return rng.pick([`Damos vuelta el partido: ${f}-${a}.`, 'Pasamos al frente.']);
   if (antes > 0 && ahora < 0) return rng.pick([`Se ponen arriba: ${f}-${a}.`, 'Nos pasan en el marcador.']);
   if (racha >= 7) return nuestra ? `Parcial nuestro de ${racha} sin respuesta.` : `Parcial de ${racha} del rival.`;
-  if (ahora >= 10 && antes < 10) return 'Diez arriba: el partido se acomoda.';
-  if (ahora <= -10 && antes > -10) return 'Diez abajo: se hace cuesta arriba.';
+  if (diezArriba) return 'Diez arriba: el partido se acomoda.';
+  if (diezAbajo) return 'Diez abajo: se hace cuesta arriba.';
   if (Math.abs(ahora) === 1 && rng.chance(0.4)) return nuestra ? 'Queda todo en un punto.' : 'Nos dejan a un punto.';
   if (racha >= 5 && rng.chance(0.5)) return nuestra ? `Van ${racha} seguidos nuestros.` : `Van ${racha} seguidos de ellos.`;
   return undefined;
@@ -158,7 +179,8 @@ function jugadasDelReparto(
   largo: number,
   base: number,
   f0: number,
-  a0: number
+  a0: number,
+  memo: MemoDelMarcador
 ): { jugadas: Jugada[]; f: number; a: number } {
   const rng = new Rng(seedFromString(seed));
   const nombreDe = (id: string) => state.players.find((p) => p.id === id)?.name ?? '';
@@ -234,7 +256,7 @@ function jugadasDelReparto(
     // Con prefijo la frase sigue: en minúscula, salvo que arranque con el
     // apellido ("…, Cardozo suma uno más", no "…, cardozo suma uno más").
     const texto = contra ? contra + (frase.startsWith(e.quien) ? frase : frase[0].toLowerCase() + frase.slice(1)) : frase;
-    const sub = notaDelMarcador(antes, f - a, racha, e.lado, f, a, rng);
+    const sub = notaDelMarcador(antes, f - a, racha, e.lado, f, a, rng, memo);
     ultimoAutor = autor;
     jugadas.push({ minuto: `${minutoDe(t)}'`, t, marcador: `${f}-${a}`, f, a, lado: e.lado, pts: e.pts, quienId: e.quienId, texto, sub });
   });
@@ -250,6 +272,14 @@ function jugadasDelReparto(
  * guardadas antes de este relato).
  */
 export function jugadasDelCuarto(state: GameState, live: LiveMatchState, qIndex: number): Jugada[] {
+  // Lo que ya se cantó de la diferencia viene de los cuartos anteriores: se
+  // recorren en orden con la misma memoria (son pocas canastas por cuarto).
+  const memo: MemoDelMarcador = { arriba: false, abajo: false };
+  for (let k = 0; k < qIndex; k++) jugadasConMemo(state, live, k, memo);
+  return jugadasConMemo(state, live, qIndex, memo);
+}
+
+function jugadasConMemo(state: GameState, live: LiveMatchState, qIndex: number, memo: MemoDelMarcador): Jugada[] {
   const q = cuartoN(live, qIndex);
   if (!q || !q.box) return [];
   const base = arranqueDelCuarto(live, qIndex);
@@ -259,7 +289,7 @@ export function jugadasDelCuarto(state: GameState, live: LiveMatchState, qIndex:
 
   if (!q.tramos || q.tramos.length === 0) {
     const r: Reparto = { box: q.box, onCourt: q.onCourt ?? [], against: q.against, rivalBox: rivalQuarterBox(state, live, qIndex), notas: [] };
-    return jugadasDelReparto(state, live, r, `${claveBase}:${q.for}:${q.against}`, base, largo, base, antes.f, antes.a).jugadas;
+    return jugadasDelReparto(state, live, r, `${claveBase}:${q.for}:${q.against}`, base, largo, base, antes.f, antes.a, memo).jugadas;
   }
 
   const largoTramo = largoDelTramo(q);
@@ -268,7 +298,7 @@ export function jugadasDelCuarto(state: GameState, live: LiveMatchState, qIndex:
   let a = antes.a;
   q.tramos.forEach((t, k) => {
     const r: Reparto = { box: t.box, onCourt: t.onCourt, against: t.against, rivalBox: rivalTramoBox(state, live, qIndex, k), notas: t.notes ?? [], defensaRival: t.rivalDefense };
-    const out = jugadasDelReparto(state, live, r, `${claveBase}:${k}:${t.for}:${t.against}`, base + k * largoTramo, largoTramo, base, f, a);
+    const out = jugadasDelReparto(state, live, r, `${claveBase}:${k}:${t.for}:${t.against}`, base + k * largoTramo, largoTramo, base, f, a, memo);
     todas.push(...out.jugadas);
     f = out.f;
     a = out.a;

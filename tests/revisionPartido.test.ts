@@ -131,3 +131,30 @@ describe('regresiones de la partida observada', () => {
     expect(r.comment).toMatch(/^Lo mejor de una noche floja del equipo: 6 puntos, 1 rebote y 1 asistencia en 20 minutos\.$/);
   });
 });
+
+describe('los diez de diferencia se cantan una vez (dic 2026)', () => {
+  it('"Diez arriba" o "Diez abajo" sólo vuelve a salir si antes la diferencia bajó a 5 o menos, también entre cuartos', () => {
+    let cantos = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = resolverEventos(partidaNueva(seed));
+      for (const action of [{ type: 'CONFIRM_ACTIONS', timing: 'temprana' }, { type: 'PROCEED_TO_LINEUP' }, { type: 'AUTO_LINEUP' }, { type: 'START_MATCH' }] as const) s = paso(s, action);
+      s = jugarPartidoEntero(s);
+      const jugadas = s.live!.quarters.flatMap((_q, i) => jugadasDelCuarto(s, s.live!, i)).filter((j) => !j.tipo);
+      let ultimo: 'arriba' | 'abajo' | null = null;
+      let seAchico = true;
+      for (const j of jugadas) {
+        const dif = j.f - j.a;
+        if (ultimo === 'arriba' && dif <= 5) seAchico = true;
+        if (ultimo === 'abajo' && dif >= -5) seAchico = true;
+        const canto = /Diez arriba/.test(j.sub ?? '') ? 'arriba' : /Diez abajo/.test(j.sub ?? '') ? 'abajo' : null;
+        if (!canto) continue;
+        cantos += 1;
+        if (canto === ultimo) expect(seAchico, `semilla ${seed}, ${j.minuto} ${j.marcador}`).toBe(true);
+        ultimo = canto;
+        seAchico = false;
+      }
+    }
+    // Se sigue cantando: sólo deja de repetirse.
+    expect(cantos).toBeGreaterThan(5);
+  });
+});

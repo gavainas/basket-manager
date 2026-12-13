@@ -218,3 +218,27 @@ describe('el roce con juez severo es roja directa, no "segunda técnica" (dic 20
     expect(rojas).toBeGreaterThan(0);
   });
 });
+
+describe('las cuatro faltas dicen cuánto falta (dic 2026)', () => {
+  it('después del 2° cuarto "falta medio partido"; después del 3°, queda el último cuarto', () => {
+    const base = hastaElPartido(11);
+    const onCourt = base.players.filter((p) => base.live!.onCourt.includes(p.id));
+    const vistos = { 1: 0, 2: 0 };
+    for (const qIndex of [1, 2] as const) {
+      for (let seed = 1; seed <= 400; seed++) {
+        const live = { ...base.live!, defense: 'presion' as const, pendingIncident: null };
+        rollRefIncident(base, live, onCourt, qIndex, new Rng(seed));
+        const inc = live.pendingIncident as PendingRefIncident | null;
+        if (inc?.kind !== 'cuatro_faltas') continue;
+        vistos[qIndex] += 1;
+        if (qIndex === 1) expect(inc.text).toContain('falta medio partido');
+        else {
+          expect(inc.text).not.toContain('medio partido');
+          expect(inc.text).toContain('último cuarto');
+        }
+      }
+    }
+    expect(vistos[1]).toBeGreaterThan(0);
+    expect(vistos[2]).toBeGreaterThan(0);
+  });
+});
