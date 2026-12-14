@@ -43,7 +43,8 @@ import {
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
 import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
-import type { DefenseTactic, GameState, LineupPreset, Player, Position, WorldPlayer } from '../game/types';
+import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
+import { claveNota, textoNota, tipoNota } from '../game/notas';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Cara } from './Busto';
@@ -152,9 +153,10 @@ function CanchaLineas() {
   );
 }
 
-/** Notas de cambios para el filtro "Cambios": entradas, salidas, el plan, el DT, la lesión. */
-function esDeCambios(n: string): boolean {
-  return /cambio|entra |plan de cambios|unidad|cerradores|titulares|movió el banco|descansa|🕘|🚑|📋/i.test(n);
+/** Notas de cambios para el filtro "Cambios": entradas, salidas, el plan, el DT, la lesión, la pizarra, el que llegó. */
+function esDeCambios(n: Nota): boolean {
+  const tipo = tipoNota(n);
+  return tipo === 'llegada' || tipo === 'lesion' || tipo === 'pizarra' || /cambio|entra |plan de cambios|unidad|cerradores|titulares|movió el banco|descansa/i.test(textoNota(n));
 }
 
 /** Qué hacer contra cada defensa del rival: la pista corta, al lado de la defensa que le viste. */
@@ -473,7 +475,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const coldStreak = enDescanso && !live.finished && lastQ !== null && lastDiff <= -6;
   const comebackMode = enDescanso && !live.finished && played.length > 0 && diff <= -BALANCE.liveMatch.comebackDeficit;
   const holdMode = enDescanso && !live.finished && played.length > 0 && diff >= BALANCE.liveMatch.comebackDeficit;
-  const injuryNote = enDescanso ? (lastQ?.notes.find((n) => n.startsWith('🚑')) ?? null) : null;
+  const injuryNote = enDescanso ? (lastQ?.notes.find((n) => tipoNota(n) === 'lesion') ?? null) : null;
 
   const segundosReloj = reloj ? Math.floor(Math.min(relojFin, reloj.t) * 60 + 1e-6) : 0;
   const tiempoReloj = `${Math.floor(segundosReloj / 60)}:${String(segundosReloj % 60).padStart(2, '0')}`;
@@ -1114,8 +1116,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   // en su minuto). "Puntos" muestra sólo las canastas;
                   // "Cambios", sólo las entradas y salidas; "Todo", todo.
                   const jugadas = jugadasDe(i).filter((j) => (filtro === 'puntos' ? !j.tipo : filtro === 'cambios' ? j.tipo === 'cambio' : true));
-                  const enTramos = new Set((q.tramos ?? []).flatMap((t) => t.notes ?? []));
-                  const notasDelCuarto = q.notes.filter((n) => !enTramos.has(n));
+                  // Por clave (texto y tipo): después de cargar la partida, la
+                  // misma nota del cuarto y del tramo ya no es el mismo objeto.
+                  const enTramos = new Set((q.tramos ?? []).flatMap((t) => t.notes ?? []).map(claveNota));
+                  const notasDelCuarto = q.notes.filter((n) => !enTramos.has(claveNota(n)));
                   const notas = enVivo || filtro === 'puntos' ? [] : filtro === 'cambios' ? notasDelCuarto.filter(esDeCambios) : notasDelCuarto;
                   if (jugadas.length === 0 && notas.length === 0 && filtro !== 'todo' && !enVivo) return null;
                   const parcialQ = reloj && i === reloj.q ? `${totalFor - antesDelReloj!.f}-${totalAgainst - antesDelReloj!.a}` : `${q.for}-${q.against}`;
@@ -1143,7 +1147,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                                 <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
                               )}
                               <span className="vivo-rj-texto">
-                                <b><TextoConIcono text={j.texto} /></b>
+                                <b><TextoConIcono text={j.linea ? { texto: j.texto, tipo: j.linea } : j.texto} /></b>
                                 {j.sub && <span>{j.sub}</span>}
                               </span>
                             </div>
@@ -1171,7 +1175,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                       {notas.length > 0 && (
                         <ul className="vivo-notas">
                           {notas.map((n, j) => (
-                            <li key={j} className={n.startsWith('🚑') ? 'lesion' : /racha|prendió el aro/.test(n) ? 'racha' : ''}>
+                            <li key={j} className={tipoNota(n) === 'lesion' ? 'lesion' : /racha|prendió el aro/.test(textoNota(n)) ? 'racha' : ''}>
                               <TextoConIcono text={n} />
                             </li>
                           ))}

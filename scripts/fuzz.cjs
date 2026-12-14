@@ -64,7 +64,10 @@ const nota = (msg) => problemas.push(`[semilla ${contexto.seed} · T${contexto.t
 
 // --- Todos los textos que el juego escribe, con su origen ---
 const textos = new Map();
-const anotar = (origen, t) => {
+// Las notas del partido pueden ser { texto, tipo } (P1-12): se cosecha el texto.
+const textoDe = (t) => (t && typeof t === 'object' ? t.texto : t);
+const anotar = (origen, t0) => {
+  const t = textoDe(t0);
   if (t && !textos.has(t)) textos.set(t, origen);
 };
 function cosechar(s) {
@@ -110,6 +113,8 @@ function paso(s, a) {
     nota(`jugador duplicado ${dup} recién metido por ${a.type} ${JSON.stringify({ ...a, state: undefined })}`);
   }
   const json = JSON.stringify(next);
+  // "[object Object]": una nota con tipo metida en un texto sin sacarle el texto (P1-12).
+  if (json.includes('[object Object]')) nota(`"[object Object]" en el guardado tras ${a.type}`);
   const i = json.indexOf('NaN') >= 0 ? json.indexOf('NaN') : json.indexOf('undefined');
   if (i >= 0) nota(`NaN/undefined en el guardado tras ${a.type}: …${json.slice(Math.max(0, i - 120), i + 40)}…`);
   // Lo que se guarda tiene que volver a cargarse igual ("Continuar" e importar
@@ -154,9 +159,18 @@ function invariantes(s, donde) {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     if (nuestros.has(nombre) && !wp.exUserClub) nota(`${nombre} juega en ${wp.clubName ?? 'ningún club'} y también en el club (${donde})`);
   }
-  // P1-12: ninguna noticia empieza con emoji; de dónde viene viaja en `tipo`.
+  // P1-12: ningún texto de línea empieza con emoji; el tipo viaja como dato
+  // (`tipo` en las noticias, `{ texto, tipo }` en las notas del partido).
+  const conEmoji = (t) => /^\p{Extended_Pictographic}/u.test(textoDe(t) ?? '');
   for (const n of s.news ?? []) {
-    if (/^\p{Extended_Pictographic}/u.test(n.text)) nota(`noticia que empieza con emoji: ${n.text.slice(0, 60)} (${donde})`);
+    if (conEmoji(n.text)) nota(`noticia que empieza con emoji: ${n.text.slice(0, 60)} (${donde})`);
+  }
+  const notasDelPartido = [
+    ...(s.live ? [...s.live.quarters.flatMap((q) => [...q.notes, ...(q.tramos ?? []).flatMap((t) => t.notes ?? [])]), ...s.live.pendingSubNotes, ...(s.live.previa ?? [])] : []),
+    ...(s.lastMatch ? [...s.lastMatch.effects, ...s.lastMatch.highlights] : []),
+  ];
+  for (const n of notasDelPartido) {
+    if (conEmoji(n) || /^[^:]{1,40}: \p{Extended_Pictographic}/u.test(textoDe(n) ?? '')) nota(`nota del partido con emoji: ${String(textoDe(n)).slice(0, 60)} (${donde})`);
   }
 }
 

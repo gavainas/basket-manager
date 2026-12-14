@@ -17,7 +17,7 @@
 // El único naranja es seguir, en el pie.
 
 import { useContext, useState } from 'react';
-import type { PlayerEmotion } from '../../game/types';
+import type { Nota, PlayerEmotion } from '../../game/types';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../../game/match';
 import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
 import { lecturaDelCruce } from '../../game/playoffs';
@@ -25,7 +25,8 @@ import { cortoEnPlantel } from '../../game/nombres';
 import { ES_CANASTA_DECISIVA } from '../../game/relato';
 import { Busto, Cara, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
-import { Icon, TextoConIcono, partirEmoji } from '../Icon';
+import { Icon, ICONO_NOTA, TextoConIcono } from '../Icon';
+import { textoNota, tipoNota } from '../../game/notas';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
@@ -62,19 +63,19 @@ const CORTO: Record<PlayerEmotion, string> = {
  * "3er cuarto: Dejaste que se calienten: el equipo sale a morder" (dic 2026).
  */
 const CUANDO = /^(La previa|1er cuarto|2do cuarto|3er cuarto|4to cuarto|Suplementario): (.+)$/;
-function MomentoClave({ texto }: { texto: string }) {
-  const m = CUANDO.exec(texto);
-  // La nota del motor puede traer su emoji adelante ("🚑 Viera sintió un
-  // tirón…"): en pantalla va el ícono de línea, como en el relato (dic 2026).
-  if (!m) return <span><TextoConIcono text={texto} /></span>;
-  const { icon, text } = partirEmoji(m[2]);
-  const resto = text.charAt(0).toUpperCase() + text.slice(1);
+function MomentoClave({ momento }: { momento: Nota }) {
+  const m = CUANDO.exec(textoNota(momento));
+  // La nota con tipo (la lesión, la roja…) lleva su ícono de línea, como en
+  // el relato (dic 2026; desde P1-12 el tipo viaja como dato).
+  if (!m) return <span><TextoConIcono text={momento} /></span>;
+  const tipo = tipoNota(momento);
+  const resto = m[2].charAt(0).toUpperCase() + m[2].slice(1);
   return (
     <span>
       <span className="inf-cuando">{m[1]}</span>{' '}
-      {icon && (
+      {tipo && (
         <span className="txt-ico">
-          <Icon name={icon} size={13} />
+          <Icon name={ICONO_NOTA[tipo]} size={13} />
         </span>
       )}
       {resto}
@@ -166,7 +167,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
   // La canasta que definió un partido parejo (nov 2026) es del 4to cuarto y caía detrás
   // de "+ N momentos más": plegado, se ve igual, en el último lugar con su número.
   const conNumero = m.highlights.map((h, i) => ({ h, n: i + 1 }));
-  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(x.h));
+  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(textoNota(x.h)));
   const momentos = todosLosMomentos
     ? conNumero
     : decisiva && decisiva.n > MOMENTOS_A_LA_VISTA
@@ -369,7 +370,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
                 {momentos.map(({ h, n }) => (
                   <li key={n}>
                     <span className="inf-nro">{n}</span>
-                    <MomentoClave texto={h} />
+                    <MomentoClave momento={h} />
                   </li>
                 ))}
               </ol>

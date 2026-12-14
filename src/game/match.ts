@@ -32,8 +32,10 @@ import type {
   RivalBoxLine,
   TeamEval,
   WorldPlayer,
+  Nota,
 } from './types';
 import { Rng, seedFromString } from './rng';
+import { claveNota, conTexto, nota, textoNota } from './notas';
 
 const ALL_POSITIONS: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
 const Q_NAMES = ['1er cuarto', '2do cuarto', '3er cuarto', '4to cuarto'];
@@ -782,9 +784,9 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
 
   // La previa: el árbitro anunciado y la historia con este rival, si la hay.
   const ref = refereeOfWeek(s);
-  const prematchNotes = [...rivalSquad.notes, `Dirige ${ref.name}: ${ref.blurb}.`];
+  const prematchNotes: Nota[] = [...rivalSquad.notes, `Dirige ${ref.name}: ${ref.blurb}.`];
   const rivalry = rivalryWith(s, rivalId);
-  if (rivalry) prematchNotes.push(`🔥 ${rivalry.text}`);
+  if (rivalry) prematchNotes.push(nota('rivalidad', rivalry.text));
 
   // Los que avisaron que llegan al segundo tiempo: citados, pero sin pisar la
   // cancha hasta el 3er cuarto. Si el arranque queda corto por ellos, se avisa.
@@ -1471,9 +1473,9 @@ export function rivalDefenseDe(live: LiveMatchState, rival: Rival): DefenseTacti
 
 export const RIVAL_DEFENSE_LABELS: Record<DefenseTactic, string> = { zona: 'Zona', hombre: 'Hombre', presion: 'Presión' };
 
-/** Cómo se anuncia el cambio de defensa del rival en el relato (la nota abre con 🛡 y cae al final del tramo: te enterás viéndolos). */
-export function rivalDefenseNote(rivalName: string, def: DefenseTactic): string {
-  return `🛡 ${rivalName} ${def === 'presion' ? 'pasa a presionar la salida' : def === 'hombre' ? 'pasa a marcar hombre' : 'se mete atrás en zona'}.`;
+/** Cómo se anuncia el cambio de defensa del rival en el relato (una nota de tipo 'defensa': cae al final del tramo, te enterás viéndolos). */
+export function rivalDefenseNote(rivalName: string, def: DefenseTactic): Nota {
+  return nota('defensa', `${rivalName} ${def === 'presion' ? 'pasa a presionar la salida' : def === 'hombre' ? 'pasa a marcar hombre' : 'se mete atrás en zona'}.`);
 }
 
 /**
@@ -1504,7 +1506,7 @@ export function rivalDefenseFactor(def: DefenseTactic, attack: AttackTactic, tea
  * piernas, afloja. A lo sumo un cambio por cuarto, y con azar para que no
  * sea una tabla. Devuelve la nota del cambio, si lo hubo.
  */
-function rivalDecideDefensa(live: LiveMatchState, rival: Rival, ctx: QuarterContext, rng: Rng): string | null {
+function rivalDecideDefensa(live: LiveMatchState, rival: Rival, ctx: QuarterContext, rng: Rng): Nota | null {
   const R = BALANCE.liveMatch.rivalDefensa;
   if (ctx.rivalDefChanged) return null;
   const actual = rivalDefenseDe(live, rival);
@@ -1541,7 +1543,7 @@ function fuerzas(
   ctx: QuarterContext,
   onCourt: Player[],
   rng: Rng,
-  notes: string[] | null
+  notes: Nota[] | null
 ): { atk: number; defMult: number; star: Player; hot: number } {
   const M = BALANCE.liveMatch;
   const teamFresh = courtFreshness(live);
@@ -1659,7 +1661,7 @@ function fuerzas(
 function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng): void {
   const M = BALANCE.liveMatch;
   const qIndex = live.quarters.length; // 0..3
-  const notes: string[] = [];
+  const notes: Nota[] = [];
 
   // Primero el plan de cambios (si los cambios son tuyos), después el piloto
   // del DT (si está al mando): los dos corren antes de que arranque el cuarto.
@@ -1669,8 +1671,8 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
   // En el entretiempo caen los que venían del trabajo: ya pueden entrar.
   if (qIndex === 2 && (live.lateIds ?? []).length > 0) {
     const tarde = (live.lateIds ?? []).map((id) => s.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
-    if (tarde.length === 1) live.pendingSubNotes.unshift(`🕘 Llegó ${tarde[0]} para el segundo tiempo: ya está para entrar.`);
-    else if (tarde.length > 1) live.pendingSubNotes.unshift(`🕘 Llegaron ${listaY(tarde)} para el segundo tiempo: ya están para entrar.`);
+    if (tarde.length === 1) live.pendingSubNotes.unshift(nota('llegada', `Llegó ${tarde[0]} para el segundo tiempo: ya está para entrar.`));
+    else if (tarde.length > 1) live.pendingSubNotes.unshift(nota('llegada', `Llegaron ${listaY(tarde)} para el segundo tiempo: ya están para entrar.`));
   }
 
   // Si en cancha hay menos de 5 (arranque corto o lesión sin recambio), se
@@ -1949,7 +1951,7 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
 /** Tope de suplementarios: cinco, y el que sigue lo define un libre. */
 const MAX_SUPLEMENTARIOS = 5;
 
-/** Cómo se anuncia cada pizarra nuestra cuando cambia (la nota abre con 📋 y cae en la pelota muerta). */
+/** Cómo se anuncia cada pizarra nuestra cuando cambia (una nota de tipo 'pizarra': cae en la pelota muerta). */
 const PIZARRA_DEFENSA: Record<DefenseTactic, string> = {
   zona: 'nos metemos en zona',
   hombre: 'pasamos a marcar hombre',
@@ -1967,7 +1969,7 @@ const PIZARRA_ATAQUE: Record<AttackTactic, string> = {
  * nota; en el primer tramo del partido tampoco (la pizarra inicial se ve en la
  * cabecera del cuarto). Devuelve una sola frase aunque cambien las dos cosas.
  */
-export function notaDePizarra(s: GameState, live: LiveMatchState, qIndex: number, k: number): string | null {
+export function notaDePizarra(s: GameState, live: LiveMatchState, qIndex: number, k: number): Nota | null {
   const q = live.enCurso;
   // El tramo anterior; al arrancar un cuarto, el último tramo del cuarto
   // anterior (la pizarra del cuarto es la de su arranque y pudo cambiar
@@ -1984,7 +1986,7 @@ export function notaDePizarra(s: GameState, live: LiveMatchState, qIndex: number
   }
   if (partes.length === 0) return null;
   const frase = partes.join(' y ');
-  return `📋 Pizarra: ${frase}.`;
+  return nota('pizarra', `Pizarra: ${frase}.`);
 }
 
 /**
@@ -2007,7 +2009,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   const k = q.tramos!.length;
   const byId = (id: string) => s.players.find((p) => p.id === id)!;
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
-  const tramoNotes: string[] = [];
+  const tramoNotes: Nota[] = [];
   const before = { minutes: { ...live.minutes }, playerFresh: { ...live.playerFresh }, rivalFreshness: live.rivalFreshness };
 
   // La pelota muerta: los cambios hechos con el reloj corriendo entran acá.
@@ -2031,13 +2033,13 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   if (M.rivalPideMinuto && k > 0 && !ctx.rivalTimeout && ultimos >= M.timeoutRun) {
     ctx.rivalTimeout = true;
     ctx.rivalTimeoutAt = k;
-    tramoNotes.push(`⏱ ${rival.name} pide minuto para cortar el parcial.`);
+    tramoNotes.push(`${rival.name} pide minuto para cortar el parcial.`);
   }
   if (live.minutoPedido) {
     live.minutoPedido = false;
     ctx.ourTimeoutAt = k;
     for (const id of live.onCourt) live.playerFresh[id] = clamp(freshOf(id) + M.timeoutFresh);
-    tramoNotes.push('⏱ Minuto pedido: el equipo se junta, respira y se ordena.');
+    tramoNotes.push('Minuto pedido: el equipo se junta, respira y se ordena.');
   }
 
   // Lo que una decisión tuya dejó pendiente y hoy se cumple: la segunda
@@ -2064,12 +2066,14 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
     fueraDelPartido(live, p.id);
     live.expulsados = [...(live.expulsados ?? []), { playerId: p.id, name: p.name, motivo: ev.kind === 'expulsion' ? 'doble técnica' : ev.kind === 'roja' ? 'roja directa' : 'cinco faltas' }];
     const sub = reemplazar(s, live, p.id);
-    const n =
+    const n = nota(
+      'roja',
       ev.kind === 'expulsion'
-        ? `🟥 Segunda técnica para ${p.name}: expulsado. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+        ? `Segunda técnica para ${p.name}: expulsado. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
         : ev.kind === 'roja'
-          ? `🟥 ${p.name} volvió a cruzarse y el juez lo echó sin vueltas: roja directa. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
-        : `🟥 ${p.name} hizo la quinta falta: afuera. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`;
+          ? `${p.name} volvió a cruzarse y el juez lo echó sin vueltas: roja directa. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+          : `${p.name} hizo la quinta falta: afuera. ${sub ? `Entra ${sub.name}.` : 'No queda recambio: seguimos con cuatro.'}`
+    );
     tramoNotes.push(n);
     ctx.notes.splice(ctx.descanso ?? 0, 0, n);
   }
@@ -2225,7 +2229,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
 
       // Sale y entra el recambio con más piernas; sin banco, quedan cuatro.
       const sub = reemplazar(s, live, p.id);
-      const n = `🚑 ${p.name} ${how} ${sub ? `Entra ${sub.name} en su lugar.` : 'No queda recambio: seguimos con cuatro.'}`;
+      const n = nota('lesion', `${p.name} ${how} ${sub ? `Entra ${sub.name} en su lugar.` : 'No queda recambio: seguimos con cuatro.'}`);
       ctx.notes.splice(ctx.descanso ?? 0, 0, n);
       tramoNotes.push(n);
       ctx.injured = true;
@@ -2347,7 +2351,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     });
   }
 
-  const effects: string[] = [];
+  const effects: Nota[] = [];
   const B = BALANCE.matchEffects;
   const upset = won && rival.strength > evalTeam.baseSkill + 5;
 
@@ -2616,7 +2620,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     );
   if (upset) effects.push('¡Batacazo! Ganarle a un rival superior sumó prestigio extra.');
   for (const inj of live.injuries ?? []) {
-    effects.push(`🚑 ${inj.name} salió lesionado: ${inj.weeks} semana${inj.weeks > 1 ? 's' : ''} de baja.`);
+    effects.push(nota('lesion', `${inj.name} salió lesionado: ${inj.weeks} semana${inj.weeks > 1 ? 's' : ''} de baja.`));
     s.news.unshift({
       week: s.week,
       text: `${inj.name} se lesionó en el partido: ${inj.weeks} semana${inj.weeks > 1 ? 's' : ''} afuera.`,
@@ -2624,7 +2628,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     });
   }
   for (const ex of live.expulsados ?? []) {
-    effects.push(`🟥 ${ex.name} se fue expulsado (${ex.motivo}).`);
+    effects.push(nota('roja', `${ex.name} se fue expulsado (${ex.motivo}).`));
     if (ex.motivo === 'doble técnica') s.news.unshift({ week: s.week, text: `${ex.name} fue expulsado por doble técnica. En la liga ya lo tienen fichado.`, tone: 'bad' });
   }
   // Tres técnicas en el año: el informe llega a la liga y cae la suspensión.
@@ -2632,7 +2636,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     if ((p.seasonTechs ?? 0) >= BALANCE.suspension.techsForSuspension) {
       p.seasonTechs = 0;
       p.suspendedWeeks = BALANCE.suspension.weeks;
-      effects.push(`🟥 ${p.name} acumuló ${BALANCE.suspension.techsForSuspension} técnicas: una fecha de suspensión.`);
+      effects.push(nota('roja', `${p.name} acumuló ${BALANCE.suspension.techsForSuspension} técnicas: una fecha de suspensión.`));
       s.news.unshift({
         week: s.week,
         text: `La liga suspendió a ${p.name} por acumulación de técnicas: se pierde la próxima fecha.`,
@@ -2709,13 +2713,15 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     return true;
   };
   // Lo de la previa cae en las notas del 1er cuarto, pero pasó antes del salto.
-  const previa = new Set(live.previa ?? []);
-  const highlights = live.quarters.flatMap((q, i) => {
+  // Las notas se comparan por su clave (texto y tipo): las que tienen tipo
+  // son objetos, y después de guardar y cargar no son el mismo objeto.
+  const previa = new Set((live.previa ?? []).map(claveNota));
+  const highlights = live.quarters.flatMap((q, i): Nota[] => {
     const etiqueta = q.overtime ? (i === 4 ? 'Suplementario' : `${i - 3}° suplementario`) : Q_NAMES[i];
     const notas = q.notes
-      .filter((n) => !n.startsWith('Dirige ') && !n.startsWith('↺') && !sinPuesto(n))
-      .filter((n) => !seenNotes.has(n) && (seenNotes.add(n), true))
-      .map((n) => `${i === 0 && previa.has(n) ? 'La previa' : etiqueta}: ${n}`);
+      .filter((n) => !textoNota(n).startsWith('Dirige ') && !textoNota(n).startsWith('↺') && !sinPuesto(textoNota(n)))
+      .filter((n) => !seenNotes.has(claveNota(n)) && (seenNotes.add(claveNota(n)), true))
+      .map((n) => conTexto(n, `${i === 0 && previa.has(claveNota(n)) ? 'La previa' : etiqueta}: ${textoNota(n)}`));
     if (decisiva && decisiva.qIndex === i) {
       const j = decisiva.jugada;
       notas.push(

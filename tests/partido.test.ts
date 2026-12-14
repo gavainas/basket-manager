@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarFecha, jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { textoNota, tipoNota } from '../src/game/notas';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
 function hastaElPartido(seed = 11) {
@@ -257,7 +258,7 @@ describe('la chicana del vestuario es para el que faltó por flojo (nov 2026)', 
 
 describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
   it('los momentos clave nombran "La previa" para la revancha, el rival corto y el que arranca corto', () => {
-    const DE_PREVIA = /llega corto|refuerza al rival|también les sacó|^🔥|Arrancamos con \d/;
+    const DE_PREVIA = /llega corto|refuerza al rival|también les sacó|Arrancamos con \d/;
     let vistos = 0;
     for (const seed of [3, 8, 21, 34]) {
       let s = partidaNueva(seed);
@@ -265,8 +266,9 @@ describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
       for (let i = 0; i < 9 && s.phase === 'planning'; i++) {
         s = jugarFecha(s);
         for (const h of s.lastMatch?.highlights ?? []) {
-          const [etiqueta, ...resto] = h.split(': ');
-          if (!DE_PREVIA.test(resto.join(': '))) continue;
+          const [etiqueta, ...resto] = textoNota(h).split(': ');
+          // La revancha es la nota de tipo 'rivalidad' (antes, "🔥" adelante).
+          if (tipoNota(h) !== 'rivalidad' && !DE_PREVIA.test(resto.join(': '))) continue;
           vistos++;
           expect(etiqueta).toBe('La previa');
         }

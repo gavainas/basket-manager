@@ -4,6 +4,7 @@ import { rivalDefenseFactor, rivalDefensePorEstilo, TRAMOS_POR_CUARTO } from '..
 import { jugadasDelCuarto } from '../src/game/relato';
 import type { GameState } from '../src/game/types';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { textoNota, tipoNota } from '../src/game/notas';
 
 function hastaElPartido(seed = 11) {
   let s = resolverEventos(partidaNueva(seed));
@@ -34,7 +35,7 @@ describe('la defensa del rival (sep 2026)', () => {
         let enElCuarto = 0;
         tramos.forEach((t, k) => {
           const antes = k > 0 ? tramos[k - 1].rivalDefense : (s.live!.quarters[qi - 1]?.tramos?.at(-1)?.rivalDefense ?? t.rivalDefense);
-          const nota = (t.notes ?? []).some((n) => n.startsWith('🛡'));
+          const nota = (t.notes ?? []).some((n) => tipoNota(n) === 'defensa');
           if (t.rivalDefense !== antes) {
             enElCuarto += 1;
             expect(nota).toBe(true);

@@ -200,7 +200,7 @@ describe('los que llegan para el segundo tiempo (sep 2026)', () => {
     const nombres = banco.map((id) => s.players.find((p) => p.id === id)!.name);
     s = cuarto({ ...s, live: { ...s.live!, lateIds: banco } });
     const relato = JSON.stringify(s.live);
-    expect(relato).toContain(`🕘 Llegaron ${nombres[0]} y ${nombres[1]} para el segundo tiempo: ya están para entrar.`);
+    expect(relato).toContain(JSON.stringify({ texto: `Llegaron ${nombres[0]} y ${nombres[1]} para el segundo tiempo: ya están para entrar.`, tipo: 'llegada' }));
     expect(relato).not.toContain('Llegó ');
   });
 });

@@ -5,6 +5,7 @@ import { Rng } from '../src/game/rng';
 import { USER_TEAM_ID, userFixtureOfWeek } from '../src/game/world';
 import type { GameState, PendingRefIncident } from '../src/game/types';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { textoNota, tipoNota } from '../src/game/notas';
 
 function hastaElPartido(seed = 11) {
   let s = resolverEventos(partidaNueva(seed));
@@ -48,7 +49,7 @@ describe('las incidencias del partido (sep 2026)', () => {
       s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
       s = paso(s, { type: 'PLAY_QUARTER' });
       const q = s.live!.quarters[1];
-      const nota = (q.tramos ?? []).some((t) => (t.notes ?? []).some((n) => n.startsWith('🟥') && /quinta/.test(n)));
+      const nota = (q.tramos ?? []).some((t) => (t.notes ?? []).some((n) => tipoNota(n) === 'roja' && /quinta/.test(textoNota(n))));
       if (nota) {
         quintas += 1;
         expect(s.live!.fueraDelPartido).toContain(p);
@@ -79,8 +80,8 @@ describe('las incidencias del partido (sep 2026)', () => {
     s = { ...s, live: { ...s.live!, plan: 'manual', riesgos: [{ playerId: entra, kind: 'expulsion', chance: 1 }] } };
     s = paso(s, { type: 'PLAY_QUARTER' });
     const notas = s.live!.quarters[1].notes;
-    const cambio = notas.findIndex((n) => n.startsWith('Cambio: entra'));
-    const roja = notas.findIndex((n) => n.startsWith('🟥'));
+    const cambio = notas.findIndex((n) => textoNota(n).startsWith('Cambio: entra'));
+    const roja = notas.findIndex((n) => tipoNota(n) === 'roja');
     expect(cambio).toBeGreaterThanOrEqual(0);
     expect(roja).toBeGreaterThan(cambio);
   });
@@ -209,8 +210,8 @@ describe('el roce con juez severo es roja directa, no "segunda técnica" (dic 20
       s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
       s = paso(s, { type: 'PLAY_QUARTER' });
       const notas = (s.live!.quarters[1].tramos ?? []).flatMap((t) => t.notes ?? []);
-      expect(notas.some((n) => /Segunda técnica/.test(n))).toBe(false);
-      if (notas.some((n) => /roja directa/.test(n))) {
+      expect(notas.some((n) => /Segunda técnica/.test(textoNota(n)))).toBe(false);
+      if (notas.some((n) => /roja directa/.test(textoNota(n)))) {
         rojas += 1;
         expect(s.live!.fueraDelPartido).toContain(p);
       }

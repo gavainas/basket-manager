@@ -434,3 +434,41 @@ describe('v24 → v25: el tipo de la noticia viaja como dato (P1-12, dic 2026)',
     expect(r.state.news.some((n) => /^\p{Extended_Pictographic}/u.test(n.text))).toBe(false);
   });
 });
+
+describe('v25 → v26: las notas del partido con su tipo como dato (P1-12, dic 2026)', () => {
+  it('las notas, las consecuencias y los momentos clave guardados pierden el emoji y ganan su tipo', () => {
+    let s = partidaNueva(32);
+    s = jugarFecha(s);
+    const viejo = JSON.parse(JSON.stringify(s)) as GameState & { live: unknown };
+    viejo.saveVersion = 25;
+    viejo.lastMatch = {
+      ...viejo.lastMatch!,
+      effects: ['🚑 Viera salió lesionado: 2 semanas de baja.', '🟥 Silva se fue expulsado (cinco faltas).', 'El grupo salió fortalecido.'],
+      highlights: ['3er cuarto: 🚑 Viera sintió un tirón. Entra Lemos en su lugar.', 'La previa: 🔥 Nos ganaron las dos veces.', '1er cuarto: Diez arriba.'],
+    };
+    viejo.live = {
+      quarters: [{ notes: ['📋 Pizarra: salimos a presionar.', '⏱ Minuto pedido: el equipo se junta.'], tramos: [{ notes: ['🛡 Unión pasa a marcar hombre.'] }] }],
+      pendingSubNotes: ['🕘 Llegó Tato para el segundo tiempo: ya está para entrar.'],
+      previa: ['Dirige Cacho Ferreira: casero.'],
+    };
+    const r = readSave(JSON.stringify(viejo));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.saveVersion).toBe(SAVE_VERSION);
+    expect(r.state.lastMatch!.effects).toEqual([
+      { texto: 'Viera salió lesionado: 2 semanas de baja.', tipo: 'lesion' },
+      { texto: 'Silva se fue expulsado (cinco faltas).', tipo: 'roja' },
+      'El grupo salió fortalecido.',
+    ]);
+    expect(r.state.lastMatch!.highlights).toEqual([
+      { texto: '3er cuarto: Viera sintió un tirón. Entra Lemos en su lugar.', tipo: 'lesion' },
+      { texto: 'La previa: Nos ganaron las dos veces.', tipo: 'rivalidad' },
+      '1er cuarto: Diez arriba.',
+    ]);
+    const live = r.state.live as unknown as { quarters: { notes: unknown[]; tramos: { notes: unknown[] }[] }[]; pendingSubNotes: unknown[]; previa: unknown[] };
+    expect(live.quarters[0].notes).toEqual([{ texto: 'Pizarra: salimos a presionar.', tipo: 'pizarra' }, 'Minuto pedido: el equipo se junta.']);
+    expect(live.quarters[0].tramos[0].notes).toEqual([{ texto: 'Unión pasa a marcar hombre.', tipo: 'defensa' }]);
+    expect(live.pendingSubNotes).toEqual([{ texto: 'Llegó Tato para el segundo tiempo: ya está para entrar.', tipo: 'llegada' }]);
+    expect(live.previa).toEqual(['Dirige Cacho Ferreira: casero.']);
+  });
+});

@@ -1,4 +1,5 @@
 import { SAVE_VERSION } from '../game/week';
+import { momentoDeTextoViejo, notaDeTextoViejo } from '../game/notas';
 import { appearanceFromSeed } from '../game/appearance';
 import { buildCoachMarket } from '../game/coach';
 import { suggestRotation } from '../game/match';
@@ -341,6 +342,15 @@ function migrate(parsed: GameState): void {
     parsed.news = (parsed.news ?? []).map(migrarNoticia);
     parsed.saveVersion = 25;
   }
+  // v25 → v26: las notas del partido con su tipo como dato (P1-12, parte 2).
+  // Las del relato, el descanso y la previa del partido en curso, y las
+  // consecuencias y los momentos clave del último informe, traían el emoji
+  // adelante (🚑 🟥 🕘 📋 🛡 🔥; el ⏱ del minuto, sin ícono): pasan a `{ texto, tipo }`.
+  if (parsed.saveVersion === 25) {
+    migrarNotas(parsed.live);
+    migrarNotas(parsed.lastMatch);
+    parsed.saveVersion = 26;
+  }
   // scheduledEvents (eventos encadenados) es opcional y se accede con ?? []:
   // los saves viejos cargan sin migración.
 }
@@ -353,6 +363,30 @@ export function migrarNoticia(n: NewsItem): NewsItem {
   if (!m || !(m[1] in TIPO_POR_EMOJI)) return n;
   const tipo = TIPO_POR_EMOJI[m[1]];
   return { ...n, text: n.text.slice(m[0].length), ...(tipo ? { tipo } : {}) };
+}
+
+/**
+ * Recorre un pedazo del guardado (el partido en curso, el último informe) y
+ * pasa las notas de texto con emoji a notas con tipo: las listas `notes`,
+ * `pendingSubNotes`, `previa` y `effects`, y los momentos clave (`highlights`,
+ * con su "3er cuarto: " adelante).
+ */
+function migrarNotas(x: unknown): void {
+  if (!x || typeof x !== 'object') return;
+  if (Array.isArray(x)) {
+    for (const y of x) migrarNotas(y);
+    return;
+  }
+  const o = x as Record<string, unknown>;
+  for (const [k, v] of Object.entries(o)) {
+    if (Array.isArray(v) && ['notes', 'pendingSubNotes', 'previa', 'effects'].includes(k)) {
+      o[k] = v.map((n) => (typeof n === 'string' ? notaDeTextoViejo(n) : n));
+    } else if (Array.isArray(v) && k === 'highlights') {
+      o[k] = v.map((n) => (typeof n === 'string' ? momentoDeTextoViejo(n) : n));
+    } else {
+      migrarNotas(v);
+    }
+  }
 }
 
 function rawSave(): string | null {

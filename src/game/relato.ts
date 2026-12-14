@@ -11,7 +11,8 @@
 import { cuartoN, rivalLineup, rivalQuarterBox, rivalTramoBox, TRAMOS_POR_CUARTO } from './match';
 import { Rng, seedFromString } from './rng';
 import { apellido, apellidoEnEquipo } from './nombres';
-import type { GameState, LiveMatchState, LiveQuarter } from './types';
+import { textoNota, tipoNota } from './notas';
+import type { GameState, LiveMatchState, LiveQuarter, Nota, TipoNota } from './types';
 
 export interface Jugada {
   /** Minuto del partido ("7'"), acumulado entre cuartos. */
@@ -31,6 +32,8 @@ export interface Jugada {
   sub?: string;
   /** Sin tipo es una canasta; 'cambio' es una entrada o salida; 'nota' es lo demás de la pelota muerta (minuto pedido, lesión, presión). */
   tipo?: 'cambio' | 'nota';
+  /** El tipo de línea de la nota (la lesión, la roja, la pizarra…), para su ícono (P1-12). */
+  linea?: TipoNota;
 }
 
 /**
@@ -155,9 +158,12 @@ export function largoDelTramo(q: Pick<LiveQuarter, 'overtime' | 'tramos'>): numb
 }
 
 /** Un cambio o una nota de la pelota muerta, como fila del relato. */
-function filaDeNota(n: string, t: number, minuto: number, f: number, a: number): Jugada {
-  const cambio = /cambio|entra |unidad|cerradores|titulares|movió el banco|🕘|📋/i.test(n) && !n.startsWith('🚑') && !n.startsWith('🟥');
-  return { minuto: `${minuto}'`, t, marcador: `${f}-${a}`, f, a, lado: 'nosotros', pts: 0, quienId: '', texto: n, tipo: cambio ? 'cambio' : 'nota' };
+function filaDeNota(n: Nota, t: number, minuto: number, f: number, a: number): Jugada {
+  const texto = textoNota(n);
+  const linea = tipoNota(n);
+  const cambio =
+    linea === 'llegada' || linea === 'pizarra' || (!linea && /cambio|entra |unidad|cerradores|titulares|movió el banco/i.test(texto));
+  return { minuto: `${minuto}'`, t, marcador: `${f}-${a}`, f, a, lado: 'nosotros', pts: 0, quienId: '', texto, tipo: cambio ? 'cambio' : 'nota', ...(linea ? { linea } : {}) };
 }
 
 interface Reparto {
@@ -166,7 +172,7 @@ interface Reparto {
   against: number;
   rivalBox: Record<string, number>;
   /** Lo que pasó en la pelota muerta antes de este tramo. */
-  notas: string[];
+  notas: Nota[];
   /** Con qué defensa jugó el rival el tramo, si quedó anotada. */
   defensaRival?: string;
 }
@@ -226,7 +232,7 @@ function jugadasDelReparto(
   // La pelota muerta abre el tramo: los cambios y las notas, antes de la primera canasta.
   // La lesión y el cambio de defensa del rival cierran el tramo: pasan al
   // final (del rival te enterás viéndolos jugar, no antes).
-  const alFinal = (n: string) => n.startsWith('🚑') || n.startsWith('🛡');
+  const alFinal = (n: Nota) => tipoNota(n) === 'lesion' || tipoNota(n) === 'defensa';
   const lesion = r.notas.filter(alFinal);
   r.notas.filter((n) => !alFinal(n)).forEach((n, i) => jugadas.push(filaDeNota(n, t0 + i * 0.01, minutoDe(t0), f, a)));
 
