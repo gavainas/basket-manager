@@ -7,17 +7,11 @@ import { ConductaCorta } from './Conducta';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { CaraPlantel } from './RosterList';
-import { feeChip, statusChip } from './helpers';
+import { feeChip, POS_CORTA, statusChip } from './helpers';
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
 
-const POSITION_SHORT: Record<Position, string> = {
-  Base: 'B',
-  Escolta: 'E',
-  Alero: 'A',
-  'Ala-Pívot': 'AP',
-  Pívot: 'P',
-};
+const POSITION_SHORT = POS_CORTA;
 
 /**
  * Los grupos son por lo que cada jugador **espera**, no por quién juega: eso se

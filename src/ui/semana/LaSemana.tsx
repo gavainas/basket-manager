@@ -8,7 +8,7 @@
 // renglón por acción. La previa y el asado son voces del club, no cards.
 
 import type { GameState, Player } from '../../game/types';
-import { ACTIONS } from '../../game/actions';
+import { ACTIONS, cajaComprometida, entraEnLaCaja } from '../../game/actions';
 import { BALANCE } from '../../game/balance';
 import { refereeOfWeek, rivalryWith } from '../../game/leagueLife';
 import { lecturaDelCruce } from '../../game/playoffs';
@@ -147,6 +147,10 @@ export function PlanningPanel({ state, dispatch }: Props) {
   const chosen = state.actionsChosen
     .map((id) => ACTIONS.find((a) => a.id === id))
     .filter((a): a is (typeof ACTIONS)[number] => !!a);
+  // Lo que ya comprometen las acciones elegidas: la que no entra con lo que
+  // queda se bloquea antes de elegirla (dic 2026: antes "ya no se pudo
+  // realizar" aparecía recién al pasar lista).
+  const quedan = state.club.money - cajaComprometida(state);
   const dias = Math.max(0, -weekTimeline(state).todayOffset);
   const referee = refereeOfWeek(state);
   const rivalry = rival ? rivalryWith(state, rival.id) : null;
@@ -257,7 +261,9 @@ export function PlanningPanel({ state, dispatch }: Props) {
             // A quién le toca, cuando la acción elige sola (la beca, la charla, la mesa, la gorra).
             const quien = a.objetivo?.(state);
             const selected = state.actionsChosen.includes(a.id);
-            const blocked = !check.ok && !selected;
+            const noEntra = check.ok && !selected && !entraEnLaCaja(state, a.id);
+            const motivo = noEntra ? `Cuesta $${a.cost}: con lo elegido quedan $${Math.max(0, quedan)}` : check.reason;
+            const blocked = (!check.ok || noEntra) && !selected;
             const full = !selected && state.actionsChosen.length >= max;
             /* Un botón de verdad: tiene foco, se marca y se destilda con el
                teclado, y el lector de pantalla sabe si está elegida. La
@@ -278,7 +284,7 @@ export function PlanningPanel({ state, dispatch }: Props) {
                   <Icon name={actionIcon(a.id)} size={16} /> {a.name}
                 </span>
                 {blocked ? (
-                  <span className="sem-accion-costo bad">{check.reason}</span>
+                  <span className="sem-accion-costo bad">{motivo}</span>
                 ) : (
                   <span className="sem-accion-costo">{a.costLabel}</span>
                 )}
