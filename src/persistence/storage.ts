@@ -26,24 +26,32 @@ const KEY = 'basket-manager-save-v1';
 /** Un solo casillero de respaldo (ver más abajo). */
 const BACKUP_KEY = `${KEY}-backup`;
 
-/** Devuelve false si el guardado falló (storage bloqueado o lleno). */
-export function saveGame(state: GameState): boolean {
+/**
+ * Cómo salió un guardado: bien; bien pero soltando el respaldo para hacer
+ * lugar (el jugador tiene que enterarse: ya no puede volver atrás); o no se
+ * pudo (storage bloqueado o lleno).
+ */
+export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo';
+
+export function saveGame(state: GameState): SaveOutcome {
   const texto = JSON.stringify(state);
   try {
     localStorage.setItem(KEY, texto);
-    return true;
+    return 'ok';
   } catch {
     // Sin espacio: la partida en curso vale más que el respaldo. Si había uno,
     // se suelta y se prueba otra vez.
   }
   try {
-    if (localStorage.getItem(BACKUP_KEY) === null) return false;
+    if (localStorage.getItem(BACKUP_KEY) === null) return 'fallo';
     localStorage.removeItem(BACKUP_KEY);
     localStorage.setItem(KEY, texto);
-    return true;
+    // Dic 2026: antes se soltaba en silencio, y "Gestionar partida" dejaba de
+    // ofrecer el respaldo sin que nadie supiera por qué.
+    return 'sinRespaldo';
   } catch {
     // Storage bloqueado o lleno igual: el juego sigue sin guardar.
-    return false;
+    return 'fallo';
   }
 }
 
@@ -440,7 +448,9 @@ export function backupInfo(): BackupInfo | null {
 
 /**
  * Vuelve al respaldo: la partida respaldada pasa a ser la guardada y la que
- * estaba (si había) queda en el respaldo, para poder volver atrás.
+ * estaba (si había) queda en el respaldo, para poder volver atrás. Si alguna
+ * escritura falla, los dos casilleros quedan como estaban (dic 2026: si fallaba
+ * la segunda, la partida de ahora ya estaba pisada y no quedaba en ningún lado).
  */
 export function restoreBackup(): boolean {
   const slot = readBackupSlot();
@@ -448,28 +458,52 @@ export function restoreBackup(): boolean {
   const r = readSave(slot.save);
   if (!r.ok) return false;
   const actual = rawSave();
-  try {
-    localStorage.setItem(KEY, JSON.stringify(r.state));
-    if (actual) {
+  const slotRaw = JSON.stringify(slot);
+  // Primero la de ahora al respaldo: si no entra, no se tocó nada.
+  if (actual) {
+    try {
       const nuevo: BackupSlot = { fecha: new Date().toISOString(), motivo: 'recuperacion', save: actual };
       localStorage.setItem(BACKUP_KEY, JSON.stringify(nuevo));
-    } else {
-      localStorage.removeItem(BACKUP_KEY);
+    } catch {
+      return false;
     }
-    return true;
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(r.state));
   } catch {
+    // No entró la recuperada: el respaldo vuelve a ser el que era, y la de
+    // ahora sigue en su casillero (no se llegó a pisar).
+    try {
+      localStorage.setItem(BACKUP_KEY, slotRaw);
+    } catch {
+      // Es el mismo estado de los dos casilleros que había al entrar: entra.
+    }
     return false;
   }
+  if (!actual) {
+    try {
+      localStorage.removeItem(BACKUP_KEY);
+    } catch {
+      // ignorar: el respaldo repetido no hace daño
+    }
+  }
+  return true;
 }
 
-/** Borra la partida guardada, dejándola antes en el respaldo. */
-export function clearSave(): void {
-  backupSave('borrado');
+/**
+ * Borra la partida guardada, dejándola antes en el respaldo. Si el respaldo no
+ * se puede escribir, no borra nada y devuelve false (dic 2026: borraba igual y
+ * la portada decía "Quedó en el respaldo"); `sinRespaldo` borra igual, para
+ * cuando el jugador ya lo aceptó.
+ */
+export function clearSave(opts: { sinRespaldo?: boolean } = {}): boolean {
+  if (!backupSave('borrado') && !opts.sinRespaldo) return false;
   try {
     localStorage.removeItem(KEY);
   } catch {
-    // ignorar
+    return false;
   }
+  return true;
 }
 
 // --- Archivo ----------------------------------------------------------------

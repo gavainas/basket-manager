@@ -212,9 +212,14 @@ export default function App() {
   const [leagueProfileId, setLeagueProfileId] = useState<string | null>(null);
   const [clubProfileId, setClubProfileId] = useState<string | null>(null);
 
-  // Guardado automático.
+  // Guardado automático. Si para guardar hubo que soltar el respaldo (storage
+  // lleno), se avisa una vez: ya no hay a qué volver desde "Gestionar partida".
+  const [respaldoSoltado, setRespaldoSoltado] = useState(false);
   useEffect(() => {
-    if (state) setSaveFailed(!saveGame(state));
+    if (!state) return;
+    const r = saveGame(state);
+    setSaveFailed(r === 'fallo');
+    if (r === 'sinRespaldo') setRespaldoSoltado(true);
   }, [state]);
 
   // Al cambiar de fase, llevar al usuario a la pantalla correcta.
@@ -277,8 +282,21 @@ export default function App() {
           danger: true,
           icon: 'alerta',
           onConfirm: () => {
-            backupSave('nueva');
-            dispatch(action);
+            if (backupSave('nueva')) {
+              dispatch(action);
+              return;
+            }
+            // Dic 2026: si el respaldo no entraba, se empezaba igual y la
+            // partida guardada se perdía, después de prometer que quedaba.
+            setConfirmReq({
+              title: 'No se pudo hacer el respaldo',
+              message:
+                'El navegador no dejó guardar el respaldo (¿sin espacio o en modo privado?). Si empezás igual, la partida guardada se pierde sin vuelta. Para conservarla, bajala antes a un archivo desde «Gestionar partida».',
+              confirmLabel: 'Empezar igual',
+              danger: true,
+              icon: 'alerta',
+              onConfirm: () => dispatch(action),
+            });
           },
         });
         return;
@@ -482,6 +500,15 @@ export default function App() {
 
           <div className="spacer" />
           {saveFailed && <span className="chip bad">⚠ No se pudo guardar</span>}
+          {respaldoSoltado && !saveFailed && (
+            <button
+              className="chip warn"
+              title="El navegador se quedó sin lugar: para guardar la partida se descartó el respaldo de «Gestionar partida». Si querés una copia, bajala a un archivo desde el menú. (Click para cerrar el aviso.)"
+              onClick={() => setRespaldoSoltado(false)}
+            >
+              ⚠ Sin respaldo: no había lugar
+            </button>
+          )}
           <button className="salir opciones" title="Opciones: pantalla completa, movimiento y teclado" aria-label="Opciones" onClick={() => setOpcionesAbiertas(true)}>
             <Icon name="ajustes" size={17} />
             <span className="salir-txt">Opciones</span>

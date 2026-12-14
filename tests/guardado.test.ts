@@ -43,7 +43,7 @@ describe('guardar y cargar', () => {
 
   it('lo que se guarda es lo que se carga', () => {
     const s = createNewGame(123);
-    expect(saveGame(s)).toBe(true);
+    expect(saveGame(s)).toBe('ok');
     expect(saveStatus()).toBe('ok');
     expect(loadGame()).toEqual(s);
     clearSave();
@@ -100,7 +100,7 @@ describe('guardar y cargar', () => {
       },
     ];
     s.lastMatch = s.history[0];
-    expect(saveGame(s)).toBe(true);
+    expect(saveGame(s)).toBe('ok');
 
     const cargado = loadGame();
     expect(cargado).not.toBeNull();
@@ -253,7 +253,8 @@ describe('guardar y cargar', () => {
     };
     try {
       const b = createNewGame(2);
-      expect(saveGame(b)).toBe(true);
+      // Guarda, pero avisa que soltó el respaldo (antes lo hacía en silencio).
+      expect(saveGame(b)).toBe('sinRespaldo');
       expect(loadGame()).toEqual(b);
       expect(backupInfo()).toBeNull();
     } finally {
@@ -277,6 +278,68 @@ describe('guardar y cargar', () => {
     } finally {
       fakeStorage.setItem = original;
     }
+  });
+
+  /** Un storage donde escribir en `clave` falla mientras `falla()` diga que sí. */
+  function conEscrituraRota(clave: string, falla: () => boolean, fn: () => void): void {
+    const original = fakeStorage.setItem;
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === clave && falla()) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      fn();
+    } finally {
+      fakeStorage.setItem = original;
+    }
+  }
+
+  it('borrar sin poder dejar el respaldo no borra; con sinRespaldo, sí (dic 2026)', () => {
+    const a = createNewGame(1);
+    saveGame(a);
+    const antes = store.get(KEY);
+    conEscrituraRota(`${KEY}-backup`, () => true, () => {
+      expect(clearSave()).toBe(false);
+      expect(store.get(KEY)).toBe(antes);
+      expect(backupInfo()).toBeNull();
+      expect(clearSave({ sinRespaldo: true })).toBe(true);
+      expect(saveStatus()).toBe('none');
+    });
+  });
+
+  it('empezar otra sin poder dejar el respaldo lo dice (backupSave devuelve false)', () => {
+    saveGame(createNewGame(1));
+    conEscrituraRota(`${KEY}-backup`, () => true, () => {
+      expect(backupSave('nueva')).toBe(false);
+    });
+  });
+
+  it('recuperar el respaldo no pierde la partida de ahora si una escritura falla (dic 2026)', () => {
+    const a = createNewGame(1);
+    a.club.name = 'Club A';
+    const b = createNewGame(2);
+    b.club.name = 'Club B';
+    saveGame(a);
+    backupSave('nueva');
+    saveGame(b);
+    const casillero = store.get(KEY);
+    const respaldo = store.get(`${KEY}-backup`);
+    // Falla la escritura de la partida recuperada.
+    conEscrituraRota(KEY, () => true, () => {
+      expect(restoreBackup()).toBe(false);
+    });
+    expect(store.get(KEY)).toBe(casillero);
+    expect(store.get(`${KEY}-backup`)).toBe(respaldo);
+    // Falla la escritura del respaldo (la de ahora no entra): no se pisa nada.
+    conEscrituraRota(`${KEY}-backup`, () => true, () => {
+      expect(restoreBackup()).toBe(false);
+    });
+    expect(loadGame()?.club.name).toBe('Club B');
+    expect(backupInfo()?.state?.club.name).toBe('Club A');
+    // Sin fallas, intercambia.
+    expect(restoreBackup()).toBe(true);
+    expect(loadGame()?.club.name).toBe('Club A');
+    expect(backupInfo()?.state?.club.name).toBe('Club B');
   });
 
   it('readSave no toca el storage', () => {
