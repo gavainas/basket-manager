@@ -2117,13 +2117,18 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   if (ctx.rachaRivalAt === k) rivalT += ctx.rachaRivalPts;
   // El minuto se lee en el relato: cómo salieron los dos minutos que
   // siguieron (P0-14). Va a la pelota muerta siguiente, debajo de esas jugadas.
+  // En el suplementario el tramo es de un minuto (dic 2026: decía "los dos
+  // minutos que siguieron" también ahí).
   if (ctx.ourTimeoutAt === k) {
+    const lapso = escala < 1 ? 'el minuto que siguió fue' : 'los dos minutos que siguieron fueron';
     live.pendingSubNotes.push(
       ourT > rivalT
-        ? `El minuto sirvió: los dos minutos que siguieron fueron ${ourT}-${rivalT} para nosotros.`
+        ? `El minuto sirvió: ${lapso} ${ourT}-${rivalT} para nosotros.`
         : ourT === rivalT
-          ? `Después del minuto, dos minutos parejos: ${ourT}-${rivalT}.`
-          : `Ni con el minuto: los dos minutos que siguieron fueron ${rivalT}-${ourT} para ellos.`
+          ? escala < 1
+            ? `Después del minuto, un minuto parejo: ${ourT}-${rivalT}.`
+            : `Después del minuto, dos minutos parejos: ${ourT}-${rivalT}.`
+          : `Ni con el minuto: ${lapso} ${rivalT}-${ourT} para ellos.`
     );
   }
 

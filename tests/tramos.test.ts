@@ -263,3 +263,28 @@ describe('el minuto del último tramo no queda colgado (dic 2026)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('el minuto del suplementario dura un minuto (dic 2026)', () => {
+  it('la nota de cómo salió el minuto no habla de "dos minutos" en el suplementario', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 400 && vistos < 2; seed++) {
+      let s = hastaElPartido(seed);
+      if (s.phase !== 'match') continue;
+      let guard = 0;
+      while (!s.live!.finished && s.live!.quarters.length < 4 && ++guard < 60) s = tramo(s);
+      if (s.live!.finished || s.live!.quarters.length !== 4) continue;
+      // El minuto se pide con el cuarto en curso: un tramo del suplementario primero.
+      s = tramo(s);
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      s = paso(s, { type: 'PEDIR_MINUTO' });
+      expect(s.live!.minutoPedido).toBe(true);
+      s = tramo(s);
+      const notas = [...s.live!.pendingSubNotes, ...(s.live!.enCurso?.tramos?.flatMap((t) => t.notes ?? []) ?? [])];
+      const delMinuto = notas.filter((n) => /el minuto que siguió|un minuto parejo|dos minutos/.test(n));
+      expect(delMinuto.length).toBeGreaterThan(0);
+      expect(delMinuto.some((n) => /dos minutos/.test(n))).toBe(false);
+      vistos++;
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
