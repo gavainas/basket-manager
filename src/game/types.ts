@@ -323,13 +323,23 @@ export interface TeamEval {
   rotationCount: number;
 }
 
+/**
+ * El tipo de línea de una nota del partido (P1-12, dic 2026): la lesión, la
+ * expulsión o la quinta, el que llegó para el segundo tiempo, la pizarra
+ * nuestra, la defensa del rival y la revancha. Antes era un emoji adelante.
+ */
+export type TipoNota = 'lesion' | 'roja' | 'llegada' | 'pizarra' | 'defensa' | 'rivalidad';
+
+/** Una nota del relato o del informe: texto suelto, o con su tipo de línea (ver `game/notas.ts`). */
+export type Nota = string | { texto: string; tipo: TipoNota };
+
 export interface LiveQuarter {
   for: number;
   against: number;
   defense: DefenseTactic;
   attack: AttackTactic;
   /** Mini relato de lo que pasó en el cuarto. */
-  notes: string[];
+  notes: Nota[];
   /** true si es el suplementario. */
   overtime?: boolean;
   /** Puntos de cada uno de los nuestros en este cuarto (sep 2026: alimenta el relato jugada a jugada). */
@@ -365,7 +375,7 @@ export interface LiveTramo {
   /** Los cinco que jugaron el tramo. */
   onCourt: string[];
   /** Lo que pasó en la pelota muerta: cambios, minutos pedidos, la lesión. Va al relato en su minuto. */
-  notes?: string[];
+  notes?: Nota[];
   /** Cómo defendió el rival este tramo (sep 2026: la defensa del rival cambia durante el partido). */
   rivalDefense?: DefenseTactic;
   /** Con qué pizarra jugamos este tramo: así la próxima pelota muerta sabe si cambiaste algo. */
@@ -420,7 +430,7 @@ export interface QuarterContext {
   ourTimeoutAt: number;
   rivalTimeoutAt: number;
   /** Notas del cuarto que se van juntando (las de color del arranque y el cierre). */
-  notes: string[];
+  notes: Nota[];
   /**
    * Cuántas de las primeras notas son del descanso (los cambios del plan, del
    * DT o tuyos, los que llegaron tarde): lo que pasa en el cuarto se inserta
@@ -449,13 +459,13 @@ export interface LiveMatchState {
   /** Planilla en vivo: puntos, rebotes y asistencias por citado. */
   stats: Record<string, { pts: number; reb: number; ast: number }>;
   /** Cambios hechos en el descanso, para el relato del próximo cuarto. */
-  pendingSubNotes: string[];
+  pendingSubNotes: Nota[];
   /**
    * Las notas de la previa (quién no llega del rival, la revancha, el que
    * arranca corto). Caen en el relato del 1er cuarto; el informe las nombra
    * "La previa", no "1er cuarto" (nov 2026). Opcional: partidos guardados antes.
    */
-  previa?: string[];
+  previa?: Nota[];
   rivalFreshness: number;
   /** Mejor jugador en cancha: el destinatario del ataque 'estrella'. */
   starId: string;
@@ -629,7 +639,7 @@ export interface MatchResult {
   /** Parciales de los 4 cuartos (vacío en forfeit). */
   quarters: QuarterScore[];
   /** Jugadas destacadas del relato (vacío en forfeit). */
-  highlights: string[];
+  highlights: Nota[];
   won: boolean;
   forfeit: boolean;
   mvpId: string | null;
@@ -637,7 +647,7 @@ export interface MatchResult {
   summary: string;
   reasons: string[];
   lockerRoom: string[];
-  effects: string[];
+  effects: Nota[];
   /** Planilla del partido, ordenada por puntos (vacía en forfeit). */
   box: BoxScoreLine[];
   /** La planilla de ellos: quién les anotó, ordenada por puntos (opcional: los informes de antes no la tienen). */
@@ -671,10 +681,18 @@ export interface PastSeason {
 
 export type NewsTone = 'good' | 'bad' | 'neutral';
 
+/**
+ * De dónde viene una noticia, para su ícono de línea (P1-12, dic 2026): antes
+ * viajaba como emoji al principio del texto (📰, 💬, 📅) y la UI lo detectaba.
+ */
+export type TipoNoticia = 'liga' | 'grupos' | 'barrio';
+
 export interface NewsItem {
   week: number;
   text: string;
   tone: NewsTone;
+  /** Sin tipo, la noticia es del club (la crónica la marca con un punto). */
+  tipo?: TipoNoticia;
 }
 
 export interface LedgerEntry {

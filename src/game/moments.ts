@@ -257,5 +257,5 @@ export function rollWeekMoment(s: GameState, rng: Rng): void {
   const day = def.day(gameDay);
   const text = def.announce(gameDay);
   s.weekMoment = { id: def.id, title: def.title, text, day };
-  s.news.unshift({ week: s.week, text: `📅 ${def.title}: ${text}`, tone: 'neutral' });
+  s.news.unshift({ week: s.week, text: `${def.title}: ${text}`, tone: 'neutral', tipo: 'barrio' });
 }

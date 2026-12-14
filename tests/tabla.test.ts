@@ -69,6 +69,25 @@ describe('el desempate de la tabla (P0-05, dic 2026)', () => {
     expect(standingsOrder(s)).toEqual([r2, 'club', r1, r3]);
   });
 
+  it('a mitad de temporada la minitabla va por porcentaje, no por victorias (dic 2026)', () => {
+    const s = createNewGame(12);
+    const legacy = (teamId: string) => s.world.teams.find((t) => t.id === teamId)!.legacyRivalId!;
+    const fx = s.world.fixtures.find((f) => !f.isUserMatch && !f.label && f.week <= s.seasonLength)!;
+    const [r1, r2] = [legacy(fx.homeTeamId), legacy(fx.awayTeamId)];
+    // r1 tiene la mejor diferencia. Entre ellos: el club le ganó a r1 (1-0) y
+    // r1 le ganó a r2 (1-1); club y r2 todavía no se cruzaron. Contando
+    // victorias, club y r1 empataban la minitabla y la diferencia ponía a r1
+    // arriba; por porcentaje, el club (1,000) va antes que r1 (0,500).
+    tabla(s, [
+      ['club', 4, 3, 540, 530],
+      [r1, 4, 3, 600, 500],
+      [r2, 4, 3, 520, 540],
+    ]);
+    jugado(s, 'club', r1);
+    jugado(s, r1, r2);
+    expect(standingsOrder(s)).toEqual(['club', r1, r2]);
+  });
+
   it('sin enfrentamiento directo decide la diferencia y después los tantos a favor', () => {
     const s = createNewGame(13);
     const [r1, r2] = s.rivals.map((r) => r.id);

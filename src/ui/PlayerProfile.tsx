@@ -4,19 +4,22 @@ import { affinity, coachAffinity, FRIEND_THRESHOLD, groupStanding, RIVALRY_THRES
 import { friendshipsOf } from '../game/friendsAbroad';
 import { buildSocialMap } from '../game/socialMap';
 import { worldPlayerName } from '../game/world';
-import { fragilityHint, fragilityOf } from '../game/injuries';
+import { fragilityHint, fragilityOf, type NivelFragilidad } from '../game/injuries';
 import { playerNotes } from '../game/humanState';
 import { ORIGIN_SITUATIONS } from '../data/market';
 import { Bar } from './Bar';
 import { ConductaFicha } from './Conducta';
-import { Carita, Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
+import { Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
+import { Cara } from './Busto';
 import { HumanNoteRow } from './HumanNoteRow';
 import { PlayerLink } from './PlayerLink';
 import { largoDeTemporada, Timeline } from './Timeline';
 import { Tip, TIPS } from './Tip';
 import { decimal, feeChip, feeChipAlways, roleLabel, statusChip, statusChipAlways, weekShort } from './helpers';
-import { Icon, TextoConIcono } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { useTeclasModal } from './teclas';
+/** El ícono de la durabilidad en la ficha. */
+const ICONO_FRAGILIDAD: Record<NivelFragilidad, IconName> = { cristal: 'enfermeria', resiente: 'alerta', noble: 'fisico', confiable: 'fisico' };
 
 type ProfileTab = 'general' | 'deportiva' | 'relaciones' | 'historia' | 'social';
 
@@ -230,7 +233,10 @@ function DeportivaTab({ p, largo }: { p: Player; largo: (season: number) => numb
           </Renglon>
           <Renglon label="Proyección">{projection}</Renglon>
           <Renglon label="Durabilidad">
-            <TextoConIcono text={`${fragilityHint(fragilityOf(p)).icon} ${fragilityHint(fragilityOf(p)).text}`} />
+            <span className="txt-ico">
+              <Icon name={ICONO_FRAGILIDAD[fragilityHint(fragilityOf(p)).nivel]} size={13} />
+            </span>
+            {fragilityHint(fragilityOf(p)).text}
           </Renglon>
         </div>
       </Seccion>
@@ -347,7 +353,7 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
         <div className="ficha-afinidad">
           {rows.map((r) => (
             <AffinityRow key={r.t.id} value={r.aff}>
-              <Carita seed={r.t.id} personality={r.t.personality} />
+              <Cara clase="ficha-carita" persona={r.t} />
               <PlayerLink id={r.t.id}>{r.t.name}</PlayerLink>
             </AffinityRow>
           ))}

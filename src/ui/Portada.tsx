@@ -385,9 +385,27 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
                       confirmLabel: 'Borrar',
                       danger: true,
                       onConfirm: () => {
-                        clearSave();
-                        setMensaje({ ok: true, texto: 'Partida borrada. Quedó en el respaldo.' });
-                        forceRender((n) => n + 1);
+                        if (clearSave()) {
+                          setMensaje({ ok: true, texto: 'Partida borrada. Quedó en el respaldo.' });
+                          forceRender((n) => n + 1);
+                          return;
+                        }
+                        // Sin lugar para el respaldo, no se borra sin preguntar otra vez.
+                        ask({
+                          title: 'No se pudo hacer el respaldo',
+                          message:
+                            'El navegador no dejó guardar el respaldo (¿sin espacio o en modo privado?). Si la borrás igual, se pierde sin vuelta. Para conservarla, bajala antes a un archivo.',
+                          confirmLabel: 'Borrar sin respaldo',
+                          danger: true,
+                          onConfirm: () => {
+                            setMensaje(
+                              clearSave({ sinRespaldo: true })
+                                ? { ok: true, texto: 'Partida borrada, sin respaldo.' }
+                                : { ok: false, texto: 'El navegador no dejó borrarla.' },
+                            );
+                            forceRender((n) => n + 1);
+                          },
+                        });
                       },
                     })
                   }

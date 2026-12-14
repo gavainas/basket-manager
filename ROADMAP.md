@@ -40,6 +40,17 @@ su medición, aunque nazca de un arreglo de texto.
 
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
+**Nota de la tarea del lunes 14/12 (PR #59, para revisar):** adelantó las tareas del martes
+al sábado: el #57 combinado con `main` y corregido (reemplaza al #57), el remate de P0-06,
+P0-19, P0-20 (con capas de prueba en código) y P1-12 completo; más tres de "Para seguir"
+(el minuto del suplementario, el plan y el DT en el suplementario, la minitabla por
+porcentaje). Si el #59 se integra, de esta lista sólo queda la revisión del domingo; si se
+devuelve, cada tarea está en su propio commit. Las tareas nocturnas del 15 al 19 deberían
+tomar lo siguiente del backlog sin bloqueo o probar la versión jugable buscando errores.
+Para decidir en el #59: los dos cambios de regla del #57 (eventos sin plata y promesas,
+medidos en la descripción) y el plan de cambios en el suplementario (cambio de regla del
+partido, dentro del ruido del sim).
+
 **Backlog P0 de la V1 (comprobado el 13/12): 18 hechas de 27.**
 
 - Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-10, P0-12, P0-14, P0-16, P0-17, P0-18,

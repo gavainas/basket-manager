@@ -8,7 +8,7 @@ import { Crest } from './Crest';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { Icon, type IconName } from './Icon';
 import { OpenProfileContext } from './PlayerLink';
-import { formatMoney, weekShort } from './helpers';
+import { formatMoney, POS_CORTA, weekShort } from './helpers';
 import { largoDeTemporada } from './Timeline';
 import { apodoOApellido } from '../game/nombres';
 import { Planilla, plural, RenglonNoticia } from './bloqueD';
@@ -24,8 +24,6 @@ const KIND_ICONS: Record<TimelineKind, IconName> = {
   hito: 'liga',
   salida: 'salir',
 };
-
-const POS_ABBR: Record<string, string> = { Base: 'BAS', Escolta: 'ESC', Alero: 'ALE', 'Ala-Pívot': 'ALA', Pívot: 'PIV' };
 
 /** En la fila entra el apodo si lo tiene, y si no el apellido (nombres.ts, como en el Tablero). */
 const shortName = apodoOApellido;
@@ -79,7 +77,7 @@ export function HistoryView({ state }: { state: GameState }) {
     id: player!.id,
     nombre: shortName(player!.name),
     personality: player!.personality,
-    sub: POS_ABBR[player!.position] ?? player!.position.slice(0, 3).toUpperCase(),
+    sub: POS_CORTA[player!.position],
     estado: { cls: 'good', label: count === 1 ? '1 vez MVP' : `${count} veces MVP` },
     fuera: !!player!.leftClub,
     title: `${player!.name} — ${count === 1 ? 'una vez' : `${count} veces`} figura del partido`,

@@ -68,3 +68,24 @@ describe('el manifiesto de arte (P0-18, dic 2026)', () => {
     expect(malos).toEqual([]);
   });
 });
+
+describe('una sola cara redonda (P0-19, dic 2026)', () => {
+  it('fuera de Busto.tsx nadie envuelve un <Busto> en un círculo propio: todas pasan por <Cara>', () => {
+    // Las clases de las caras redondas de cada pantalla. Antes eran seis
+    // componentes y tres <span> sueltos; con los retratos nuevos (P0-20)
+    // tienen que cambiar en un solo lugar.
+    const CLASES = /className=\{?[`'"][^`'"]*\b(sem-cara|bd-cara|pl-cara|ficha-carita|tablero-cara|inf-cara|vivo-ficha-cara|ct-cara)\b(?![-\w])/;
+    const malos: string[] = [];
+    const recorrer = (dir: string) => {
+      for (const nombre of readdirSync(dir)) {
+        const ruta = join(dir, nombre);
+        if (statSync(ruta).isDirectory()) recorrer(ruta);
+        else if (nombre.endsWith('.tsx') && nombre !== 'Busto.tsx' && CLASES.test(readFileSync(ruta, 'utf8'))) {
+          malos.push(ruta.replace(ROOT, ''));
+        }
+      }
+    };
+    recorrer(join(ROOT, 'src'));
+    expect(malos).toEqual([]);
+  });
+});

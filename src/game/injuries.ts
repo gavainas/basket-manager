@@ -12,12 +12,15 @@ export function fragilityOf(p: { id: string; age: number }): number {
   return clamp(trait + Math.max(0, p.age - 26) * 2, 0, 95);
 }
 
-/** Pista para la ficha: cómo describe el cuerpo médico (imaginario) al jugador. */
-export function fragilityHint(f: number): { icon: string; text: string } {
-  if (f >= 70) return { icon: '🩹', text: 'De cristal: cualquier partido puede terminar en el kinesiólogo.' };
-  if (f >= 45) return { icon: '⚠️', text: 'Se resiente seguido: conviene cuidarle los minutos.' };
-  if (f <= 20) return { icon: '🪨', text: 'Cuerpo noble: casi nunca se lesiona.' };
-  return { icon: '✔️', text: 'Físicamente confiable: se lesiona lo normal.' };
+/** Cómo describe el cuerpo médico (imaginario) al jugador. */
+export type NivelFragilidad = 'cristal' | 'resiente' | 'noble' | 'confiable';
+
+/** Pista para la ficha: el nivel (la UI elige su ícono; P1-12, sin emoji) y cómo lo dice. */
+export function fragilityHint(f: number): { nivel: NivelFragilidad; text: string } {
+  if (f >= 70) return { nivel: 'cristal', text: 'De cristal: cualquier partido puede terminar en el kinesiólogo.' };
+  if (f >= 45) return { nivel: 'resiente', text: 'Se resiente seguido: conviene cuidarle los minutos.' };
+  if (f <= 20) return { nivel: 'noble', text: 'Cuerpo noble: casi nunca se lesiona.' };
+  return { nivel: 'confiable', text: 'Físicamente confiable: se lesiona lo normal.' };
 }
 
 /** Semanas de baja de una lesión nueva: los frágiles tardan más en volver. */

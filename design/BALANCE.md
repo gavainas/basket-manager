@@ -584,6 +584,36 @@ victorias van de 51,9% (descartadas) a 50,3% (la primera) y 51,9% (la última); 
 de 63,3% a 64,2% y 66,4%. Lesiones y abandonos se mueven dentro del ruido. Lectura: las
 incidencias pesan, pero ninguna opción fija es dominante ni rompe el balance.
 
+## El minuto pedido y el suplementario por tramos (dic 2026, P0-14 y P1-02, medidos)
+
+Medido el 14/12/2026 con un script temporal por el reducer (fecha 1 de Partida directa,
+quinteto sugerido, incidencias con la primera opción).
+
+**El minuto que pedís vos** (`liveMatch.timeoutCutPropio`). Se compara la misma pelota muerta
+con y sin minuto (mismo azar), pedido en el tramo 2, 7, 12 o 17; la cifra es la diferencia
+de puntos del tramo que sigue (dos minutos), en 300 partidos por valor:
+
+| `timeoutCutPropio` | Puntos que vale | Mejora el tramo | Igual | Lo empeora |
+|---|---|---|---|---|
+| 0.92 (el del rival, el valor viejo) | 0,25 | 74 | 226 | 0 |
+| 0.75 | 0,69 | 205 | 95 | 0 |
+| **0.6 (el de hoy)** | **1,16** | 299 | 1 | 0 |
+| 0.5 | 1,44 | 300 | 0 | 0 |
+
+Con 0.6 el minuto se nota (algo más de un punto, el objetivo de P0-14: corta un parcial
+sin dar vuelta un partido) y quedan dos por partido. Ojo de diseño: con el mismo azar el
+minuto **nunca empeora** el tramo, así que pedirlo siempre conviene; lo que lo limita es el
+tope de dos. `npm run sim` no pide minutos: no se mueve.
+
+**El suplementario por tramos** (`liveMatch.otMinutes: 5`, cinco tramos de un minuto con la
+mitad de puntos, rebotes, desgaste y chance de lesión de un cuarto). En 800 partidos:
+
+- Hay suplementario en el **4,0%** (32 partidos); uno de ellos fue doble.
+- Se juegan **17,1 puntos** por suplementario entre los dos equipos.
+- Lo gana el club **26 de 32** (81%), contra el 83% de esos mismos 800 partidos: el
+  suplementario lo decide la misma diferencia de fuerza que el partido, no una moneda (el
+  sorteo viejo de 5 a 10 puntos por lado era 50%). Margen final medio: 2,9 puntos.
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets

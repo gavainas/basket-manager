@@ -1,5 +1,21 @@
-import type { Player, Rival, RivalStyle } from '../game/types';
+import type { Player, Position, Rival, RivalStyle } from '../game/types';
 import type { IconName } from './Icon';
+
+/**
+ * El puesto en dos letras, el mismo en todas las pantallas (dic 2026). Había
+ * tres juegos: "BAS ESC ALE ALA PIV" en las filas de pie (Tablero, Convocatoria,
+ * pretemporada, Historia), "BA ES AL AP PI" en el Quinteto y "B E A AP P" en el
+ * partido, el informe y la planilla. El mismo Cardozo era "ALA" en la
+ * Convocatoria, "AP" en el Quinteto y el partido, y "ALA" quedaba pegado a
+ * "ALE" (alero) para nombrar al ala-pívot.
+ */
+export const POS_CORTA: Record<Position, string> = {
+  Base: 'BA',
+  Escolta: 'ES',
+  Alero: 'AL',
+  'Ala-Pívot': 'AP',
+  Pívot: 'PI',
+};
 
 export function initials(name: string): string {
   const clean = name.replace(/"[^"]*"\s*/g, '').trim();

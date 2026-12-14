@@ -459,6 +459,49 @@ describe('las opciones que cuestan plata lo dicen antes de elegir (nov 2026)', (
     }
     expect(conCosto).toBeGreaterThanOrEqual(10);
   });
+
+  it('si la caja no alcanza y la elegís igual, no se cobra a medias con el efecto entero (dic 2026)', () => {
+    // Con un partido jugado, para los eventos que miran el último resultado.
+    const base = jugarFecha(partidaNueva(4));
+    let probadas = 0;
+    // La multa duplicada es una deuda: la liga la cobra igual (la otra opción
+    // también descuenta, con recargo), así que puede dejar la caja en rojo.
+    const deudas = new Set(['multa_duplicada']);
+    for (const def of EVENTS) {
+      if (deudas.has(def.id)) continue;
+      let targets: ReturnType<NonNullable<typeof def.pickTargets>> = {};
+      try {
+        targets = def.pickTargets ? def.pickTargets(base, new Rng(1)) : {};
+      } catch {
+        continue;
+      }
+      if (targets === null) continue;
+      const ev = { defId: def.id, ...targets };
+      let opciones: ReturnType<typeof def.options>;
+      try {
+        opciones = def.options(base, ev);
+      } catch {
+        continue;
+      }
+      opciones.forEach((o, i) => {
+        if (o.cost === undefined || o.cost <= 0) return;
+        for (const caja of [0, o.cost - 1]) {
+          const s: GameState = structuredClone(base);
+          s.club.money = caja;
+          let desenlace: string;
+          try {
+            desenlace = def.resolve(s, structuredClone(ev), i, new Rng(7));
+          } catch {
+            return;
+          }
+          probadas += 1;
+          // La caja queda como estaba: ni a medias ni en rojo.
+          expect(s.club.money, `${def.id} · ${o.label} · caja ${caja}: ${desenlace}`).toBe(caja);
+        }
+      });
+    }
+    expect(probadas).toBeGreaterThanOrEqual(16);
+  });
 });
 
 describe('la donación en un club recién fundado (nov 2026)', () => {

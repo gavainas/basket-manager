@@ -1,4 +1,5 @@
 import { SAVE_VERSION } from '../game/week';
+import { momentoDeTextoViejo, notaDeTextoViejo } from '../game/notas';
 import { appearanceFromSeed } from '../game/appearance';
 import { buildCoachMarket } from '../game/coach';
 import { suggestRotation } from '../game/match';
@@ -9,7 +10,7 @@ import { RIVALS } from '../data/rivals';
 import { DIVISION_SEEDS, USER_DIVISION_ID } from '../data/worldData';
 import { initialWorldDivisions, reslot } from '../game/pyramid';
 import { rollBackground } from '../data/backgrounds';
-import type { GameState, Rival } from '../game/types';
+import type { GameState, NewsItem, Rival, TipoNoticia } from '../game/types';
 
 /**
  * Campos que existieron en saves viejos y ya no viven en GameState. Las
@@ -26,24 +27,32 @@ const KEY = 'basket-manager-save-v1';
 /** Un solo casillero de respaldo (ver más abajo). */
 const BACKUP_KEY = `${KEY}-backup`;
 
-/** Devuelve false si el guardado falló (storage bloqueado o lleno). */
-export function saveGame(state: GameState): boolean {
+/**
+ * Cómo salió un guardado: bien; bien pero soltando el respaldo para hacer
+ * lugar (el jugador tiene que enterarse: ya no puede volver atrás); o no se
+ * pudo (storage bloqueado o lleno).
+ */
+export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo';
+
+export function saveGame(state: GameState): SaveOutcome {
   const texto = JSON.stringify(state);
   try {
     localStorage.setItem(KEY, texto);
-    return true;
+    return 'ok';
   } catch {
     // Sin espacio: la partida en curso vale más que el respaldo. Si había uno,
     // se suelta y se prueba otra vez.
   }
   try {
-    if (localStorage.getItem(BACKUP_KEY) === null) return false;
+    if (localStorage.getItem(BACKUP_KEY) === null) return 'fallo';
     localStorage.removeItem(BACKUP_KEY);
     localStorage.setItem(KEY, texto);
-    return true;
+    // Dic 2026: antes se soltaba en silencio, y "Gestionar partida" dejaba de
+    // ofrecer el respaldo sin que nadie supiera por qué.
+    return 'sinRespaldo';
   } catch {
     // Storage bloqueado o lleno igual: el juego sigue sin guardar.
-    return false;
+    return 'fallo';
   }
 }
 
@@ -325,8 +334,59 @@ function migrate(parsed: GameState): void {
     parsed.world = buildWorld(parsed, new Rng(seedFrom(`world_${parsed.seed}`)));
     parsed.saveVersion = 24;
   }
+  // v24 → v25: el tipo de la noticia viaja como dato (P1-12, dic 2026). Las
+  // guardadas traen el emoji adelante (📰 de la liga, 💬 de los grupos, 📅
+  // del barrio; 🤝 y 🍖, las de la apuesta, sin ícono): se le saca al texto y
+  // queda en `tipo`.
+  if (parsed.saveVersion === 24) {
+    parsed.news = (parsed.news ?? []).map(migrarNoticia);
+    parsed.saveVersion = 25;
+  }
+  // v25 → v26: las notas del partido con su tipo como dato (P1-12, parte 2).
+  // Las del relato, el descanso y la previa del partido en curso, y las
+  // consecuencias y los momentos clave del último informe, traían el emoji
+  // adelante (🚑 🟥 🕘 📋 🛡 🔥; el ⏱ del minuto, sin ícono): pasan a `{ texto, tipo }`.
+  if (parsed.saveVersion === 25) {
+    migrarNotas(parsed.live);
+    migrarNotas(parsed.lastMatch);
+    parsed.saveVersion = 26;
+  }
   // scheduledEvents (eventos encadenados) es opcional y se accede con ?? []:
   // los saves viejos cargan sin migración.
+}
+
+const TIPO_POR_EMOJI: Record<string, TipoNoticia | undefined> = { '📰': 'liga', '💬': 'grupos', '📅': 'barrio', '🤝': undefined, '🍖': undefined };
+
+/** Una noticia de antes de v25: sin el emoji del principio y con su tipo. Exportada para el test. */
+export function migrarNoticia(n: NewsItem): NewsItem {
+  const m = typeof n.text === 'string' ? n.text.match(/^(\p{Extended_Pictographic})\uFE0F?\s*/u) : null;
+  if (!m || !(m[1] in TIPO_POR_EMOJI)) return n;
+  const tipo = TIPO_POR_EMOJI[m[1]];
+  return { ...n, text: n.text.slice(m[0].length), ...(tipo ? { tipo } : {}) };
+}
+
+/**
+ * Recorre un pedazo del guardado (el partido en curso, el último informe) y
+ * pasa las notas de texto con emoji a notas con tipo: las listas `notes`,
+ * `pendingSubNotes`, `previa` y `effects`, y los momentos clave (`highlights`,
+ * con su "3er cuarto: " adelante).
+ */
+function migrarNotas(x: unknown): void {
+  if (!x || typeof x !== 'object') return;
+  if (Array.isArray(x)) {
+    for (const y of x) migrarNotas(y);
+    return;
+  }
+  const o = x as Record<string, unknown>;
+  for (const [k, v] of Object.entries(o)) {
+    if (Array.isArray(v) && ['notes', 'pendingSubNotes', 'previa', 'effects'].includes(k)) {
+      o[k] = v.map((n) => (typeof n === 'string' ? notaDeTextoViejo(n) : n));
+    } else if (Array.isArray(v) && k === 'highlights') {
+      o[k] = v.map((n) => (typeof n === 'string' ? momentoDeTextoViejo(n) : n));
+    } else {
+      migrarNotas(v);
+    }
+  }
 }
 
 function rawSave(): string | null {
@@ -440,7 +500,9 @@ export function backupInfo(): BackupInfo | null {
 
 /**
  * Vuelve al respaldo: la partida respaldada pasa a ser la guardada y la que
- * estaba (si había) queda en el respaldo, para poder volver atrás.
+ * estaba (si había) queda en el respaldo, para poder volver atrás. Si alguna
+ * escritura falla, los dos casilleros quedan como estaban (dic 2026: si fallaba
+ * la segunda, la partida de ahora ya estaba pisada y no quedaba en ningún lado).
  */
 export function restoreBackup(): boolean {
   const slot = readBackupSlot();
@@ -448,28 +510,52 @@ export function restoreBackup(): boolean {
   const r = readSave(slot.save);
   if (!r.ok) return false;
   const actual = rawSave();
-  try {
-    localStorage.setItem(KEY, JSON.stringify(r.state));
-    if (actual) {
+  const slotRaw = JSON.stringify(slot);
+  // Primero la de ahora al respaldo: si no entra, no se tocó nada.
+  if (actual) {
+    try {
       const nuevo: BackupSlot = { fecha: new Date().toISOString(), motivo: 'recuperacion', save: actual };
       localStorage.setItem(BACKUP_KEY, JSON.stringify(nuevo));
-    } else {
-      localStorage.removeItem(BACKUP_KEY);
+    } catch {
+      return false;
     }
-    return true;
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(r.state));
   } catch {
+    // No entró la recuperada: el respaldo vuelve a ser el que era, y la de
+    // ahora sigue en su casillero (no se llegó a pisar).
+    try {
+      localStorage.setItem(BACKUP_KEY, slotRaw);
+    } catch {
+      // Es el mismo estado de los dos casilleros que había al entrar: entra.
+    }
     return false;
   }
+  if (!actual) {
+    try {
+      localStorage.removeItem(BACKUP_KEY);
+    } catch {
+      // ignorar: el respaldo repetido no hace daño
+    }
+  }
+  return true;
 }
 
-/** Borra la partida guardada, dejándola antes en el respaldo. */
-export function clearSave(): void {
-  backupSave('borrado');
+/**
+ * Borra la partida guardada, dejándola antes en el respaldo. Si el respaldo no
+ * se puede escribir, no borra nada y devuelve false (dic 2026: borraba igual y
+ * la portada decía "Quedó en el respaldo"); `sinRespaldo` borra igual, para
+ * cuando el jugador ya lo aceptó.
+ */
+export function clearSave(opts: { sinRespaldo?: boolean } = {}): boolean {
+  if (!backupSave('borrado') && !opts.sinRespaldo) return false;
   try {
     localStorage.removeItem(KEY);
   } catch {
-    // ignorar
+    return false;
   }
+  return true;
 }
 
 // --- Archivo ----------------------------------------------------------------

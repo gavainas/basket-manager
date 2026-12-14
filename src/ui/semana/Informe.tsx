@@ -17,26 +17,24 @@
 // El único naranja es seguir, en el pie.
 
 import { useContext, useState } from 'react';
-import type { PlayerEmotion, Position } from '../../game/types';
+import type { Nota, PlayerEmotion } from '../../game/types';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../../game/match';
 import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
 import { lecturaDelCruce } from '../../game/playoffs';
 import { cortoEnPlantel } from '../../game/nombres';
 import { ES_CANASTA_DECISIVA } from '../../game/relato';
-import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
+import { Busto, Cara, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
-import { Icon, TextoConIcono, partirEmoji } from '../Icon';
+import { Icon, ICONO_NOTA, TextoConIcono } from '../Icon';
+import { textoNota, tipoNota } from '../../game/notas';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { WorldPlayerLink } from '../WorldPlayerLink';
 import { Tip } from '../Tip';
-import { weekLabel } from '../helpers';
+import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
 import type { Props } from './comun';
 import './informe.css';
-
-/** La sigla del puesto (la misma que usa el partido en vivo). */
-const POS_CORTA: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A', 'Ala-Pívot': 'AP', Pívot: 'P' };
 
 /** Cómo se pinta cada emoción: bien, a mirar, mal o nada (neutra). */
 function tonoDe(e: PlayerEmotion): 'good' | 'warn' | 'bad' | null {
@@ -65,19 +63,19 @@ const CORTO: Record<PlayerEmotion, string> = {
  * "3er cuarto: Dejaste que se calienten: el equipo sale a morder" (dic 2026).
  */
 const CUANDO = /^(La previa|1er cuarto|2do cuarto|3er cuarto|4to cuarto|Suplementario): (.+)$/;
-function MomentoClave({ texto }: { texto: string }) {
-  const m = CUANDO.exec(texto);
-  // La nota del motor puede traer su emoji adelante ("🚑 Viera sintió un
-  // tirón…"): en pantalla va el ícono de línea, como en el relato (dic 2026).
-  if (!m) return <span><TextoConIcono text={texto} /></span>;
-  const { icon, text } = partirEmoji(m[2]);
-  const resto = text.charAt(0).toUpperCase() + text.slice(1);
+function MomentoClave({ momento }: { momento: Nota }) {
+  const m = CUANDO.exec(textoNota(momento));
+  // La nota con tipo (la lesión, la roja…) lleva su ícono de línea, como en
+  // el relato (dic 2026; desde P1-12 el tipo viaja como dato).
+  if (!m) return <span><TextoConIcono text={momento} /></span>;
+  const tipo = tipoNota(momento);
+  const resto = m[2].charAt(0).toUpperCase() + m[2].slice(1);
   return (
     <span>
       <span className="inf-cuando">{m[1]}</span>{' '}
-      {icon && (
+      {tipo && (
         <span className="txt-ico">
-          <Icon name={icon} size={13} />
+          <Icon name={ICONO_NOTA[tipo]} size={13} />
         </span>
       )}
       {resto}
@@ -169,7 +167,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
   // La canasta que definió un partido parejo (nov 2026) es del 4to cuarto y caía detrás
   // de "+ N momentos más": plegado, se ve igual, en el último lugar con su número.
   const conNumero = m.highlights.map((h, i) => ({ h, n: i + 1 }));
-  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(x.h));
+  const decisiva = conNumero.find((x) => ES_CANASTA_DECISIVA.test(textoNota(x.h)));
   const momentos = todosLosMomentos
     ? conNumero
     : decisiva && decisiva.n > MOMENTOS_A_LA_VISTA
@@ -220,6 +218,15 @@ export function MatchResultPanel({ state, dispatch }: Props) {
             {cruce && <b className={`inf-cruce ${tono}`}>{cruce.linea} </b>}
             <b className={tono}>{m.summary}</b>
             {tablaLinea && <> {tablaLinea}</>}
+            {/* La clave más pesada del "por qué", arriba (dic 2026): el porqué
+                entero queda en "Lo que dejó el partido", debajo del pliegue, y
+                el que no bajaba se quedaba sin saber por qué ganó o perdió. */}
+            {m.reasons.length > 0 && (
+              <span className="inf-clave">
+                {' '}
+                <span className="inf-clave-k">La clave</span> {m.reasons[0]}
+              </span>
+            )}
           </p>
         </div>
 
@@ -263,7 +270,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
                 const t = tonoDe(mood.emotion);
                 return (
                   <div key={mood.playerId} className={`inf-voz ${t ?? ''}`}>
-                    <span className="inf-cara" aria-hidden="true"><Busto seed={mood.playerId} personality={p?.personality} /></span>
+                    <Cara clase="inf-cara" persona={{ id: mood.playerId, personality: p?.personality }} />
                     <span className="inf-voz-txt">
                       <b><PlayerLink id={mood.playerId}>{mood.name}</PlayerLink> <span className={`inf-voz-est ${t ?? ''}`}>{mood.label}</span></b>
                       <span>{mood.text}</span>
@@ -363,7 +370,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
                 {momentos.map(({ h, n }) => (
                   <li key={n}>
                     <span className="inf-nro">{n}</span>
-                    <MomentoClave texto={h} />
+                    <MomentoClave momento={h} />
                   </li>
                 ))}
               </ol>

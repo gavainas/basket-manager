@@ -4,7 +4,8 @@ import { divisionOfTeam, teamRoster, USER_TEAM_ID, worldPlayerName } from '../ga
 import { loreOf, RASGOS } from '../data/clubLore';
 import { Bar } from './Bar';
 import { Crest } from './Crest';
-import { Carita, Ficha, Renglon, Seccion } from './Ficha';
+import { Ficha, Renglon, Seccion } from './Ficha';
+import { Cara } from './Busto';
 import { LeagueLink } from './LeagueLink';
 import { RivalLink } from './RivalLink';
 import { largoDeTemporada, Timeline } from './Timeline';
@@ -211,7 +212,7 @@ export function ClubProfile({ state, clubId, onClose }: Props) {
                 {roster.map((p) => (
                   <Renglon key={p.id} label={p.position}>
                     <span className="ficha-persona">
-                      <Carita seed={p.id} personality={p.personality} />
+                      <Cara clase="ficha-carita" persona={p} />
                       <span>
                         <WorldPlayerLink id={p.id}>{worldPlayerName(p)}</WorldPlayerLink>{' '}
                         <span className="muted">

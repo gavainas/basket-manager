@@ -4,6 +4,7 @@ import { lineupPromiseWarnings } from '../src/game/promises';
 import { Rng } from '../src/game/rng';
 import { weeklyGrievanceTriggers } from '../src/game/week';
 import type { GameState, Position } from '../src/game/types';
+import { cincoDelDT, planDelProximoCuarto } from '../src/game/match';
 import { jugarFecha, jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1, con el quinteto sugerido. */
@@ -108,6 +109,84 @@ describe('T4 · jugar con cinco dejó de ser el default', () => {
     }
     expect(s.live!.quarters[1].notes.some((n) => /respeta los cambios/.test(n))).toBe(false);
     expect(s.live!.quarters[1].notes.some((n) => /Plan de cambios/.test(n))).toBe(true);
+  });
+});
+
+describe('el descanso dice qué va a hacer el plan (dic 2026)', () => {
+  it('los cinco que anuncia el descanso son los que arrancan el cuarto', () => {
+    let anunciados = 0;
+    let conCambio = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = hastaElPartido(seed);
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+          continue;
+        }
+        const plan = planDelProximoCuarto(s, s.live);
+        if (!plan || plan.frenado || plan.five.length < 5) {
+          s = paso(s, { type: 'PLAY_QUARTER' });
+          continue;
+        }
+        anunciados++;
+        if (plan.five.some((id) => !s.live!.onCourt.includes(id))) conCambio++;
+        // El primer tramo arranca el cuarto: el plan ya corrió y el cuarto guarda con quiénes salió.
+        s = paso(s, { type: 'PLAY_TRAMO' });
+        expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...plan.five].sort());
+        s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(anunciados).toBeGreaterThan(60);
+    expect(conCambio).toBeGreaterThan(30);
+  });
+
+  it('con un cambio a mano en el descanso, el anuncio dice que el plan queda en pausa', () => {
+    let s = cuarto(hastaElPartido(11));
+    expect(planDelProximoCuarto(s, s.live!)?.frenado).toBe(false);
+    const sale = s.live!.onCourt[0];
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: sale, inId: entra });
+    expect(planDelProximoCuarto(s, s.live!)).toMatchObject({ qIndex: 1, frenado: true });
+  });
+
+  it('con el DT al mando, los cinco que anuncia el descanso son los que arrancan', () => {
+    let conCambio = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_AUTO_ROTATION', on: true, directive: seed % 2 ? 'ganar' : 'repartir' });
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        if (s.live.pendingIncident) {
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+          continue;
+        }
+        const antes = [...s.live.onCourt];
+        const cinco = cincoDelDT(s, s.live);
+        // Anunciar no toca nada: el descanso sigue con los mismos cinco.
+        expect(s.live.onCourt).toEqual(antes);
+        if (!cinco) {
+          s = paso(s, { type: 'PLAY_QUARTER' });
+          continue;
+        }
+        expect(planDelProximoCuarto(s, s.live)).toBeNull();
+        if (cinco.some((id) => !s.live!.onCourt.includes(id))) conCambio++;
+        s = paso(s, { type: 'PLAY_TRAMO' });
+        expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...cinco].sort());
+        s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(conCambio).toBeGreaterThan(20);
+  });
+
+  it('a mano, con el DT o después del 4° cuarto, no hay nada que anunciar', () => {
+    let s = hastaElPartido(11);
+    expect(planDelProximoCuarto(s, s.live!)).toBeNull(); // el arranque es tuyo
+    s = cuarto(s);
+    expect(planDelProximoCuarto(s, s.live!)).not.toBeNull();
+    const aMano = paso(s, { type: 'SET_MATCH_PLAN', plan: 'manual' });
+    expect(planDelProximoCuarto(aMano, aMano.live!)).toBeNull();
+    const conDT = paso(s, { type: 'SET_AUTO_ROTATION', on: true });
+    expect(planDelProximoCuarto(conDT, conDT.live!)).toBeNull();
   });
 });
 
@@ -507,5 +586,43 @@ describe('la táctica elegida antes del salto se juega desde el 1er cuarto (P1-0
     const tramo = s.live!.enCurso!.tramos![0];
     expect(tramo.defense).toBe('presion');
     expect(tramo.attack).toBe('correr');
+  });
+});
+
+describe('el suplementario tiene plan y cierre del DT (dic 2026)', () => {
+  /** Partidos que llegan empatados al suplementario, parados en ese descanso. */
+  function alSuplementario(dt: boolean, cuantos: number): GameState[] {
+    const out: GameState[] = [];
+    for (let seed = 1; seed <= 600 && out.length < cuantos; seed++) {
+      let s = hastaElPartido(seed);
+      if (dt) s = paso(s, { type: 'SET_AUTO_ROTATION', on: true, directive: 'ganar' });
+      let guard = 0;
+      while (s.live && !s.live.finished && s.live.quarters.length < 4 && ++guard < 40) {
+        s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+      }
+      if (s.live && !s.live.finished && s.live.quarters.length === 4 && !s.live.pendingIncident) out.push(s);
+    }
+    return out;
+  }
+
+  it('con "Rota solo", el plan manda a los cerradores para el suplementario', () => {
+    const partidos = alSuplementario(false, 3);
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s0 of partidos) {
+      const plan = planDelProximoCuarto(s0, s0.live!);
+      expect(plan).toMatchObject({ qIndex: 4, preset: 'cerradores', frenado: false });
+      const s = paso(s0, { type: 'PLAY_TRAMO' });
+      if (plan!.five.length === 5) expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...plan!.five].sort());
+    }
+  });
+
+  it('con el DT al mando, también cierran los cerradores en el suplementario', () => {
+    const partidos = alSuplementario(true, 2);
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s0 of partidos) {
+      const cinco = cincoDelDT(s0, s0.live!)!;
+      const s = paso(s0, { type: 'PLAY_TRAMO' });
+      expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...cinco].sort());
+    }
   });
 });

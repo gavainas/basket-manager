@@ -10,6 +10,7 @@ import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
 import type { Rng } from './rng';
+import { textoNota } from './notas';
 
 // (la forma serializable de la incidencia pendiente vive en types.ts)
 
@@ -58,7 +59,7 @@ export function quarterFlavor(ctx: FlavorContext, rng: Rng): string[] {
   const starTotal = star ? ctx.live.stats[star.id]?.pts ?? 0 : 99;
   // Una vez por partido: si el 3er cuarto ya dijo "le cuesta sumar: 2 puntos
   // en 20 minutos", el 4to no lo repite con "4 puntos en 30 minutos".
-  const yaDicho = !!star && ctx.live.quarters.some((q) => q.notes.some((n) => n.startsWith(`A ${star.name} le cuesta sumar`)));
+  const yaDicho = !!star && ctx.live.quarters.some((q) => q.notes.some((n) => textoNota(n).startsWith(`A ${star.name} le cuesta sumar`)));
   if (star && !yaDicho && ctx.qIndex >= 2 && (ctx.live.minutes[star.id] ?? 0) >= 20 && starTotal <= 4) {
     out.push(
       starTotal === 0

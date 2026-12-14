@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { APPEARANCE_VARIANTS } from '../game/appearance';
+import type { Personality } from '../game/types';
+import { usarCapasDePrueba } from '../arte/capasDePrueba';
+import { CLUB_COLORS } from '../data/worldData';
 import { Avatar } from './Avatar';
+import { Busto } from './Busto';
 
 // Pantalla de validación del generador de retratos (solo desarrollo).
 // Se abre navegando a /#retratos — no es accesible desde el juego.
@@ -15,6 +19,12 @@ const NAMES = [
 ];
 
 const JERSEYS = ['#f08c2e', '#4ea8de', '#3ddc84', '#d95d5d', '#9d6fd6', '#e0c14e'];
+
+const ARQUETIPOS: Personality[] = ['competitivo', 'cumplidor', 'leal', 'mercenario', 'protagonista', 'social', 'talentoso_informal', 'veterano'];
+
+// La galería es la mesa de prueba del retrato por capas (P0-20): acá las capas
+// de prueba hechas en código van siempre prendidas.
+usarCapasDePrueba();
 
 export function AvatarGallery() {
   const [batch, setBatch] = useState(0);
@@ -40,6 +50,23 @@ export function AvatarGallery() {
         {NAMES.length} jugadores derivados de seeds distintas. Mismo encuadre, edad sesgando canas,
         calvicie y arrugas. Combinaciones teóricas del sistema: ~{combos.toExponential(1).replace('e+', ' × 10^')}.
       </p>
+
+      <h2 className="section-title">Capas: la camiseta del club (prueba hecha en código)</h2>
+      <p className="muted">
+        Los ocho retratos de arquetipo con la capa de camiseta de prueba (un polígono en SVG teñido en modo color), en
+        dos clubes. Con el arte de capas, la camiseta es una máscara de cada retrato y calza; esto sólo prueba que la
+        receta tiñe por club. En el juego se prende con <code>?capas=prueba</code> en la URL.
+      </p>
+      {[0, 1].map((i) => (
+        <div key={i} className="size-row" style={{ alignItems: 'flex-end' }}>
+          {ARQUETIPOS.map((a) => (
+            <div key={a} style={{ textAlign: 'center' }}>
+              <Busto seed={`capas-${a}`} personality={a} camiseta={CLUB_COLORS[i][0]} />
+              <div className="muted">{a.replace('_informal', '')}</div>
+            </div>
+          ))}
+        </div>
+      ))}
 
       <h2 className="section-title">Lectura en distintos tamaños</h2>
       <div className="size-row">

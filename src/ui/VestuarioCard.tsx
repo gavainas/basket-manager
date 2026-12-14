@@ -3,7 +3,7 @@ import { buildSocialMap, type SocialGroup } from '../game/socialMap';
 import { apodoOApellido } from '../game/nombres';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
-import { CaraPlantel } from './RosterList';
+import { Cara } from './Busto';
 
 /** Apodo si tiene; si no, el apellido (nombres.ts, como en la fila de pie del Tablero). */
 function corto(p: Player): string {
@@ -32,7 +32,7 @@ function ConNombre({ text, p }: { text: string; p: Player }) {
 function Quien({ p }: { p: Player }) {
   return (
     <span className="vs-quien">
-      <CaraPlantel p={p} size="chica" />
+      <Cara clase="pl-cara chica" persona={p} gris={p.status === 'lesionado'} respaldo={44} />
       <b>
         <PlayerLink id={p.id}>{corto(p)}</PlayerLink>
       </b>
@@ -55,7 +55,7 @@ function Mesa({ g }: { g: SocialGroup }) {
       <div className="vs-mesa-gente">
         {g.members.map((p) => (
           <span key={p.id} className="vs-sentado">
-            <CaraPlantel p={p} size="chica" />
+            <Cara clase="pl-cara chica" persona={p} gris={p.status === 'lesionado'} respaldo={44} />
             <PlayerLink id={p.id}>{corto(p)}</PlayerLink>
           </span>
         ))}

@@ -158,8 +158,8 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
       tone: 'neutral',
       text:
         position > 0 && position <= 2
-          ? `📰 Batacazo de la fecha: ${upset.winnerName} bajó a ${upset.loserName}, que venía arriba (${upset.winScore}-${upset.loseScore}).`
-          : `📰 Sorpresa de la fecha: ${upset.winnerName} le ganó a ${upset.loserName} ${upset.winScore}-${upset.loseScore}. Nadie lo tenía.`,
+          ? `Batacazo de la fecha: ${upset.winnerName} bajó a ${upset.loserName}, que venía arriba (${upset.winScore}-${upset.loseScore}).`
+          : `Sorpresa de la fecha: ${upset.winnerName} le ganó a ${upset.loserName} ${upset.winScore}-${upset.loseScore}. Nadie lo tenía.`,
     });
   }
 
@@ -171,9 +171,9 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
       // Tres maneras de contarla, según la fecha (dic 2026: salía igual una y
       // otra vez en la misma temporada). No toca el azar de la liga.
       text: [
-        `📰 Paliza en la fecha: ${paliza.winnerName} aplastó ${paliza.winScore}-${paliza.loseScore} a ${paliza.loserName}. Se habló en todos los grupos.`,
-        `📰 Paliza en la fecha: ${paliza.winScore}-${paliza.loseScore} de ${paliza.winnerName} a ${paliza.loserName}. En el grupo de delegados mandaron la planilla con emojis.`,
-        `📰 Paliza en la fecha: ${paliza.loserName} se volvió con un ${paliza.loseScore}-${paliza.winScore} contra ${paliza.winnerName}. Dicen que el vestuario de ellos fue un velorio.`,
+        `Paliza en la fecha: ${paliza.winnerName} aplastó ${paliza.winScore}-${paliza.loseScore} a ${paliza.loserName}. Se habló en todos los grupos.`,
+        `Paliza en la fecha: ${paliza.winScore}-${paliza.loseScore} de ${paliza.winnerName} a ${paliza.loserName}. En el grupo de delegados mandaron la planilla con emojis.`,
+        `Paliza en la fecha: ${paliza.loserName} se volvió con un ${paliza.loseScore}-${paliza.winScore} contra ${paliza.winnerName}. Dicen que el vestuario de ellos fue un velorio.`,
       ][s.week % 3],
     });
   }
@@ -190,9 +190,9 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
         tone: 'neutral',
         text: ((pts: number) =>
           [
-            `📰 Figura de la fecha: ${worldPlayerName(star)} clavó ${pts} en la victoria de ${r.winnerName}.`,
-            `📰 Figura de la fecha: ${pts} puntos de ${worldPlayerName(star)} para que ganara ${r.winnerName}.`,
-            `📰 Figura de la fecha: ${worldPlayerName(star)} (${r.winnerName}) terminó con ${pts}. En la liga no se habla de otro.`,
+            `Figura de la fecha: ${worldPlayerName(star)} clavó ${pts} en la victoria de ${r.winnerName}.`,
+            `Figura de la fecha: ${pts} puntos de ${worldPlayerName(star)} para que ganara ${r.winnerName}.`,
+            `Figura de la fecha: ${worldPlayerName(star)} (${r.winnerName}) terminó con ${pts}. En la liga no se habla de otro.`,
           ][s.week % 3])(rng.int(24, 34)),
       });
     }
@@ -209,7 +209,7 @@ export function leagueNewsForWeek(s: GameState, results: OtherResult[], rng: Rng
   news
     .sort((a, b) => b.prio - a.prio)
     .slice(0, 2)
-    .forEach((n) => s.news.unshift({ week: Math.min(s.week, s.seasonLength), text: n.text, tone: n.tone }));
+    .forEach((n) => s.news.unshift({ week: Math.min(s.week, s.seasonLength), text: n.text, tone: n.tone, tipo: 'liga' }));
 }
 
 function legacyName(s: GameState, legacyId: string): string {
@@ -242,33 +242,33 @@ function noticiasDelMundo(s: GameState, results: OtherResult[], rng: Rng): strin
     const lr = loserLore?.rasgos ?? [];
     const wr = winnerLore?.rasgos ?? [];
     if (diff <= 2) {
-      cands.push(`📰 ${r.winnerName} le ganó a ${r.loserName} por ${diff === 1 ? 'uno' : 'dos'}, sobre la chicharra (${r.winScore}-${r.loseScore}). Se discutió hasta en el estacionamiento.`);
+      cands.push(`${r.winnerName} le ganó a ${r.loserName} por ${diff === 1 ? 'uno' : 'dos'}, sobre la chicharra (${r.winScore}-${r.loseScore}). Se discutió hasta en el estacionamiento.`);
     }
     if (lr.includes('siempre_seis')) {
-      cands.push(`📰 ${r.loserName} jugó con seis otra vez y lo pagó contra ${r.winnerName} (${r.winScore}-${r.loseScore}). ${mayus(delegadoDe(s, r.loserName))} juró que "la semana que viene vienen todos".`);
+      cands.push(`${r.loserName} jugó con seis otra vez y lo pagó contra ${r.winnerName} (${r.winScore}-${r.loseScore}). ${mayus(delegadoDe(s, r.loserName))} juró que "la semana que viene vienen todos".`);
     }
     if (lr.includes('delegado_pesado')) {
-      cands.push(`📰 ${mayus(delegadoDe(s, r.loserName))} (${r.loserName}) protestó la planilla de ${r.winnerName} después del ${r.winScore}-${r.loseScore}. La liga la dio por buena en dos renglones.`);
+      cands.push(`${mayus(delegadoDe(s, r.loserName))} (${r.loserName}) protestó la planilla de ${r.winnerName} después del ${r.winScore}-${r.loseScore}. La liga la dio por buena en dos renglones.`);
     }
     if (lr.includes('llegan_tarde')) {
-      cands.push(`📰 ${r.loserName} arrancó con cuatro contra ${r.winnerName} y entró al partido cuando ya iba ${Math.round(r.winScore / 4)}-${Math.round(r.loseScore / 5)}. Terminó ${r.winScore}-${r.loseScore}.`);
+      cands.push(`${r.loserName} arrancó con cuatro contra ${r.winnerName} y entró al partido cuando ya iba ${Math.round(r.winScore / 4)}-${Math.round(r.loseScore / 5)}. Terminó ${r.winScore}-${r.loseScore}.`);
     }
     if (wr.includes('tercer_tiempo') || wr.includes('cantina')) {
-      cands.push(`📰 En ${r.winnerName} festejaron el ${r.winScore}-${r.loseScore} a ${r.loserName} con asado en la cancha. ${mayus(delegadoDe(s, r.winnerName))} invitó a los rivales; fueron dos.`);
+      cands.push(`En ${r.winnerName} festejaron el ${r.winScore}-${r.loseScore} a ${r.loserName} con asado en la cancha. ${mayus(delegadoDe(s, r.winnerName))} invitó a los rivales; fueron dos.`);
     }
     if (wr.includes('tribuna_brava') && diff >= 10) {
-      cands.push(`📰 ${r.winnerName} pasó por arriba a ${r.loserName} (${r.winScore}-${r.loseScore}) con la tribuna encima: el bombo de ${winnerLore?.cancha ?? 'su cancha'} se escuchó desde la avenida.`);
+      cands.push(`${r.winnerName} pasó por arriba a ${r.loserName} (${r.winScore}-${r.loseScore}) con la tribuna encima: el bombo de ${winnerLore?.cancha ?? 'su cancha'} se escuchó desde la avenida.`);
     }
     if (wr.includes('de_traje') && rng.chance(0.5)) {
-      cands.push(`📰 ${r.winnerName} estrenó camisetas en la victoria contra ${r.loserName}. Las viejas tenían doce años, según ${delegadoDe(s, r.winnerName)}, "y ganaban más".`);
+      cands.push(`${r.winnerName} estrenó camisetas en la victoria contra ${r.loserName}. Las viejas tenían doce años, según ${delegadoDe(s, r.winnerName)}, "y ganaban más".`);
     }
     if (lr.includes('dt_nuevo') && diff >= 12) {
       const rival = s.rivals.find((x) => x.name === r.loserName);
       const team = rival ? teamByLegacyRival(s.world, rival.id) : undefined;
-      if (team?.coachName) cands.push(`📰 En ${r.loserName} ya se habla del puesto de ${team.coachName} después del ${r.loseScore}-${r.winScore} con ${r.winnerName}. Es el tercer DT en tres años.`);
+      if (team?.coachName) cands.push(`En ${r.loserName} ya se habla del puesto de ${team.coachName} después del ${r.loseScore}-${r.winScore} con ${r.winnerName}. Es el tercer DT en tres años.`);
     }
     if (lr.includes('historico') && diff >= 15) {
-      cands.push(`📰 ${r.loserName}, con toda su historia, se comió un ${r.loseScore}-${r.winScore} de ${r.winnerName}. En la sede no se habla de otra cosa.`);
+      cands.push(`${r.loserName}, con toda su historia, se comió un ${r.loseScore}-${r.winScore} de ${r.winnerName}. En la sede no se habla de otra cosa.`);
     }
   }
   // El lesionado de la liga: un plantel rival con un jugador parado.
@@ -276,7 +276,7 @@ function noticiasDelMundo(s: GameState, results: OtherResult[], rng: Rng): strin
     const team = teamByLegacyRival(s.world, rival.id);
     const roto = team ? teamRoster(s.world, team.id).find((wp) => wp.injuryWeeks > 0) : undefined;
     if (roto) {
-      cands.push(`📰 ${worldPlayerName(roto)} (${rival.name}) salió lesionado: ${roto.injuryWeeks === 1 ? 'una semana' : `${roto.injuryWeeks} semanas`} afuera. Si nos toca enfrentarlos, no lo vamos a ver.`);
+      cands.push(`${worldPlayerName(roto)} (${rival.name}) salió lesionado: ${roto.injuryWeeks === 1 ? 'una semana' : `${roto.injuryWeeks} semanas`} afuera. Si nos toca enfrentarlos, no lo vamos a ver.`);
       break;
     }
   }

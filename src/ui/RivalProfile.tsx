@@ -3,7 +3,8 @@ import { DEBUG_FULL_SCOUTING, perceivedLevel, scoutingLevel } from '../game/scou
 import { divisionOfTeam, horariosVigentes, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
 import { loreOf, RASGOS } from '../data/clubLore';
 import { ClubLink } from './ClubLink';
-import { Carita, Ficha, Renglon, Seccion } from './Ficha';
+import { Ficha, Renglon, Seccion } from './Ficha';
+import { Cara, CamisetaDelClub } from './Busto';
 import { Jersey } from './ClubProfile';
 import { Crest } from './Crest';
 import { LeagueLink } from './LeagueLink';
@@ -113,6 +114,8 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   );
 
   return (
+    // Los del rival visten su camiseta (P0-20: se ve con las piezas de capas).
+    <CamisetaDelClub.Provider value={worldClub?.colors[0]}>
     <Ficha onClose={onClose} label={rival.name} heroe={heroe} clase="ficha-club">
       {team && (
         <Seccion titulo="El club">
@@ -162,7 +165,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
             {roster.map((p) => (
               <Renglon key={p.id} label={p.position}>
                 <span className="ficha-persona">
-                  <Carita seed={p.id} personality={p.personality} />
+                  <Cara clase="ficha-carita" persona={p} />
                   <span>
                     <WorldPlayerLink id={p.id}>{worldPlayerName(p)}</WorldPlayerLink>{' '}
                     <span className="muted">
@@ -193,5 +196,6 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
         </Seccion>
       )}
     </Ficha>
+    </CamisetaDelClub.Provider>
   );
 }
