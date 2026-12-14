@@ -87,12 +87,3 @@ export function Renglon({ label, children }: { label: ReactNode; children: React
     </div>
   );
 }
-
-/** La cara chica, redonda, para las filas densas (escala S): la del Tablero. */
-export function Carita({ seed, personality }: { seed: string; personality?: Personality }) {
-  return (
-    <span className="ficha-carita" aria-hidden="true">
-      <Busto seed={seed} personality={personality} />
-    </span>
-  );
-}

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import type { GameState, NewsItem, Personality } from '../game/types';
+import type { GameState, NewsItem } from '../game/types';
 import { clubByLegacyId } from '../game/world';
-import { Busto } from './Busto';
 import { Crest } from './Crest';
 import { Icon, partirEmoji, type IconName } from './Icon';
 import './bloque-d.css';
@@ -12,18 +11,6 @@ import './bloque-d.css';
  * esas pantallas y no está en `v1.css`: la planilla con su título de renglón,
  * la cara redonda de las listas y el escudo chico por id de equipo.
  */
-
-/**
- * La cara de una persona en una lista densa: el mismo busto del Tablero,
- * recortado en un círculo. Rule 6 de la guía: en tablas densas, la cara chica.
- */
-export function Cara({ id, personality, size = 30 }: { id: string; personality?: Personality; size?: number }) {
-  return (
-    <span className="bd-cara" style={{ width: size, height: size }} aria-hidden="true">
-      <Busto seed={id} personality={personality} />
-    </span>
-  );
-}
 
 /**
  * Una planilla del bloque: el único panel de cada zona. `titulo` va en voz

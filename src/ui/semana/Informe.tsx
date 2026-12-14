@@ -23,7 +23,7 @@ import { clubByLegacyId, USER_CLUB_ID } from '../../game/world';
 import { lecturaDelCruce } from '../../game/playoffs';
 import { cortoEnPlantel } from '../../game/nombres';
 import { ES_CANASTA_DECISIVA } from '../../game/relato';
-import { Busto, FilaDePie, type PersonaDePie } from '../Busto';
+import { Busto, Cara, FilaDePie, type PersonaDePie } from '../Busto';
 import { Crest } from '../Crest';
 import { Icon, TextoConIcono, partirEmoji } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
@@ -269,7 +269,7 @@ export function MatchResultPanel({ state, dispatch }: Props) {
                 const t = tonoDe(mood.emotion);
                 return (
                   <div key={mood.playerId} className={`inf-voz ${t ?? ''}`}>
-                    <span className="inf-cara" aria-hidden="true"><Busto seed={mood.playerId} personality={p?.personality} /></span>
+                    <Cara clase="inf-cara" persona={{ id: mood.playerId, personality: p?.personality }} />
                     <span className="inf-voz-txt">
                       <b><PlayerLink id={mood.playerId}>{mood.name}</PlayerLink> <span className={`inf-voz-est ${t ?? ''}`}>{mood.label}</span></b>
                       <span>{mood.text}</span>

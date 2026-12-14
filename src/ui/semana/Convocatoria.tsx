@@ -20,7 +20,8 @@ import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
 import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
-import { Cara, POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
+import { POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
+import { Cara } from '../Busto';
 
 const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: string }> = {
   fieston: { icon: 'asado', title: 'Asadazo', cls: 'good' },
@@ -60,7 +61,7 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
         <div className={`sem-caras-fila${conNombre ? '' : ' solo-caras'}`}>
           {attended.map((p) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
-              <Cara p={p} size={conNombre ? 30 : 28} />
+              <Cara clase="sem-cara" persona={p} size={conNombre ? 30 : 28} />
               {conNombre && <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>}
             </span>
           ))}
@@ -362,7 +363,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
                     className={`sem-baja ${est.cls}`}
                     data-pendiente={(canAct && reason.actions.length > 0) || (e.exhausted && !e.resolved) ? cortoEnPlantel(e.playerName, nombresDelPlantel) : undefined}
                   >
-                    {pl ? <Cara p={pl} size={48} cls={est.cls} /> : <span />}
+                    {pl ? <Cara clase="sem-cara" persona={pl} size={48} estado={est.cls} /> : <span />}
                     <div className="sem-baja-txt">
                       <div className="sem-baja-nom">
                         <PlayerLink id={e.playerId}>{e.playerName}</PlayerLink>
@@ -414,7 +415,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
               })}
               {stillInjured.map((p) => (
                 <div key={p.id} className="sem-baja apagada">
-                  <Cara p={p} size={48} gris />
+                  <Cara clase="sem-cara" persona={p} size={48} gris />
                   <div className="sem-baja-txt">
                     <div className="sem-baja-nom">
                       <PlayerLink id={p.id}>{p.name}</PlayerLink>
@@ -436,7 +437,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
               ))}
               {suspended.map((p) => (
                 <div key={p.id} className="sem-baja apagada">
-                  <Cara p={p} size={48} gris />
+                  <Cara clase="sem-cara" persona={p} size={48} gris />
                   <div className="sem-baja-txt">
                     <div className="sem-baja-nom">
                       <PlayerLink id={p.id}>{p.name}</PlayerLink>

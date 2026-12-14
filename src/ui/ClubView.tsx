@@ -6,7 +6,8 @@ import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { Tip, TIPS } from './Tip';
 import { avgMotivation, weekShort } from './helpers';
-import { Cara, Planilla, RenglonNoticia } from './bloqueD';
+import { Planilla, RenglonNoticia } from './bloqueD';
+import { Cara } from './Busto';
 import './club.css';
 
 /** Cómo va cada encargo de la comisión: la marca a mano y el estado sólo si no es «en curso». */
@@ -127,7 +128,7 @@ export function ClubView({ state }: { state: GameState }) {
               const pl = state.players.find((p) => p.id === pr.playerId);
               return (
                 <div className="ec-promesa v1-renglon" key={i}>
-                  <Cara id={pr.playerId} personality={pl?.personality} size={30} />
+                  <Cara clase="bd-cara" persona={{ id: pr.playerId, personality: pl?.personality }} size={30} />
                   <span className="ec-promesa-txt">
                     <PlayerLink id={pr.playerId}>{pr.playerName}</PlayerLink>
                     <span> · {pr.label.replace(`${pr.playerName}: `, '')}</span>
@@ -169,7 +170,7 @@ export function ClubView({ state }: { state: GameState }) {
             const pl = state.players.find((p) => p.id === m.playerId);
             return (
               <div className="ec-msj v1-renglon" key={m.playerId}>
-                <Cara id={m.playerId} personality={pl?.personality} size={40} />
+                <Cara clase="bd-cara" persona={{ id: m.playerId, personality: pl?.personality }} size={40} />
                 <div className="ec-msj-txt">
                   <PlayerLink id={m.playerId}>{m.name}</PlayerLink>
                   <p>{m.text}</p>

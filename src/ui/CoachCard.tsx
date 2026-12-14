@@ -4,8 +4,7 @@ import type { GameAction } from '../state/gameReducer';
 import { COACH_PROFILE_INFO, COACH_TYPE_LABELS } from '../game/coach';
 import { activePlayers } from '../game/match';
 import { apellido } from '../game/nombres';
-import { Avatar } from './Avatar';
-import { Busto } from './Busto';
+import { Cara } from './Busto';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { PlayerLink } from './PlayerLink';
 import { formatMoney } from './helpers';
@@ -22,17 +21,11 @@ interface Props {
  */
 function CaraDt({ coach, state, grande = false }: { coach: Coach; state: GameState; grande?: boolean }) {
   const jugador = coach.playerId ? state.players.find((p) => p.id === coach.playerId) : undefined;
-  if (jugador?.personality) {
-    return (
-      <span className={`ct-cara depie${grande ? ' grande' : ''}`} aria-hidden="true">
-        <Busto seed={jugador.id} personality={jugador.personality} />
-      </span>
-    );
-  }
-  return (
-    <span className={`ct-cara medalla${grande ? ' grande' : ''}`} aria-hidden="true">
-      <Avatar seed={coach.id} size={grande ? 132 : 76} />
-    </span>
+  const g = grande ? ' grande' : '';
+  return jugador?.personality ? (
+    <Cara clase={`ct-cara depie${g}`} persona={jugador} />
+  ) : (
+    <Cara clase={`ct-cara medalla${g}`} persona={{ id: coach.id }} respaldo={grande ? 132 : 76} />
   );
 }
 

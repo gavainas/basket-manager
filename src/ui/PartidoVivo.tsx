@@ -46,7 +46,7 @@ import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nomb
 import type { DefenseTactic, GameState, LineupPreset, Player, Position, WorldPlayer } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
-import { Busto } from './Busto';
+import { Cara } from './Busto';
 import { Crest } from './Crest';
 import { Icon, TextoConIcono } from './Icon';
 import { PlayerLink } from './PlayerLink';
@@ -1042,7 +1042,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   style={posicionFicha(HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.name} · ${p.position} · ${ptsOf(p.id)} pts · piernas ${freshOf(p.id)}`}
                 >
-                  <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
+                  <Cara clase="vivo-ficha-cara" persona={p} />
                   <span className="vivo-ficha-nom">{apellidoNuestro(p)}</span>
                 </div>
               ) : null
@@ -1055,7 +1055,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
                 >
-                  <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
+                  <Cara clase="vivo-ficha-cara" persona={p} />
                   <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
                 </div>
               ) : null

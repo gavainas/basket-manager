@@ -6,7 +6,7 @@ import { apodoOApellido } from '../game/nombres';
 import { ConductaCorta } from './Conducta';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
-import { CaraPlantel } from './RosterList';
+import { Cara } from './Busto';
 import { feeChip, POS_CORTA, statusChip } from './helpers';
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
@@ -147,7 +147,7 @@ export function RosterSheet({ state }: { state: GameState }) {
     return (
       <tr key={p.id}>
         <td className="sheet-avatar">
-          <CaraPlantel p={p} size="chica" />
+          <Cara clase="pl-cara chica" persona={p} gris={p.status === 'lesionado'} respaldo={44} />
         </td>
         <td className="sheet-name">
           <PlayerLink id={p.id}>{p.name}</PlayerLink>
@@ -272,7 +272,7 @@ export function RosterSheet({ state }: { state: GameState }) {
           </svg>
           {five.map(({ player: p, spot }) => (
             <div key={p.id} className="court-slot" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
-              <CaraPlantel p={p} />
+              <Cara clase="pl-cara" persona={p} gris={p.status === 'lesionado'} respaldo={44} />
               <div className="court-name"><PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink></div>
               <div className="court-rating">≈{p.visibleRating}</div>
             </div>

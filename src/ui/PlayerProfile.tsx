@@ -9,7 +9,8 @@ import { playerNotes } from '../game/humanState';
 import { ORIGIN_SITUATIONS } from '../data/market';
 import { Bar } from './Bar';
 import { ConductaFicha } from './Conducta';
-import { Carita, Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
+import { Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
+import { Cara } from './Busto';
 import { HumanNoteRow } from './HumanNoteRow';
 import { PlayerLink } from './PlayerLink';
 import { largoDeTemporada, Timeline } from './Timeline';
@@ -347,7 +348,7 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
         <div className="ficha-afinidad">
           {rows.map((r) => (
             <AffinityRow key={r.t.id} value={r.aff}>
-              <Carita seed={r.t.id} personality={r.t.personality} />
+              <Cara clase="ficha-carita" persona={r.t} />
               <PlayerLink id={r.t.id}>{r.t.name}</PlayerLink>
             </AffinityRow>
           ))}

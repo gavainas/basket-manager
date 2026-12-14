@@ -17,11 +17,11 @@ import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { Crest } from '../Crest';
-import { Busto } from '../Busto';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
 import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
-import { actionIcon, Cara, SemanaStrip, shortName, type Props } from './comun';
+import { actionIcon, SemanaStrip, shortName, type Props } from './comun';
+import { Cara } from '../Busto';
 
 /** «a», «a y b», «a, b y c». */
 function enLista(items: string[]): string {
@@ -48,9 +48,7 @@ function PreviaFeed({ state, dispatch }: Props) {
         return (
           <div className={`sem-voz ${m.side === 'rival' ? 'rival' : 'nuestra'}`} key={i}>
             {seed ? (
-              <span className="sem-cara" style={{ width: 40, height: 40 }} aria-hidden="true">
-                <Busto seed={seed} personality={m.personality ?? own?.personality} />
-              </span>
+              <Cara clase="sem-cara" persona={{ id: seed, personality: m.personality ?? own?.personality }} size={40} />
             ) : (
               <span className="sem-voz-sin" aria-hidden="true">
                 <Icon name="chat" size={17} />
@@ -109,7 +107,7 @@ function AsadoRsvp({ state }: { state: GameState }) {
         <div className="sem-caras-fila">
           {going.map(({ p }) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
-              <Cara p={p} size={34} />
+              <Cara clase="sem-cara" persona={p} size={34} />
               <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>
             </span>
           ))}
