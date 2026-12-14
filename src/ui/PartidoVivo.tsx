@@ -539,7 +539,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const cincoProx = planCinco ?? dtCinco;
   const entranPlan = cincoProx ? cincoProx.filter((id) => !live.onCourt.includes(id)) : [];
   const salenPlan = cincoProx ? live.onCourt.filter((id) => !cincoProx.includes(id)) : [];
-  const cuartoPlan = planProx || dtCinco ? `${live.quarters.length + 1}°` : '';
+  // El período que viene, para el anuncio del descanso: "el 2° cuarto" o "el suplementario".
+  const qProx = live.quarters.length;
+  const cuartoPlan = !(planProx || dtCinco) ? '' : qProx >= 4 ? 'supl.' : `${qProx + 1}°`;
+  const elPeriodo = qProx >= 5 ? `el ${qProx - 3}° suplementario` : qProx === 4 ? 'el suplementario' : `el ${qProx + 1}° cuarto`;
   // Con el nombre corto de la fila ("Chino", no "Rodríguez"): la frase y la marca dicen lo mismo.
   const plantelNombres = state.players.filter((x) => !x.leftClub).map((x) => x.name);
   const cortoNuestro = (id: string) => cortoEnPlantel(byId(id).name, plantelNombres);
@@ -721,8 +724,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
               className={`vivo-j-nota plan-${planMarca}`}
               title={
                 planCinco
-                  ? `El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto. Un cambio tuyo en este descanso frena el plan.`
-                  : `${quienDT.charAt(0).toUpperCase()}${quienDT.slice(1)} lo ${planMarca === 'sale' ? 'saca' : 'mete'} para el ${cuartoPlan} cuarto.`
+                  ? `El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para ${elPeriodo}. Un cambio tuyo en este descanso frena el plan.`
+                  : `${quienDT.charAt(0).toUpperCase()}${quienDT.slice(1)} lo ${planMarca === 'sale' ? 'saca' : 'mete'} para ${elPeriodo}.`
               }
             >
               {planMarca} al {cuartoPlan}
@@ -822,17 +825,17 @@ export function PartidoVivo({ state, dispatch }: Props) {
       )}
       {planProx?.frenado ? (
         <>
-          <b>Plan en pausa:</b> hiciste cambios en este descanso, así que el {cuartoPlan} cuarto lo juegan estos cinco
+          <b>Plan en pausa:</b> hiciste cambios en este descanso, así que {elPeriodo} lo juegan estos cinco
           {planProx.qIndex < 3 ? ' y en el siguiente vuelve a rotar' : ''}.{' '}
         </>
       ) : dtCinco && entranPlan.length > 0 ? (
         <>
-          <b>Para el {cuartoPlan} cuarto</b>, {quienDT} hace cambios: entra{entranPlan.length > 1 ? 'n' : ''}{' '}
+          <b>Para {elPeriodo}</b>, {quienDT} hace cambios: entra{entranPlan.length > 1 ? 'n' : ''}{' '}
           <b>{listaY(entranPlan.map(cortoNuestro))}</b> por {listaY(salenPlan.map(cortoNuestro))}. Para decidir vos, tocá <b>Vos</b>.{' '}
         </>
       ) : entranPlan.length > 0 ? (
         <>
-          <b>Para el {cuartoPlan} cuarto</b>, el plan {PLAN_FRASE[planProx!.preset]}:{' '}
+          <b>Para {elPeriodo}</b>, el plan {PLAN_FRASE[planProx!.preset]}:{' '}
           entra{entranPlan.length > 1 ? 'n' : ''} <b>{listaY(entranPlan.map(cortoNuestro))}</b>
           {entranPlan.length < 5 && <> por {listaY(salenPlan.map(cortoNuestro))}</>}. Un cambio tuyo lo frena.{' '}
         </>
@@ -1002,7 +1005,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                     key={id}
                     className={planCinco && planProx?.preset === id ? 'del-plan' : undefined}
                     disabled={live.finished}
-                    title={planCinco && planProx?.preset === id ? `${tip}. Es la que pone el plan en el ${cuartoPlan} cuarto.` : tip}
+                    title={planCinco && planProx?.preset === id ? `${tip}. Es la que pone el plan en ${elPeriodo}.` : tip}
                     onClick={() => dispatch({ type: 'APPLY_PRESET', preset: id })}
                   >
                     {label}

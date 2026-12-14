@@ -588,3 +588,41 @@ describe('la táctica elegida antes del salto se juega desde el 1er cuarto (P1-0
     expect(tramo.attack).toBe('correr');
   });
 });
+
+describe('el suplementario tiene plan y cierre del DT (dic 2026)', () => {
+  /** Partidos que llegan empatados al suplementario, parados en ese descanso. */
+  function alSuplementario(dt: boolean, cuantos: number): GameState[] {
+    const out: GameState[] = [];
+    for (let seed = 1; seed <= 600 && out.length < cuantos; seed++) {
+      let s = hastaElPartido(seed);
+      if (dt) s = paso(s, { type: 'SET_AUTO_ROTATION', on: true, directive: 'ganar' });
+      let guard = 0;
+      while (s.live && !s.live.finished && s.live.quarters.length < 4 && ++guard < 40) {
+        s = s.live.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : paso(s, { type: 'PLAY_QUARTER' });
+      }
+      if (s.live && !s.live.finished && s.live.quarters.length === 4 && !s.live.pendingIncident) out.push(s);
+    }
+    return out;
+  }
+
+  it('con "Rota solo", el plan manda a los cerradores para el suplementario', () => {
+    const partidos = alSuplementario(false, 3);
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s0 of partidos) {
+      const plan = planDelProximoCuarto(s0, s0.live!);
+      expect(plan).toMatchObject({ qIndex: 4, preset: 'cerradores', frenado: false });
+      const s = paso(s0, { type: 'PLAY_TRAMO' });
+      if (plan!.five.length === 5) expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...plan!.five].sort());
+    }
+  });
+
+  it('con el DT al mando, también cierran los cerradores en el suplementario', () => {
+    const partidos = alSuplementario(true, 2);
+    expect(partidos.length).toBeGreaterThan(0);
+    for (const s0 of partidos) {
+      const cinco = cincoDelDT(s0, s0.live!)!;
+      const s = paso(s0, { type: 'PLAY_TRAMO' });
+      expect([...s.live!.enCurso!.onCourt].sort()).toEqual([...cinco].sort());
+    }
+  });
+});

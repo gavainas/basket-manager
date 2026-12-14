@@ -925,11 +925,13 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
   live.onCourt = five;
   refreshStar(s, live);
   const why =
-    preset === 'frescos'
-      ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
-      : preset === 'titulares'
-        ? 'vuelven los titulares para el 3° cuarto'
-        : 'salen los cerradores para el último cuarto';
+    plan.qIndex >= 4
+      ? `vuelven los cerradores para el ${plan.qIndex === 4 ? 'suplementario' : `${plan.qIndex - 3}° suplementario`}`
+      : preset === 'frescos'
+        ? 'entra la unidad "Piernas frescas" para el 2° cuarto'
+        : preset === 'titulares'
+          ? 'vuelven los titulares para el 3° cuarto'
+          : 'salen los cerradores para el último cuarto';
   const conLlegados =
     recienLlegados.length > 0
       ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
@@ -962,7 +964,10 @@ export interface PlanProximoCuarto {
 export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanProximoCuarto | null {
   if (live.finished || live.autoRotation || (live.plan ?? 'manual') !== 'rotar') return null;
   const qIndex = live.quarters.length;
-  const preset = PLAN_BY_QUARTER[qIndex];
+  // En el suplementario (y en cada uno que siga) vuelven los cerradores, como
+  // en el último cuarto (dic 2026: el plan no hacía nada y jugaban cinco
+  // minutos más los que terminaron el 4°, fundidos o no).
+  const preset = qIndex >= 4 ? 'cerradores' : PLAN_BY_QUARTER[qIndex];
   if (!preset) return null;
   if (live.manualBreak) return { qIndex, preset, frenado: true, five: [], recienLlegados: [] };
   const five = presetFive(s, live, preset);
@@ -1309,12 +1314,13 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
     }
   }
 
-  if (qIndex === 3 && live.directive !== 'repartir') {
-    // Último cuarto: cierran los mejores disponibles.
+  if (qIndex >= 3 && live.directive !== 'repartir') {
+    // Último cuarto y suplementarios: cierran los mejores disponibles (dic
+    // 2026: en el suplementario el DT sólo descansaba a los fundidos).
     const closers = presetFive(s, live, 'cerradores');
     if (closers.some((id) => !live.onCourt.includes(id))) {
       live.onCourt = closers;
-      notes.push(`↺ ${dtSujeto} mandó a los cerradores para el último cuarto.`);
+      notes.push(`↺ ${dtSujeto} mandó a los cerradores para ${qIndex === 3 ? 'el último cuarto' : 'el suplementario'}.`);
     }
   } else if (qIndex === 2 && live.directive !== 'repartir' && matchDiff(live) >= BALANCE.rotation.coachRestLead) {
     // Entretiempo con el partido cómodo: hasta el DT que juega a ganar le da
