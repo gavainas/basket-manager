@@ -9,7 +9,7 @@ import { RIVALS } from '../data/rivals';
 import { DIVISION_SEEDS, USER_DIVISION_ID } from '../data/worldData';
 import { initialWorldDivisions, reslot } from '../game/pyramid';
 import { rollBackground } from '../data/backgrounds';
-import type { GameState, Rival } from '../game/types';
+import type { GameState, NewsItem, Rival, TipoNoticia } from '../game/types';
 
 /**
  * Campos que existieron en saves viejos y ya no viven en GameState. Las
@@ -333,8 +333,26 @@ function migrate(parsed: GameState): void {
     parsed.world = buildWorld(parsed, new Rng(seedFrom(`world_${parsed.seed}`)));
     parsed.saveVersion = 24;
   }
+  // v24 → v25: el tipo de la noticia viaja como dato (P1-12, dic 2026). Las
+  // guardadas traen el emoji adelante (📰 de la liga, 💬 de los grupos, 📅
+  // del barrio; 🤝 y 🍖, las de la apuesta, sin ícono): se le saca al texto y
+  // queda en `tipo`.
+  if (parsed.saveVersion === 24) {
+    parsed.news = (parsed.news ?? []).map(migrarNoticia);
+    parsed.saveVersion = 25;
+  }
   // scheduledEvents (eventos encadenados) es opcional y se accede con ?? []:
   // los saves viejos cargan sin migración.
+}
+
+const TIPO_POR_EMOJI: Record<string, TipoNoticia | undefined> = { '📰': 'liga', '💬': 'grupos', '📅': 'barrio', '🤝': undefined, '🍖': undefined };
+
+/** Una noticia de antes de v25: sin el emoji del principio y con su tipo. Exportada para el test. */
+export function migrarNoticia(n: NewsItem): NewsItem {
+  const m = typeof n.text === 'string' ? n.text.match(/^(\p{Extended_Pictographic})\uFE0F?\s*/u) : null;
+  if (!m || !(m[1] in TIPO_POR_EMOJI)) return n;
+  const tipo = TIPO_POR_EMOJI[m[1]];
+  return { ...n, text: n.text.slice(m[0].length), ...(tipo ? { tipo } : {}) };
 }
 
 function rawSave(): string | null {

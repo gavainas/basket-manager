@@ -154,6 +154,10 @@ function invariantes(s, donde) {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     if (nuestros.has(nombre) && !wp.exUserClub) nota(`${nombre} juega en ${wp.clubName ?? 'ningún club'} y también en el club (${donde})`);
   }
+  // P1-12: ninguna noticia empieza con emoji; de dónde viene viaja en `tipo`.
+  for (const n of s.news ?? []) {
+    if (/^\p{Extended_Pictographic}/u.test(n.text)) nota(`noticia que empieza con emoji: ${n.text.slice(0, 60)} (${donde})`);
+  }
 }
 
 // Cuántas veces salió cada evento: un evento que nunca sale es un evento que nadie probó.

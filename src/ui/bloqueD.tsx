@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import type { GameState, NewsItem } from '../game/types';
+import type { GameState, NewsItem, TipoNoticia } from '../game/types';
 import { clubByLegacyId } from '../game/world';
 import { Crest } from './Crest';
-import { Icon, partirEmoji, type IconName } from './Icon';
+import { Icon, type IconName } from './Icon';
 import './bloque-d.css';
 
 /*
@@ -77,26 +77,30 @@ export function plural(n: number, uno: string, varios: string): string {
 }
 
 /*
- * Un renglón de la crónica (El club, Historia): el emoji con que se guarda la
- * noticia (📰 de la liga, 💬 de los grupos, 📅 del momento del mundo) se dibuja
- * como el ícono de línea del juego, con el color del tono (ver partirEmoji en
- * Icon.tsx). Sin emoji, el punto.
+ * Un renglón de la crónica (El club, Historia): el tipo de la noticia (de la
+ * liga, de los grupos, del momento del barrio) se dibuja como el ícono de
+ * línea del juego, con el color del tono. Sin tipo (las del club), el punto.
+ * Desde dic 2026 (P1-12) el tipo viaja como dato: el texto ya no trae emoji.
  */
-const DE_DONDE: Partial<Record<IconName, string>> = { liga: 'En la liga', chat: 'En los grupos', agenda: 'En el barrio' };
+const ICONO_NOTICIA: Record<TipoNoticia, { icon: IconName; title: string }> = {
+  liga: { icon: 'liga', title: 'En la liga' },
+  grupos: { icon: 'chat', title: 'En los grupos' },
+  barrio: { icon: 'agenda', title: 'En el barrio' },
+};
 
 export function RenglonNoticia({ n, semana }: { n: NewsItem; semana: string }) {
-  const { icon, text } = partirEmoji(n.text);
+  const de = n.tipo ? ICONO_NOTICIA[n.tipo] : null;
   return (
     <li className={`v1-renglon ${n.tone}`}>
       <span className="ec-sem">{semana}</span>
-      {icon ? (
-        <span className="ec-icono" title={DE_DONDE[icon]}>
-          <Icon name={icon} size={14} />
+      {de ? (
+        <span className="ec-icono" title={de.title}>
+          <Icon name={de.icon} size={14} />
         </span>
       ) : (
         <span className="ec-punto" aria-hidden="true" />
       )}
-      <span>{text}</span>
+      <span>{n.text}</span>
     </li>
   );
 }

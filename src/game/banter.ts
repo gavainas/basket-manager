@@ -200,7 +200,7 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
   // dos veces de cada cuatro, y en las otras un competitivo, un social o un
   // veterano (dic 2026: contestaba Silva todas las semanas).
   const active = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
-  const deLaSemana = (s.news ?? []).filter((n) => n.text.startsWith('💬 La previa'));
+  const deLaSemana = (s.news ?? []).filter((n) => n.tipo === 'grupos' && n.text.startsWith('La previa'));
   const vez = deLaSemana.length;
   const habladores = [
     ...active.filter((p) => p.personality === 'protagonista'),
@@ -252,8 +252,9 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
     week: s.week,
     // La noticia cita lo que dijo: "La previa se picó: X anduvo hablando en los
     // grupos" salía cinco o seis veces por temporada, siempre igual (dic 2026).
-    text: `💬 La previa, en los grupos: ${worldPlayerName(speaker)} (${rival.name}) tiró "${opener.replace(/"/g, "'")}"${responder ? ` ${conjuncionY(responder.name)} ${responder.name} ya le contestó.` : ''}`,
+    text: `La previa, en los grupos: ${worldPlayerName(speaker)} (${rival.name}) tiró "${opener.replace(/"/g, "'")}"${responder ? ` ${conjuncionY(responder.name)} ${responder.name} ya le contestó.` : ''}`,
     tone: 'neutral',
+    tipo: 'grupos',
   });
 }
 
@@ -266,7 +267,7 @@ export function respondAsadoBet(state: GameState, accept: boolean): GameState {
   if (accept) {
     s.news.unshift({
       week: s.week,
-      text: `🤝 Apuesta sellada con ${bet.rivalName}: el que pierde el partido paga el asado. El plantel ya está eligiendo el corte.`,
+      text: `Apuesta sellada con ${bet.rivalName}: el que pierde el partido paga el asado. El plantel ya está eligiendo el corte.`,
       tone: 'neutral',
     });
     s.weekBanter?.messages.push({
@@ -299,7 +300,7 @@ export function settleAsadoBet(s: GameState): string | null {
     s.club.socialClimate = clamp(s.club.socialClimate + 4);
     s.news.unshift({
       week: s.week,
-      text: `🍖 La apuesta se cobra: ${bet.rivalName} paga el asado. El grupo ya está pasando la lista de cortes al delegado de ellos.`,
+      text: `La apuesta se cobra: ${bet.rivalName} paga el asado. El grupo ya está pasando la lista de cortes al delegado de ellos.`,
       tone: 'good',
     });
     return `Apuesta ganada: el asado lo paga ${bet.rivalName}`;
@@ -310,7 +311,7 @@ export function settleAsadoBet(s: GameState): string | null {
   s.club.socialClimate = clamp(s.club.socialClimate - 2);
   s.news.unshift({
     week: s.week,
-    text: `🍖 La apuesta se paga: perdimos y el asado de ${bet.rivalName} corre por nuestra cuenta ($${BALANCE.banter.betStake}). El delegado de ellos mandó la lista de cortes… con postre.`,
+    text: `La apuesta se paga: perdimos y el asado de ${bet.rivalName} corre por nuestra cuenta ($${BALANCE.banter.betStake}). El delegado de ellos mandó la lista de cortes… con postre.`,
     tone: 'bad',
   });
   return `Apuesta perdida: pagamos el asado de ${bet.rivalName} ($${BALANCE.banter.betStake})`;

@@ -131,10 +131,10 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
     if (injured) {
       // El día de nuestro partido, no "el finde": casi todas las ligas juegan entre semana.
       const dia = userGameDay(s);
-      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name}: "El ${dia} no llega ${worldPlayerName(injured)}, está roto. No digas que te dije".`;
+      text = `${friendName} (${f.team.name}) le escribió a ${f.player.name}: "El ${dia} no llega ${worldPlayerName(injured)}, está roto. No digas que te dije".`;
       tone = 'good';
     } else {
-      text = `💬 ${friendName} (${f.team.name}) a ${f.player.name}, antes del partido: "Vamos con todos, avisá. Después birra, como siempre".`;
+      text = `${friendName} (${f.team.name}) a ${f.player.name}, antes del partido: "Vamos con todos, avisá. Después birra, como siempre".`;
     }
   } else {
     const roll = rng.next();
@@ -145,25 +145,25 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
         .map((p) => ({ p, aff: affinity(f.player, p, s.affinityBonus) }))
         .sort((a, b) => b.aff - a.aff)[0];
       if (compa && compa.aff >= 60) {
-        text = `💬 ${friendName} (${f.team.name}) armó picado y pidió que vayan ${listaY([f.player.name, compa.p.name])}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
+        text = `${friendName} (${f.team.name}) armó picado y pidió que vayan ${listaY([f.player.name, compa.p.name])}: "traé al otro, que la última vez la rompió". Volvieron enchufados.`;
         compa.p.motivation = clamp(compa.p.motivation + 2);
       } else {
-        text = `💬 ${friendName} (${f.team.name}) invitó a ${f.player.name} a un picado del jueves: "sin roscas, juego y birra". Volvió enchufado.`;
+        text = `${friendName} (${f.team.name}) invitó a ${f.player.name} a un picado del jueves: "sin roscas, juego y birra". Volvió enchufado.`;
       }
       tone = 'good';
       f.player.motivation = clamp(f.player.motivation + 2);
       f.player.social = clamp(f.player.social + 1);
     } else if (roll < 0.4) {
-      text = `💬 Rumor vía ${f.player.name}: en ${f.team.name} se dijeron de todo después del último partido. Vestuario caliente el de ellos.`;
+      text = `Rumor vía ${f.player.name}: en ${f.team.name} se dijeron de todo después del último partido. Vestuario caliente el de ellos.`;
     } else if (roll < 0.55) {
       const pos = rng.pick(['base', 'escolta', 'alero', 'ala-pívot', 'pívot']);
       // Es un rumor para el verano: en plena temporada nadie se cambia de club,
       // y "te aviso antes que a nadie" prometía un fichaje que no llegaba.
-      text = `💬 Chisme de mercado vía ${f.player.name}: un ${pos} de ${f.team.name} no se ve el año que viene en su club. "En el verano se mueve", le dijo ${friendName}.`;
+      text = `Chisme de mercado vía ${f.player.name}: un ${pos} de ${f.team.name} no se ve el año que viene en su club. "En el verano se mueve", le dijo ${friendName}.`;
     } else if (roll < 0.7) {
       // Antes era "desde la costa: acá ni me acuerdo del básquet", con foto de
       // reposera: en plena temporada, y con su equipo jugando esa semana.
-      text = `💬 ${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". ${RESPUESTA_INSOMNIO[f.player.personality] ?? 'Charla larga.'}`;
+      text = `${friendName} (${f.team.name}) le escribió a ${f.player.name} a la una de la mañana: "¿vos también te quedás pensando en la que erraste?". ${RESPUESTA_INSOMNIO[f.player.personality] ?? 'Charla larga.'}`;
     } else if (roll < 0.85) {
       // "Están para pelear arriba" se lo decía también al último de la tabla.
       const tabla = sortedStandings(s);
@@ -171,18 +171,18 @@ export function maybeFriendMessage(s: GameState, rng: Rng): void {
       const jugados = tabla.find((r) => r.teamId === 'club');
       const arriba = !jugados || jugados.wins + jugados.losses === 0 || puesto <= Math.ceil(tabla.length / 2);
       if (arriba) {
-        text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "los miro de afuera y están para pelear arriba, eh".`;
+        text = `${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "los miro de afuera y están para pelear arriba, eh".`;
         tone = 'good';
       } else {
-        text = `💬 ${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "la tabla no dice todo, eh. Un par de victorias y se dan vuelta".`;
+        text = `${friendName} (${f.team.name}) le preguntó a ${f.player.name} cómo viene el equipo: "la tabla no dice todo, eh. Un par de victorias y se dan vuelta".`;
       }
     } else {
       // "Del finde" no: casi todas las ligas juegan entre semana (dic 2026).
       const respuesta = RESPUESTA_VIDEO[f.player.personality]?.(apodoOApellido(f.player.name));
-      text = `💬 ${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del último partido. "Aprendé", decía el mensaje.${respuesta ? ` ${respuesta}` : ''}`;
+      text = `${friendName} (${f.team.name}) le mandó a ${f.player.name} el video de su triple del último partido. "Aprendé", decía el mensaje.${respuesta ? ` ${respuesta}` : ''}`;
     }
   }
 
-  s.news.unshift({ week: s.week, text, tone });
-  logPlayerEvent(f.player, s.seasonNumber, s.week, 'social', text.replace('💬 ', ''));
+  s.news.unshift({ week: s.week, text, tone, tipo: 'grupos' });
+  logPlayerEvent(f.player, s.seasonNumber, s.week, 'social', text);
 }

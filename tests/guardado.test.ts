@@ -11,6 +11,7 @@ import {
   exportSave,
   importSave,
   loadGame,
+  migrarNoticia,
   readSave,
   restoreBackup,
   saveGame,
@@ -393,4 +394,43 @@ describe('los saves de v20 en adelante migran y se juegan (dic 2026)', () => {
       expect(JSON.stringify(despues)).not.toMatch(/NaN|undefined/);
     });
   }
+});
+
+describe('v24 → v25: el tipo de la noticia viaja como dato (P1-12, dic 2026)', () => {
+  it('las noticias guardadas pierden el emoji del principio y lo guardan en `tipo`', () => {
+    expect(migrarNoticia({ week: 2, text: '📰 Batacazo de la fecha: A bajó a B.', tone: 'neutral' })).toEqual({
+      week: 2,
+      text: 'Batacazo de la fecha: A bajó a B.',
+      tone: 'neutral',
+      tipo: 'liga',
+    });
+    expect(migrarNoticia({ week: 3, text: '💬 La previa, en los grupos: X tiró "y".', tone: 'neutral' }).tipo).toBe('grupos');
+    expect(migrarNoticia({ week: 4, text: '📅 Hay recital: el sábado no viene nadie.', tone: 'neutral' })).toMatchObject({ text: 'Hay recital: el sábado no viene nadie.', tipo: 'barrio' });
+    // Las de la apuesta no tenían ícono: pierden el emoji y quedan sin tipo.
+    const apuesta = migrarNoticia({ week: 5, text: '🍖 La apuesta se cobra: C paga el asado.', tone: 'good' });
+    expect(apuesta).toEqual({ week: 5, text: 'La apuesta se cobra: C paga el asado.', tone: 'good' });
+    // Las del club (sin emoji) quedan igual.
+    const club = { week: 1, text: 'Se sumó Juan Pérez (Base) al plantel.', tone: 'good' as const };
+    expect(migrarNoticia(club)).toBe(club);
+  });
+
+  it('un save v24 con noticias de antes carga en la versión actual y sin emojis adelante', () => {
+    let s = partidaNueva(31);
+    for (let i = 0; i < 3 && s.phase === 'planning'; i++) s = jugarFecha(s);
+    const viejo = JSON.parse(JSON.stringify(s)) as GameState;
+    viejo.saveVersion = 24;
+    viejo.news = [
+      { week: 3, text: '📰 Paliza en la fecha: A aplastó 90-60 a B.', tone: 'neutral' },
+      { week: 2, text: '💬 Nico (Unión) le escribió a Silva: "vamos".', tone: 'neutral' },
+      ...viejo.news.map((n) => ({ week: n.week, text: n.text, tone: n.tone })),
+    ];
+    const r = readSave(JSON.stringify(viejo));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.saveVersion).toBe(SAVE_VERSION);
+    expect(r.migratedFrom).toBe(24);
+    expect(r.state.news[0]).toMatchObject({ text: 'Paliza en la fecha: A aplastó 90-60 a B.', tipo: 'liga' });
+    expect(r.state.news[1]).toMatchObject({ tipo: 'grupos' });
+    expect(r.state.news.some((n) => /^\p{Extended_Pictographic}/u.test(n.text))).toBe(false);
+  });
 });

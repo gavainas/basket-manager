@@ -671,10 +671,18 @@ export interface PastSeason {
 
 export type NewsTone = 'good' | 'bad' | 'neutral';
 
+/**
+ * De dónde viene una noticia, para su ícono de línea (P1-12, dic 2026): antes
+ * viajaba como emoji al principio del texto (📰, 💬, 📅) y la UI lo detectaba.
+ */
+export type TipoNoticia = 'liga' | 'grupos' | 'barrio';
+
 export interface NewsItem {
   week: number;
   text: string;
   tone: NewsTone;
+  /** Sin tipo, la noticia es del club (la crónica la marca con un punto). */
+  tipo?: TipoNoticia;
 }
 
 export interface LedgerEntry {
