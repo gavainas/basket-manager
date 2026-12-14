@@ -4,7 +4,7 @@ import { divisionOfTeam, horariosVigentes, teamByLegacyRival, teamRoster, worldP
 import { loreOf, RASGOS } from '../data/clubLore';
 import { ClubLink } from './ClubLink';
 import { Ficha, Renglon, Seccion } from './Ficha';
-import { Cara } from './Busto';
+import { Cara, CamisetaDelClub } from './Busto';
 import { Jersey } from './ClubProfile';
 import { Crest } from './Crest';
 import { LeagueLink } from './LeagueLink';
@@ -114,6 +114,8 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   );
 
   return (
+    // Los del rival visten su camiseta (P0-20: se ve con las piezas de capas).
+    <CamisetaDelClub.Provider value={worldClub?.colors[0]}>
     <Ficha onClose={onClose} label={rival.name} heroe={heroe} clase="ficha-club">
       {team && (
         <Seccion titulo="El club">
@@ -194,5 +196,6 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
         </Seccion>
       )}
     </Ficha>
+    </CamisetaDelClub.Provider>
   );
 }

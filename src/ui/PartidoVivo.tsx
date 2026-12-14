@@ -777,9 +777,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
      y su punto en el relato pasan al segundo color, con filo oscuro porque
      es el claro: con los dos iguales no se sabía quién había anotado. */
   const mismoColor = rivalColores[0].toLowerCase() === nuestrosColores[0].toLowerCase();
+  const camisetaRival = mismoColor ? rivalColores[1] : rivalColores[0];
   const colores = {
     '--nuestro': nuestrosColores[0],
-    '--rival': mismoColor ? rivalColores[1] : rivalColores[0],
+    '--rival': camisetaRival,
     ...(mismoColor ? { '--rival-filo': 'rgba(10, 18, 26, 0.85)' } : {}),
   } as React.CSSProperties;
   const hayDrama = hotStreak || coldStreak || comebackMode || holdMode || !!injuryNote;
@@ -1055,7 +1056,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
                 >
-                  <Cara clase="vivo-ficha-cara" persona={p} />
+                  <Cara clase="vivo-ficha-cara" persona={p} camiseta={camisetaRival} />
                   <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
                 </div>
               ) : null

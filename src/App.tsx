@@ -34,6 +34,7 @@ import { OpcionesModal } from './ui/OpcionesModal';
 import { useTeclasSecciones } from './ui/teclas';
 import { Icon, type IconName } from './ui/Icon';
 import { Crest } from './ui/Crest';
+import { CamisetaDelClub } from './ui/Busto';
 import vestuarioBg from './assets/vestuario-bg.webp';
 import { fondoArte, urlArte } from './arte/manifiesto';
 import type { GameState } from './game/types';
@@ -341,6 +342,7 @@ export default function App() {
     <OpenLeagueContext.Provider value={setLeagueProfileId}>
     <OpenClubContext.Provider value={setClubProfileId}>
     <NavigateTabContext.Provider value={navigate}>
+    <CamisetaDelClub.Provider value={(state.club.colors ?? state.world.clubs.find((c) => c.id === USER_CLUB_ID)?.colors)?.[0]}>
       <Fondo escena={escenaDe(state, tab)} />
       {screen}
       {profileId && <PlayerProfile state={state} playerId={profileId} onClose={() => setProfileId(null)} />}
@@ -356,6 +358,7 @@ export default function App() {
       {clubProfileId && (
         <ClubProfile state={state} clubId={clubProfileId} onClose={() => setClubProfileId(null)} />
       )}
+    </CamisetaDelClub.Provider>
     </NavigateTabContext.Provider>
     </OpenClubContext.Provider>
     </OpenLeagueContext.Provider>

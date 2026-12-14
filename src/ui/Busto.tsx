@@ -1,8 +1,17 @@
-import type { ReactNode } from 'react';
-import type { Appearance } from '../game/appearance';
+import { createContext, useContext, type ReactNode } from 'react';
+import { appearanceFromSeed, type Appearance } from '../game/appearance';
 import type { Personality } from '../game/types';
 import { Avatar, RETRATO, varianteFor } from './Avatar';
 import { fondoArte } from '../arte/manifiesto';
+import { fondoDeReceta, recetaRetrato } from '../arte/receta';
+import { catalogoDeCapas } from '../arte/capasDePrueba';
+
+/**
+ * El color de la camiseta de los bustos de adentro (P0-20): la App lo pone con
+ * el del club y una pantalla de otro club (la ficha del rival) con el suyo.
+ * Sólo se ve con piezas de capas (hoy, las de prueba de `?capas=prueba`).
+ */
+export const CamisetaDelClub = createContext<string | undefined>(undefined);
 
 /**
  * El jugador de pie (UI V1, Tablero aprobado): el retrato ilustrado recortado
@@ -12,13 +21,41 @@ import { fondoArte } from '../arte/manifiesto';
  * Usa el mismo archivo por arquetipo que `Avatar` y la misma variante estable
  * (espejo) por persona, así la cara es la misma en la tira, la ficha y el
  * partido. Sin personalidad no hay retrato ilustrado: cae al hueco neutro.
+ *
+ * Con piezas de capas (P0-20, `src/arte/receta.ts`) la cara se arma por la
+ * `appearance` (la guardada o, si no viene, la de la semilla) y la camiseta se
+ * tiñe con `camiseta` o, si no viene, con el color de `CamisetaDelClub`. Sin
+ * piezas —hoy— es el retrato de arquetipo de siempre.
  */
-export function Busto({ seed, personality, gris = false }: { seed: string; personality?: Personality; gris?: boolean }) {
-  const fondo = personality ? fondoArte(RETRATO[personality]) : null;
+export function Busto({
+  seed,
+  personality,
+  gris = false,
+  appearance,
+  camiseta,
+}: {
+  seed: string;
+  personality?: Personality;
+  gris?: boolean;
+  appearance?: Appearance;
+  camiseta?: string;
+}) {
+  const delClub = useContext(CamisetaDelClub);
+  let estilo: { backgroundImage: string; backgroundBlendMode?: string } | null = null;
+  if (personality) {
+    const catalogo = catalogoDeCapas();
+    const arquetipo = RETRATO[personality];
+    if (Object.keys(catalogo).length === 0) {
+      estilo = { backgroundImage: fondoArte(arquetipo) };
+    } else {
+      const receta = recetaRetrato(arquetipo, appearance ?? appearanceFromSeed(seed), catalogo, camiseta ?? delClub);
+      estilo = fondoDeReceta(receta, receta.base ? fondoArte(receta.base) : null);
+    }
+  }
   return (
     <span
       className={`busto${varianteFor(seed) === 1 ? ' espejo' : ''}${gris ? ' gris' : ''}`}
-      style={fondo ? { backgroundImage: fondo } : undefined}
+      style={estilo ?? undefined}
       aria-hidden="true"
     />
   );
@@ -53,6 +90,7 @@ export function Cara({
   gris = false,
   respaldo,
   claseRespaldo,
+  camiseta,
 }: {
   persona: PersonaConCara;
   clase: string;
@@ -61,6 +99,8 @@ export function Cara({
   gris?: boolean;
   respaldo?: number;
   claseRespaldo?: string;
+  /** El color de la camiseta, si no es el del club de la pantalla (P0-20). */
+  camiseta?: string;
 }) {
   const dibujada = !persona.personality && respaldo !== undefined;
   const cls = dibujada && claseRespaldo ? claseRespaldo : clase;
@@ -73,7 +113,7 @@ export function Cara({
       {dibujada ? (
         <Avatar seed={persona.id} size={respaldo} age={persona.age} appearance={persona.appearance} title={persona.name} />
       ) : (
-        <Busto seed={persona.id} personality={persona.personality} gris={gris} />
+        <Busto seed={persona.id} personality={persona.personality} gris={gris} appearance={persona.appearance} camiseta={camiseta} />
       )}
     </span>
   );
