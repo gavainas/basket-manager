@@ -8,7 +8,7 @@
 // renglón por acción. La previa y el asado son voces del club, no cards.
 
 import type { GameState, Player } from '../../game/types';
-import { ACTIONS, cajaComprometida, entraEnLaCaja } from '../../game/actions';
+import { ACTIONS, cajaComprometida, costoDeLaAccion, entraEnLaCaja } from '../../game/actions';
 import { BALANCE } from '../../game/balance';
 import { refereeOfWeek, rivalryWith } from '../../game/leagueLife';
 import { lecturaDelCruce } from '../../game/playoffs';
@@ -262,7 +262,12 @@ export function PlanningPanel({ state, dispatch }: Props) {
             const quien = a.objetivo?.(state);
             const selected = state.actionsChosen.includes(a.id);
             const noEntra = check.ok && !selected && !entraEnLaCaja(state, a.id);
-            const motivo = noEntra ? `Cuesta $${a.cost}: con lo elegido quedan $${Math.max(0, quedan)}` : check.reason;
+            const motivo = noEntra
+              ? `Cuesta $${costoDeLaAccion(state, a.id)}: con lo elegido quedan $${Math.max(0, quedan)}`
+              : check.reason;
+            // El asado de la apuesta ganada lo paga el rival: no dice "Cuesta $110".
+            const costoTxt =
+              a.id === 'asado' && state.asadoBetPrize ? `Lo paga ${state.asadoBetPrize.rivalName}: apuesta ganada` : a.costLabel;
             const blocked = (!check.ok || noEntra) && !selected;
             const full = !selected && state.actionsChosen.length >= max;
             /* Un botón de verdad: tiene foco, se marca y se destilda con el
@@ -286,7 +291,7 @@ export function PlanningPanel({ state, dispatch }: Props) {
                 {blocked ? (
                   <span className="sem-accion-costo bad">{motivo}</span>
                 ) : (
-                  <span className="sem-accion-costo">{a.costLabel}</span>
+                  <span className="sem-accion-costo">{costoTxt}</span>
                 )}
                 <span className="sem-accion-desc">{a.description}</span>
                 {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}

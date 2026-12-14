@@ -556,13 +556,24 @@ export function getAction(id: string): ActionDef {
   return def;
 }
 
+/**
+ * Lo que le cuesta al club esta acción esta semana. El asado ganado en una
+ * apuesta lo paga el rival (dic 2026: la cuenta de lo elegido lo sumaba igual
+ * a $110, así que con la caja corta quedaba bloqueado un asado gratis y
+ * Finanzas lo mostraba como gasto).
+ */
+export function costoDeLaAccion(s: GameState, id: string): number {
+  if (id === 'asado' && s.asadoBetPrize) return 0;
+  return ACTIONS.find((a) => a.id === id)?.cost ?? 0;
+}
+
 /** Lo que ya comprometen en caja las acciones elegidas esta semana. */
 export function cajaComprometida(s: GameState): number {
-  return s.actionsChosen.reduce((t, id) => t + (ACTIONS.find((a) => a.id === id)?.cost ?? 0), 0);
+  return s.actionsChosen.reduce((t, id) => t + costoDeLaAccion(s, id), 0);
 }
 
 /** Si la acción, sumada a las ya elegidas, entra en la caja (las gratis siempre entran). */
 export function entraEnLaCaja(s: GameState, id: string): boolean {
-  const cost = ACTIONS.find((a) => a.id === id)?.cost ?? 0;
+  const cost = costoDeLaAccion(s, id);
   return cost === 0 || s.club.money - cajaComprometida(s) >= cost;
 }

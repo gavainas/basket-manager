@@ -515,3 +515,35 @@ describe('la cuenta de la semana cuenta lo ya elegido (dic 2026)', () => {
     expect(projectedWeekClose(despues).close).toBe(con.close);
   });
 });
+
+describe('el asado de la apuesta y la proyección del encargo (dic 2026, revisión del PR #57)', () => {
+  it('el asado ganado en una apuesta no se bloquea por caja ni figura como gasto', () => {
+    let s = resolverEventos(partidaNueva(3));
+    s.club.money = 20;
+    s.asadoBetPrize = { rivalName: 'Unión Vecinal' };
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    expect(s.actionsChosen).toEqual(['asado']);
+    expect(weeklyEstimate(s).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(false);
+    // Con el asado gratis elegido, el entrenamiento de $30 no entra con $20, pero sí con $30.
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+    expect(s.actionsChosen).toEqual(['asado']);
+    s.club.money = 30;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+    expect(s.actionsChosen).toEqual(['asado', 'training']);
+    const antes = s.club.money;
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    expect(s.actionsLog.some((l) => l.includes('ya no se pudo realizar'))).toBe(false);
+    expect(s.actionsLog.some((l) => l.includes('Lo pagó Unión Vecinal'))).toBe(true);
+    expect(s.club.money).toBe(antes - getAction('training').cost!);
+  });
+
+  it('una acción tildada se resta una vez de la caja al fin de la fase, no por cada semana que queda', async () => {
+    const { cajaAlFinDeLaFase } = await import('../src/game/objectives');
+    let s = resolverEventos(partidaNueva(3));
+    s.club.money = 500;
+    const sin = cajaAlFinDeLaFase(s)!;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    expect(s.seasonLength - s.week + 1).toBeGreaterThan(1);
+    expect(cajaAlFinDeLaFase(s)).toBe(sin - getAction('asado').cost!);
+  });
+});

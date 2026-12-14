@@ -1,3 +1,4 @@
+import { cajaComprometida } from './actions';
 import { BALANCE, clamp } from './balance';
 import { projectedWeekClose } from './economy';
 import { activePlayers, clubPosition } from './match';
@@ -15,10 +16,16 @@ import type { Rng } from './rng';
 export function cajaAlFinDeLaFase(s: GameState): number | null {
   const semanas = s.seasonLength - s.week + 1;
   if (semanas <= 0) return null;
-  const neto = projectedWeekClose(s).close - s.club.money;
+  // Las acciones tildadas en La semana se pagan una vez, no todas las semanas
+  // que quedan (dic 2026: con el asado de $110 tildado en la fecha 2, la
+  // proyección restaba $110 por cada fecha y pasaba el encargo de caja a "en
+  // riesgo"). La cuenta de la semana las trae como gasto: se sacan del neto
+  // que se repite y se restan una sola vez.
+  const unaVez = s.phase === 'planning' ? cajaComprometida(s) : 0;
+  const neto = projectedWeekClose(s).close - s.club.money + unaVez;
   const sponsorSemanal = s.sponsor ? s.sponsor.weekly : s.sponsorWeeks > 0 ? BALANCE.economy.sponsorWeekly : 0;
   const sponsorQueda = s.sponsor ? s.sponsor.weeksLeft : s.sponsorWeeks;
-  return s.club.money + neto * semanas - sponsorSemanal * Math.max(0, semanas - sponsorQueda);
+  return s.club.money - unaVez + neto * semanas - sponsorSemanal * Math.max(0, semanas - sponsorQueda);
 }
 
 export type ObjectiveStatus ='cumplido' | 'en_riesgo' | 'en_curso' | 'fallado';

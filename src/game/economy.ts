@@ -1,4 +1,4 @@
-import { ACTIONS } from './actions';
+import { ACTIONS, costoDeLaAccion } from './actions';
 import { BALANCE, clamp } from './balance';
 import { recordFee } from './conduct';
 import { condicionTexto, semanaDelSponsor } from './sponsors';
@@ -88,7 +88,8 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
   if (state.phase === 'planning') {
     for (const id of state.actionsChosen) {
       const a = ACTIONS.find((x) => x.id === id);
-      if (a?.cost) expenses.push({ concept: `${a.name} (elegida esta semana)`, amount: -a.cost });
+      const cost = costoDeLaAccion(state, id);
+      if (a && cost) expenses.push({ concept: `${a.name} (elegida esta semana)`, amount: -cost });
     }
   }
   const debt = state.inscriptionDebt;
