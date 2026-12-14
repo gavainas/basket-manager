@@ -9,7 +9,7 @@
 //
 //   1. victorias;
 //   2. entre los empatados, los partidos que jugaron entre ellos (enfrentamiento
-//      directo; con tres o más, la minitabla de esos partidos);
+//      directo; con tres o más, la minitabla de esos partidos, por porcentaje);
 //   3. la diferencia de tantos de toda la fase;
 //   4. los tantos a favor;
 //   5. y si todo eso empata, un sorteo fijo por temporada que no mira quién es
@@ -64,14 +64,26 @@ export function sortedStandings(state: GameState): StandingRow[] {
       continue;
     }
     const inGroup = new Set(group.map((r) => r.teamId));
-    const h2h = new Map<string, number>();
+    // La minitabla va por porcentaje, no por victorias (dic 2026): a mitad de
+    // temporada los empatados no jugaron la misma cantidad de partidos entre
+    // ellos, y con "1-1" contra "1-0" ganaba el que más había jugado. Sin
+    // partidos entre ellos, el enfrentamiento no desempata (0,5 para todos).
+    const ganados = new Map<string, number>();
+    const jugados = new Map<string, number>();
     for (const m of results) {
-      if (inGroup.has(m.winner) && inGroup.has(m.loser)) h2h.set(m.winner, (h2h.get(m.winner) ?? 0) + 1);
+      if (!inGroup.has(m.winner) || !inGroup.has(m.loser)) continue;
+      ganados.set(m.winner, (ganados.get(m.winner) ?? 0) + 1);
+      jugados.set(m.winner, (jugados.get(m.winner) ?? 0) + 1);
+      jugados.set(m.loser, (jugados.get(m.loser) ?? 0) + 1);
     }
+    const h2h = (id: string) => {
+      const j = jugados.get(id) ?? 0;
+      return j === 0 ? 0.5 : (ganados.get(id) ?? 0) / j;
+    };
     out.push(
       ...[...group].sort(
         (a, b) =>
-          (h2h.get(b.teamId) ?? 0) - (h2h.get(a.teamId) ?? 0) ||
+          h2h(b.teamId) - h2h(a.teamId) ||
           diff(b) - diff(a) ||
           b.pointsFor - a.pointsFor ||
           sorteo(a.teamId) - sorteo(b.teamId)
