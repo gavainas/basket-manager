@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Rankings: el que nos lastimó y hoy es nuestro (15/12/2026)**: "Los que más nos lastimaron" ponía "Sebastián Viera · Unión Vecinal, 24 pts" cuando Viera ya jugaba para el club (llegó en la fecha 2, después de anotarnos 24 en la 1). Ahora dice "Sebastián Viera · hoy es nuestro" (el club de antes no entraba en la columna). Visto en el navegador.
+
 - **El fiado chico no se devuelve "en cuotas de $80" (15/12/2026)**: al cerrar la pretemporada de una Carrera con la caja apenas corta, el cierre decía "la liga te fió $2: acá te conocen. Se devuelve en cuotas de $80 por semana durante la temporada" (la Historia también anotaba los $2). El motor ya cobraba bien (la cuota es lo que falta, si es menos de $80); el texto no. Ahora, si lo fiado no llega a una cuota, dice "Se devuelve entero con la primera semana de la temporada". Test en `tests/economia.test.ts`; visto en el cierre de la pretemporada.
 
 - **"El pibe del edificio" tiene veinte años, como dice (15/12/2026)**: en la libreta de la Carrera, la ficha decía "Ala-Pívot · 19 años · 195 cm. El pibe del edificio." y debajo "Tiene veinte años y mide uno noventa y cinco." (la edad salía entre 19 y 22). Ahora tiene 20, como ya pasaba con la altura. El test de "la ficha cumple lo que dice el por qué" mira también la edad. Visto en el navegador (la libreta recién fundado el club).
