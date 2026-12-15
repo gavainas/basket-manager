@@ -7,7 +7,9 @@ import { activePlayers } from '../src/game/match';
 import { createCareerNewGame, createPreseasonNewGame, inscriptionOffer, startPreseason } from '../src/game/preseason';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
-import { USER_CLUB_ID, worldPlayerName } from '../src/game/world';
+import { horariosQueLePisan, USER_CLUB_ID, userFixtureOfWeek, worldPlayerName } from '../src/game/world';
+import { rollCallUp } from '../src/game/callup';
+import { partidaNueva } from './jugar';
 import { CREST_VARIANTS, crestFromSeed, eleccionValida, variantesDeEscudo, type CrestChoice } from '../src/game/crest';
 import { CLUB_COLOR_NAMES, CLUB_COLORS, clubConEseNombre } from '../src/data/worldData';
 import { jugarTemporada, paso } from './jugar';
@@ -454,5 +456,42 @@ describe('el escudo se elige al fundar (P1-07, dic 2026)', () => {
     expect(s.club.crest).toEqual(ROMBO);
     s = startPreseason(s);
     expect(s.club.crest).toEqual(ROMBO);
+  });
+});
+
+describe('el aviso de horario de la oferta de ligas es el del motor (dic 2026)', () => {
+  it('el turno sólo pisa en día de semana: el domingo a la mañana nadie llega tarde por el laburo', () => {
+    expect(horariosQueLePisan(['22:00'], 'domingo', ['10:00', '11:30'])).toEqual([]);
+    expect(horariosQueLePisan(['22:00'], 'sábado', ['16:00'])).toEqual([]);
+    expect(horariosQueLePisan(['22:00'], 'miércoles', ['20:00', '22:00'])).toEqual(['20:00']);
+    expect(horariosQueLePisan([], 'miércoles', ['20:00'])).toEqual([]);
+  });
+
+  it('la convocatoria hace lo mismo que dice el aviso', () => {
+    const base = partidaNueva(4);
+    const conTurno = (s: GameState): GameState => {
+      for (const p of s.players) {
+        p.agenda = { baseChance: 1, blockedDays: [], onlyTimes: ['22:00'], lateChance: 0, residence: 'Montevideo', distanceKm: 0, notes: [] };
+      }
+      return s;
+    };
+    const tardes = (fecha: string, hora: string): number => {
+      let n = 0;
+      for (let i = 0; i < 20; i++) {
+        const s = conTurno(structuredClone(base));
+        const fx = userFixtureOfWeek(s.world, s.week)!;
+        fx.date = fecha;
+        fx.time = hora;
+        rollCallUp(s, new Rng(100 + i));
+        n += s.callUp.filter((c) => c.lateArrival).length;
+      }
+      return n;
+    };
+    // 10/5/2026 es domingo; 11/5/2026, lunes.
+    expect(horariosQueLePisan(['22:00'], 'domingo', ['10:00'])).toEqual([]);
+    expect(tardes('2026-05-10', '10:00')).toBe(0);
+    expect(horariosQueLePisan(['22:00'], 'lunes', ['20:00'])).toEqual(['20:00']);
+    expect(tardes('2026-05-11', '20:00')).toBeGreaterThan(0);
+    expect(tardes('2026-05-11', '22:00')).toBe(0);
   });
 });
