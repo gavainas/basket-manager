@@ -74,7 +74,13 @@ const DEFS: ObjectiveDef[] = [
       if (ganados(s) >= t) return 'cumplido';
       const remaining = s.seasonLength - (row.wins + row.losses);
       if (row.wins + remaining < t) return 'fallado';
-      return over ? 'fallado' : 'en_curso';
+      if (over) return 'fallado';
+      // Dic 2026: no tenía "en riesgo". Con 0-5 y tres por ganar en cuatro
+      // fechas, la visita de mitad de temporada decía "se fue conforme: los
+      // objetivos vienen encaminados" la misma semana en que la comisión
+      // pedía explicaciones por la racha. Si hay que ganar más de la mitad de
+      // lo que queda, viene flojo.
+      return t - ganados(s) > remaining / 2 ? 'en_riesgo' : 'en_curso';
     },
   },
   {
