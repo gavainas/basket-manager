@@ -101,7 +101,7 @@ tramo dura uno; en el suplementario no corre el plan de rotación ni el cierre d
 desempate por enfrentamiento directo cuenta victorias y no porcentaje a mitad de temporada.
 
 **Bloque del 15/12 (PR #60, no repite nada del #59):** P1-07 queda completo (escudo
-elegible) y nueve arreglos de coherencia hallados jugando una Carrera (detalle en el
+elegible) y diez arreglos de coherencia hallados jugando una Carrera (detalle en el
 changelog). Queda para después de integrar el #59: que "Reclutar un jugador" feche la
 llegada en la ficha en su semana (`actions.ts`, que el #59 toca). Pregunta chica para
 Gabi: el que "solo llega a los partidos de 22:00", ¿llega tarde a uno de las 23:00? Hoy
