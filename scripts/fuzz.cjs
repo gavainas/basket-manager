@@ -381,6 +381,8 @@ const patrones = [
   // "Objetivo de la comisión incumplido: Juntar al plantel: 1 asado…": el objetivo va entre comillas (dic 2026).
   ['objetivo de la comisión sin comillas', /objetivo: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b|incumplido: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b/],
   ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
+  // "Está caliente por la promesa incumplida. Van 1 semana." (dic 2026).
+  ['"Van 1" en vez de "Va una"', /\b[Vv]an 1\b/],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {
