@@ -140,7 +140,7 @@ function escalated(s: GameState, p: Player, g: Grievance, note?: string): void {
     text:
       g.level >= 3
         ? `${p.name} ya no lo disimula: ${CAUSE_SHORT[g.cause]} lo tiene al límite. O lo atendés o se va a pudrir.`
-        : `${p.name} está caliente por ${CAUSE_SHORT[g.cause]}. Van ${weeks} semana${weeks > 1 ? 's' : ''}.`,
+        : `${p.name} está caliente por ${CAUSE_SHORT[g.cause]}. ${weeks === 1 ? 'Va una semana' : `Van ${weeks} semanas`}.`,
     tone: 'bad',
   });
 }

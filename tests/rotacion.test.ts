@@ -295,6 +295,30 @@ describe('T4 · las otras broncas tienen gatillo', () => {
       expect(despues - antes).toBeLessThanOrEqual(1);
     }
   });
+
+  it('el que debe la cuota no dice "pago para perder" ni "yo pago entera" (dic 2026)', () => {
+    const base = conRachaPerdedora(5);
+    // Todos competitivos, a la mitad le falta pagar hace semanas, y hay un becado.
+    const activos = base.players.filter((p) => !p.leftClub);
+    activos.forEach((p, i) => {
+      p.personality = 'competitivo';
+      p.feeStatus = i % 2 === 0 ? 'pendiente' : 'pagada';
+      p.weeksUnpaid = i % 2 === 0 ? 3 : 0;
+    });
+    activos[1].feeStatus = 'beca_parcial';
+    const morosos = new Set(activos.filter((p) => p.feeStatus === 'pendiente').map((p) => p.id));
+    let deAlDia = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = structuredClone(base);
+      weeklyGrievanceTriggers(s, new Rng(seed));
+      for (const p of s.players) {
+        if (p.grievance?.cause !== 'plata' || base.players.find((b) => b.id === p.id)!.grievance) continue;
+        expect(morosos.has(p.id), `${p.name} debe la cuota y se quejó: ${s.news[0]?.text}`).toBe(false);
+        deAlDia += 1;
+      }
+    }
+    expect(deAlDia).toBeGreaterThan(0);
+  });
 });
 
 describe('el banco sugerido cubre los puestos (sep 2026)', () => {

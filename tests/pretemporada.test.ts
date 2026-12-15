@@ -8,7 +8,7 @@ import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
+import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -557,6 +557,16 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
         expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
         expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
       }
+    }
+  });
+});
+
+describe('el mercado sin historia no repite la frase de lo que se sabe (dic 2026)', () => {
+  it('en 300 mercados del pool, ninguna frase sale dos veces en el mismo mercado', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const market = buildMarket(new Rng(seed), { sinHistoriaPrevia: true });
+      const frases = market.map((m) => m.knowledgeSource ?? '');
+      expect(frases.filter((f, i) => frases.indexOf(f) !== i), `semilla ${seed}`).toEqual([]);
     }
   });
 });

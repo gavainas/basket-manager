@@ -100,6 +100,13 @@ nota del minuto dice "los dos minutos que siguieron" también en el suplementari
 tramo dura uno; en el suplementario no corre el plan de rotación ni el cierre del DT; el
 desempate por enfrentamiento directo cuenta victorias y no porcentaje a mitad de temporada.
 
+**Bloque del 15/12 (PR #60, no repite nada del #59):** P1-07 queda completo (escudo
+elegible) y diez arreglos de coherencia hallados jugando una Carrera (detalle en el
+changelog). Queda para después de integrar el #59: que "Reclutar un jugador" feche la
+llegada en la ficha en su semana (`actions.ts`, que el #59 toca). Pregunta chica para
+Gabi: el que "solo llega a los partidos de 22:00", ¿llega tarde a uno de las 23:00? Hoy
+sí (la Liga del Centro juega 21:30 y 23:00 y lo avisa en los dos horarios).
+
 **Después, en orden:** lo que destraben las decisiones de arriba (P0-11 primero); P1-13 si
 no baja a P2; P1-10 (escenas en `image-set()`); arte definitivo (Etapa 5) y armado para Steam.
 

@@ -189,7 +189,11 @@ function trialPlanningEvent(s: GameState, rng: Rng): ActiveEvent | null {
 export function weeklyGrievanceTriggers(s: GameState, rng: Rng): void {
   const B = BALANCE.broncas;
   const roster = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
-  const paga = (p: (typeof roster)[number]) => p.feeStatus === 'pagada' || p.feeStatus === 'pendiente';
+  // El que paga y está al día. Dic 2026: contaba también a los morosos
+  // ('pendiente' con semanas sin pagar), y el que debía cinco semanas decía
+  // "3 derrotas seguidas y él pagando la cuota puntual".
+  const paga = (p: (typeof roster)[number]) =>
+    p.feeStatus === 'pagada' || (p.feeStatus === 'pendiente' && p.weeksUnpaid === 0);
   const box = s.lastMatch && !s.lastMatch.forfeit ? s.lastMatch.box : [];
   const minutesOf = (id: string) => box.find((b) => b.playerId === id)?.minutes ?? 0;
 

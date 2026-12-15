@@ -36,6 +36,18 @@ export interface CrestDesign {
   initials: string;
 }
 
+/**
+ * El escudo que eligió el jugador al fundar su club (P1-07, dic 2026): silueta,
+ * partición y figura. Las iniciales siguen saliendo del nombre y las estrellas
+ * de la antigüedad —eso no se elige, se gana—. Es lo único del escudo que se
+ * persiste (en `Club.crest`); sin elección, el escudo sale del id como siempre.
+ */
+export interface CrestChoice {
+  shape: number;
+  partition: number;
+  charge: number;
+}
+
 export const CREST_VARIANTS = {
   shape: 5,
   partition: 6,
@@ -116,7 +128,7 @@ export function clubInitials(name: string): string {
  * fundados no tienen nada que lucir todavía. Es el mismo recurso que usa
  * `appearanceFromSeed` con la edad.
  */
-export function crestFromSeed(seed: string, name: string, founded?: number): CrestDesign {
+export function crestFromSeed(seed: string, name: string, founded?: number, eleccion?: CrestChoice): CrestDesign {
   const antiguedad = founded == null ? 30 : Math.max(0, 2026 - founded);
 
   // Tres estrellas es de club con historia; una, de club con algo ganado.
@@ -126,11 +138,55 @@ export function crestFromSeed(seed: string, name: string, founded?: number): Cre
   else if (antiguedad >= 20) stars = r < 0.5 ? 1 : 0;
   else stars = r < 0.15 ? 1 : 0;
 
+  const elegido = eleccionValida(eleccion);
   return {
-    shape: pick(seed, 'shape', CREST_VARIANTS.shape),
-    partition: pick(seed, 'partition', CREST_VARIANTS.partition),
-    charge: pick(seed, 'charge', CREST_VARIANTS.charge),
+    shape: elegido ? elegido.shape : pick(seed, 'shape', CREST_VARIANTS.shape),
+    partition: elegido ? elegido.partition : pick(seed, 'partition', CREST_VARIANTS.partition),
+    charge: elegido ? elegido.charge : pick(seed, 'charge', CREST_VARIANTS.charge),
     stars,
     initials: clubInitials(name),
   };
+}
+
+/** La elección, si es usable: tres enteros dentro de sus listas (un save tocado a mano no rompe el escudo). */
+export function eleccionValida(e: unknown): CrestChoice | null {
+  if (!e || typeof e !== 'object') return null;
+  const { shape, partition, charge } = e as Partial<CrestChoice>;
+  const ok = (n: unknown, max: number) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < max;
+  if (!ok(shape, CREST_VARIANTS.shape) || !ok(partition, CREST_VARIANTS.partition) || !ok(charge, CREST_VARIANTS.charge)) {
+    return null;
+  }
+  return { shape: shape!, partition: partition!, charge: charge! };
+}
+
+function mismaEleccion(a: CrestChoice, b: CrestChoice): boolean {
+  return a.shape === b.shape && a.partition === b.partition && a.charge === b.charge;
+}
+
+/**
+ * Las variantes que ofrece el acta de fundación: `cantidad` escudos distintos
+ * entre sí. La tanda 0 arranca con el escudo que el club tendría sin elegir
+ * (el que sale de su id), así que no tocar nada deja todo como estaba; cada
+ * tanda siguiente ("Otros escudos") es otra mano, determinística por número
+ * de tanda. Ninguna repite silueta + partición dentro de la tanda: seis
+ * escudos que se distinguen a la vista, no seis que sólo cambian la figura.
+ */
+export function variantesDeEscudo(seed: string, tanda: number, cantidad = 6): CrestChoice[] {
+  const out: CrestChoice[] = [];
+  if (tanda === 0) {
+    const base = crestFromSeed(seed, '');
+    out.push({ shape: base.shape, partition: base.partition, charge: base.charge });
+  }
+  for (let i = 0; out.length < cantidad && i < 400; i++) {
+    const s = `${seed}#${tanda}:${i}`;
+    const c: CrestChoice = {
+      shape: pick(s, 'shape', CREST_VARIANTS.shape),
+      partition: pick(s, 'partition', CREST_VARIANTS.partition),
+      charge: pick(s, 'charge', CREST_VARIANTS.charge),
+    };
+    if (out.some((o) => o.shape === c.shape && o.partition === c.partition)) continue;
+    if (out.some((o) => mismaEleccion(o, c))) continue;
+    out.push(c);
+  }
+  return out;
 }

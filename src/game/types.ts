@@ -1,6 +1,7 @@
 // Tipos centrales del juego. Todo el estado es serializable a JSON (LocalStorage).
 
 import type { Appearance } from './appearance';
+import type { CrestChoice } from './crest';
 
 export type Position = 'Base' | 'Escolta' | 'Alero' | 'Ala-Pívot' | 'Pívot';
 
@@ -251,6 +252,11 @@ export interface Club {
   name: string;
   /** Los colores de la camiseta y el escudo. Los elige el jugador en el modo Carrera; si falta, el azul y blanco de siempre. */
   colors?: [string, string];
+  /**
+   * El escudo que eligió al fundar el club (P1-07, dic 2026; sólo Carrera).
+   * Sin él, el escudo sale del id del club como el de cualquier rival.
+   */
+  crest?: CrestChoice;
   money: number;
   socialClimate: number; // ambiente social 0-100
   organization: number; // 0-100

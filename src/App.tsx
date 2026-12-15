@@ -21,6 +21,7 @@ import { LeagueProfile } from './ui/LeagueProfile';
 import { ClubLink, OpenClubContext } from './ui/ClubLink';
 import { ClubProfile } from './ui/ClubProfile';
 import { USER_CLUB_ID } from './game/world';
+import { EscudoPropio } from './ui/Crest';
 import { activePlayers, clubRecord } from './game/match';
 import { cuotaAlDia } from './game/economy';
 import { NavigateTabContext, type AppFocus, type AppTab } from './ui/nav';
@@ -293,7 +294,7 @@ export default function App() {
           ask={setConfirmReq}
           onNew={(difficulty) => startNew({ type: 'NEW_GAME', difficulty })}
           onNewPreseason={(difficulty) => startNew({ type: 'NEW_GAME_PRESEASON', difficulty })}
-          onNewCareer={(difficulty, clubName, colors) => startNew({ type: 'NEW_GAME_CAREER', difficulty, clubName, colors })}
+          onNewCareer={(difficulty, clubName, colors, crest) => startNew({ type: 'NEW_GAME_CAREER', difficulty, clubName, colors, crest })}
           onContinue={() => {
             const saved = loadGame();
             if (saved) dispatch({ type: 'LOAD', state: saved });
@@ -315,7 +316,9 @@ export default function App() {
 
   // Todas las pantallas comparten los providers de fichas: cualquier nombre
   // (jugador, rival, liga) es clickeable también en pretemporada y cierres.
+  // El escudo elegido al fundar (P1-07) llega a todos los `<Crest>` del club.
   const withProviders = (screen: React.ReactNode) => (
+    <EscudoPropio.Provider value={state.club.crest}>
     <MatchClockContext.Provider value={{ reloj, setReloj }}>
     <OpenProfileContext.Provider value={setProfileId}>
     <OpenRivalContext.Provider value={setRivalProfileId}>
@@ -345,6 +348,7 @@ export default function App() {
     </OpenRivalContext.Provider>
     </OpenProfileContext.Provider>
     </MatchClockContext.Provider>
+    </EscudoPropio.Provider>
   );
 
   if (state.phase === 'preseason') {

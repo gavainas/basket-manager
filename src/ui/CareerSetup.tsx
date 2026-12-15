@@ -4,6 +4,7 @@ import { fondoArte, type IdArte } from '../arte/manifiesto';
 import { BALANCE } from '../game/balance';
 import type { AbsenceDifficulty } from '../game/types';
 import { USER_CLUB_ID } from '../game/world';
+import { crestFromSeed, variantesDeEscudo, type CrestChoice } from '../game/crest';
 import { Crest } from './Crest';
 import './carrera.css';
 
@@ -65,7 +66,7 @@ const ESCENAS: { art: IdArte; pos: string; titulo: string; texto: string[] }[] =
 
 interface Props {
   difficulty: AbsenceDifficulty;
-  onStart: (clubName: string, colors: [string, string]) => void;
+  onStart: (clubName: string, colors: [string, string], crest: CrestChoice) => void;
   onBack: () => void;
   /** La portada del menú (la fundación pasa en el gimnasio; se conserva por la firma). */
   portada: string;
@@ -77,6 +78,13 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
   const [colorIdx, setColorIdx] = useState(1);
   const [sugerido] = useState(() => NOMBRES_SUGERIDOS[Math.floor(Math.random() * NOMBRES_SUGERIDOS.length)]);
   const colors = CLUB_COLORS[colorIdx] ?? CLUB_COLORS[0];
+  // El escudo (P1-07): seis variantes por tanda; "Otros escudos" pasa a la
+  // siguiente. La primera de la tanda 0 es el escudo de siempre, así que el
+  // que no toca nada funda con el mismo escudo que antes.
+  const [tanda, setTanda] = useState(0);
+  const [escudoIdx, setEscudoIdx] = useState(0);
+  const variantes = variantesDeEscudo(USER_CLUB_ID, tanda);
+  const escudo = variantes[escudoIdx] ?? variantes[0];
   const nombre = name.trim() || sugerido;
   // Un club del mundo ya se llama así: no se puede fundar con ese nombre.
   const repetido = clubConEseNombre(nombre);
@@ -134,7 +142,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
           </div>
           <h1 className="v1-titulo">Fundá el club</h1>
           <div className="cv1-club">
-            <Crest seed={USER_CLUB_ID} name={nombre} colors={colors} founded={2025} size={148} />
+            <Crest seed={USER_CLUB_ID} name={nombre} colors={colors} founded={2025} size={148} design={disenio(escudo, nombre)} />
             <div>
               <div className="cv1-club-nombre">{nombre}</div>
               <div className="cv1-club-sub">
@@ -201,12 +209,46 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
             <span className="cv1-ayuda">{NOMBRE_COLORES[colorIdx] ?? ''}</span>
           </div>
 
+          <div className="cv1-campo">
+            <span className="cv1-k">Escudo</span>
+            <div className="cv1-escudos" role="radiogroup" aria-label="Escudo del club">
+              {variantes.map((v, i) => (
+                <button
+                  key={`${tanda}-${i}`}
+                  type="button"
+                  role="radio"
+                  className={`cv1-escudo${i === escudoIdx ? ' on' : ''}`}
+                  aria-checked={i === escudoIdx}
+                  aria-label={`Escudo ${i + 1}: ${describirEscudo(v)}`}
+                  title={describirEscudo(v)}
+                  onClick={() => setEscudoIdx(i)}
+                >
+                  <Crest seed={USER_CLUB_ID} name={nombre} colors={colors} founded={2025} size={46} design={disenio(v, nombre)} />
+                </button>
+              ))}
+              <button
+                type="button"
+                className="cv1-escudo cv1-escudo-otros"
+                title="Otra tanda de seis escudos"
+                onClick={() => {
+                  setTanda(tanda + 1);
+                  setEscudoIdx(0);
+                }}
+              >
+                Otros
+                <br />
+                escudos
+              </button>
+            </div>
+            <span className="cv1-ayuda">{describirEscudo(escudo)}. Las iniciales salen del nombre.</span>
+          </div>
+
           <p className="cv1-dificultad cv1-ayuda">
             Faltas y lesiones: <b>{dificultad}</b> (se elige en el menú).
           </p>
 
           <div className="cv1-acta-pie">
-            <button className="primary v1-cta" disabled={!!repetido} onClick={() => !repetido && onStart(nombre, colors)}>
+            <button className="primary v1-cta" disabled={!!repetido} onClick={() => !repetido && onStart(nombre, colors, escudo)}>
               Fundar {nombre} →
             </button>
             <div className="cv1-acta-otros">
@@ -222,4 +264,18 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
       </div>
     </div>
   );
+}
+
+const SILUETAS = ['Escudo español', 'Escudo con punta', 'Redondo', 'Rombo', 'Banderín'];
+const PARTICIONES = ['liso', 'con palo', 'con faja', 'cuartelado', 'con banda', 'con chevrón'];
+const FIGURAS = ['', ', con pelota', ', con estrella', ', con aro', ', con laurel'];
+
+/** "Rombo con faja, con estrella": para el título y el lector de pantalla. */
+function describirEscudo(e: CrestChoice): string {
+  return `${SILUETAS[e.shape] ?? 'Escudo'} ${PARTICIONES[e.partition] ?? ''}${FIGURAS[e.charge] ?? ''}`;
+}
+
+/** El diseño completo de una variante, tal como lo va a dibujar el juego (iniciales y estrellas incluidas). */
+function disenio(e: CrestChoice, nombre: string) {
+  return crestFromSeed(USER_CLUB_ID, nombre, 2025, e);
 }

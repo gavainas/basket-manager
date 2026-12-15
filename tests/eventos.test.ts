@@ -7,6 +7,7 @@ import { jugarFecha, partidaNueva, paso } from './jugar';
 import { watchItems } from '../src/ui/watch';
 import { userGameDay } from '../src/game/moments';
 import { userFixtureOfWeek, weekDayOfDate } from '../src/game/world';
+import { ofrecerSponsor } from '../src/game/sponsors';
 
 /** Un partido terminado, con lo justo para el historial. */
 function partido(week: number, won: boolean): MatchResult {
@@ -1003,5 +1004,41 @@ describe('las opciones que no convenían nunca (dic 2026)', () => {
     ev.resolve(b, { defId: 'sponsor_local' }, 1, new Rng(1));
     expect(b.club.sportPrestige).toBeGreaterThan(a.club.sportPrestige);
     expect(a.club.money).toBeGreaterThan(b.club.money);
+  });
+});
+
+describe('el que llega con la temporada empezada queda en la historia del club (dic 2026)', () => {
+  function enLaFecha3(): GameState {
+    let s = partidaNueva(3);
+    s = jugarFecha(s);
+    s = jugarFecha({ ...s, pendingEvent: null });
+    return { ...s, pendingEvent: null };
+  }
+  const nuevos = (antes: GameState, despues: GameState) =>
+    despues.players.filter((p) => !antes.players.some((a) => a.id === p.id));
+
+  for (const [defId, conSponsor] of [['sobrino_socio', false], ['prueba_jugador', false], ['sponsor_hijo', true]] as const) {
+    it(`${defId}: la llegada se anota en el club y la ficha la fecha en la semana de hoy`, () => {
+      let s = enLaFecha3();
+      if (conSponsor) s = { ...s, sponsor: ofrecerSponsor(s, new Rng(1)) };
+      const antes = s;
+      s = paso({ ...s, pendingEvent: { defId } }, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+      const [nuevo] = nuevos(antes, s);
+      expect(nuevo).toBeDefined();
+      const llegada = s.clubTimeline.filter((e) => e.kind === 'llegada' && e.text.includes(nuevo.name));
+      expect(llegada).toHaveLength(1);
+      expect(llegada[0].week).toBe(s.week);
+      for (const e of nuevo.timeline.filter((x) => x.kind === 'llegada')) expect(e.week).toBe(s.week);
+    });
+  }
+
+  it('el que no pasa la prueba también se anota al irse', () => {
+    let s = enLaFecha3();
+    const antes = s;
+    s = paso({ ...s, pendingEvent: { defId: 'prueba_jugador' } }, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    const [nuevo] = nuevos(antes, s);
+    s = paso({ ...s, pendingEvent: { defId: 'prueba_veredicto', playerId: nuevo.id } }, { type: 'RESOLVE_EVENT', optionIndex: 1 });
+    expect(s.players.find((p) => p.id === nuevo.id)!.leftClub).toBe(true);
+    expect(s.clubTimeline.some((e) => e.kind === 'salida' && e.text.includes(nuevo.name))).toBe(true);
   });
 });
