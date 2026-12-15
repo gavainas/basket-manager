@@ -1,4 +1,14 @@
-import { crestFromSeed, type CrestDesign } from '../game/crest';
+import { createContext, useContext } from 'react';
+import { crestFromSeed, type CrestChoice, type CrestDesign } from '../game/crest';
+import { USER_CLUB_ID } from '../game/world';
+
+/**
+ * El escudo que eligió el jugador al fundar su club (P1-07, dic 2026). Lo
+ * provee `App` desde `state.club.crest`, así que cada `<Crest>` del club
+ * propio —el de la barra, la tabla, el partido, la ficha— lo dibuja igual sin
+ * que cada pantalla tenga que pasarlo. Los rivales no tienen elección.
+ */
+export const EscudoPropio = createContext<CrestChoice | undefined>(undefined);
 
 // Escudo SVG por capas (ver design/SISTEMA_VISUAL.md y game/crest.ts).
 //
@@ -89,7 +99,8 @@ interface Props {
 }
 
 export function Crest({ seed, name, colors, founded, size = 24, design, title }: Props) {
-  const d = design ?? crestFromSeed(seed, name, founded);
+  const propio = useContext(EscudoPropio);
+  const d = design ?? crestFromSeed(seed, name, founded, seed === USER_CLUB_ID ? propio : undefined);
   const [campo, vivo] = colors ?? ['#2d5c8a', '#e8e4dc'];
   const filete = '#20242a';
   const tinta = esClaro(campo) ? '#20242a' : '#f6f4f1';

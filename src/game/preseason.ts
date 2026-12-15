@@ -38,6 +38,7 @@ import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
+import { eleccionValida, type CrestChoice } from './crest';
 import type {
   AbsenceDifficulty,
   Club,
@@ -604,7 +605,7 @@ export function createPreseasonNewGame(seed: number, difficulty: AbsenceDifficul
 export function createCareerNewGame(
   seed: number,
   difficulty: AbsenceDifficulty = 'medio',
-  opts: { clubName: string; colors: [string, string] }
+  opts: { clubName: string; colors: [string, string]; crest?: CrestChoice }
 ): GameState {
   const rng = new Rng(seed);
   const C = BALANCE.carrera;
@@ -623,6 +624,8 @@ export function createCareerNewGame(
     club: {
       name,
       colors: opts.colors,
+      // Sólo si es una elección usable: sin ella, el escudo sale del id, como antes.
+      ...(eleccionValida(opts.crest) ? { crest: eleccionValida(opts.crest)! } : {}),
       money: C.startingMoney + BALANCE.absenceDifficulty[difficulty].cajaExtra,
       socialClimate: 55,
       organization: 35,

@@ -7,7 +7,8 @@ import { activePlayers } from '../src/game/match';
 import { createCareerNewGame, createPreseasonNewGame, inscriptionOffer, startPreseason } from '../src/game/preseason';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
-import { worldPlayerName } from '../src/game/world';
+import { USER_CLUB_ID, worldPlayerName } from '../src/game/world';
+import { CREST_VARIANTS, crestFromSeed, eleccionValida, variantesDeEscudo, type CrestChoice } from '../src/game/crest';
 import { CLUB_COLOR_NAMES, CLUB_COLORS, clubConEseNombre } from '../src/data/worldData';
 import { jugarTemporada, paso } from './jugar';
 
@@ -385,5 +386,73 @@ describe('la libreta trae de todos los puestos (dic 2026)', () => {
       const pibe = libreta.find((c) => c.relacion === 'El pibe del edificio');
       if (pibe) expect(['Ala-Pívot', 'Pívot']).toContain(pibe.position);
     }
+  });
+});
+
+describe('el escudo se elige al fundar (P1-07, dic 2026)', () => {
+  const ROMBO: CrestChoice = { shape: 3, partition: 2, charge: 2 };
+
+  it('cada tanda trae seis escudos que se distinguen a la vista, y la primera arranca con el de siempre', () => {
+    const base = crestFromSeed(USER_CLUB_ID, 'Club de Prueba');
+    const primera = variantesDeEscudo(USER_CLUB_ID, 0);
+    expect(primera[0]).toEqual({ shape: base.shape, partition: base.partition, charge: base.charge });
+    for (let tanda = 0; tanda < 30; tanda++) {
+      const v = variantesDeEscudo(USER_CLUB_ID, tanda);
+      expect(v).toHaveLength(6);
+      // Ninguna repite silueta y partición: no son seis iguales con otra figura.
+      expect(new Set(v.map((e) => `${e.shape}-${e.partition}`)).size).toBe(6);
+      for (const e of v) expect(eleccionValida(e)).toEqual(e);
+      // La misma tanda da los mismos escudos (no cambian al re-renderizar).
+      expect(variantesDeEscudo(USER_CLUB_ID, tanda)).toEqual(v);
+    }
+    // "Otros escudos" trae otra mano de verdad.
+    expect(variantesDeEscudo(USER_CLUB_ID, 1)).not.toEqual(primera);
+  });
+
+  it('la elección manda sobre el id; las iniciales siguen saliendo del nombre', () => {
+    const d = crestFromSeed(USER_CLUB_ID, 'Club de Prueba', 2025, ROMBO);
+    expect([d.shape, d.partition, d.charge]).toEqual([3, 2, 2]);
+    expect(d.initials).toBe('PR');
+    expect(d.initials).toBe(crestFromSeed(USER_CLUB_ID, 'Club de Prueba').initials);
+  });
+
+  it('una elección rota (save tocado a mano) no rompe el escudo: vuelve al de siempre', () => {
+    const base = crestFromSeed(USER_CLUB_ID, 'X');
+    for (const roto of [{ shape: 9, partition: 0, charge: 0 }, { shape: 1.5, partition: 0, charge: 0 }, { shape: 1 }, null, 'rombo']) {
+      expect(eleccionValida(roto)).toBeNull();
+      const d = crestFromSeed(USER_CLUB_ID, 'X', undefined, roto as CrestChoice);
+      expect([d.shape, d.partition, d.charge]).toEqual([base.shape, base.partition, base.charge]);
+    }
+    expect(eleccionValida({ shape: CREST_VARIANTS.shape - 1, partition: 0, charge: CREST_VARIANTS.charge - 1 })).not.toBeNull();
+  });
+
+  it('la fundación lo guarda en el club, y sin elegir no se guarda nada', () => {
+    const s = paso(null as unknown as GameState, {
+      type: 'NEW_GAME_CAREER',
+      difficulty: 'medio',
+      clubName: 'Club de Prueba',
+      colors: ['#111111', '#eeeeee'],
+      crest: ROMBO,
+    });
+    expect(s.club.crest).toEqual(ROMBO);
+    expect(fundar(1).club.crest).toBeUndefined();
+    const roto = createCareerNewGame(1, 'medio', { clubName: 'X', colors: ['#111111', '#eeeeee'], crest: { shape: 7, partition: 0, charge: 0 } });
+    expect('crest' in roto.club).toBe(false);
+  });
+
+  it('el escudo elegido cruza la temporada y el verano', () => {
+    let llego: GameState | null = null;
+    for (let seed = 1; seed < 30 && !llego; seed++) {
+      const inicio = createCareerNewGame(seed, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'], crest: ROMBO });
+      const s = jugarLibreta(paso(null as unknown as GameState, { type: 'LOAD', state: inicio }), seed);
+      if (s.phase === 'preseasonEnd') llego = s;
+    }
+    expect(llego).not.toBeNull();
+    let s = paso(llego!, { type: 'START_SEASON' });
+    expect(s.club.crest).toEqual(ROMBO);
+    s = jugarTemporada({ ...s, club: { ...s.club, money: 3000 } });
+    expect(s.club.crest).toEqual(ROMBO);
+    s = startPreseason(s);
+    expect(s.club.crest).toEqual(ROMBO);
   });
 });
