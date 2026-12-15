@@ -124,6 +124,8 @@ describe('fundar el club (modo Carrera)', () => {
           expect(c.height).toBeGreaterThanOrEqual(194);
           expect(c.height).toBeLessThanOrEqual(197);
           expect(['Ala-Pívot', 'Pívot']).toContain(c.position);
+          // "Tiene veinte años" (dic 2026: la ficha podía decir 19 o 22).
+          expect(c.age).toBe(20);
         }
       }
     }

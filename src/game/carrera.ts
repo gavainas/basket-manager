@@ -99,7 +99,8 @@ const LIBRETA: ContactSeed[] = [
     porQue: 'Tiene veinte años y mide uno noventa y cinco. No sabe nada, pero corre todo el día.',
     personality: 'cumplidor',
     tech: [34, 50],
-    age: [19, 22],
+    // "Tiene veinte años": la ficha decía 19 o 22 al lado (dic 2026).
+    age: [20, 20],
     // La ficha decía "21 · 183 cm" debajo de "mide uno noventa y cinco".
     positions: ['Ala-Pívot', 'Pívot'],
     height: [194, 197],
