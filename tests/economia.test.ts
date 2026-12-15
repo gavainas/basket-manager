@@ -468,3 +468,15 @@ describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
     expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
   });
 });
+
+describe('el fiado chico no se devuelve "en cuotas de $80" (dic 2026)', () => {
+  it('lo fiado por debajo de una cuota se devuelve entero; por encima, en cuotas', async () => {
+    const { textoDelFiado } = await import('../src/game/preseason');
+    const { BALANCE } = await import('../src/game/balance');
+    const cuota = BALANCE.economy.debtInstallment;
+    expect(textoDelFiado(2)).toMatch(/te fió \$2: .*Se devuelve entero con la primera semana/);
+    expect(textoDelFiado(2)).not.toMatch(/cuotas de/);
+    expect(textoDelFiado(cuota)).toMatch(/Se devuelve entero/);
+    expect(textoDelFiado(cuota + 1)).toMatch(new RegExp(`cuotas de \\$${cuota} por semana`));
+  });
+});

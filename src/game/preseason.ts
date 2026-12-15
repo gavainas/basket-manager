@@ -602,6 +602,20 @@ export function createPreseasonNewGame(seed: number, difficulty: AbsenceDifficul
  * plata que se junta entre amigos y una libreta de contactos en vez de un
  * mercado. El nombre y los colores los puso el jugador al fundarlo.
  */
+/**
+ * Lo que dice el cierre del fiado de la inscripción. La cuota semanal es
+ * `min(debtInstallment, lo que falta)` (economy.ts): con $2 fiados decía "Se
+ * devuelve en cuotas de $80 por semana" (dic 2026).
+ */
+export function textoDelFiado(owed: number): string {
+  const cuota = BALANCE.economy.debtInstallment;
+  const devolucion =
+    owed <= cuota
+      ? `Se devuelve entero con la primera semana de la temporada`
+      : `Se devuelve en cuotas de $${cuota} por semana durante la temporada`;
+  return `No alcanzaba para la inscripción y la liga te fió $${owed}: acá te conocen. ${devolucion} — y si no pagás, la liga aprieta (prestigio social -${BALANCE.preseason.fiadoSocialHit}).`;
+}
+
 export function createCareerNewGame(
   seed: number,
   difficulty: AbsenceDifficulty = 'medio',
@@ -1614,9 +1628,7 @@ export function closePreseason(state: GameState): GameState {
       if (cash > 0) psSpend(s, `Inscripción a ${target.leagueName} (entrega a cuenta)`, cash);
       s.inscriptionDebt = { total: owed, remaining: owed, leagueName: target.leagueName, missedWeeks: 0 };
       s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.fiadoSocialHit);
-      consequences.push(
-        `No alcanzaba para la inscripción y la liga te fió $${owed}: acá te conocen. Se devuelve en cuotas de $${BALANCE.economy.debtInstallment} por semana durante la temporada — y si no pagás, la liga aprieta (prestigio social -${BALANCE.preseason.fiadoSocialHit}).`
-      );
+      consequences.push(textoDelFiado(owed));
       logClubEvent(s, 'hito', `La ${target.leagueName} le fió al club $${owed} de la inscripción: acá lo conocen.`, 0);
     } else {
       // Liga que no te conoce (cuando la oferta las sume): cobra contado; si
