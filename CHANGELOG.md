@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La bronca del que ganó mirando no achica la victoria (16/12/2026)**: después de ganar la semifinal 78-56, el protagonista con bronca por sus minutos decía "Con este equipo, y conmigo adentro, ganábamos por veinte. Que quede dicho." Ahora, ganando por 12 o más, esa frase no sale (queda la otra de su voz). Y esa otra decía "el partido lo daba vuelta yo en tres minutos" ganando, cuando no había nada que dar vuelta: pasa a "lo liquidaba yo". Test nuevo en `tests/emociones.test.ts` (los dos casos fallan con el código anterior). Visto en el informe de una semifinal jugada por el bot.
+
 - **El vestuario del informe no deja un renglón vacío (16/12/2026)**: con una frase larga (la de la final ganada: "Campeones de la Copa de Plata: no es la grande, pero…"), el título "El vestuario" quedaba solo en su renglón y la frase entera bajaba, con un hueco al lado del título, a 1280×720. Ahora la frase sigue al título y se parte ella. Medido en el navegador con esa frase: arranca a la misma altura que el título y ocupa dos renglones.
 
 - **Con dos acciones elegidas, la semana dice cómo cambiar (16/12/2026)**: al tildar la segunda acción, las demás quedan grises sin explicación y el encabezado seguía diciendo "2 de 2 · ninguna es obligatoria". Ahora dice "2 de 2 · para elegir otra, destildá una". Visto en el navegador.
