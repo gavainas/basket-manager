@@ -34,7 +34,9 @@
 .vivo .vivo-tanto {
   font: 700 clamp(3.4rem, 5.6vw, 5rem) / 0.9 var(--font-display);
   font-variant-numeric: tabular-nums;
-  min-width: 2ch;
+  /* Dos cifras de las tabulares de Barlow miden un poco más que 2ch: con 2ch
+     el tanto crecía 5 px al pasar de 9 a 10 y corría los nombres (dic 2026). */
+  min-width: 2.25ch;
   text-align: center;
 }
 .vivo .vivo-tanto .abajo { color: rgba(243, 240, 232, 0.66); }
@@ -67,6 +69,11 @@
   animation: rj-late 1.2s ease-in-out infinite;
 }
 .vivo .vivo-cuartos { display: flex; gap: 0.7rem; font: 500 0.85rem var(--font-display); color: var(--text-dim); letter-spacing: 0.04em; white-space: nowrap; }
+.vivo .vivo-cuartos { font-variant-numeric: tabular-nums; }
+/* Cada parcial guarda el lugar de un "23-19" desde el salto: si no, la columna
+   del reloj crecía cuarto a cuarto (190 → 211 px a 1366) y los dos nombres y
+   los tantos se iban corriendo hacia afuera durante el partido (dic 2026). */
+.vivo .vivo-cuartos > span { min-width: 3.85em; }
 .vivo .vivo-cuartos b { font-weight: 700; color: var(--text-faint); margin-right: 0.15rem; }
 .vivo .vivo-cuartos .jugado { color: var(--text); }
 .vivo .vivo-cuartos .on { color: var(--text); }
