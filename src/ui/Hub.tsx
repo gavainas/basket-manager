@@ -209,9 +209,9 @@ export function Hub({ state }: { state: GameState }) {
   const pasada = temporadaPasada(state);
   // Con el pitazo final y el informe sin abrir, el botón decía "Volver al
   // partido" y bajo los nombres seguía el récord de antes (0-0) mientras la
-  // barra ya contaba el resultado (1-0) (dic 2026).
-  // Con el reloj todavía contando los últimos minutos, el motor ya lo cerró
-  // pero en pantalla no terminó: se espera al reloj, como en el partido.
+  // barra ya contaba el resultado (1-0) (dic 2026). Mientras el reloj cuenta
+  // los últimos minutos el motor ya lo cerró, pero en pantalla no terminó:
+  // se espera al reloj, como en el partido.
   const terminado = state.phase === 'match' && !!state.live?.finished && !reloj;
   const action = terminado
     ? ['Ver el informe del partido', 'Terminó el partido: el informe cierra la fecha.']
