@@ -247,6 +247,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // la página baja lo justo (el `scroll-margin-bottom` del CSS deja lugar
   // para el pie fijo). Una vez por incidencia, no en cada render.
   const incidenciaRef = useRef<HTMLDivElement | null>(null);
+  // Los que entraron a la cancha hace un momento (ver `recienEntro`, más abajo).
+  // Va acá arriba porque después del `if (!live)` no puede haber hooks.
+  const entradasRef = useRef<{ antes: Set<string> | null; hasta: Map<string, number> }>({ antes: null, hasta: new Map() });
   const incidenciaTxt = live?.pendingIncident && !reloj ? live.pendingIncident.text : null;
   useEffect(() => {
     if (incidenciaTxt) incidenciaRef.current?.scrollIntoView({ block: 'nearest' });
@@ -518,6 +521,17 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const rivalPtsTotal = rivalBoxScore(state, live);
   const rivalPts: Record<string, number> = {};
   for (const [id, n] of Object.entries(rivalPtsTotal)) rivalPts[id] = n - ptsOcultos(id);
+  // Quién acaba de entrar en un cambio (nuestro o del rival): su ficha aparece
+  // con un aro verde un momento, en vez de estar de golpe en el lugar del que
+  // salió (Art Bible §15, "sustituciones"; dic 2026). Se compara con los cinco
+  // del render anterior; al abrir la pantalla nadie "entra". El plazo va en
+  // tiempo real para que un render más (el reloj corre) no corte la animación.
+  const ahora = Date.now();
+  const enCancha = new Set([...vitals.onCourt, ...rivalCinco.court.map((p) => p.id)]);
+  const entradas = entradasRef.current;
+  if (entradas.antes) for (const id of enCancha) if (!entradas.antes.has(id)) entradas.hasta.set(id, ahora + 1200);
+  entradas.antes = enCancha;
+  const recienEntro = (id: string) => (entradas.hasta.get(id) ?? 0) > ahora;
   // Quién acaba de anotar: la ficha late un momento en la cancha.
   const acabaDeAnotar = reloj && ultimaVisible && reloj.t - ultimaVisible.t < 0.9 ? ultimaVisible.quienId : null;
 
@@ -967,7 +981,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${acabaDeAnotar === p.id ? ' anoto' : ''}`}
+                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${acabaDeAnotar === p.id ? ' anoto' : ''}${recienEntro(p.id) ? ' entra' : ''}`}
                   style={posicionFicha(HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.name} · ${p.position} · ${ptsOf(p.id)} pts · piernas ${freshOf(p.id)}`}
                 >
@@ -980,7 +994,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha rival${acabaDeAnotar === p.id ? ' anoto' : ''}`}
+                  className={`vivo-ficha rival${acabaDeAnotar === p.id ? ' anoto' : ''}${recienEntro(p.id) ? ' entra' : ''}`}
                   style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
                 >
