@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Dos textos de la libreta y la pretemporada (16/12/2026)**: al pedirle a un contacto de la libreta que venga, el diálogo decía "No hay pase ni contrato" y dos renglones después "Un favor no tiene pase"; queda sólo lo primero. Y en "La figura pide beca", el "Became o lo pienso" (voseo correcto, pero con mayúscula se lee como el inglés *became*) pasa a "Dame la beca o lo pienso". Vistos jugando las cuatro semanas de la libreta por la interfaz.
+
 - **El relato avisa que hay más abajo (16/12/2026)**: el panel del relato (y de la previa, antes del salto) scrollea por dentro, pero no lo decía: a 1366×768 la previa cortaba a mitad de renglón la instrucción "Elegí la defensa y el ataque abajo… y tocá Jugar el 1er cuarto". Ahora, mientras quede algo tapado abajo, el borde inferior del panel se funde (2,2 rem); al llegar al final, o si todo entra, no hay degradé. Sale del propio scroll (CSS scroll-driven animation); en un navegador que no lo soporte queda como antes. Medido en el navegador: 35 px de degradé antes del salto a 1366×768, 0 al bajar hasta el final y 0 a 1920×1080 (no scrollea).
 
 - **El pitazo final se nota (16/12/2026)** (P1-14, Art Bible §15: "resultado final"): al terminar el reloj, el cartel "Final" del marcador cae como un sello y queda en verde si ganamos o en rojo si perdimos (antes era igual al de cualquier momento del partido). Con "menos movimiento" no se anima. Visto en el navegador (65-64, en verde).
