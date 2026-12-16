@@ -98,11 +98,16 @@ const HALF_SLOTS: { x: number; y: number }[] = [
  * letra ("ernández") y los de las puntas, media etiqueta abajo en la
  * notebook. Con `clamp()` el centro nunca queda a menos de media ficha del
  * borde; en una cancha ancha no cambia nada.
+ *
+ * Las cotas son variables de CSS (`--ficha-mx`, `--ficha-my`): con una
+ * incidencia la cancha baja a 100 px y las fichas quedan sin nombre (sólo la
+ * cara), así que el margen de la ficha entera empujaba al escolta contra el
+ * ala-pívot y se pisaban las caras (dic 2026; ver partido.css).
  */
 function posicionFicha(xPct: number, yPct: number): React.CSSProperties {
   return {
-    left: `clamp(42px, ${xPct}%, calc(100% - 42px))`,
-    top: `clamp(31px, ${yPct}%, calc(100% - 31px))`,
+    left: `clamp(var(--ficha-mx, 42px), ${xPct}%, calc(100% - var(--ficha-mx, 42px)))`,
+    top: `clamp(var(--ficha-my, 31px), ${yPct}%, calc(100% - var(--ficha-my, 31px)))`,
   };
 }
 

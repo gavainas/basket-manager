@@ -384,10 +384,18 @@
    opciones entren sin scrollear: lo que hay que decidir es eso. La leyenda de
    abajo de la cancha ("Resolvé la incidencia… 1, 2 o 3 también eligen") se
    va: cada opción ya muestra su tecla y el botón del pie dice lo mismo. */
-.vivo .vivo-centro.con-incidencia .vivo-cancha { height: clamp(100px, 13vh, 170px); }
+.vivo .vivo-centro.con-incidencia .vivo-cancha {
+  height: clamp(100px, 13vh, 170px);
+  /* Sin nombre la ficha es sólo la cara (30 px): el margen contra el borde
+     baja a media cara y un poco. Con el de la ficha entera (31 px arriba), en
+     la notebook el escolta quedaba encima del ala-pívot y el alero encima del
+     pívot (ver posicionFicha). */
+  --ficha-mx: 18px;
+  --ficha-my: 17px;
+}
 .vivo .vivo-centro.con-incidencia .vivo-leyenda { display: none; }
 .vivo .vivo-centro.con-incidencia .vivo-ficha-nom { display: none; }
-.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 32px; height: 32px; border-width: 2px; }
+.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 30px; height: 30px; border-width: 2px; }
 
 /* ---------- 3. El pie: la consola del DT ---------- */
 .vivo .vivo-pie { display: grid; gap: 0.5rem; }

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Con una incidencia, las caras de la cancha no se pisan (16/12/2026)**: cuando aparece una incidencia, la cancha se achica a 100 px de alto para que entren las opciones; las fichas quedan sin nombre, pero seguían respetando el margen de la ficha entera (31 px arriba y abajo), así que a 1280×720 y 1366×768 el escolta quedaba encima del ala-pívot y el alero encima del pívot (dos pares de caras superpuestas por partido, de los dos lados). Ahora el margen es una variable de CSS que la cancha achicada baja a media cara, y la cara mide 30 px. Medido en el navegador con un partido frenado en una incidencia: 2 solapes → 0 a 1280×720 y 1366×768; a 1440×900 y 1920×1080, 0 antes y después.
+
 - **Los saves de v20 en adelante tienen test de migración (08/12/2026)** (P0-07, la parte que no depende de D-06): un save "de época" de cada versión v20 a v23 (la partida de hoy sin los campos que se agregaron después: sin pirámide, con la basura de punto flotante, sin quejas) migra a la versión actual, deja el respaldo y se juega una fecha entera por el reducer sin NaN ni undefined. Lo de antes de v20 espera la decisión D-06 (hoy se migra igual, con respaldo y aviso).
 
 - **La primera pretemporada de la Carrera abre en la libreta (08/12/2026)**: recién fundado el club, la pretemporada abría en "Inscripción" con cero confirmados, mientras "Lo que pasó" decía "Abriste la libreta. Empezá por el que seguro te dice que sí" (y la oferta de ligas avisa que el día de partido se cruza con cada uno que diga que sí). Ahora, con el plantel vacío, abre en "La libreta"; la inscripción sigue marcada y a un click ("Elegir liga →"). Visto en el navegador.
