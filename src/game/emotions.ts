@@ -179,17 +179,19 @@ function moodText(
     return options[start]; // pool agotado: alguien va a repetir, y está bien
   };
   // "Conmigo adentro ganábamos por veinte" no se dice después de ganar por
-  // 22 (dic 2026: semifinal 78-56). Con una victoria amplia, fuera las frases
-  // que la achican (si queda alguna).
+  // 22 (dic 2026: semifinal 78-56), ni "perdimos por poco" después de perder
+  // por 20. Con un resultado amplio, fuera las frases que lo achican (si
+  // queda alguna).
+  const noVaConElMargen = ctx.won ? (ctx.margin >= 12 ? ACHICAN_LA_VICTORIA : null) : ctx.margin >= 10 ? ACHICAN_LA_DERROTA : null;
   const alMargen = (options: string[]) => {
-    if (!ctx.won || ctx.margin < 12) return options;
-    const quedan = options.filter((o) => !ACHICAN_LA_VICTORIA.test(o));
+    if (!noVaConElMargen) return options;
+    const quedan = options.filter((o) => !noVaConElMargen.test(o));
     return quedan.length > 0 ? quedan : options;
   };
   const voiced = (pools: VoicePools, generic: string[]) =>
     pickVoiced(
       personality,
-      ctx.finDeTemporada || (ctx.won && ctx.margin >= 12)
+      ctx.finDeTemporada || noVaConElMargen
         ? { ...pools, [personality]: alMargen(sinProximo(pools[personality] ?? [])) }
         : pools,
       alMargen(sinProximo(generic)),
@@ -465,8 +467,9 @@ const SOLO_SIN_MINUTOS = new Set<string>([
   '"Perdimos. Yo miré. Podría haber mirado desde casa, con mate."',
 ]);
 
-/** Las quejas que achican una victoria amplia ("ganábamos por veinte" tras ganar por 22). */
+/** Las quejas que achican un resultado amplio ("ganábamos por veinte" tras ganar por 22, "perdimos por poco" tras perder por 20). */
 const ACHICAN_LA_VICTORIA = /ganábamos por veinte/;
+const ACHICAN_LA_DERROTA = /por poco/;
 
 const MOLESTO_GANANDO: VoicePools = {
   competitivo: [
