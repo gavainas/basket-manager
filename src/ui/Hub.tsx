@@ -207,7 +207,13 @@ export function Hub({ state }: { state: GameState }) {
     ? [...state.history].reverse().find(m => m.week < state.week)
     : state.lastMatch;
   const pasada = temporadaPasada(state);
-  const action = ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
+  // Con el pitazo final y el informe sin abrir, el botón decía "Volver al
+  // partido" y bajo los nombres seguía el récord de antes (0-0) mientras la
+  // barra ya contaba el resultado (1-0) (dic 2026).
+  const terminado = state.phase === 'match' && !!state.live?.finished;
+  const action = terminado
+    ? ['Ver el informe del partido', 'Terminó el partido: el informe cierra la fecha.']
+    : ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
   const nuestro = enLaTabla(state, 'club');
   const suyo = rival ? enLaTabla(state, rival.id) : null;
   const liga = categoria(state);
@@ -291,15 +297,15 @@ export function Hub({ state }: { state: GameState }) {
               {escudo(userClub, 84)}
               <div>
                 <div className="tablero-nombre">{state.club.name}</div>
-                {nuestro && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
+                {nuestro && !terminado && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
               </div>
             </div>
-            {score ? <div className="tablero-marcador">{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
+            {score ? <div className={`tablero-marcador${terminado ? (score.f > score.a ? ' good' : ' bad') : ''}`}>{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
             <div className="tablero-equipo">
               {escudo(rivalClub, 84)}
               <div>
                 <div className="tablero-nombre"><RivalLink id={rival.id}>{rival.name}</RivalLink></div>
-                {suyo && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
+                {suyo && !terminado && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
               </div>
             </div>
           </div>

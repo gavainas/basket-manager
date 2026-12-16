@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El Tablero con el partido terminado lleva al informe (16/12/2026)**: después del pitazo final y antes de abrir el informe (por ejemplo, al recargar o al pasar por el Tablero), el botón naranja decía "Volver al partido" y debajo de los nombres seguía el récord de antes (0-0) mientras la barra de abajo ya contaba el resultado (1-0). Ahora dice "Ver el informe del partido", el marcador va en verde o rojo como en el Tablero del informe, y el récord previo no se muestra. Visto en el navegador.
+
 - **Con una incidencia, las caras de la cancha no se pisan (16/12/2026)**: cuando aparece una incidencia, la cancha se achica a 100 px de alto para que entren las opciones; las fichas quedan sin nombre, pero seguían respetando el margen de la ficha entera (31 px arriba y abajo), así que a 1280×720 y 1366×768 el escolta quedaba encima del ala-pívot y el alero encima del pívot (dos pares de caras superpuestas por partido, de los dos lados). Ahora el margen es una variable de CSS que la cancha achicada baja a media cara, y la cara mide 30 px. Medido en el navegador con un partido frenado en una incidencia: 2 solapes → 0 a 1280×720 y 1366×768; a 1440×900 y 1920×1080, 0 antes y después.
 
 - **Los saves de v20 en adelante tienen test de migración (08/12/2026)** (P0-07, la parte que no depende de D-06): un save "de época" de cada versión v20 a v23 (la partida de hoy sin los campos que se agregaron después: sin pirámide, con la basura de punto flotante, sin quejas) migra a la versión actual, deja el respaldo y se juega una fecha entera por el reducer sin NaN ni undefined. Lo de antes de v20 espera la decisión D-06 (hoy se migra igual, con respaldo y aviso).
