@@ -212,7 +212,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Día de la Madre',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
-      'Cae el Día de la Madre y el almuerzo familiar no mira el fixture. Los de más de treinta llegan con la siesta encima, si llegan: pasa en todos los clubes.',
+      'Toca el almuerzo con la vieja, y ese no se negocia. Los de más de treinta llegan con la siesta encima, si llegan: pasa en todos los clubes.',
     userChance: (p) => (p.age >= 30 ? 0.17 : 0.04),
     excuses: [
       'Almuerzo del Día de la Madre con las dos familias. Terminó a las siete y él terminó en el sillón.',

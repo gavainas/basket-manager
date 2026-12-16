@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Día de la Madre: Cae el Día de la Madre…" (16/12/2026)**: la noticia y la semana anteponen el título del momento al anuncio, y el del Día de la Madre lo repetía (y repetía también el "no mira el fixture" del finde largo). Ahora: "Día de la Madre: Toca el almuerzo con la vieja, y ese no se negocia. Los de más de treinta…". Visto en "Lo que pasó" de El club.
+
 - **El marcador del partido queda quieto (16/12/2026)**: la columna del reloj crecía a medida que se llenaban los parciales ("Q4 –" → "Q4 23-19") y cada tanto ganaba 5 px al pasar de 9 a 10, así que los dos nombres, los escudos y los tantos se iban corriendo hacia afuera durante el partido: 16 px por lado entre el salto y el final, a 1366×768. Ahora cada parcial guarda el lugar de dos cifras desde el salto y el tanto el de dos dígitos tabulares. Medido en el navegador, cuarto por cuarto: 0 px de corrimiento a 1366×768 y a 1280×720 (los nombres siguen enteros). Con suplementario se suma la casilla "PR", como antes.
 
 - **El Tablero con el partido terminado lleva al informe (16/12/2026)**: después del pitazo final y antes de abrir el informe (por ejemplo, al recargar o al pasar por el Tablero), el botón naranja decía "Volver al partido" y debajo de los nombres seguía el récord de antes (0-0) mientras la barra de abajo ya contaba el resultado (1-0). Ahora dice "Ver el informe del partido", el marcador va en verde o rojo como en el Tablero del informe, y el récord previo no se muestra. Visto en el navegador.
