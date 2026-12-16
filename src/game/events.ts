@@ -2317,7 +2317,7 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `Se les llovió la cancha: en ${r.lore?.cancha ?? 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
+      return `En ${r.lore?.cancha ?? 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
     },
     options: () => [
       { label: 'Prestar la cancha y abrir la cantina', hint: 'Entra plata del barrio; el club anda a las corridas' },

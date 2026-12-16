@@ -43,7 +43,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Juega la Selección',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
-      `La Selección juega un repechaje el ${gameDay} a la noche — el mismo día de la fecha. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
+      `Hay repechaje el ${gameDay} a la noche — el mismo día de la fecha. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
     // A la cancha van todos: el compromiso con el club no compite con la
     // camiseta del país. Los sociales arman banda y arrastran.
     userChance: (p) => 0.14 + (p.social >= 70 ? 0.08 : 0),
@@ -83,7 +83,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Finde largo',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
-      'Cayó finde largo y media ciudad se va. Las escapadas familiares no miran el fixture: va a faltar gente en todas las canchas.',
+      'Media ciudad se va: las escapadas familiares no miran el fixture, y va a faltar gente en todas las canchas.',
     // La familia no pregunta el compromiso: le pasa al capitán igual que al colgado.
     userChance: () => 0.13,
     excuses: [
@@ -120,7 +120,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     title: 'Final del Mundialito del barrio',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
-      'El Mundialito de fútbol del barrio define la final este finde. Medio vestuario juega o va a hinchar — y en los otros clubes pasa lo mismo.',
+      'Se juega este finde, en la canchita de fútbol de la vuelta. Medio vestuario juega o va a hinchar — y en los otros clubes pasa lo mismo.',
     userChance: (p) => (p.social >= 65 ? 0.18 : 0.05),
     excuses: [
       'Juega la final del Mundialito con los del barrio. "Es una final, entendeme", pidió.',
