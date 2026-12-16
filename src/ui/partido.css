@@ -347,6 +347,10 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Por encima de la cara: cuando late (anotó, metió un triple, entró) la cara
+     crece y tapaba el apellido justo cuando importa quién fue (dic 2026). */
+  position: relative;
+  z-index: 1;
 }
 
 .vivo .vivo-leyenda { font-size: 0.9rem; line-height: 1.4; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
