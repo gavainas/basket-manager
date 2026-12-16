@@ -853,7 +853,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
             <span key={reloj ? totalFor : 'quieto'} className={`${diff < 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalFor}</span>
           </div>
           <div className="vivo-reloj">
-            <span className={`vivo-momento${tension ? ' tension' : ''}`}>
+            {/* El final cae como un sello, en verde o rojo (Art Bible §15, "resultado final"). */}
+            <span className={`vivo-momento${tension ? ' tension' : ''}${finVisto ? (diff > 0 ? ' final gano' : diff < 0 ? ' final perdio' : ' final') : ''}`}>
               {reloj && !reloj.pausa && <i className="vivo-punto" aria-hidden="true" />}
               {momento}
             </span>
