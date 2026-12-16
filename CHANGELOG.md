@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El vestuario del informe no deja un renglón vacío (16/12/2026)**: con una frase larga (la de la final ganada: "Campeones de la Copa de Plata: no es la grande, pero…"), el título "El vestuario" quedaba solo en su renglón y la frase entera bajaba, con un hueco al lado del título, a 1280×720. Ahora la frase sigue al título y se parte ella. Medido en el navegador con esa frase: arranca a la misma altura que el título y ocupa dos renglones.
+
 - **Con dos acciones elegidas, la semana dice cómo cambiar (16/12/2026)**: al tildar la segunda acción, las demás quedan grises sin explicación y el encabezado seguía diciendo "2 de 2 · ninguna es obligatoria". Ahora dice "2 de 2 · para elegir otra, destildá una". Visto en el navegador.
 
 - **Dos textos de la libreta y la pretemporada (16/12/2026)**: al pedirle a un contacto de la libreta que venga, el diálogo decía "No hay pase ni contrato" y dos renglones después "Un favor no tiene pase"; queda sólo lo primero. Y en "La figura pide beca", el "Became o lo pienso" (voseo correcto, pero con mayúscula se lee como el inglés *became*) pasa a "Dame la beca o lo pienso". Vistos jugando las cuatro semanas de la libreta por la interfaz.
