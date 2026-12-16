@@ -80,7 +80,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       return cands.length ? [rng.pick(cands).id] : null;
     },
     text: (s, ids) =>
-      `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Became o lo pienso".`,
+      `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Dame la beca o lo pienso".`,
     options: () => [
       { label: 'Becarlo', hint: 'Se asegura su continuidad, pero la cuota no entra y alguno va a protestar' },
       { label: 'Negarse', hint: 'Puede empezar a dudar de seguir' },

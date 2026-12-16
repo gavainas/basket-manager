@@ -248,7 +248,9 @@ export function PlanningPanel({ state, dispatch }: Props) {
         <h3 className="v1-mano">
           Qué hacemos esta semana{' '}
           <span title="Cada acción tiene su costo, su beneficio y algún riesgo. Se aplican al pasar lista.">
-            {chosen.length} de {max} · ninguna es obligatoria
+            {/* Con el cupo lleno las demás quedan grises: el encabezado dice
+                cómo cambiar (dic 2026; antes seguía "ninguna es obligatoria"). */}
+            {chosen.length} de {max} · {chosen.length >= max ? 'para elegir otra, destildá una' : 'ninguna es obligatoria'}
           </span>
         </h3>
         <div className="sem-acciones-lista">

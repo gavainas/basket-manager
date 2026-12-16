@@ -161,6 +161,10 @@
 .informe-v1 .inf-vestuario { padding: 0 0.5rem; }
 .informe-v1 .inf-vestuario-cab { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin: 0 0 0.9rem 0.5rem; }
 .informe-v1 .inf-vestuario-cab .v1-frase { color: #dfe5e8; }
+/* La frase sigue al título en el mismo renglón y se parte ella: con una frase
+   larga (la de la final ganada) el flex-wrap la mandaba entera abajo, con un
+   hueco de un renglón vacío al lado de "El vestuario" (dic 2026). */
+.informe-v1 .inf-vestuario-cab .v1-frase { flex: 1 1 22rem; min-width: 0; margin: 0; }
 .informe-v1 .inf-voces {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
