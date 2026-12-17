@@ -38,7 +38,9 @@ function Ranking({ title, icon, rows, empty }: { title: string; icon: IconName; 
               <span className="lg-rk-pos">{i + 1}</span>
               <span className="lg-rk-nom">
                 {r.rival ? <WorldPlayerLink id={r.id}>{r.name}</WorldPlayerLink> : <PlayerLink id={r.id}>{r.name}</PlayerLink>}
-                {r.sub && <small> · {r.sub}</small>}
+                {/* El club del rival va en su renglón: al lado del nombre se
+                    cortaba ("Ignacio Dos Santos · La…", dic 2026). */}
+                {r.sub && <small className="lg-rk-sub">{r.sub}</small>}
               </span>
               <span className="lg-rk-val">{r.value}</span>
             </li>
