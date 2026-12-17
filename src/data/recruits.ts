@@ -78,7 +78,19 @@ function nombreNuevo(rng: Rng, taken: Set<string>, apellidosTomados: string[]): 
  */
 export function createRecruit(
   rng: Rng,
-  opts?: { minTechnique?: number; maxTechnique?: number; season?: number; taken?: readonly string[] }
+  opts?: {
+    minTechnique?: number;
+    maxTechnique?: number;
+    season?: number;
+    taken?: readonly string[];
+    /**
+     * Cómo y cuándo llegó, para la ficha. Sin esto queda un renglón neutro en
+     * la pretemporada (semana 0): antes decía siempre "a mitad de camino,
+     * invitado por el grupo", también del que volvía del retiro en la
+     * pretemporada o del que se sumaba por "Reclutar" en la fecha 6.
+     */
+    llegada?: { week: number; text: string };
+  }
 ): Player {
   const technique = Math.round(rng.range(opts?.minTechnique ?? 45, opts?.maxTechnique ?? 70));
   const personality = rng.pick(RECRUIT_PERSONALITIES);
@@ -130,6 +142,6 @@ export function createRecruit(
     profession: bg.profession,
     joinedSeason: season,
     matchLog: [],
-    timeline: [{ season, week: 0, kind: 'llegada', text: 'Se sumó al club a mitad de camino, invitado por el grupo.' }],
+    timeline: [{ season, week: opts?.llegada?.week ?? 0, kind: 'llegada', text: opts?.llegada?.text ?? 'Se sumó al club.' }],
   };
 }
