@@ -93,6 +93,12 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
   confirmación, como el botón naranja. ¿Está bien, o el cierre se pasa sólo con el mouse?
+- **El clásico del barrio** (del #62): el evento `clasico_barrio` pide un rival del mismo
+  barrio y en la Partida directa no hay ninguno (el club está en Parque Batlle; ningún rival
+  de la Divisional B): 0 veces en 80 temporadas. ¿Bohemios del Parque pasa a Parque Batlle,
+  o el clásico queda para la Carrera y las otras ligas?
+- **Sponsor "sin papelón" y el forfeit** (del #62): no cuenta el forfeit (20-60). Es raro
+  (0 en 120 temporadas medidas), pero ¿debería cortar el contrato?
 
 **Para seguir (anotado en la revisión, sin día todavía):** con pantalla completa, Esc sale
 de la pantalla completa y además es atajo del juego (falta probarlo en el navegador); la

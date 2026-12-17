@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createNewGame } from '../src/game/week';
 import { clearSave, loadGame, saveGame } from '../src/persistence/storage';
-import { guardarOpciones, leerOpciones, menosMovimiento } from '../src/ui/opciones';
+import { alternarPantallaCompleta, escapeQuedaEnElJuego, guardarOpciones, leerOpciones, menosMovimiento } from '../src/ui/opciones';
 
 /** Un localStorage de mentira: los tests corren en Node. */
 const store = new Map<string, string>();
@@ -50,5 +50,32 @@ describe('las opciones (P0-22)', () => {
     expect(JSON.stringify(loadGame())).not.toContain('menosMovimiento');
     clearSave();
     expect(leerOpciones().menosMovimiento).toBe(true);
+  });
+});
+
+describe('Esc sigue siendo del juego en pantalla completa (dic 2026)', () => {
+  it('al entrar se reserva Escape con la Keyboard Lock API, si el navegador la tiene', async () => {
+    const pedidos: (string[] | undefined)[] = [];
+    const g = globalThis as Record<string, unknown>;
+    const antes = { document: g.document, navigator: g.navigator };
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: { fullscreenEnabled: true, fullscreenElement: null, documentElement: { requestFullscreen: () => Promise.resolve() } },
+    });
+    try {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+      expect(escapeQuedaEnElJuego()).toBe(false);
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { keyboard: { lock: (teclas?: string[]) => (pedidos.push(teclas), Promise.resolve()) } },
+      });
+      expect(escapeQuedaEnElJuego()).toBe(true);
+      alternarPantallaCompleta();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(pedidos).toEqual([['Escape']]);
+    } finally {
+      Object.defineProperty(globalThis, 'document', { configurable: true, value: antes.document });
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: antes.navigator });
+    }
   });
 });

@@ -153,14 +153,16 @@ describe('las listas de tres con una sola "y" (sep 2026)', () => {
     s.objectives = [
       { id: 'money', label: 'Cerrar la temporada con al menos $9000 en caja', target: 9000 },
       { id: 'position', label: 'Salir campeones', target: 0 },
-      { id: 'wins', label: 'Ganar al menos 99 partidos', target: 99 },
+      // Tres que vienen flojos: uno imposible ("Ganar al menos 99") ya no se
+      // cuenta como flojo sino como perdido (dic 2026).
+      { id: 'climate', label: 'Mantener el ambiente social en 99 o más', target: 99 },
     ];
     midSeasonObjectiveCheck(s);
     const noticia = s.news.find((n) => /Visita de la comisión/.test(n.text))!;
-    expect(noticia.text).toContain('"Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Ganar al menos 99 partidos" vienen flojos');
+    expect(noticia.text).toContain('"Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Mantener el ambiente social en 99 o más" vienen flojos');
     expect(noticia.text).not.toMatch(/" y ".* y "/);
     const hito = s.clubTimeline.find((e) => /a mitad de temporada/.test(e.text))!;
-    expect(hito.text).toContain('en riesgo "Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Ganar al menos 99 partidos".');
+    expect(hito.text).toContain('en riesgo "Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Mantener el ambiente social en 99 o más".');
   });
 
   it('el radar nombra a los tres que reciben el alta con coma y una sola "y"', () => {

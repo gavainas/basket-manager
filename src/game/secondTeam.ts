@@ -45,6 +45,21 @@ export interface ExpansionCheck {
   divisionId: string | null;
   divisionName: string | null;
   gameDay: string | null;
+  /**
+   * La inscripción de este año ya cerró: al torneo (una rueda contra cada
+   * rival, una fecha por semana) no le alcanzan las fechas que quedan.
+   */
+  cerrada: boolean;
+  /** La última fecha de esta temporada en que todavía se puede anotar. */
+  hastaFecha: number | null;
+}
+
+/**
+ * Fechas que le quedan a la temporada para que juegue el segundo equipo: su
+ * torneo corre una fecha por semana de la fase regular, desde la de hoy.
+ */
+export function fechasQueQuedan(state: GameState): number {
+  return Math.max(0, state.seasonLength - state.week + 1);
 }
 
 /** Requisitos para inscribir un equipo en una liga: plata, fichas y cupo. */
@@ -62,11 +77,30 @@ export function checkExpansion(state: GameState, leagueId: string): ExpansionChe
     divisionId: division?.id ?? null,
     divisionName: division?.name ?? null,
     gameDay: division?.gameDay ?? null,
+    cerrada: false,
+    hastaFecha: division && EXPANSION_DIVISION_TEAMS[division.id]
+      ? state.seasonLength - EXPANSION_DIVISION_TEAMS[division.id].length + 1
+      : null,
   };
   if (!league || !division) return { ...base, ok: false, reason: 'La liga no abrió inscripciones.' };
   if (state.secondTeam) return { ...base, ok: false, reason: 'El club ya banca dos equipos: no da para un tercero.' };
   if (!EXPANSION_DIVISION_TEAMS[division.id])
     return { ...base, ok: false, reason: 'Esa divisional no tiene cupo esta temporada.' };
+  // Dic 2026: inscripto en la fecha 8, el "B" pagaba los $250 enteros, jugaba
+  // 2 de sus 7 fechas y el torneo no terminaba nunca (sin tabla final ni
+  // podio): la inscripción vencía en el verano sin una palabra. El panel
+  // promete que juega "toda la temporada": sin fechas para eso, no se abre.
+  const fechas = EXPANSION_DIVISION_TEAMS[division.id].length;
+  const quedan = fechasQueQuedan(state);
+  if (quedan < fechas)
+    return {
+      ...base,
+      ok: false,
+      cerrada: true,
+      reason:
+        `El torneo de ${league.name} son ${fechas} fechas y a la temporada ${quedan === 0 ? 'no le queda ninguna' : quedan === 1 ? 'le queda una' : `le quedan ${quedan}`}: ` +
+        'la inscripción vuelve a abrir con la fecha 1 de la temporada que viene.',
+    };
   if (eligibleIds.length < E.minPlayers)
     return {
       ...base,

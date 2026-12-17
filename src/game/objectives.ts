@@ -43,6 +43,19 @@ function ganados(s: GameState): number {
   return tabla + deCopa;
 }
 
+/**
+ * Los partidos que al club todavía le pueden quedar para sumar victorias: las
+ * fechas de la fase regular y, mientras siga vivo, la semifinal y la final de
+ * copa, que `ganados` también cuenta. Dic 2026: sólo miraba la fase regular, y
+ * con 3-5 en la fecha 9 "Ganar al menos 5 partidos" ya figuraba fallado aunque
+ * ganando la última y la semifinal se cumplía.
+ */
+function partidosQuePuedenQuedar(s: GameState, jugados: number): number {
+  const regular = Math.max(0, s.seasonLength - jugados);
+  const deCopa = s.week <= s.seasonLength + 1 ? 2 : 1;
+  return regular + deCopa;
+}
+
 const DEFS: ObjectiveDef[] = [
   {
     id: 'position',
@@ -72,8 +85,8 @@ const DEFS: ObjectiveDef[] = [
     status: (s, t, over) => {
       const row = s.standings.find((r) => r.teamId === 'club')!;
       if (ganados(s) >= t) return 'cumplido';
-      const remaining = s.seasonLength - (row.wins + row.losses);
-      if (row.wins + remaining < t) return 'fallado';
+      const remaining = partidosQuePuedenQuedar(s, row.wins + row.losses);
+      if (ganados(s) + remaining < t) return 'fallado';
       return over ? 'fallado' : 'en_curso';
     },
   },
@@ -145,7 +158,12 @@ const DEFS: ObjectiveDef[] = [
       const good = (s.asadoHistory ?? []).filter((a) => a.good).length;
       if (good >= t) return 'cumplido';
       const weeksLeft = Math.max(0, s.seasonLength - s.week + 1);
-      if (over || weeksLeft < t - good) return 'fallado';
+      if (over) return 'fallado';
+      // Perdido sólo si no entra ni con las semanas de copa, que también
+      // tienen asado (dic 2026, igual que las victorias); el aviso de "en
+      // riesgo" sigue mirando la fase regular, para no llegar tarde.
+      const conCopa = weeksLeft + (s.week <= s.seasonLength + 1 ? 2 : 1);
+      if (conCopa < t - good) return 'fallado';
       return weeksLeft <= t - good + 2 ? 'en_riesgo' : 'en_curso';
     },
   },
@@ -241,11 +259,24 @@ export function midSeasonObjectiveCheck(s: GameState): void {
     });
     return;
   }
-  const labels = listaY(atRisk.map((o) => `"${o.label}"`));
+  // Lo que ya no se puede cumplir no "viene flojo" (dic 2026: "Que no se
+  // vaya ningún jugador", con uno que ya se fue, "venía flojo").
+  const perdidos = atRisk.filter((o) => objectiveStatus(s, o, false) === 'fallado');
+  const flojos = atRisk.filter((o) => !perdidos.includes(o));
+  const lista = (os: Objective[]) => listaY(os.map((o) => `"${o.label}"`));
+  const partes = [
+    ...(flojos.length > 0 ? [`${lista(flojos)} ${flojos.length > 1 ? 'vienen flojos' : 'viene flojo'}`] : []),
+    ...(perdidos.length > 0 ? [`${lista(perdidos)} ya no se ${perdidos.length > 1 ? 'cumplen' : 'cumple'}`] : []),
+  ];
+  const dicho = flojos.length > 0 ? '"Confiamos en vos, pero mirá el almanaque"' : '"Eso ya fue: que no pase lo mismo con lo demás"';
   s.news.unshift({
     week,
-    text: `Visita de la comisión a mitad de temporada: ${labels} ${atRisk.length > 1 ? 'vienen flojos' : 'viene flojo'}. "Confiamos en vos, pero mirá el almanaque", dejaron dicho.`,
+    text: `Visita de la comisión a mitad de temporada: ${partes.join(', y ')}. ${dicho}, dejaron dicho.`,
     tone: 'bad',
   });
-  logClubEvent(s, 'hito', `La comisión avisó a mitad de temporada: en riesgo ${labels}.`, week);
+  const enElLog = [
+    ...(flojos.length > 0 ? [`en riesgo ${lista(flojos)}`] : []),
+    ...(perdidos.length > 0 ? [`ya perdido ${lista(perdidos)}`] : []),
+  ];
+  logClubEvent(s, 'hito', `La comisión avisó a mitad de temporada: ${enElLog.join('; ')}.`, week);
 }

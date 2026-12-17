@@ -367,13 +367,23 @@ export function watchItems(state: GameState): WatchItem[] {
     const statuses = state.objectives.map((o) => ({ o, st: objectiveStatus(state, o, false) }));
     const atRisk = statuses.filter(({ st }) => st === 'en_riesgo' || st === 'fallado');
     if (atRisk.length > 0) {
+      // El que ya no se puede cumplir no "viene flojo" (dic 2026: en la
+      // fecha 9, con 3 de 5 ganados y una por jugar, el Tablero decía que
+      // "Ganar al menos 5 partidos" venía flojo).
+      const perdidos = atRisk.filter(({ st }) => st === 'fallado').length;
       items.push({
         kind: 'alerta',
-        cls: atRisk.some(({ st }) => st === 'fallado') ? 'bad' : 'warn',
+        cls: perdidos > 0 ? 'bad' : 'warn',
         text:
           atRisk.length === 1
-            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
-            : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
+            ? perdidos === 1
+              ? `La comisión ya lo da por perdido: "${atRisk[0].o.label}" no se llega a cumplir (${objectiveProgress(state, atRisk[0].o)}), y al cierre se cobra.`
+              : `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
+            : perdidos === atRisk.length
+              ? `${atRisk.length} objetivos de la comisión ya no se llegan a cumplir, y al cierre se cobran.`
+              : perdidos > 0
+                ? `${atRisk.length} objetivos de la comisión vienen flojos: ${perdidos === 1 ? 'uno ya no se llega' : `${perdidos} ya no se llegan`} a cumplir, y al cierre se cobran.`
+                : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });
     }
