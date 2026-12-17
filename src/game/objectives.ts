@@ -43,6 +43,19 @@ function ganados(s: GameState): number {
   return tabla + deCopa;
 }
 
+/**
+ * Los partidos que al club todavía le pueden quedar para sumar victorias: las
+ * fechas de la fase regular y, mientras siga vivo, la semifinal y la final de
+ * copa, que `ganados` también cuenta. Dic 2026: sólo miraba la fase regular, y
+ * con 3-5 en la fecha 9 "Ganar al menos 5 partidos" ya figuraba fallado aunque
+ * ganando la última y la semifinal se cumplía.
+ */
+function partidosQuePuedenQuedar(s: GameState, jugados: number): number {
+  const regular = Math.max(0, s.seasonLength - jugados);
+  const deCopa = s.week <= s.seasonLength + 1 ? 2 : 1;
+  return regular + deCopa;
+}
+
 const DEFS: ObjectiveDef[] = [
   {
     id: 'position',
@@ -72,8 +85,8 @@ const DEFS: ObjectiveDef[] = [
     status: (s, t, over) => {
       const row = s.standings.find((r) => r.teamId === 'club')!;
       if (ganados(s) >= t) return 'cumplido';
-      const remaining = s.seasonLength - (row.wins + row.losses);
-      if (row.wins + remaining < t) return 'fallado';
+      const remaining = partidosQuePuedenQuedar(s, row.wins + row.losses);
+      if (ganados(s) + remaining < t) return 'fallado';
       return over ? 'fallado' : 'en_curso';
     },
   },
