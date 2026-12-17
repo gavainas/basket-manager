@@ -668,6 +668,9 @@
 .ficha-hoja.v1-planilla .ficha-resultado.bad,
 .ficha-hoja.v1-planilla .conducta-ficha .chip.bad { color: var(--bad); }
 .ficha-hoja.v1-planilla .ficha-carita { background: var(--perla-pozo); border-color: var(--perla-borde); }
+/* La lista corta (pensada para el héroe oscuro) también vive en la hoja: la
+   disponibilidad del jugador rival salía en blanco sobre gris perla (dic 2026). */
+.ficha-hoja.v1-planilla .ficha-lista li { color: var(--text); }
 .ficha-hoja.v1-planilla .ficha-equipos .data-row.nuestro { background: linear-gradient(90deg, rgba(30, 127, 85, 0.12), transparent 70%); }
 
 /* PRUEBA 19/10/2026 (paso 2): menos cosas a la vista en la ficha. El héroe
