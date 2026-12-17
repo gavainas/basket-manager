@@ -1,7 +1,7 @@
 import { BALANCE, clamp } from './balance';
 import { listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
-import { marketToPlayer } from '../data/market';
+import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
 import { inscriptionOffer } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
@@ -37,6 +37,29 @@ function marketById(s: GameState, id: string): MarketPlayer {
   const mp = s.preseason!.market.find((m) => m.id === id);
   if (!mp) throw new Error(`Fichable no encontrado en evento de pretemporada: ${id}`);
   return mp;
+}
+
+/**
+ * Quién te pasa el dato de un fichable: el confirmado con más calle del
+ * plantel, o un conocido si todavía no hay nadie (dic 2026: en la Carrera,
+ * con el club recién fundado y cero confirmados, "tu capitán te manda un
+ * audio"). Devuelve el nombre o null.
+ */
+function quienAvisa(s: GameState): string | null {
+  const [p] = [...confirmed(s)].sort((a, b) => b.social - a.social || a.name.localeCompare(b.name));
+  return p ? p.name : null;
+}
+
+/**
+ * Dónde jugó antes, para meterlo en una frase. `previousTeam` mezcla clubes
+ * con situaciones ("Sin club", "Se mudó de otra ciudad": ver
+ * ORIGIN_SITUATIONS) y decía "en Sin club terminaron todos peleados con él".
+ */
+function dondeJugo(mp: MarketPlayer): string {
+  const t = mp.previousTeam;
+  if (t in ORIGIN_SITUATIONS || /^(Sin club|Liga )/.test(t)) return 'en el último equipo donde jugó';
+  if (t.startsWith('Juveniles ')) return `en las j${t.slice(1)}`;
+  return `en ${t}`;
 }
 
 function log(s: GameState, text: string): void {
@@ -207,7 +230,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     },
     text: (s, ids) => {
       const mp = marketById(s, ids[0]);
-      return `Tu capitán te manda un audio sobre ${mp.name}: "Ojo con ese. Como jugador no te digo nada, pero en ${mp.previousTeam} terminaron todos peleados con él".`;
+      const quien = quienAvisa(s);
+      return `${quien ?? 'Un conocido del barrio'} te manda un audio sobre ${mp.name}: "Ojo con ese. Como jugador no te digo nada, pero ${dondeJugo(mp)} terminaron todos peleados con él".`;
     },
     options: () => [
       { label: 'Bajarlo de la lista', hint: 'Te evitás un posible problema de vestuario' },
@@ -217,7 +241,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const mp = marketById(s, ids[0]);
       if (opt === 0) {
         mp.status = 'rechazo';
-        return `Listo: ${mp.name} queda descartado. El capitán te manda un pulgar arriba.`;
+        const quien = quienAvisa(s);
+        return `Listo: ${mp.name} queda descartado. ${quien ? `${quien} te manda` : 'Te mandan'} un pulgar arriba.`;
       }
       mp.estTechnique = Math.round(clamp(mp.technique + rng.range(-5, 5), 20, 95));
       mp.estPhysical = Math.round(clamp(mp.physical + rng.range(-5, 5), 20, 95));
