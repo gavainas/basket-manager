@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { objectiveStatus } from '../src/game/objectives';
+import { midSeasonObjectiveCheck, objectiveStatus } from '../src/game/objectives';
 import type { GameState } from '../src/game/types';
 import { watchItems } from '../src/ui/watch';
 import { partidaNueva } from './jugar';
@@ -58,5 +58,25 @@ describe('el encargo de asados también cuenta las semanas de copa (dic 2026)', 
     const s = { ...con(3, 5, 5), objectives: [cuatro], asadoHistory: [] };
     expect(objectiveStatus(s, tres, false)).toBe('en_riesgo');
     expect(objectiveStatus(s, cuatro, false)).toBe('fallado');
+  });
+});
+
+describe('la visita de mitad de temporada separa lo flojo de lo perdido (dic 2026)', () => {
+  it('"Que no se vaya ningún jugador" con uno que se fue ya no se cumple; no "viene flojo"', () => {
+    const s = structuredClone(partidaNueva(21));
+    s.week = 5;
+    s.playersLeftCount = 1;
+    s.news = [];
+    s.objectives = [
+      { id: 'retention', label: 'Que no se vaya ningún jugador', target: 0 },
+      { id: 'climate', label: 'Mantener el ambiente social en 99 o más', target: 99 },
+    ];
+    midSeasonObjectiveCheck(s);
+    const texto = s.news[0].text;
+    expect(texto).toContain('"Mantener el ambiente social en 99 o más" viene flojo');
+    expect(texto).toContain('"Que no se vaya ningún jugador" ya no se cumple');
+    expect(texto).not.toMatch(/ningún jugador" viene flojo/);
+    const hito = s.clubTimeline.find((e) => /a mitad de temporada/.test(e.text))!;
+    expect(hito.text).toContain('ya perdido "Que no se vaya ningún jugador"');
   });
 });
