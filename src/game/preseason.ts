@@ -331,7 +331,9 @@ function buildPreseasonState(
     actionOutcome: null,
     pendingEvent: null,
     eventOutcome: null,
-    log,
+    // Con la semana adelante, como cada renglón que suma `psLog` (dic 2026: en
+    // la T2 "S1: Los años pesan…" convivía con "El título pesa…" sin semana).
+    log: log.map((l) => `S1: ${l}`),
     moneySpent: 0,
     summary: null,
   };

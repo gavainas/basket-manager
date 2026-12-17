@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El diario de la pretemporada fecha todos sus renglones (17/12/2026)**: en "Lo que pasó" de la T2, "S1: Los años pesan…" y "S1: El verano les sentó bien…" convivían con "Agustín Lemos no se olvidó de los minutos…" y "El título pesa…" sin semana: el cierre del verano escribía esos dos sin pasar por `psLog`. Ahora todos llevan "S1:". Test en `tests/diario.test.ts` (falla con el código anterior); visto en el navegador.
+
 - **"Los que más nos lastimaron" muestra el club entero (17/12/2026)**: en Liga → Rankings, el club del rival iba al lado del nombre y se cortaba a 1366×768 ("Ignacio Dos Santos · La…", "Santiago Camejo · Deportivo…"): justo el dato para saber a quién mirar en la revancha. Ahora va en un renglón propio, debajo del nombre. Medido en el navegador: tres nombres cortados → ninguno.
 
 - **La ficha del que llega cuenta cómo y cuándo llegó (17/12/2026)**: todos los reclutas nacían con el mismo renglón de llegada, "Se sumó al club a mitad de camino, invitado por el grupo", fechado en la pretemporada. Lo decía el "Griego" Kalitis, que vuelve del retiro en la pretemporada; el amigo que trae un confirmado; el de emergencia para poder inscribirse; y el que llega por "Reclutar un jugador" en la fecha 7, cuya ficha además lo ponía en la pretemporada. Ahora `createRecruit` recibe la llegada (semana y texto) y cada camino cuenta la suya ("T1 · Sem 7 — Llegó a mitad de temporada: lo consiguieron las gestiones del club."); sin llegada queda un neutro "Se sumó al club.". Los caminos de `events.ts` los fecha el PR #60. Sin cambio de motor (no toca el azar). Tests en `tests/llegadas.test.ts` (los tres fallan con el código anterior); visto en el navegador.
