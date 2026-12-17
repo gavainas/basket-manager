@@ -44,3 +44,19 @@ describe('el encargo de victorias cuenta la copa, y el Tablero no dice "viene fl
     expect(texto).not.toMatch(/perdido/);
   });
 });
+
+describe('el encargo de asados también cuenta las semanas de copa (dic 2026)', () => {
+  const asados = { id: 'asados', label: 'Juntar al plantel: 2 asados con más de la mitad del grupo', target: 2 };
+  it('en la fecha 9 sin asados, todavía se puede: en riesgo, no perdido', () => {
+    const s = { ...con(3, 5, 5), objectives: [asados], asadoHistory: [] };
+    expect(objectiveStatus(s, asados, false)).toBe('en_riesgo');
+  });
+  it('con cuatro por hacer en la fecha 9 ya no entran ni con la copa: perdido', () => {
+    // Una semana de fase regular y dos de copa: tres asados como mucho.
+    const cuatro = { ...asados, label: 'Juntar al plantel: 4 asados con más de la mitad del grupo', target: 4 };
+    const tres = { ...cuatro, target: 3 };
+    const s = { ...con(3, 5, 5), objectives: [cuatro], asadoHistory: [] };
+    expect(objectiveStatus(s, tres, false)).toBe('en_riesgo');
+    expect(objectiveStatus(s, cuatro, false)).toBe('fallado');
+  });
+});

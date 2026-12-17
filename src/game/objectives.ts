@@ -158,7 +158,12 @@ const DEFS: ObjectiveDef[] = [
       const good = (s.asadoHistory ?? []).filter((a) => a.good).length;
       if (good >= t) return 'cumplido';
       const weeksLeft = Math.max(0, s.seasonLength - s.week + 1);
-      if (over || weeksLeft < t - good) return 'fallado';
+      if (over) return 'fallado';
+      // Perdido sólo si no entra ni con las semanas de copa, que también
+      // tienen asado (dic 2026, igual que las victorias); el aviso de "en
+      // riesgo" sigue mirando la fase regular, para no llegar tarde.
+      const conCopa = weeksLeft + (s.week <= s.seasonLength + 1 ? 2 : 1);
+      if (conCopa < t - good) return 'fallado';
       return weeksLeft <= t - good + 2 ? 'en_riesgo' : 'en_curso';
     },
   },
