@@ -112,7 +112,13 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   que no". ¿El descartado no vuelve, o vuelve con su propio texto? (e) "El dúo de amigos"
   (los fichás a los dos o a ninguno) no mira la regla de la plaza ("las figuras ni te
   atienden") y, si no alcanza la plata, "sigue esperando" pero no vuelve y se los puede
-  fichar de a uno. ¿Se respeta la regla de la plaza y se cierra la oferta?
+  fichar de a uno. ¿Se respeta la regla de la plaza y se cierra la oferta? (f) En el
+  partido, "llegó a cuatro faltas… una más y se va" deja el riesgo de la quinta sólo para
+  el cuarto siguiente: después del descanso, o si el plan lo saca y vuelve, ya no corre.
+  ¿Las faltas se arrastran todo el partido? (g) Los momentos de la semana dicen "el que
+  viene, viene con cara de no haber dormido" (parciales) o "llegan con la siesta encima"
+  (Día de la Madre), pero sólo sacan gente: los que vienen llegan frescos. ¿Que lleguen con
+  menos piernas?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin

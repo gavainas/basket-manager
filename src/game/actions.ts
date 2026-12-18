@@ -418,7 +418,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'scholarship',
     name: 'Becar a un jugador importante',
-    description: 'Eximir de la cuota a la figura del equipo para retenerlo. Los que pagan pueden molestarse.',
+    description: 'Eximir de la cuota a la figura del equipo para retenerlo. Los cumplidores, que pagan siempre, pueden molestarse.',
     costLabel: 'Resigna su cuota semanal',
     available: (s) =>
       actives(s).some((p) => p.feeStatus !== 'beca_total')
