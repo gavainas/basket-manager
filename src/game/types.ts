@@ -495,6 +495,12 @@ export interface LiveMatchState {
   riesgoLesion?: Record<string, number>;
   /** Los que no vuelven a entrar en este partido: expulsados, la quinta falta, el que sacaste resentido. */
   fueraDelPartido?: string[];
+  /**
+   * Los que ya recibieron una técnica en este partido: la segunda es la
+   * expulsión (dic 2026: el relato avisaba "si vuelve a protestar es la
+   * segunda técnica, y afuera" y nadie la contaba).
+   */
+  tecnicasHoy?: string[];
   /** Expulsados (para el informe y las noticias). */
   expulsados?: { playerId: string; name: string; motivo: string }[];
   /** Incidencia arbitral esperando una decisión del manager. */

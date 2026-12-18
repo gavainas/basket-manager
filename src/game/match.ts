@@ -2006,8 +2006,12 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // técnica, una técnica más, la quinta falta.
   for (const ev of ctx.eventos.filter((e) => e.k === k && live.onCourt.includes(e.playerId))) {
     const p = byId(ev.playerId);
+    // Si ya tenía una técnica hoy, la que se cumple es la segunda: expulsión
+    // (sigue abajo, como la del riesgo de "doble técnica").
+    if (ev.kind === 'tecnica' && (live.tecnicasHoy ?? []).includes(p.id)) ev.kind = 'expulsion';
     if (ev.kind === 'tecnica') {
       p.seasonTechs = (p.seasonTechs ?? 0) + 1;
+      live.tecnicasHoy = [...(live.tecnicasHoy ?? []), p.id];
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
       const n = `Técnica para ${p.name}: volvió a protestar y el árbitro no se lo dejó pasar.`;
       tramoNotes.push(n);
