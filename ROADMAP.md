@@ -100,6 +100,14 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   Partida directa: ningún rival de la Divisional B tiene cantina ni tercer tiempo en su
   ficha. ¿Se le da ese rasgo a uno (Bohemios del Parque o Unión Vecinal) o queda para otras
   ligas?
+- **Eventos que prometen algo que el partido no hace** (auditoría del 18/12; las que se
+  arreglaban sin decidir ya están en el #63): (a) "El juez que viene": "Hoy ni una palabra
+  con el juez" o ir a saludarlo no cambian nada en el partido (la técnica la sortea el
+  relato entre los calentones en cancha). ¿Que la elección baje o suba la chance de técnica
+  de ese jugador? (b) "Votar los árbitros pagos" cuesta $40 y no cambia a los árbitros.
+  ¿Que con árbitros pagos no toque el "casero" el resto de la temporada? (c) La comisión
+  "sigue hablando en dos fechas" y no vuelve. ¿Se agrega esa segunda visita o se saca la
+  frase?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
