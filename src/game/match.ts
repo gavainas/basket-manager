@@ -580,8 +580,8 @@ function concludeMatch(s: GameState, result: MatchResult, rng: Rng, momentos: Ma
     const aWins = rng.chance(pa);
     const rowA = s.standings.find((r) => r.teamId === a.id)!;
     const rowB = s.standings.find((r) => r.teamId === b.id)!;
-    const winScore = rng.int(62, 88);
-    const loseScore = winScore - rng.int(2, 20);
+    const winScore = rng.int(...BALANCE.world.rivalWinScore);
+    const loseScore = winScore - rng.int(...BALANCE.world.rivalMargin);
     if (aWins) {
       rowA.wins += 1;
       rowB.losses += 1;

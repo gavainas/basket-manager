@@ -372,6 +372,14 @@ export const BALANCE = {
     // victorias sin que nadie lo decidiera. Esto lo devuelve a la media con la
     // que se calibró el balance. Medido con scripts en `npm run sim`.
     rivalModRecenter: 0.989,
+    // Tanteo de los partidos entre rivales que no se juegan (fechas, copas):
+    // ganador entre `winScore` y margen entre `margin`. Calibrado contra los
+    // partidos que juega el motor (dic 2026, 256 partidos en 25 temporadas:
+    // ganador 69,8 de media, p10 64 y p90 75; margen 7,8). Antes salían de
+    // 62-88 (66-92 en las copas) con margen 2-20: ganador 76 y semifinales
+    // de 91-84, y la tabla desempata por diferencia y por tantos a favor.
+    rivalWinScore: [61, 78] as const,
+    rivalMargin: [1, 15] as const,
   },
 
   preseason: {

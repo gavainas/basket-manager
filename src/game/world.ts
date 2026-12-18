@@ -1084,8 +1084,8 @@ export function divisionStandings(
         const sa = strengthOf(homeId);
         const sb = strengthOf(awayId);
         const homeWins = rng.chance(sa ** 2 / (sa ** 2 + sb ** 2));
-        const winScore = rng.int(62, 88);
-        const loseScore = winScore - rng.int(2, 20);
+        const winScore = rng.int(...BALANCE.world.rivalWinScore);
+        const loseScore = winScore - rng.int(...BALANCE.world.rivalMargin);
         const w = homeWins ? rows[homeId] : rows[awayId];
         const l = homeWins ? rows[awayId] : rows[homeId];
         w.wins += 1;
