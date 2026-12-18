@@ -1041,7 +1041,11 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       timesFaced: 0,
       exUserClub: true,
     });
-    news.push(`${ex.name}, que se fue del club, apareció con la camiseta de ${dest}. El básquet es un pañuelo.`);
+    news.push(
+      prometido
+        ? `${ex.name} arranca la temporada con la camiseta de ${dest}, como avisó cuando se fue. Ya está en la planilla de ellos.`
+        : `${ex.name}, que se fue del club, apareció con la camiseta de ${dest}. El básquet es un pañuelo.`
+    );
   }
 
   // Los libres del mercado: mejor los reconocibles, y no más de un puñado.
