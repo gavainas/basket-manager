@@ -107,7 +107,12 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   de ese jugador? (b) "Votar los árbitros pagos" cuesta $40 y no cambia a los árbitros.
   ¿Que con árbitros pagos no toque el "casero" el resto de la temporada? (c) La comisión
   "sigue hablando en dos fechas" y no vuelve. ¿Se agrega esa segunda visita o se saca la
-  frase?
+  frase? (d) En la Carrera, el contacto que bajás de la libreta por malas referencias
+  ("queda descartado") puede volver a mitad de temporada como "el que en el verano te dijo
+  que no". ¿El descartado no vuelve, o vuelve con su propio texto? (e) "El dúo de amigos"
+  (los fichás a los dos o a ninguno) no mira la regla de la plaza ("las figuras ni te
+  atienden") y, si no alcanza la plata, "sigue esperando" pero no vuelve y se los puede
+  fichar de a uno. ¿Se respeta la regla de la plaza y se cierra la oferta?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
