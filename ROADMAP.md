@@ -89,6 +89,17 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   del nombre. ¿Más pares de colores, o se acepta repetir entre rivales (ya no con el club)?
 - **P1-17** (mundo distinto entre carreras): el club en marcha arranca siempre contra Unión
   Vecinal. ¿Es a propósito (primer partido conocido) o se sortea el fixture por partida?
+  Va con esto (del bloque del 18/12): en la asamblea de delegados el voto de cada club sale
+  del nombre y la temporada, así que en la T1 de la Divisional B el resultado es siempre el
+  mismo (sale el horario; la multa por planilla con seis no sale ni con tu voto). ¿Se sortea
+  también por partida?
+- **Pantallas grandes** (del 18/12): a 2560×1440 el juego ocupa una columna de ~1360 px en el
+  medio, con letra de 13-16 px y el resto vacío. ¿Se escala la interfaz en monitores de 1440p
+  en adelante (por ejemplo, todo un 33% más grande desde 2400 px de ancho) o se deja así?
+- **"El tercer tiempo de ellos"** (del 18/12): como el clásico del barrio, no sale nunca en
+  Partida directa: ningún rival de la Divisional B tiene cantina ni tercer tiempo en su
+  ficha. ¿Se le da ese rasgo a uno (Bohemios del Parque o Unión Vecinal) o queda para otras
+  ligas?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
