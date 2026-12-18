@@ -487,3 +487,33 @@ describe('becar al que ya tiene media beca (dic 2026)', () => {
     expect(texto).toContain('pasa de media beca a beca total');
   });
 });
+
+/**
+ * La asamblea de delegados decía "Desde la fecha que viene, planilla con seis
+ * es multa" y nunca se cobraba nada (dic 2026).
+ */
+describe('la multa por la planilla con seis (dic 2026)', () => {
+  function conSeis(aprobada: boolean): GameState {
+    let s = resolverEventos(partidaNueva(4));
+    if (aprobada) s = { ...s, multaConSeis: s.seasonNumber };
+    const activos = s.players.filter((p) => !p.leftClub);
+    for (const p of activos.slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    return paso(s, { type: 'START_MATCH' });
+  }
+  it('si la asamblea la votó, jugar con seis o menos la cobra; si no, no', () => {
+    const con = conSeis(true);
+    const sin = conSeis(false);
+    expect(con.phase).toBe('match');
+    const multa = con.ledger.filter((l) => l.concept.startsWith('Multa de la liga: planilla con'));
+    expect(multa).toHaveLength(1);
+    expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
+    expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
+    expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
+  });
+});

@@ -745,6 +745,18 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   if (present.length < 5) return simulateForfeit(s, rival, rng);
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !noStart.has(p.id));
   if (starters.length === 0) return simulateForfeit(s, rival, rng);
+  // La multa que votó la asamblea: planilla con seis o menos (dic 2026).
+  if (s.multaConSeis === s.seasonNumber && present.length <= 6) {
+    const multa = BALANCE.economy.multaConSeis;
+    const cuantos = present.length === 6 ? 'seis' : 'cinco';
+    s.club.money -= multa;
+    s.ledger.push({ week: s.week, concept: `Multa de la liga: planilla con ${cuantos}`, amount: -multa });
+    s.news.unshift({
+      week: s.week,
+      text: `Fuimos con ${cuantos} y la liga cobró la multa que votó la asamblea: $${multa}. Arocena la anotó en la planilla antes del salto inicial.`,
+      tone: 'bad',
+    });
+  }
 
   const M = BALANCE.liveMatch;
   const evalTeam = evaluateTeam(s, s.starters);

@@ -1305,6 +1305,12 @@ export interface GameState {
     week: number;
     messages: BanterMessage[];
   } | null;
+  /**
+   * Temporada en la que la asamblea de delegados aprobó multar al que
+   * presenta la planilla con seis o menos (dic 2026: el texto lo anunciaba y
+   * no pasaba nada). Opcional: los saves viejos no la tienen.
+   */
+  multaConSeis?: number;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

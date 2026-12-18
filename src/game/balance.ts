@@ -40,6 +40,9 @@ export const BALANCE = {
     // rojo. Antes el primer rojo era game over, y una Carrera inscripta con
     // $8 quebraba en la fecha 2 por dos pesos.
     semanasEnRojoParaQuebrar: 2,
+    // La multa que aprueba la asamblea de delegados por presentar la planilla
+    // con seis o menos (lo mismo que la multa por la planilla fuera de hora).
+    multaConSeis: 20,
   },
 
   match: {

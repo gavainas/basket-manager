@@ -2469,7 +2469,8 @@ export const EVENTS: EventDef[] = [
           partes.push('Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche.');
         } else {
           s.club.organization = clamp(s.club.organization + 2);
-          partes.push(`Desde la fecha que viene, planilla con seis es multa.${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
+          s.multaConSeis = s.seasonNumber;
+          partes.push(`Desde la fecha que viene, planilla con seis es multa ($${BALANCE.economy.multaConSeis}).${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
         }
       }
       logClubEvent(s, 'hito', `Asamblea de delegados: ${partes[0]}`);
