@@ -1014,11 +1014,14 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
   for (const ex of state.players.filter((x) => x.leftClub)) {
     const wpId = `wp_x_${ex.id}`;
     if (survivors.some((p) => p.id === wpId)) continue;
-    if (ex.age + 1 >= 35 || clubNames.length === 0 || !rng.chance(0.6)) continue;
+    // El que se fue a un club con nombre (el DT de enfrente lo tentó) juega
+    // ahí, sin sorteo: el evento lo prometió.
+    const prometido = ex.seFueA && clubNames.includes(ex.seFueA) ? ex.seFueA : null;
+    if (ex.age + 1 >= 35 || clubNames.length === 0 || (!prometido && !rng.chance(0.6))) continue;
     const parts = ex.name.trim().split(' ');
     const lastName = parts.pop() ?? ex.name;
     const firstName = parts.join(' ') || lastName;
-    const dest = destinoPara({ firstName, lastName }, clubNames);
+    const dest = prometido ?? destinoPara({ firstName, lastName }, clubNames);
     survivors.push({
       id: wpId,
       firstName,

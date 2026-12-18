@@ -170,13 +170,17 @@ export function checkPromises(s: GameState): void {
     }
     // Una promesa rota no es una molestia: entra directo como bronca, y es la
     // queja que manda por encima de cualquier otra que tuviera.
+    // La etiqueta lleva el nombre adelante ("Tato" Fernández: Un equipo que
+    // pelee arriba) para las listas; en su propia ficha sobra, y con apodo
+    // quedaba una cita adentro de otra (dic 2026).
+    const loPrometido = pr.label.startsWith(`${p.name}: `) ? pr.label.slice(p.name.length + 2) : pr.label;
     bumpGrievance(s, p, 'promesa', {
       floor: 2,
-      note: `Le rompiste "${pr.label}". De acá en más lo mira todo con esa lente.`,
+      note: `Le rompiste "${loPrometido}". De acá en más lo mira todo con esa lente.`,
     });
     // El rencor queda anotado: pesa en la renegociación del año que viene.
     p.grudge = { season: s.seasonNumber, type: pr.type, label: pr.label };
-    logPlayerEvent(p, s.seasonNumber, s.week, 'animo', `Promesa incumplida: "${pr.label}". No se olvida.`);
+    logPlayerEvent(p, s.seasonNumber, s.week, 'animo', `Promesa incumplida: "${loPrometido}". No se olvida.`);
     s.news.unshift({
       week: s.week,
       text: `${p.name} te cruzó: "${promiseComplaint(pr)}". La promesa rota le pegó fuerte.`,

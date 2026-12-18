@@ -193,6 +193,11 @@ export interface Player {
   /** Técnica ganada esta temporada entrenando (impulsa el progreso visible). */
   techniqueGain: number;
   leftClub: boolean;
+  /**
+   * El club del mundo al que se fue, si se fue a uno con nombre (el DT de
+   * enfrente que lo tentó). En el verano juega ahí. Opcional (dic 2026).
+   */
+  seFueA?: string;
   // --- Ficha personal ---
   height: number; // cm
   hand: Hand;

@@ -4,7 +4,7 @@ import { coachBoostsTraining } from './coach';
 import { createRecruit } from '../data/recruits';
 import { pickByFragility } from './injuries';
 import { bumpGrievance, sootheGrievance, upsetPlayers } from './mood';
-import { apodoOApellido, listaY } from './nombres';
+import { apodoOApellido, listaY, nombresEnUso } from './nombres';
 import { affinity, pairKey, RIVALRY_THRESHOLD } from './relations';
 import { worstPair } from './socialMap';
 import { condicionTexto, fraseDe, ofrecerSponsor } from './sponsors';
@@ -502,7 +502,7 @@ export const ACTIONS: ActionDef[] = [
       if (rng.chance(A.recruit.failChance)) {
         return 'Preguntamos por todos lados, pero esta semana no apareció nadie con ganas de sumarse.';
       }
-      const recruit = createRecruit(rng, { season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+      const recruit = createRecruit(rng, { season: s.seasonNumber, taken: nombresEnUso(s) });
       s.players.push(recruit);
       logClubEvent(s, 'llegada', `Se sumó ${recruit.name} (${recruit.position}) al plantel a mitad de temporada.`);
       s.news.unshift({ week: s.week, text: `Se sumó ${recruit.name} (${recruit.position}) al plantel.`, tone: 'good' });
