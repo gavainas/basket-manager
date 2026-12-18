@@ -468,3 +468,22 @@ describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
     expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
   });
 });
+
+/**
+ * "Becar a un jugador importante" elige a la figura aunque ya tenga media
+ * beca: la acción decía "Sería para Seba Cardozo" mientras Finanzas lo
+ * mostraba con "Beca parcial", como si se le ofreciera lo que ya tiene.
+ */
+describe('becar al que ya tiene media beca (dic 2026)', () => {
+  it('la acción dice que pasa de media beca a beca total, y lo hace', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'beca_parcial';
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name}: de media beca a beca total`);
+    const texto = accion.apply(s, new Rng(1));
+    expect(star.feeStatus).toBe('beca_total');
+    expect(texto).toContain('pasa de media beca a beca total');
+  });
+});

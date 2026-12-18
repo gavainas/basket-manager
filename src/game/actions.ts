@@ -426,10 +426,13 @@ export const ACTIONS: ActionDef[] = [
         : { ok: false, reason: 'Todos ya tienen beca' },
     objetivo: (s) => {
       const star = aBecar(s);
-      return star ? `Sería para ${star.name}` : undefined;
+      // El que ya tiene media beca pasa a la total: dicho, para que no parezca
+      // que se le ofrece algo que ya tiene (dic 2026).
+      return star ? `Sería para ${star.name}${star.feeStatus === 'beca_parcial' ? ': de media beca a beca total' : ''}` : undefined;
     },
     apply: (s, rng) => {
       const star = aBecar(s)!;
+      const teniaMedia = star.feeStatus === 'beca_parcial';
       star.feeStatus = 'beca_total';
       star.weeksUnpaid = 0;
       star.motivation = clamp(star.motivation + A.scholarship.motivationBoost);
@@ -448,7 +451,7 @@ export const ACTIONS: ActionDef[] = [
       if (cumplidores.length > 0 && rng.chance(0.5)) {
         s.news.unshift({ week: s.week, text: `Murmullos en el grupo: "¿Así que ${apodoOApellido(star.name)} no paga y yo sí?"`, tone: 'bad' });
       }
-      return `${star.name} queda becado: no paga más cuota y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
+      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga más cuota y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
     },
   },
   {
