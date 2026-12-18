@@ -159,3 +159,30 @@ describe('los avisos del Tablero tienen título corto (dic 2026)', () => {
     expect(largos).toEqual([]);
   });
 });
+
+/**
+ * Auditoría de los textos que afirman reglas (dic 2026): el aviso de caja
+ * justa decía "si alguno no paga la cuota, queda en rojo" con $89 de margen
+ * (una cuota son $30), y el Tablero sugería buscar sponsor con uno activo.
+ */
+describe('el Tablero dice la regla que corre (dic 2026)', () => {
+  it('la caja justa dice cuántas cuotas faltantes la dejan en rojo', async () => {
+    const { projectedWeekClose } = await import('../src/game/economy');
+    const s = resolverEventos(partidaNueva(11));
+    const base = projectedWeekClose(s).close;
+    s.club.money += 75 - base;
+    expect(projectedWeekClose(s).close).toBe(75);
+    const aviso = watchItems(s).find((w) => w.kind === 'plata')!;
+    expect(aviso.text).toContain('si 3 no pagan la cuota');
+    s.club.money -= 60;
+    expect(watchItems(s).find((w) => w.kind === 'plata')!.text).toContain('si alguno no paga la cuota');
+  });
+
+  it('con un sponsor activo no sugiere buscar otro', () => {
+    const s = resolverEventos(partidaNueva(11));
+    s.club.money = 0;
+    s.sponsor = { name: 'La ferretería de Don Aldo', weekly: 60 } as NonNullable<GameState['sponsor']>;
+    s.sponsorWeeks = 3;
+    expect(sugerenciaTranquila(s)).not.toMatch(/sponsor/);
+  });
+});

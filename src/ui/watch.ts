@@ -96,6 +96,12 @@ export function watchItems(state: GameState): WatchItem[] {
   // retira): con el aviso ya dado, la semana en curso es la última.
   const caja = projectedWeekClose(state);
   const avisada = (state.semanasEnRojo ?? 0) > 0;
+  // Cuántas cuotas que no entren la dejan en rojo (dic 2026): decía "si
+  // alguno no paga la cuota, queda en rojo" con $89 de margen, y una cuota
+  // son $30. El umbral del aviso sigue siendo el del imprevisto.
+  const fee = BALANCE.economy.feeWeekly;
+  const cuotasDeMargen = Math.floor(Math.max(0, caja.close) / fee) + 1;
+  const siNoPagan = cuotasDeMargen === 1 ? 'si alguno no paga la cuota' : `si ${cuotasDeMargen} no pagan la cuota`;
   // Las acciones (la rifa, el sponsor, la gorra, sentar a los dos) se eligen
   // en la planificación: pasada la lista, el consejo de hacerlas "esta semana"
   // ya no se puede seguir (dic 2026).
@@ -112,7 +118,7 @@ export function watchItems(state: GameState): WatchItem[] {
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
       text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
-        caja.close < BALANCE.economy.mishapMax ? ', y si alguno no paga la cuota queda otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
+        caja.close < BALANCE.economy.mishapMax ? `, y ${siNoPagan} queda otra vez en rojo. Con dos seguidas el club se retira de la liga` : ' y el aviso queda en el olvido'
       }.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
@@ -130,7 +136,7 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'warn',
-      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): si alguno no paga la cuota, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
+      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): ${siNoPagan}, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   }
