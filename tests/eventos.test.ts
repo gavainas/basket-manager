@@ -1005,3 +1005,119 @@ describe('las opciones que no convenían nunca (dic 2026)', () => {
     expect(a.club.money).toBeGreaterThan(b.club.money);
   });
 });
+
+/**
+ * Tres eventos y la previa decidían la localía por la paridad de la fecha
+ * (impar = local). En la fase regular coincide, pero en las copas es local
+ * el mejor ubicado: después de una semifinal en casa, "El tercer tiempo de
+ * ellos" abría la cantina del rival (dic 2026).
+ */
+describe('la localía sale del fixture, no de la paridad (dic 2026)', () => {
+  it('después de la semifinal, la cantina del rival sólo si fuimos visitantes', async () => {
+    const { somosLocales } = await import('../src/game/world');
+    const cantina = getEvent('cantina_rival');
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 2; seed++) {
+      let s = partidaNueva(seed);
+      let guard = 0;
+      while (s.phase === 'planning' && s.week <= s.seasonLength + 1 && guard++ < 20) s = jugarFecha(s);
+      if (s.phase !== 'planning' || s.week !== s.seasonLength + 2 || s.lastMatch?.week !== s.seasonLength + 1) continue;
+      const local = somosLocales(s.world, s.lastMatch.week);
+      const fx = userFixtureOfWeek(s.world, s.lastMatch.week)!;
+      expect(local).toBe(fx.homeTeamId === 'tm_user');
+      // Un rival con cantina, para que sólo decida la localía.
+      s.lastMatch = { ...s.lastMatch, rivalName: 'Sportivo Artigas', forfeit: false };
+      expect(cantina.canFire(s)).toBe(!local);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Promesas de los eventos que el motor no cumplía (dic 2026, auditoría de
+ * events.ts): la multa y el préstamo que se esfumaban en el verano, el
+ * aporte que "subía" estando en el tope y el que "se fue a enfrente" y en el
+ * verano iba a parar a cualquier club.
+ */
+describe('lo que los eventos prometen, pasa (dic 2026)', () => {
+  it('la multa impaga no sale tan tarde que el segundo mail caiga después del cierre', () => {
+    const s = partidaNueva(3);
+    s.club.organization = 20;
+    s.lastMatch = { ...(s.history[0] ?? ({} as MatchResult)), forfeit: false, rivalName: 'Unión Vecinal' } as MatchResult;
+    const multa = getEvent('multa_liga');
+    s.week = s.seasonLength - 2;
+    expect(multa.canFire(s)).toBe(true);
+    s.week = s.seasonLength - 1;
+    expect(multa.canFire(s)).toBe(false);
+  });
+
+  it('"Darle más tiempo" al préstamo vence antes del cierre', () => {
+    const prestamo = getEvent('prestamo_club');
+    const s = partidaNueva(3);
+    s.club.money = 500;
+    s.week = s.seasonLength - 4;
+    expect(prestamo.canFire(s)).toBe(false);
+    // El que debe y pide más tiempo en la última fecha posible (la 8).
+    const t = partidaNueva(3);
+    const p = t.players.find((x) => !x.leftClub)!;
+    p.commitment = 40;
+    t.week = t.seasonLength - 1;
+    getEvent('prestamo_saldado').resolve(t, { defId: 'prestamo_saldado', playerId: p.id }, 0, new Rng(1));
+    const tarde = (t.scheduledEvents ?? []).find((e) => e.defId === 'prestamo_tarde')!;
+    expect(tarde.week).toBeLessThanOrEqual(t.seasonLength);
+  });
+
+  it('el hijo del sponsor no "sube el aporte" si ya está en el tope', async () => {
+    const { BALANCE } = await import('../src/game/balance');
+    const s = partidaNueva(3);
+    s.sponsor = { ...(s.sponsor ?? ({} as NonNullable<GameState['sponsor']>)), name: 'La ferretería de Don Aldo', weekly: BALANCE.economy.sponsorMaxWeekly } as NonNullable<GameState['sponsor']>;
+    const ev = getEvent('sponsor_hijo');
+    expect(ev.options(s, { defId: 'sponsor_hijo' })[0].hint).toMatch(/tope/);
+    const texto = ev.resolve(s, { defId: 'sponsor_hijo' }, 0, new Rng(1));
+    expect(texto).not.toMatch(/sube a/);
+    expect(s.news[0].text).not.toMatch(/subió el aporte/);
+  });
+
+  it('el que se fue al club del DT que lo tentó juega ahí la temporada que viene', async () => {
+    const { evolveWorldOffseason } = await import('../src/game/world');
+    const s = partidaNueva(3);
+    const club = s.rivals[2].name;
+    const p = s.players.find((x) => !x.leftClub && x.age < 30)!;
+    p.leftClub = true;
+    p.seFueA = club;
+    for (let seed = 1; seed <= 5; seed++) {
+      const r = evolveWorldOffseason(structuredClone(s), new Rng(seed));
+      expect(r.players.find((w) => w.id === `wp_x_${p.id}`)?.clubName).toBe(club);
+    }
+  });
+});
+
+/**
+ * El amigo a prueba entrena con el grupo pero no está en `players`: otro
+ * recluta podía sacar su mismo nombre y, al confirmarlo, el plantel tenía
+ * dos "Colo" Ferreira (lo encontró el fuzz, dic 2026).
+ */
+describe('el que está a prueba ya tiene nombre (dic 2026)', () => {
+  it('un recluta nuevo no se llama como el amigo a prueba', async () => {
+    const { RECRUIT_NAMES } = await import('../src/data/recruits');
+    const { getAction } = await import('../src/game/actions');
+    for (const nombre of RECRUIT_NAMES) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const s = partidaNueva(3);
+        s.club.money = 1000;
+        s.trialCandidate = {
+          player: { ...s.players[0], id: 'prueba', name: nombre },
+          inviterId: s.players[1].id,
+          inviterName: s.players[1].name,
+          arrivedWeek: s.week,
+          practiceRating: null,
+          practiceNote: '',
+        };
+        getAction('recruit').apply(s, new Rng(seed));
+        const activos = s.players.filter((p) => !p.leftClub).map((p) => p.name);
+        expect(activos).not.toContain(nombre);
+      }
+    }
+  });
+});

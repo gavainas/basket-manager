@@ -468,3 +468,52 @@ describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
     expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
   });
 });
+
+/**
+ * "Becar a un jugador importante" elige a la figura aunque ya tenga media
+ * beca: la acción decía "Sería para Seba Cardozo" mientras Finanzas lo
+ * mostraba con "Beca parcial", como si se le ofreciera lo que ya tiene.
+ */
+describe('becar al que ya tiene media beca (dic 2026)', () => {
+  it('la acción dice que pasa de media beca a beca total, y lo hace', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'beca_parcial';
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name}: de media beca a beca total`);
+    const texto = accion.apply(s, new Rng(1));
+    expect(star.feeStatus).toBe('beca_total');
+    expect(texto).toContain('pasa de media beca a beca total');
+  });
+});
+
+/**
+ * La asamblea de delegados decía "Desde la fecha que viene, planilla con seis
+ * es multa" y nunca se cobraba nada (dic 2026).
+ */
+describe('la multa por la planilla con seis (dic 2026)', () => {
+  function conSeis(aprobada: boolean): GameState {
+    let s = resolverEventos(partidaNueva(4));
+    if (aprobada) s = { ...s, multaConSeis: s.seasonNumber };
+    const activos = s.players.filter((p) => !p.leftClub);
+    for (const p of activos.slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    return paso(s, { type: 'START_MATCH' });
+  }
+  it('si la asamblea la votó, jugar con seis o menos la cobra; si no, no', () => {
+    const con = conSeis(true);
+    const sin = conSeis(false);
+    expect(con.phase).toBe('match');
+    const multa = con.ledger.filter((l) => l.concept.startsWith('Multa de la liga: planilla con'));
+    expect(multa).toHaveLength(1);
+    expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
+    expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
+    expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
+  });
+});

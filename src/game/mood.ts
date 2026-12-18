@@ -132,14 +132,14 @@ function escalated(s: GameState, p: Player, g: Grievance, note?: string): void {
   const text =
     note ??
     (g.level >= 3
-      ? `Se le acabó la paciencia con ${CAUSE_SHORT[g.cause]}: ${weeks} semanas masticando lo mismo.`
-      : `Dejó de ser un comentario al pasar: ${CAUSE_SHORT[g.cause]} le calienta en serio.`);
+      ? `Se le acabó la paciencia con ${CAUSE_SHORT[g.cause]}: ${weeks === 1 ? 'una semana' : `${weeks} semanas`} masticando lo mismo.`
+      : `Dejó de ser un comentario al pasar: ${CAUSE_SHORT[g.cause]} le ${g.cause === 'minutos' ? 'calientan' : 'calienta'} en serio.`);
   logPlayerEvent(p, s.seasonNumber, week, 'animo', text);
   s.news.unshift({
     week,
     text:
       g.level >= 3
-        ? `${p.name} ya no lo disimula: ${CAUSE_SHORT[g.cause]} lo tiene al límite. O lo atendés o se va a pudrir.`
+        ? `${p.name} ya no lo disimula: ${CAUSE_SHORT[g.cause]} lo ${g.cause === 'minutos' ? 'tienen' : 'tiene'} al límite. O lo atendés o se va a pudrir.`
         : `${p.name} está caliente por ${CAUSE_SHORT[g.cause]}. Van ${weeks} semana${weeks > 1 ? 's' : ''}.`,
     tone: 'bad',
   });
@@ -163,7 +163,7 @@ export function sootheGrievance(s: GameState, p: Player, how: 'charla' | 'hechos
       'animo',
       how === 'hechos'
         ? `Se le pasó la bronca por ${CAUSE_SHORT[g.cause]}: esta vez fueron hechos, no charla.`
-        : `Quedó a mano con el club: ${CAUSE_SHORT[g.cause]} dejó de ser tema.`
+        : `Quedó a mano con el club: ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'dejaron' : 'dejó'} de ser tema.`
     );
     return;
   }
@@ -208,7 +208,7 @@ export function decayGrievance(s: GameState, p: Player): void {
   const next = Math.min(g.level, levelFor(g));
   if (next < 1 || g.hits === 0) {
     p.grievance = null;
-    logPlayerEvent(p, s.seasonNumber, week, 'animo', `Se le pasó: ${CAUSE_SHORT[g.cause]} quedó atrás.`);
+    logPlayerEvent(p, s.seasonNumber, week, 'animo', `Se le pasó: ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'quedaron' : 'quedó'} atrás.`);
     return;
   }
   g.level = next;

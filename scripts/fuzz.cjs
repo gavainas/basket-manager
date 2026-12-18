@@ -380,6 +380,12 @@ const patrones = [
   // "Al día siguiente La inmobiliaria Techera cortó el contrato": el sponsor a mitad de frase va en minúscula (dic 2026).
   // "Objetivo de la comisión incumplido: Juntar al plantel: 1 asado…": el objetivo va entre comillas (dic 2026).
   ['objetivo de la comisión sin comillas', /objetivo: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b|incumplido: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b/],
+  // "¿Así que "Tato" Fernández no paga y yo sí?": el apodo entre comillas dentro de una cita (dic 2026).
+  ['apodo entre comillas dentro de una cita', /^[^"]*(?:"[^"]*"[^"]*)*"[^"]*"[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+" [A-ZÁÉÍÓÚÑ]/],
+  // "ya no lo disimula: los minutos lo tiene al límite": la causa en plural con el verbo en singular (dic 2026).
+  ['los minutos con el verbo en singular', /\blos minutos (lo tiene|le calienta|dejó|quedó)\b/],
+  // "La Dueña de la Óptica (delegado de Óptica Mirasol)" (dic 2026).
+  ['delegada nombrada en masculino', /\b[Ll]a [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
   ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
 ];
 let rotos = 0;

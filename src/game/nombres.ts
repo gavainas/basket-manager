@@ -3,6 +3,18 @@
 // todas lo llamaban "Silva" (sep 2026: la pizarra decía "cuando Silva
 // descanse a Silva" con el DT Da Silva y nuestro base Facundo Silva).
 
+import type { GameState } from './types';
+
+/**
+ * Los nombres que un recluta nuevo no puede repetir: el plantel y el amigo
+ * que está a prueba, que entrena con el grupo pero todavía no figura en él
+ * (dic 2026: otro recluta sacaba su mismo nombre y, al confirmarlo, el
+ * plantel tenía dos "Colo" Ferreira).
+ */
+export function nombresEnUso(s: GameState): string[] {
+  return [...s.players.map((p) => p.name), ...(s.trialCandidate ? [s.trialCandidate.player.name] : [])];
+}
+
 /** Partículas que van con el apellido: "Da Silva", "De León", "Del Río". */
 const PARTICULAS = new Set(['da', 'de', 'del', 'di', 'dos', 'la', 'le', 'van', 'von']);
 

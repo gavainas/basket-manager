@@ -193,6 +193,11 @@ export interface Player {
   /** Técnica ganada esta temporada entrenando (impulsa el progreso visible). */
   techniqueGain: number;
   leftClub: boolean;
+  /**
+   * El club del mundo al que se fue, si se fue a uno con nombre (el DT de
+   * enfrente que lo tentó). En el verano juega ahí. Opcional (dic 2026).
+   */
+  seFueA?: string;
   // --- Ficha personal ---
   height: number; // cm
   hand: Hand;
@@ -490,6 +495,12 @@ export interface LiveMatchState {
   riesgoLesion?: Record<string, number>;
   /** Los que no vuelven a entrar en este partido: expulsados, la quinta falta, el que sacaste resentido. */
   fueraDelPartido?: string[];
+  /**
+   * Los que ya recibieron una técnica en este partido: la segunda es la
+   * expulsión (dic 2026: el relato avisaba "si vuelve a protestar es la
+   * segunda técnica, y afuera" y nadie la contaba).
+   */
+  tecnicasHoy?: string[];
   /** Expulsados (para el informe y las noticias). */
   expulsados?: { playerId: string; name: string; motivo: string }[];
   /** Incidencia arbitral esperando una decisión del manager. */
@@ -1305,6 +1316,12 @@ export interface GameState {
     week: number;
     messages: BanterMessage[];
   } | null;
+  /**
+   * Temporada en la que la asamblea de delegados aprobó multar al que
+   * presenta la planilla con seis o menos (dic 2026: el texto lo anunciaba y
+   * no pasaba nada). Opcional: los saves viejos no la tienen.
+   */
+  multaConSeis?: number;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

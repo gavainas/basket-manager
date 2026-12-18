@@ -38,6 +38,7 @@ import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
+import { promesaQueSeEvalua } from './promises';
 import type {
   AbsenceDifficulty,
   Club,
@@ -1259,7 +1260,7 @@ export function resolveNegotiation(
           baseChance: Math.max(mp.agenda.baseChance, 0.88),
           notes: ['Se comprometió a priorizar al club: va a acomodar sus cosas para estar.'],
         };
-        p.actionOutcome = `${mp.name} lo pensó un segundo y asintió: "Si me hacés un lugar, yo me acomodo". Va a priorizar al club. La negociación sigue abierta.`;
+        p.actionOutcome = `${mp.name} lo pensó un segundo y asintió: "Si me hacés un lugar, yo me acomodo". Va a priorizar al club. Para cerrar el trato, hay que volver a sentarse con él.`;
         psLog(s, `${mp.name} se comprometió a priorizar al club si lo fichás.`);
       } else {
         p.actionOutcome = `${mp.name} fue honesto: "Mi agenda es la que es. Si te sirvo así, encantado; si no, lo entiendo". Sigue disponible.`;
@@ -1466,7 +1467,9 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   const unknowns = roster.filter((p) => p.description.includes('No tenés referencias') || p.description.includes('datos sueltos')).length;
   if (unknowns >= 2) risks.push(`Fichaste ${unknowns} jugadores casi sin referencias: pueden ser cualquier cosa.`);
 
-  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber).length;
+  // Sólo las que se pueden romper (dic 2026: contaba también la beca o el
+  // amigo fichado, que se cumplen al firmar).
+  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type)).length;
   if (promisesCount >= 3) risks.push(`Hay ${promisesCount} promesas por cumplir: si fallás, se van a acordar.`);
 
   if (s.club.money < 150) risks.push('La caja quedó al límite: una mala semana y estás en rojo.');

@@ -152,6 +152,17 @@ export function userFixtureOfWeek(world: WorldState, week: number): WorldFixture
   return world.fixtures.find((f) => f.week === week && f.isUserMatch);
 }
 
+/**
+ * ¿El club es local en la fecha `week`? Sale del fixture, no de la paridad de
+ * la semana: en las copas la localía es del mejor ubicado, y la paridad la
+ * daba vuelta (dic 2026). Sin fixture (no debería pasar), la paridad de la
+ * fase regular: local en las fechas impares.
+ */
+export function somosLocales(world: WorldState, week: number): boolean {
+  const fx = userFixtureOfWeek(world, week);
+  return fx ? fx.homeTeamId === USER_TEAM_ID : week % 2 === 1;
+}
+
 export function teamName(world: WorldState, teamId: string): string {
   return world.teams.find((t) => t.id === teamId)?.name ?? teamId;
 }
@@ -1003,11 +1014,14 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
   for (const ex of state.players.filter((x) => x.leftClub)) {
     const wpId = `wp_x_${ex.id}`;
     if (survivors.some((p) => p.id === wpId)) continue;
-    if (ex.age + 1 >= 35 || clubNames.length === 0 || !rng.chance(0.6)) continue;
+    // El que se fue a un club con nombre (el DT de enfrente lo tentó) juega
+    // ahí, sin sorteo: el evento lo prometió.
+    const prometido = ex.seFueA && clubNames.includes(ex.seFueA) ? ex.seFueA : null;
+    if (ex.age + 1 >= 35 || clubNames.length === 0 || (!prometido && !rng.chance(0.6))) continue;
     const parts = ex.name.trim().split(' ');
     const lastName = parts.pop() ?? ex.name;
     const firstName = parts.join(' ') || lastName;
-    const dest = destinoPara({ firstName, lastName }, clubNames);
+    const dest = prometido ?? destinoPara({ firstName, lastName }, clubNames);
     survivors.push({
       id: wpId,
       firstName,
@@ -1027,7 +1041,11 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       timesFaced: 0,
       exUserClub: true,
     });
-    news.push(`${ex.name}, que se fue del club, apareció con la camiseta de ${dest}. El básquet es un pañuelo.`);
+    news.push(
+      prometido
+        ? `${ex.name} arranca la temporada con la camiseta de ${dest}, como avisó cuando se fue. Ya está en la planilla de ellos.`
+        : `${ex.name}, que se fue del club, apareció con la camiseta de ${dest}. El básquet es un pañuelo.`
+    );
   }
 
   // Los libres del mercado: mejor los reconocibles, y no más de un puñado.
@@ -1084,8 +1102,8 @@ export function divisionStandings(
         const sa = strengthOf(homeId);
         const sb = strengthOf(awayId);
         const homeWins = rng.chance(sa ** 2 / (sa ** 2 + sb ** 2));
-        const winScore = rng.int(62, 88);
-        const loseScore = winScore - rng.int(2, 20);
+        const winScore = rng.int(...BALANCE.world.rivalWinScore);
+        const loseScore = winScore - rng.int(...BALANCE.world.rivalMargin);
         const w = homeWins ? rows[homeId] : rows[awayId];
         const l = homeWins ? rows[awayId] : rows[homeId];
         w.wins += 1;

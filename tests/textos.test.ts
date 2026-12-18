@@ -8,6 +8,7 @@ import { watchItems } from '../src/ui/watch';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { conjuncionY, listaY } from '../src/game/nombres';
+import { bumpGrievance } from '../src/game/mood';
 
 /** Un partido en la previa, con el juez que se pida y una incidencia de "casero" puesta a mano. */
 function conJuezCasero(refName: string): GameState {
@@ -227,5 +228,25 @@ describe('"y" o "e" según lo que sigue (dic 2026)', () => {
     expect(listaY(['Lemos', 'Agustín Silva'])).toBe('Lemos y Agustín Silva');
     expect(conjuncionY('hielo')).toBe('y');
     expect(conjuncionY('Yamandú')).toBe('y');
+  });
+});
+
+/**
+ * "los minutos lo tiene al límite": la causa de la bronca va en plural y el
+ * verbo tiene que acompañarla. Lo encontró el volcado de textos del fuzz (dic 2026).
+ */
+describe('la bronca por los minutos concuerda (dic 2026)', () => {
+  it('la noticia y la ficha dicen "los minutos lo tienen" y "le calientan"', () => {
+    const s = partidaNueva(3);
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.grievance = undefined;
+    bumpGrievance(s, p, 'minutos', { floor: 2 });
+    bumpGrievance(s, p, 'minutos', { floor: 3 });
+    const textos = [...s.news.map((n) => n.text), ...p.timeline.map((t) => t.text)].join('\n');
+    expect(textos).toMatch(/los minutos le calientan en serio/);
+    expect(textos).toMatch(/los minutos lo tienen al límite/);
+    expect(textos).not.toMatch(/los minutos (lo tiene|le calienta)\b/);
+    // Las dos subidas en la misma semana: "1 semanas masticando lo mismo".
+    expect(textos).not.toMatch(/\b1 semanas\b/);
   });
 });

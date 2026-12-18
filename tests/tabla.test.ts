@@ -150,3 +150,34 @@ describe('la evaluación con el tamaño real de la liga (P0-05, dic 2026)', () =
     }
   });
 });
+
+/**
+ * Los partidos entre rivales que no se juegan salían de 62-88 (66-92 en las
+ * copas) con margen 2-20, y los que juega el motor terminan alrededor de
+ * 70-62: semifinales ajenas de 91-84 y, como la tabla desempata por
+ * diferencia y por tantos a favor, los rivales sumaban más que el club con
+ * el mismo récord (dic 2026).
+ */
+describe('los tanteos simulados se parecen a los jugados (dic 2026)', () => {
+  it('el ganador y el margen de los partidos entre rivales andan cerca de los del club', async () => {
+    const { jugarTemporada, partidaNueva } = await import('./jugar');
+    const nuestros: [number, number][] = [];
+    const ajenos: [number, number][] = [];
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) if (!m.forfeit) nuestros.push([Math.max(m.scoreFor, m.scoreAgainst), Math.abs(m.scoreFor - m.scoreAgainst)]);
+      for (const f of s.world.fixtures) {
+        if (f.scoreHome === undefined || f.scoreAway === undefined || f.divisionId !== s.divisionId) continue;
+        if (f.homeTeamId === USER_TEAM_ID || f.awayTeamId === USER_TEAM_ID) continue;
+        ajenos.push([Math.max(f.scoreHome, f.scoreAway), Math.abs(f.scoreHome - f.scoreAway)]);
+      }
+      for (const t of s.playoffs?.ties ?? []) {
+        if (!t.isUserMatch && t.scoreHome !== undefined) expect(Math.max(t.scoreHome, t.scoreAway!)).toBeLessThanOrEqual(80);
+      }
+    }
+    const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(ajenos.length).toBeGreaterThan(200);
+    expect(Math.abs(media(ajenos.map((x) => x[0])) - media(nuestros.map((x) => x[0])))).toBeLessThan(3);
+    expect(Math.abs(media(ajenos.map((x) => x[1])) - media(nuestros.map((x) => x[1])))).toBeLessThan(2.5);
+  });
+});

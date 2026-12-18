@@ -580,8 +580,8 @@ function concludeMatch(s: GameState, result: MatchResult, rng: Rng, momentos: Ma
     const aWins = rng.chance(pa);
     const rowA = s.standings.find((r) => r.teamId === a.id)!;
     const rowB = s.standings.find((r) => r.teamId === b.id)!;
-    const winScore = rng.int(62, 88);
-    const loseScore = winScore - rng.int(2, 20);
+    const winScore = rng.int(...BALANCE.world.rivalWinScore);
+    const loseScore = winScore - rng.int(...BALANCE.world.rivalMargin);
     if (aWins) {
       rowA.wins += 1;
       rowB.losses += 1;
@@ -745,6 +745,18 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   if (present.length < 5) return simulateForfeit(s, rival, rng);
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !noStart.has(p.id));
   if (starters.length === 0) return simulateForfeit(s, rival, rng);
+  // La multa que votó la asamblea: planilla con seis o menos (dic 2026).
+  if (s.multaConSeis === s.seasonNumber && present.length <= 6) {
+    const multa = BALANCE.economy.multaConSeis;
+    const cuantos = present.length === 6 ? 'seis' : 'cinco';
+    s.club.money -= multa;
+    s.ledger.push({ week: s.week, concept: `Multa de la liga: planilla con ${cuantos}`, amount: -multa });
+    s.news.unshift({
+      week: s.week,
+      text: `Fuimos con ${cuantos} y la liga cobró la multa que votó la asamblea: $${multa}. Arocena la anotó en la planilla antes del salto inicial.`,
+      tone: 'bad',
+    });
+  }
 
   const M = BALANCE.liveMatch;
   const evalTeam = evaluateTeam(s, s.starters);
@@ -1994,8 +2006,12 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   // técnica, una técnica más, la quinta falta.
   for (const ev of ctx.eventos.filter((e) => e.k === k && live.onCourt.includes(e.playerId))) {
     const p = byId(ev.playerId);
+    // Si ya tenía una técnica hoy, la que se cumple es la segunda: expulsión
+    // (sigue abajo, como la del riesgo de "doble técnica").
+    if (ev.kind === 'tecnica' && (live.tecnicasHoy ?? []).includes(p.id)) ev.kind = 'expulsion';
     if (ev.kind === 'tecnica') {
       p.seasonTechs = (p.seasonTechs ?? 0) + 1;
+      live.tecnicasHoy = [...(live.tecnicasHoy ?? []), p.id];
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
       const n = `Técnica para ${p.name}: volvió a protestar y el árbitro no se lo dejó pasar.`;
       tramoNotes.push(n);
