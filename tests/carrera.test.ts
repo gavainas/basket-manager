@@ -402,3 +402,32 @@ describe('el sponsor del logo en un club recién fundado (dic 2026)', () => {
     for (const t of textos) expect(t).not.toMatch(/socios/);
   });
 });
+
+/**
+ * Auditoría de la pretemporada (dic 2026): el físico estimado de los de la
+ * libreta salía de 70 ± ruido y no del físico real, y la rifa relámpago
+ * decía "limpios" del bruto.
+ */
+describe('lo que la pretemporada dice, es (dic 2026)', () => {
+  it('el físico estimado de un contacto sale de su físico real', () => {
+    let lejos = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const c of buildLibreta(new Rng(seed))) {
+        const margen = c.knowledge === 'muy_conocido' ? 3 : c.knowledge === 'conocido' ? 6 : 11;
+        if (Math.abs(c.estPhysical - c.physical) > margen + 0.5) lejos++;
+      }
+    }
+    expect(lejos).toBe(0);
+  });
+
+  it('la rifa relámpago dice lo que dejó después de los premios', async () => {
+    const { getPreseasonEvent } = await import('../src/game/preseasonEvents');
+    const s = createCareerNewGame(3, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'] });
+    s.club.money = 500;
+    const antes = s.club.money;
+    const texto = getPreseasonEvent('ps_rifa_urgente').resolve(s, [], 0, new Rng(4));
+    const limpio = s.club.money - antes;
+    if (limpio > 0) expect(texto).toContain(`dejó $${limpio} limpios`);
+    else expect(texto).toMatch(/apenas cubrió/);
+  });
+});

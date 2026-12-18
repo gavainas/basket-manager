@@ -251,7 +251,7 @@ function contactFrom(
   // un pívot de 1,98, no un pívot de 1,72): antes era un sorteo aparte.
   const position = rng.pick(opts.positions ?? POSITIONS);
   const height = opts.height ? rng.int(opts.height[0], opts.height[1]) : rollBackground(position, rng).height;
-  return {
+  const contacto: MarketPlayer = {
     id,
     name,
     age: rng.int(opts.age[0], opts.age[1]),
@@ -276,7 +276,8 @@ function contactFrom(
     agenda: genAvailability(commitment, commitment, rng),
     status: 'disponible',
     estTechnique: Math.round(Math.max(20, Math.min(95, technique + rng.range(-noise, noise)))),
-    estPhysical: Math.round(Math.max(20, Math.min(95, 70 + rng.range(-noise, noise)))),
+    // Se completa abajo, con el físico real (mismo azar, en el mismo orden).
+    estPhysical: 0,
     contacted: false,
     relacion: opts.relacion,
     porQue: opts.porQue,
@@ -284,6 +285,10 @@ function contactFrom(
     abre: opts.abre,
     dudas: 0,
   };
+  // El físico estimado sale del real, como en el mercado (dic 2026): salía de
+  // 70 ± ruido, y del amigo de toda la vida se "sabía" 70 aunque tuviera 55.
+  contacto.estPhysical = Math.round(Math.max(20, Math.min(95, contacto.physical + rng.range(-noise, noise))));
+  return contacto;
 }
 
 /**

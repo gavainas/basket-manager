@@ -13,6 +13,11 @@ export type PromiseHealth = 'en_pie' | 'en_riesgo' | 'rota' | 'cumplida';
 /** Promesas que se evalúan semana a semana (las demás se cumplen al firmar). */
 const EVALUATED = new Set(['titularidad', 'minutos', 'competitivo', 'ambiente']);
 
+/** ¿Esta promesa se puede romper durante la temporada? (las demás se cumplen al firmar). */
+export function promesaQueSeEvalua(type: string): boolean {
+  return EVALUATED.has(type);
+}
+
 /**
  * Cuántos partidos seguidos en el banco rompen la promesa de titularidad.
  * Un banco no es nada, dos es una charla, tres es una traición… según quién.

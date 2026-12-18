@@ -250,8 +250,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       spend(s, 'Premios de la rifa relámpago', 25);
       const income = Math.round(rng.int(80, 200) * (0.7 + (s.club.socialPrestige / 100) * 0.6));
       earn(s, 'Rifa relámpago de pretemporada', income);
-      log(s, `La rifa relámpago dejó $${income}.`);
-      return `El barrio respondió: la rifa dejó $${income} limpios para la inscripción.`;
+      // "Limpios" es después de los premios (dic 2026: decía el bruto).
+      const limpio = income - 25;
+      log(s, `La rifa relámpago recaudó $${income}: $${limpio} limpios después de los premios.`);
+      return limpio > 0
+        ? `El barrio respondió: la rifa recaudó $${income} y dejó $${limpio} limpios para la inscripción, después de los $25 de premios.`
+        : `La rifa recaudó $${income}: apenas cubrió los $25 de los premios. El barrio no estaba para rifas.`;
     },
   },
   {
