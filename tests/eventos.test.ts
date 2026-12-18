@@ -1005,3 +1005,31 @@ describe('las opciones que no convenían nunca (dic 2026)', () => {
     expect(a.club.money).toBeGreaterThan(b.club.money);
   });
 });
+
+/**
+ * Tres eventos y la previa decidían la localía por la paridad de la fecha
+ * (impar = local). En la fase regular coincide, pero en las copas es local
+ * el mejor ubicado: después de una semifinal en casa, "El tercer tiempo de
+ * ellos" abría la cantina del rival (dic 2026).
+ */
+describe('la localía sale del fixture, no de la paridad (dic 2026)', () => {
+  it('después de la semifinal, la cantina del rival sólo si fuimos visitantes', async () => {
+    const { somosLocales } = await import('../src/game/world');
+    const cantina = getEvent('cantina_rival');
+    let probados = 0;
+    for (let seed = 1; seed <= 30 && probados < 2; seed++) {
+      let s = partidaNueva(seed);
+      let guard = 0;
+      while (s.phase === 'planning' && s.week <= s.seasonLength + 1 && guard++ < 20) s = jugarFecha(s);
+      if (s.phase !== 'planning' || s.week !== s.seasonLength + 2 || s.lastMatch?.week !== s.seasonLength + 1) continue;
+      const local = somosLocales(s.world, s.lastMatch.week);
+      const fx = userFixtureOfWeek(s.world, s.lastMatch.week)!;
+      expect(local).toBe(fx.homeTeamId === 'tm_user');
+      // Un rival con cantina, para que sólo decida la localía.
+      s.lastMatch = { ...s.lastMatch, rivalName: 'Sportivo Artigas', forfeit: false };
+      expect(cantina.canFire(s)).toBe(!local);
+      probados++;
+    }
+    expect(probados).toBeGreaterThan(0);
+  });
+});

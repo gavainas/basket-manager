@@ -152,6 +152,17 @@ export function userFixtureOfWeek(world: WorldState, week: number): WorldFixture
   return world.fixtures.find((f) => f.week === week && f.isUserMatch);
 }
 
+/**
+ * ¿El club es local en la fecha `week`? Sale del fixture, no de la paridad de
+ * la semana: en las copas la localía es del mejor ubicado, y la paridad la
+ * daba vuelta (dic 2026). Sin fixture (no debería pasar), la paridad de la
+ * fase regular: local en las fechas impares.
+ */
+export function somosLocales(world: WorldState, week: number): boolean {
+  const fx = userFixtureOfWeek(world, week);
+  return fx ? fx.homeTeamId === USER_TEAM_ID : week % 2 === 1;
+}
+
 export function teamName(world: WorldState, teamId: string): string {
   return world.teams.find((t) => t.id === teamId)?.name ?? teamId;
 }

@@ -13,7 +13,7 @@ import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, conjuncionY, listaY, pesos } from './nombres';
 import { momentById } from './moments';
 import { PERSONAJES } from './personajes';
-import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 import { deSponsor, sponsorEnFrase } from './sponsors';
@@ -2311,7 +2311,7 @@ export const EVENTS: EventDef[] = [
     weight: 5,
     canFire: (s) => {
       const r = rivalDeLaSemana(s);
-      if (!r || s.week % 2 === 1) return false; // esta semana somos visitantes
+      if (!r || somosLocales(s.world, s.week)) return false; // de local no se nos llueve la de ellos
       const rasgos = r.lore?.rasgos ?? [];
       return rasgos.includes('cancha_abierta') || rasgos.includes('agua_fria') || s.weekMoment?.id === 'tormenta';
     },
@@ -2482,7 +2482,9 @@ export const EVENTS: EventDef[] = [
     weight: 6,
     canFire: (s) => {
       const m = s.lastMatch;
-      if (!m || m.forfeit || m.week % 2 === 1) return false; // la fecha pasada fuimos visitantes
+      // La cantina es la de ellos: la fecha pasada tuvimos que ser visitantes
+      // (y de esta temporada, que el fixture viejo ya no está).
+      if (!m || m.forfeit || m.week >= s.week || somosLocales(s.world, m.week)) return false;
       const rasgos = loreOf(m.rivalName)?.rasgos ?? [];
       return rasgos.includes('cantina') || rasgos.includes('tercer_tiempo');
     },
@@ -2793,7 +2795,7 @@ export const EVENTS: EventDef[] = [
     weight: 5,
     canFire: (s) => {
       const r = rivalDeLaSemana(s);
-      return !!r && s.week % 2 === 1 && s.club.organization < 65; // esta semana somos locales
+      return !!r && somosLocales(s.world, s.week) && s.club.organization < 65; // el acto es en nuestro gimnasio
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;

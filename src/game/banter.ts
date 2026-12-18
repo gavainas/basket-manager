@@ -7,7 +7,7 @@
 import { BALANCE, clamp } from './balance';
 import { loreOf, type Rasgo } from '../data/clubLore';
 import { rivalryWith } from './leagueLife';
-import { clubIdentity, teamByLegacyRival, teamRoster, worldPlayerName, type ClubArchetype } from './world';
+import { clubIdentity, somosLocales, teamByLegacyRival, teamRoster, worldPlayerName, type ClubArchetype } from './world';
 import { conjuncionY } from './nombres';
 import type { BanterMessage, GameState, Player } from './types';
 import { Rng, seedFromString } from './rng';
@@ -80,7 +80,7 @@ function rivalOpeners(s: GameState, rivalName: string, rng: Rng): string[] {
   // La voz del club: su carácter y sus rasgos pesan más que el chiste genérico.
   const identity = clubIdentity(rivalName);
   openers.push(...OPENERS_POR_CARACTER[identity.archetype]);
-  const enSuCancha = s.week % 2 === 0;
+  const enSuCancha = !somosLocales(s.world, s.week);
   for (const rasgo of loreOf(rivalName)?.rasgos ?? []) {
     const o = OPENERS_POR_RASGO[rasgo];
     if (o && (!o.enSuCancha || enSuCancha)) openers.push(o.frase, o.frase);
