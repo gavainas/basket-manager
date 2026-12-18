@@ -267,17 +267,20 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         // El club de la Carrera tiene semanas: todavía no hay "socios tradicionales".
         hint: s.mode === 'carrera' ? '+$140 ahora; al grupo no le gusta la camiseta tapada' : '+$140 ahora; a los socios tradicionales no les gusta',
       },
-      { label: 'La camiseta no se toca', hint: 'Los socios lo valoran' },
+      { label: 'La camiseta no se toca', hint: s.mode === 'carrera' ? 'El grupo lo valora' : 'Los socios lo valoran' },
     ],
     resolve: (s, _ids, opt) => {
       if (opt === 0) {
         earn(s, 'Aporte de la ferretería (logo en camiseta)', 140);
         s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
         log(s, 'La ferretería puso $140 a cambio del logo en el pecho.');
-        return 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
+        return s.mode === 'carrera'
+          ? 'Trato hecho: $140 a la caja. En el grupo del plantel ya circula un fotomontaje de la camiseta con el logo gigante.'
+          : 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
-      return '"La camiseta no se toca". La frase se repitió toda la semana entre los socios, con orgullo.';
+      // El club de la Carrera tiene semanas: todavía no hay socios (dic 2026).
+      return `"La camiseta no se toca". La frase se repitió toda la semana ${s.mode === 'carrera' ? 'en el grupo del plantel' : 'entre los socios'}, con orgullo.`;
     },
   },
   {

@@ -387,3 +387,18 @@ describe('la libreta trae de todos los puestos (dic 2026)', () => {
     }
   });
 });
+
+/** El club de la Carrera tiene semanas: el sponsor del logo no habla de "los socios" (dic 2026). */
+describe('el sponsor del logo en un club recién fundado (dic 2026)', () => {
+  it('ninguna opción ni desenlace nombra a los socios', async () => {
+    const { getPreseasonEvent } = await import('../src/game/preseasonEvents');
+    const ev = getPreseasonEvent('ps_sponsor_logo');
+    const s = createCareerNewGame(3, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'] });
+    const textos = [
+      ...ev.options(s, []).map((o) => o.hint ?? ''),
+      ev.resolve(structuredClone(s), [], 0, new Rng(1)),
+      ev.resolve(structuredClone(s), [], 1, new Rng(1)),
+    ];
+    for (const t of textos) expect(t).not.toMatch(/socios/);
+  });
+});
