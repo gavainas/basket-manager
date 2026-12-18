@@ -240,7 +240,7 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
     const delegate = clubIdentity(rival.name).delegate;
     messages.push({
       side: 'delegado',
-      name: `${delegate} (delegado de ${rival.name})`,
+      name: `${delegate} (${delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${rival.name})`,
       text: `Muchachos, para que la cosa tenga sabor: ¿jugamos un asado? El que pierde lo paga completo, con cuenta del carnicero y todo. ¿Van?`,
       isBet: true,
     });

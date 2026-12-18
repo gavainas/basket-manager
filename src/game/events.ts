@@ -1360,9 +1360,9 @@ export const EVENTS: EventDef[] = [
       if (celoso) {
         celoso.motivation = clamp(celoso.motivation - 6);
         upset(celoso);
-        return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
+        return `"La última la tira ${apodoOApellido(figura.name)}, siempre." ${figura.name} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
       }
-      return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
+      return `"La última la tira ${apodoOApellido(figura.name)}, siempre." ${figura.name} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
     },
   },
 
@@ -2256,7 +2256,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (delegado de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2597,7 +2597,7 @@ export const EVENTS: EventDef[] = [
     },
     options: (s) => [
       { label: '"Hoy ni una palabra con el juez"', hint: 'Se guarda la bronca; no es gratis' },
-      { label: 'Que juegue como siempre', hint: 'Con este juez, la técnica sale fácil' },
+      { label: 'Que juegue como siempre', hint: refereeOfWeek(s).name.startsWith('la ') ? 'Con esta jueza, la técnica sale fácil' : 'Con este juez, la técnica sale fácil' },
       { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'A veces afloja el clima; a veces se nota demasiado' },
     ],
     resolve: (s, ev, opt, rng) => {
