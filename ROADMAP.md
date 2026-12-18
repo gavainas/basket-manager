@@ -118,7 +118,9 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   ¿Las faltas se arrastran todo el partido? (g) Los momentos de la semana dicen "el que
   viene, viene con cara de no haber dormido" (parciales) o "llegan con la siesta encima"
   (Día de la Madre), pero sólo sacan gente: los que vienen llegan frescos. ¿Que lleguen con
-  menos piernas?
+  menos piernas? (h) El encargo "N asados con más de la mitad del grupo" cuenta un asado
+  recién con el 55% (con 11 en el plantel, 6 no alcanzan). ¿Se baja el umbral a la mitad o
+  se cambia el texto?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
