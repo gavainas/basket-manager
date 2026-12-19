@@ -210,6 +210,31 @@ function makeLeave(s: GameState, p: Player, reason: string): void {
   s.playersLeftCount += 1;
   s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
   s.news.unshift({ week: s.week, text: `${p.name} dejó el club. ${reason}`, tone: 'bad' });
+  soltarCadenas(s, p);
+}
+
+/**
+ * Lo que quedaba pendiente con el que se va a mitad de temporada (dic 2026).
+ * Las cadenas con un protagonista que ya no está se descartaban sin una
+ * palabra: la cena show que organizaba (ya pagada con plata de la caja) no se
+ * hacía nunca, y los $70 de la moto que debía se esfumaban. Ahora la cena
+ * pasa a manos del manager, con la misma fecha, y la deuda se cuenta.
+ */
+export function soltarCadenas(s: GameState, p: Player): void {
+  const cola = s.scheduledEvents ?? [];
+  const deEl = cola.filter((e) => e.season === s.seasonNumber && (e.playerId === p.id || e.playerId2 === p.id));
+  for (const e of deEl) {
+    if (e.defId === 'cena_tarjetas' || e.defId === 'cena_noche') {
+      e.playerId = undefined;
+      e.payload = { ...(e.payload ?? {}), manager: 1 };
+      s.news.unshift({ week: s.week, text: `Con ${p.name} afuera, la cena show del club queda en tus manos: la fecha no se mueve.`, tone: 'neutral' });
+      logClubEvent(s, 'social', `${p.name} se fue y la cena show quedó en manos del manager.`);
+    } else if (e.defId === 'prestamo_saldado' || e.defId === 'prestamo_tarde') {
+      s.scheduledEvents = (s.scheduledEvents ?? []).filter((x) => x !== e);
+      s.news.unshift({ week: s.week, text: `${p.name} se fue del club sin devolver los $70 del préstamo de la moto.`, tone: 'bad' });
+      logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'Se fue debiéndole al club los $70 del préstamo de la moto.');
+    }
+  }
 }
 
 /** La primera temporada de la Carrera: el club tiene semanas y nadie pasó por él antes. */
@@ -1960,6 +1985,7 @@ export const EVENTS: EventDef[] = [
       }
       marcarSalida(p, s, 'prueba', 'No quedó después del período de prueba: se fue con un apretón de manos.');
       s.news.unshift({ week: s.week, text: `${p.name} no siguió tras el período de prueba.`, tone: 'neutral' });
+      soltarCadenas(s, p);
       return 'Le agradeciste el esfuerzo, pero no quedó. Se fue con un apretón de manos y sin rencores.';
     },
   },

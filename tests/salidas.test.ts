@@ -7,7 +7,7 @@ import { PlayerProfile } from '../src/ui/PlayerProfile';
 import { createPreseasonNewGame } from '../src/game/preseason';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
-import { paso } from './jugar';
+import { jugarFecha, paso } from './jugar';
 
 /*
  * Las salidas se cuentan igual en todo el juego (dic 2026). El Plantel listaba
@@ -118,5 +118,36 @@ describe('las pantallas dicen lo mismo (render)', () => {
     expect(t).not.toContain('Rol esperado');
     expect(t).not.toContain('Disponibilidad');
     expect(t).not.toContain('Cómo viene');
+  });
+});
+
+describe('lo pendiente con el que se va (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+  const org = inicio.players.find((p) => !p.leftClub)!;
+
+  it('si se va el que organiza la cena show, la cena la toma el manager y se hace igual', () => {
+    let s = resolver(inicio, 'cena_propuesta', org.id, 1); // "Que la organice …"
+    s.club.money += 1000; // que la caja no corte la temporada antes de la noche de la cena
+    expect((s.scheduledEvents ?? []).some((e) => e.defId === 'cena_tarjetas' && e.playerId === org.id)).toBe(true);
+    s = resolver(s, 'quiere_abandonar', org.id, 1); // se va
+    const cena = (s.scheduledEvents ?? []).find((e) => e.defId === 'cena_tarjetas');
+    expect(cena).toBeDefined();
+    expect(cena!.playerId).toBeUndefined();
+    expect(cena!.payload?.manager).toBe(1);
+    expect(s.news.some((n) => n.text.includes('la cena show del club queda en tus manos'))).toBe(true);
+    let guard = 0;
+    while (!s.ledger.some((l) => l.concept.startsWith('Cena show del club (')) && s.phase === 'planning' && s.week <= s.seasonLength) {
+      if (++guard > 8) break;
+      s = jugarFecha(s);
+    }
+    expect(s.ledger.some((l) => l.concept.startsWith('Cena show del club ('))).toBe(true);
+  });
+
+  it('si se va el que debe el préstamo de la moto, la deuda se cuenta en vez de esfumarse', () => {
+    let s = resolver(inicio, 'prestamo_club', org.id, 0); // "Prestarle la plata del club"
+    expect((s.scheduledEvents ?? []).some((e) => e.defId === 'prestamo_saldado')).toBe(true);
+    s = resolver(s, 'quiere_abandonar', org.id, 1);
+    expect((s.scheduledEvents ?? []).some((e) => e.defId.startsWith('prestamo_'))).toBe(false);
+    expect(s.news.some((n) => n.text.includes(`${org.name} se fue del club sin devolver los $70`))).toBe(true);
   });
 });

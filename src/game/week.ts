@@ -7,6 +7,7 @@ import { getAction } from './actions';
 import { rollWeekBanter } from './banter';
 import { applyWeeklyEconomy } from './economy';
 import { getEvent, rollEvent, rollTrialPractice, takeScheduledEvent } from './events';
+import { soltarCadenas } from './events';
 import { maybeFriendMessage } from './friendsAbroad';
 import { rollWeekMoment } from './moments';
 import { bumpGrievance, decayGrievance, grievanceNote, isBurning, isHot, sootheGrievance } from './mood';
@@ -378,6 +379,7 @@ export function advanceWeek(state: GameState): GameState {
           s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
           s.club.socialClimate = clamp(s.club.socialClimate - 4);
           s.news.unshift({ week: s.week, text: `${p.name} abandonó el club. "Esto ya no es para mí", dejó dicho.`, tone: 'bad' });
+          soltarCadenas(s, p);
         }
       }
     }
