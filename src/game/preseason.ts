@@ -1451,7 +1451,17 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   }
 
   if (roster.length >= 11) strengths.push('Plantel largo: hay recambio para lesiones y ausencias.');
-  else if (roster.length <= 9) risks.push('Plantel corto: dos lesiones y quedás al borde del forfeit.');
+  else if (roster.length <= 9) {
+    // La cuenta de verdad (dic 2026): decía "dos lesiones y quedás al borde
+    // del forfeit" igual con 9 que con 8, y con 9 dos bajas dejan siete.
+    const margen = roster.length - 5 + 1;
+    const bajas = ['una', 'dos', 'tres', 'cuatro', 'cinco'][margen - 1];
+    risks.push(
+      bajas
+        ? `Plantel corto: con ${roster.length}, ${bajas} ${margen === 1 ? 'baja' : 'bajas'} en la misma fecha (faltas o lesiones) y no hay cinco para jugar.`
+        : 'Plantel corto: no hay cinco para jugar.'
+    );
+  }
 
   const socialAvg = roster.reduce((sum, p) => sum + p.social, 0) / Math.max(1, roster.length);
   if (socialAvg >= 66) strengths.push('Grupo con buena pasta social: el vestuario se banca solo.');
