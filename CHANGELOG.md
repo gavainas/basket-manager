@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El que le debe plata al club se ve (19/12/2026)**: los $70 del préstamo de la moto salían del libro de caja y no se volvían a ver hasta el día del plazo. Ahora el Plantel y la ficha del jugador dicen "Le debe al club los $70 de la moto: el plazo se cumple en 4 semanas." (o, si pidió más tiempo, "dice que los trae en 3 semanas"). Test en `tests/salidas.test.ts`.
+
 - **El que está a prueba se ve (19/12/2026)**: al tomar a un jugador "a prueba unas semanas", el evento decía "En unas semanas vas a tener que decidir si se queda", y después nada lo distinguía en el plantel (sólo la cita de su ficha). Ahora el Plantel y la ficha dicen "A prueba: en 3 semanas decidís si se queda." (cuenta las semanas hasta el veredicto, que ya estaba agendado). Test en `tests/salidas.test.ts`; visto en el navegador.
 
 - **La promesa al que se fue no queda "Rota" (19/12/2026)**: si un jugador con una promesa vigente (titularidad, minutos, beca) se iba a mitad de temporada, "Lo que les prometimos" en El club la mostraba "Rota" el resto del año, aunque el motor no la había roto (ya no la evaluaba). Era lo mismo que se había arreglado para los que no siguen en la pretemporada. Ahora la promesa vigente se va con él; la que sí se le rompió queda, porque es lo que pasó. Test en `tests/salidas.test.ts`.

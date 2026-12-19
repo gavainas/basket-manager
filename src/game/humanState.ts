@@ -105,6 +105,24 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
     });
   }
 
+  // La plata que le debe al club (el préstamo de la moto): salía del libro de
+  // caja y no se volvía a ver hasta el día de la devolución (dic 2026).
+  const deuda = (state.scheduledEvents ?? []).find(
+    (e) => (e.defId === 'prestamo_saldado' || e.defId === 'prestamo_tarde') && e.playerId === p.id && e.season === state.seasonNumber
+  );
+  if (deuda) {
+    const faltan = deuda.week - state.week;
+    const cuando = faltan <= 0 ? 'esta semana' : faltan === 1 ? 'la semana que viene' : `en ${faltan} semanas`;
+    notes.push({
+      kind: 'plata',
+      text:
+        deuda.defId === 'prestamo_tarde'
+          ? `Pidió más tiempo para los $70 de la moto: dice que los trae ${cuando}.`
+          : `Le debe al club los $70 de la moto: el plazo se cumple ${cuando}.`,
+      tone: 'neutral',
+    });
+  }
+
   const broken = promises.find((pr) => pr.broken);
   if (broken) {
     notes.push({ kind: 'social', text: 'Le rompiste una promesa: de eso no se olvida.', tone: 'bad' });

@@ -184,3 +184,14 @@ describe('el que está a prueba se ve (dic 2026)', () => {
     expect(playerNotes(s, otro).some((n) => n.text.startsWith('A prueba'))).toBe(false);
   });
 });
+
+describe('el que le debe plata al club se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('la ficha dice cuándo vence el préstamo de la moto', () => {
+    const p = inicio.players.find((x) => !x.leftClub)!;
+    const s = resolver(inicio, 'prestamo_club', p.id, 0); // "Prestarle la plata del club"
+    const nota = playerNotes(s, s.players.find((x) => x.id === p.id)!).find((n) => n.text.includes('$70 de la moto'));
+    expect(nota?.text).toBe('Le debe al club los $70 de la moto: el plazo se cumple en 4 semanas.');
+  });
+});
