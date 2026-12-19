@@ -64,6 +64,10 @@ describe('las salidas de la temporada', () => {
     expect(sal.noSiguieron.length).toBe(fuera.length);
     expect(sal.seFueron.length).toBe(0);
     expect(inicio.playersLeftCount).toBe(0);
+    // La historia del club dice con quiénes no se arrancó.
+    const arranque = inicio.clubTimeline.find((t) => t.text.startsWith(`Arranca la temporada ${inicio.seasonNumber} con`))!;
+    for (const p of fuera) expect(arranque.text).toContain(p.name);
+    expect(arranque.text).toContain(fuera.length === 1 ? '; no siguió ' : '; no siguieron ');
   });
 
   it('el que se va por un evento cuenta como ido, queda en su ficha y en la historia del club', () => {

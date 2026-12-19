@@ -1713,7 +1713,19 @@ export function startSeasonFromPreseason(state: GameState): GameState {
       : `¡Arranca la temporada ${s.seasonNumber}! La comisión fijó los objetivos del año.`,
     tone: 'good',
   });
-  logClubEvent(s, 'hito', `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel.`, 0);
+  // Con quiénes no (dic 2026): la historia del club decía cuántos arrancaban y
+  // no quiénes se habían quedado afuera en el cierre de la lista.
+  const noSiguieron = s.players
+    .filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber)
+    .map((p) => p.name);
+  logClubEvent(
+    s,
+    'hito',
+    `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel${
+      noSiguieron.length ? `; no ${noSiguieron.length === 1 ? 'siguió' : 'siguieron'} ${listaY(noSiguieron)}` : ''
+    }.`,
+    0
+  );
   // La libreta sigue viva: los que no firmaron pueden volver a aparecer en la
   // temporada (ver `libreta_vuelve` en events.ts).
   if (s.preseason?.libreta) s.libretaPendiente = libretaPendienteAlCerrar(s.preseason.market);

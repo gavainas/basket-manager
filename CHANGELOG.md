@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La historia del club dice con quiénes no se arrancó (19/12/2026)**: "Lo que vivimos" anotaba "Arranca la temporada 1 con 8 jugadores en el plantel" sin decir quiénes se habían quedado afuera en el cierre de la lista. Ahora: "…con 8 jugadores en el plantel; no siguieron Facundo Silva, "Tato" Fernández, Seba Cardozo y Agustín Lemos." Test en `tests/salidas.test.ts`; visto en el navegador.
+
 - **La multa impaga de la liga se ve (19/12/2026)**: al elegir "No pagar" la multa de $20 ("La multa no se olvida: crece"), no se volvía a ver hasta el segundo mail, dos semanas después y con el doble. Ahora el Tablero lo avisa en "Esta semana": "La multa de la liga sigue impaga ($20): en 2 semanas llega el segundo mail, con el doble." Test en `tests/salidas.test.ts`; visto en el navegador.
 
 - **El que le debe plata al club se ve (19/12/2026)**: los $70 del préstamo de la moto salían del libro de caja y no se volvían a ver hasta el día del plazo. Ahora el Plantel y la ficha del jugador dicen "Le debe al club los $70 de la moto: el plazo se cumple en 4 semanas." (o, si pidió más tiempo, "dice que los trae en 3 semanas"). Test en `tests/salidas.test.ts`.
