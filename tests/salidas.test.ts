@@ -151,3 +151,18 @@ describe('lo pendiente con el que se va (dic 2026)', () => {
     expect(s.news.some((n) => n.text.includes(`${org.name} se fue del club sin devolver los $70`))).toBe(true);
   });
 });
+
+describe('las promesas del que se va (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('la vigente se va con él; la que se le rompió queda como rota', () => {
+    const [a, b] = inicio.players.filter((p) => !p.leftClub);
+    let s = structuredClone(inicio);
+    s.promises.push({ playerId: a.id, playerName: a.name, type: 'titularidad', label: `${a.name}: Ser titular`, season: s.seasonNumber });
+    s.promises.push({ playerId: b.id, playerName: b.name, type: 'titularidad', label: `${b.name}: Ser titular`, season: s.seasonNumber, broken: true });
+    s = resolver(s, 'quiere_abandonar', a.id, 1);
+    s = resolver(s, 'quiere_abandonar', b.id, 1);
+    expect(s.promises.some((pr) => pr.playerId === a.id)).toBe(false);
+    expect(s.promises.find((pr) => pr.playerId === b.id)?.broken).toBe(true);
+  });
+});

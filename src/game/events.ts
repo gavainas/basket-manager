@@ -221,6 +221,10 @@ function makeLeave(s: GameState, p: Player, reason: string): void {
  * pasa a manos del manager, con la misma fecha, y la deuda se cuenta.
  */
 export function soltarCadenas(s: GameState, p: Player): void {
+  // Las promesas vigentes se van con él, como en el cierre de la pretemporada:
+  // El club las mostraba "Rota" (el motor ya no las evaluaba). La que sí se
+  // rompió queda: es lo que pasó.
+  s.promises = s.promises.filter((pr) => !(pr.season === s.seasonNumber && pr.playerId === p.id && !pr.broken));
   const cola = s.scheduledEvents ?? [];
   const deEl = cola.filter((e) => e.season === s.seasonNumber && (e.playerId === p.id || e.playerId2 === p.id));
   for (const e of deEl) {

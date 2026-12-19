@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La promesa al que se fue no queda "Rota" (19/12/2026)**: si un jugador con una promesa vigente (titularidad, minutos, beca) se iba a mitad de temporada, "Lo que les prometimos" en El club la mostraba "Rota" el resto del año, aunque el motor no la había roto (ya no la evaluaba). Era lo mismo que se había arreglado para los que no siguen en la pretemporada. Ahora la promesa vigente se va con él; la que sí se le rompió queda, porque es lo que pasó. Test en `tests/salidas.test.ts`.
+
 - **"Plantel corto" dice la cuenta de verdad (19/12/2026)**: al cerrar la lista con 8 o 9, "Cómo arrancamos" avisaba "Plantel corto: dos lesiones y quedás al borde del forfeit", igual con 9 (dos bajas dejan siete) que con 8. Ahora: "Plantel corto: con 8, cuatro bajas en la misma fecha (faltas o lesiones) y no hay cinco para jugar." Test en `tests/pretemporada.test.ts`.
 
 - **El forfeit se dice como forfeit en toda la interfaz (19/12/2026)**: el informe y la ficha del rival decían "Forfeit", pero el fixture de la Liga y el Calendario mostraban "P 20-60" y el Tablero "Venimos de perder 20–60 con…", como si se hubiera jugado. Ahora los tres dicen "Forfeit" / "Venimos de perder por forfeit con…". No cambia el tanteo que se anota en la tabla (20-60: queda como pregunta para Gabi en el roadmap). Tests de render en `tests/forfeit.test.ts`, que fallan con el código anterior; visto en el navegador.
