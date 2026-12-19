@@ -207,3 +207,17 @@ describe('la multa impaga de la liga se ve (dic 2026)', () => {
     expect(watchItems(inicio).some((w) => w.text.startsWith('La multa de la liga'))).toBe(false);
   });
 });
+
+describe('las salidas en una partida guardada antes de la marca (dic 2026)', () => {
+  it('el que se fue sin marca cuenta como ido en la temporada, y la ficha no se rompe', () => {
+    const s = structuredClone(temporadaConBajas());
+    for (const p of s.players) delete p.salida;
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.seFueron.length).toBe(s.players.filter((p) => p.leftClub).length);
+    expect(sal.noSiguieron.length + sal.aPrueba.length).toBe(0);
+    const ido = s.players.find((p) => p.leftClub)!;
+    const t = renderToStaticMarkup(createElement(PlayerProfile, { state: s, playerId: ido.id, onClose: () => {} })).replace(/<[^>]+>/g, '');
+    expect(t).toContain('Se fue del club');
+    expect(t).toContain(`Llegó en la temporada ${ido.joinedSeason}`);
+  });
+});
