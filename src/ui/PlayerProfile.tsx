@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { cuandoSeFue, etiquetaDeSalida } from './Salidas';
 import type { GameState, Player } from '../game/types';
 import { affinity, coachAffinity, FRIEND_THRESHOLD, groupStanding, RIVALRY_THRESHOLD } from '../game/relations';
 import { friendshipsOf } from '../game/friendsAbroad';
@@ -39,6 +40,15 @@ function seasonsAtClub(p: Player, currentSeason: number): string {
   return n === 1 ? 'Primera temporada' : `${n}ª temporada`;
 }
 
+/** Las temporadas que jugó en el club el que ya no está: el que no siguió en la pretemporada no jugó esa. */
+function enElClub(p: Player): string {
+  if (!p.salida) return `Llegó en la temporada ${p.joinedSeason}`;
+  const ultima = p.salida.week === 0 ? p.salida.season - 1 : p.salida.season;
+  if (ultima > p.joinedSeason) return `De la temporada ${p.joinedSeason} a la ${ultima}`;
+  if (ultima === p.joinedSeason) return `Jugó la temporada ${p.joinedSeason}`;
+  return `Llegó para la temporada ${p.joinedSeason} y no la jugó`;
+}
+
 /** Un estado en la planilla: escrito liso si es el normal, marcado si es la excepción. */
 function Estado({ chip, normal }: { chip: { cls: string; label: string }; normal: boolean }) {
   return normal ? <>{chip.label}</> : <span className={`v1-est ${chip.cls}`}>{chip.label}</span>;
@@ -48,7 +58,11 @@ function GeneralTab({ state, p, verHistoria }: { state: GameState; p: Player; ve
   const status = statusChipAlways(p);
   const fee = feeChipAlways(p);
   const promises = state.promises.filter((pr) => pr.playerId === p.id && pr.season === state.seasonNumber);
-  const notes = playerNotes(state, p);
+  // "Cómo viene" es el presente del jugador (la cuota, el ánimo, con quién no
+  // se banca): del que ya no está no se dice (dic 2026: "Juega con beca: el
+  // club lo banca para que esté" en la ficha del que no siguió).
+  const notes = p.leftClub ? [] : playerNotes(state, p);
+  const cuando = cuandoSeFue(p);
   return (
     <>
       {notes.length > 0 && (
@@ -65,16 +79,30 @@ function GeneralTab({ state, p, verHistoria }: { state: GameState; p: Player; ve
           <Renglon label="Mano hábil">{p.hand === 'zurda' ? 'Zurda' : 'Derecha'}</Renglon>
           <Renglon label="Profesión">{p.profession}</Renglon>
           <Renglon label={p.previousTeam in ORIGIN_SITUATIONS ? 'Antes de llegar' : 'Club anterior'}>{p.previousTeam}</Renglon>
-          <Renglon label="En el club">
-            Desde la temporada {p.joinedSeason} · {seasonsAtClub(p, state.seasonNumber)}
-          </Renglon>
-          <Renglon label="Rol esperado">{roleLabel(p)}</Renglon>
-          <Renglon label="Disponibilidad">
-            <Estado chip={status} normal={!statusChip(p)} />
-          </Renglon>
-          <Renglon label="Cuota">
-            <Estado chip={fee} normal={!feeChip(p)} />
-          </Renglon>
+          {p.leftClub ? (
+            <>
+              <Renglon label="En el club">
+                {enElClub(p)}
+              </Renglon>
+              <Renglon label="Se fue">
+                <span className="v1-est bad">{etiquetaDeSalida(p)}</span>
+                {cuando && <> {cuando}</>}
+              </Renglon>
+            </>
+          ) : (
+            <>
+              <Renglon label="En el club">
+                Desde la temporada {p.joinedSeason} · {seasonsAtClub(p, state.seasonNumber)}
+              </Renglon>
+              <Renglon label="Rol esperado">{roleLabel(p)}</Renglon>
+              <Renglon label="Disponibilidad">
+                <Estado chip={status} normal={!statusChip(p)} />
+              </Renglon>
+              <Renglon label="Cuota">
+                <Estado chip={fee} normal={!feeChip(p)} />
+              </Renglon>
+            </>
+          )}
           {promises.length > 0 && (
             <Renglon label="Promesas">
               {promises.map((pr, i) => (
@@ -273,7 +301,9 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
     <>
       <Seccion titulo="En el vestuario">
         <p className="ficha-frase">
-          {mesa ? (
+          {p.leftClub ? (
+            'Ya no comparte el vestuario: así quedó con los que siguen.'
+          ) : mesa ? (
             <>
               {/* El rótulo ya nombra la mesa ("La mesa del asado", "Los pibes"):
                   "De la mesa de La mesa del asado" repetía. */}
@@ -335,7 +365,13 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
       <Seccion titulo="Con vos, el entrenador">
         <Bar label="Afinidad" value={coach} hint={TIPS.afinidadDt} />
         <p className="ficha-nota">
-          {coach >= 70
+          {p.leftClub
+            ? coach >= 70
+              ? 'Se fue bancándote: con vos no era el problema.'
+              : coach >= 45
+                ? 'Se fue con una relación correcta, sin más.'
+                : 'Se fue con la relación tirante.'
+            : coach >= 70
             ? 'Te banca a muerte: es de los tuyos.'
             : coach >= 45
               ? 'Relación correcta: cumple, pero no le regales motivos de queja.'
@@ -343,7 +379,7 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
         </p>
       </Seccion>
 
-      <Seccion titulo="Afinidad con los compañeros">
+      <Seccion titulo={p.leftClub ? 'Cómo quedó con los que siguen' : 'Afinidad con los compañeros'}>
         <div className="ficha-afinidad">
           {rows.map((r) => (
             <AffinityRow key={r.t.id} value={r.aff}>
@@ -363,23 +399,28 @@ function SocialTab({ state, p }: { state: GameState; p: Player }) {
   const standing = groupStanding(p, state.players, state.seasonNumber, state.affinityBonus);
   return (
     <>
-      <Seccion titulo="Cómo está en el grupo">
-        <Bar label="Moral" value={p.motivation} hint={TIPS.motivacion} />
-        <Bar label="Peso en el vestuario" value={standing} hint={TIPS.pesoVestuario} />
-        <p className="ficha-nota">
-          {standing >= 70
-            ? 'Es de los pesados del vestuario: cuando habla, el grupo escucha.'
-            : standing >= 45
-              ? 'Uno más del grupo: querido, aunque no marca agenda.'
-              : 'Todavía se está ganando su lugar en el vestuario.'}
-        </p>
-      </Seccion>
+      {/* La moral y el peso en el grupo son de hoy: del que ya no está no se miden (dic 2026). */}
+      {!p.leftClub && (
+        <Seccion titulo="Cómo está en el grupo">
+          <Bar label="Moral" value={p.motivation} hint={TIPS.motivacion} />
+          <Bar label="Peso en el vestuario" value={standing} hint={TIPS.pesoVestuario} />
+          <p className="ficha-nota">
+            {standing >= 70
+              ? 'Es de los pesados del vestuario: cuando habla, el grupo escucha.'
+              : standing >= 45
+                ? 'Uno más del grupo: querido, aunque no marca agenda.'
+                : 'Todavía se está ganando su lugar en el vestuario.'}
+          </p>
+        </Seccion>
+      )}
       <Seccion titulo="Afuera de la cancha">
         <div className="data-grid">
           <Renglon label="Vida social">
             {socialCount > 0
               ? `Organizó o encabezó ${socialCount} movida${socialCount > 1 ? 's' : ''} del grupo (asados, pizzas, festejos).`
-              : 'Por ahora no organizó ninguna movida para el grupo.'}
+              : p.leftClub
+                ? 'No organizó ninguna movida para el grupo.'
+                : 'Por ahora no organizó ninguna movida para el grupo.'}
           </Renglon>
           <Renglon label="Ausencias">
             {absences > 0
@@ -407,10 +448,12 @@ export function PlayerProfile({ state, playerId, onClose }: Props) {
   const fee = feeChip(p);
   const absentThisWeek = state.callUp.some((c) => c.playerId === p.id && c.status === 'ausente');
   const estados = [
-    p.leftClub ? { cls: 'bad', label: 'Se fue del club' } : null,
-    status,
-    absentThisWeek ? { cls: 'warn', label: 'Faltó esta semana' } : null,
-    fee,
+    p.leftClub ? { cls: 'bad', label: etiquetaDeSalida(p) } : null,
+    // El que ya no está no tiene disponibilidad ni cuota (dic 2026: la ficha
+    // del que no siguió decía "Disponible" y "Beca total" en presente).
+    p.leftClub ? null : status,
+    !p.leftClub && absentThisWeek ? { cls: 'warn', label: 'Faltó esta semana' } : null,
+    p.leftClub ? null : fee,
   ].filter((e): e is { cls: string; label: string } => !!e);
 
   /* La ficha, como si hubiera nacido junto al Tablero: la persona primero,
@@ -437,7 +480,7 @@ export function PlayerProfile({ state, playerId, onClose }: Props) {
           </span>
           <span className="ficha-cifra-k">
             <Tip text={TIPS.valoracion}>Valoración</Tip>
-            <span>{roleLabel(p)}</span>
+            <span>{p.leftClub ? 'Ya no está en el club' : roleLabel(p)}</span>
           </span>
         </div>
         {estados.length > 0 && (

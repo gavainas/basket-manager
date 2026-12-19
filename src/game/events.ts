@@ -4,6 +4,7 @@ import { contactoQueVuelve, LO_QUE_PIDE, shortName, vueltaDeLaLibreta } from './
 import { affinity } from './relations';
 import { worstPair } from './socialMap';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
+import { marcarSalida } from './timeline';
 import { marketToPlayer, worldToMarket } from '../data/market';
 import { createRecruit } from '../data/recruits';
 import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
@@ -202,10 +203,42 @@ function rivalDeLaFecha(s: GameState): string {
 }
 
 function makeLeave(s: GameState, p: Player, reason: string): void {
-  p.leftClub = true;
+  // Su ficha y la historia del club lo cuentan (dic 2026: el que se iba por un
+  // evento desaparecía sin una línea en ninguna de las dos).
+  marcarSalida(p, s, 'se_fue', `Dejó el club. ${reason}`);
+  logClubEvent(s, 'salida', `${p.name} dejó el club. ${reason}`);
   s.playersLeftCount += 1;
   s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
   s.news.unshift({ week: s.week, text: `${p.name} dejó el club. ${reason}`, tone: 'bad' });
+  soltarCadenas(s, p);
+}
+
+/**
+ * Lo que quedaba pendiente con el que se va a mitad de temporada (dic 2026).
+ * Las cadenas con un protagonista que ya no está se descartaban sin una
+ * palabra: la cena show que organizaba (ya pagada con plata de la caja) no se
+ * hacía nunca, y los $70 de la moto que debía se esfumaban. Ahora la cena
+ * pasa a manos del manager, con la misma fecha, y la deuda se cuenta.
+ */
+export function soltarCadenas(s: GameState, p: Player): void {
+  // Las promesas vigentes se van con él, como en el cierre de la pretemporada:
+  // El club las mostraba "Rota" (el motor ya no las evaluaba). La que sí se
+  // rompió queda: es lo que pasó.
+  s.promises = s.promises.filter((pr) => !(pr.season === s.seasonNumber && pr.playerId === p.id && !pr.broken));
+  const cola = s.scheduledEvents ?? [];
+  const deEl = cola.filter((e) => e.season === s.seasonNumber && (e.playerId === p.id || e.playerId2 === p.id));
+  for (const e of deEl) {
+    if (e.defId === 'cena_tarjetas' || e.defId === 'cena_noche') {
+      e.playerId = undefined;
+      e.payload = { ...(e.payload ?? {}), manager: 1 };
+      s.news.unshift({ week: s.week, text: `Con ${p.name} afuera, la cena show del club queda en tus manos: la fecha no se mueve.`, tone: 'neutral' });
+      logClubEvent(s, 'social', `${p.name} se fue y la cena show quedó en manos del manager.`);
+    } else if (e.defId === 'prestamo_saldado' || e.defId === 'prestamo_tarde') {
+      s.scheduledEvents = (s.scheduledEvents ?? []).filter((x) => x !== e);
+      s.news.unshift({ week: s.week, text: `${p.name} se fue del club sin devolver los $70 del préstamo de la moto.`, tone: 'bad' });
+      logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'Se fue debiéndole al club los $70 del préstamo de la moto.');
+    }
+  }
 }
 
 /** La primera temporada de la Carrera: el club tiene semanas y nadie pasó por él antes. */
@@ -1954,8 +1987,9 @@ export const EVENTS: EventDef[] = [
         s.news.unshift({ week: s.week, text: `${p.name} pasó la prueba: es parte oficial del plantel.`, tone: 'good' });
         return `${p.name} quedó confirmado. Abrazos en la cancha: uno más para la familia.`;
       }
-      p.leftClub = true;
+      marcarSalida(p, s, 'prueba', 'No quedó después del período de prueba: se fue con un apretón de manos.');
       s.news.unshift({ week: s.week, text: `${p.name} no siguió tras el período de prueba.`, tone: 'neutral' });
+      soltarCadenas(s, p);
       return 'Le agradeciste el esfuerzo, pero no quedó. Se fue con un apretón de manos y sin rencores.';
     },
   },

@@ -34,6 +34,7 @@ import { buildCoachMarket } from './coach';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
+import { marcarSalida } from './timeline';
 import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
@@ -1450,7 +1451,17 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   }
 
   if (roster.length >= 11) strengths.push('Plantel largo: hay recambio para lesiones y ausencias.');
-  else if (roster.length <= 9) risks.push('Plantel corto: dos lesiones y quedás al borde del forfeit.');
+  else if (roster.length <= 9) {
+    // La cuenta de verdad (dic 2026): decía "dos lesiones y quedás al borde
+    // del forfeit" igual con 9 que con 8, y con 9 dos bajas dejan siete.
+    const margen = roster.length - 5 + 1;
+    const bajas = ['una', 'dos', 'tres', 'cuatro', 'cinco'][margen - 1];
+    risks.push(
+      bajas
+        ? `Plantel corto: con ${roster.length}, ${bajas} ${margen === 1 ? 'baja' : 'bajas'} en la misma fecha (faltas o lesiones) y no hay cinco para jugar.`
+        : 'Plantel corto: no hay cinco para jugar.'
+    );
+  }
 
   const socialAvg = roster.reduce((sum, p) => sum + p.social, 0) / Math.max(1, roster.length);
   if (socialAvg >= 66) strengths.push('Grupo con buena pasta social: el vestuario se banca solo.');
@@ -1487,7 +1498,14 @@ export function closePreseason(state: GameState): GameState {
     if (player.leftClub) continue;
     const st = p.continuity[player.id];
     if (st !== 'confirmado') {
-      player.leftClub = true;
+      marcarSalida(
+        player,
+        s,
+        'no_siguio',
+        st === 'retirado'
+          ? `Colgó las zapatillas antes de la temporada ${s.seasonNumber}.`
+          : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`
+      );
       lostEntries.push({ id: player.id, label: `${player.name} (${CONTINUITY_LABELS[st].label.toLowerCase()})` });
     }
   }
@@ -1695,7 +1713,19 @@ export function startSeasonFromPreseason(state: GameState): GameState {
       : `¡Arranca la temporada ${s.seasonNumber}! La comisión fijó los objetivos del año.`,
     tone: 'good',
   });
-  logClubEvent(s, 'hito', `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel.`, 0);
+  // Con quiénes no (dic 2026): la historia del club decía cuántos arrancaban y
+  // no quiénes se habían quedado afuera en el cierre de la lista.
+  const noSiguieron = s.players
+    .filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber)
+    .map((p) => p.name);
+  logClubEvent(
+    s,
+    'hito',
+    `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel${
+      noSiguieron.length ? `; no ${noSiguieron.length === 1 ? 'siguió' : 'siguieron'} ${listaY(noSiguieron)}` : ''
+    }.`,
+    0
+  );
   // La libreta sigue viva: los que no firmaron pueden volver a aparecer en la
   // temporada (ver `libreta_vuelve` en events.ts).
   if (s.preseason?.libreta) s.libretaPendiente = libretaPendienteAlCerrar(s.preseason.market);

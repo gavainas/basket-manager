@@ -765,3 +765,23 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
     expect(contados).toBeGreaterThan(0);
   });
 });
+
+describe('el plantel corto dice la cuenta de verdad (dic 2026)', () => {
+  it('con 8 o 9, cuántas bajas en la misma fecha dejan sin cinco', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 40 && vistos < 3; seed++) {
+      const s = cerrarSinJugarla(paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) }));
+      const summary = s.preseason?.summary;
+      if (!summary) continue;
+      const n = summary.roster.length;
+      const riesgo = summary.risks.find((r) => r.startsWith('Plantel corto'));
+      if (n > 9) {
+        expect(riesgo).toBeUndefined();
+        continue;
+      }
+      vistos++;
+      expect(riesgo).toBe(`Plantel corto: con ${n}, ${n === 9 ? 'cinco' : n === 8 ? 'cuatro' : '?'} bajas en la misma fecha (faltas o lesiones) y no hay cinco para jugar.`);
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});

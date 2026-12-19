@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import { watchItems } from '../src/ui/watch';
+import { playerNotes } from '../src/game/humanState';
+import { RosterList } from '../src/ui/RosterList';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HistoryView } from '../src/ui/HistoryView';
+import { ClubView } from '../src/ui/ClubView';
+import { PlayerProfile } from '../src/ui/PlayerProfile';
+import { createPreseasonNewGame } from '../src/game/preseason';
+import { salidasDeLaTemporada } from '../src/game/timeline';
+import type { GameState } from '../src/game/types';
+import { jugarFecha, paso } from './jugar';
+
+/*
+ * Las salidas se cuentan igual en todo el juego (dic 2026). El Plantel listaba
+ * "Se fueron del club" con los que no confirmaron en la pretemporada, mientras
+ * El club e Historia decían "nadie se fue esta temporada".
+ */
+
+/** Cierra la pretemporada sin gestionar nada (los que no confirmaron, no siguen). */
+function cerrarSinGestionar(s: GameState): GameState {
+  let guard = 0;
+  while (s.phase === 'preseason') {
+    if (++guard > 12) throw new Error('la pretemporada no cierra nunca');
+    const ps = s.preseason!;
+    if (ps.pendingEvent) {
+      s = paso(s, { type: 'PS_RESOLVE_EVENT', optionIndex: 0 });
+      s = paso(s, { type: 'PS_DISMISS_EVENT_OUTCOME' });
+      continue;
+    }
+    s = ps.week >= ps.totalWeeks ? paso(s, { type: 'PS_CLOSE' }) : paso(s, { type: 'PS_ADVANCE' });
+  }
+  while (s.phase === 'preseasonEnd') s = paso(s, { type: 'START_SEASON' });
+  return s;
+}
+
+/** Una temporada empezada con al menos uno que no siguió. */
+function temporadaConBajas(): GameState {
+  for (let seed = 1; seed < 40; seed++) {
+    const s = cerrarSinGestionar(paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) }));
+    if (s.phase === 'planning' && s.players.some((p) => p.leftClub)) return s;
+  }
+  throw new Error('ninguna semilla dejó a alguien afuera de la pretemporada');
+}
+
+function resolver(s: GameState, defId: string, playerId: string, optionIndex: number): GameState {
+  s = structuredClone(s);
+  s.pendingEvent = { defId, playerId };
+  s = paso(s, { type: 'RESOLVE_EVENT', optionIndex });
+  return paso(s, { type: 'DISMISS_EVENT_OUTCOME' });
+}
+
+describe('las salidas de la temporada', () => {
+  const inicio = temporadaConBajas();
+
+  it('los que no confirmaron en la pretemporada no siguieron, y no cuentan como idos en la temporada', () => {
+    const fuera = inicio.players.filter((p) => p.leftClub);
+    for (const p of fuera) {
+      expect(p.salida).toEqual({ season: inicio.seasonNumber, week: 0, como: 'no_siguio' });
+      expect(p.timeline.some((t) => t.kind === 'salida' && t.week === 0)).toBe(true);
+    }
+    const sal = salidasDeLaTemporada(inicio);
+    expect(sal.noSiguieron.length).toBe(fuera.length);
+    expect(sal.seFueron.length).toBe(0);
+    expect(inicio.playersLeftCount).toBe(0);
+    // La historia del club dice con quiénes no se arrancó.
+    const arranque = inicio.clubTimeline.find((t) => t.text.startsWith(`Arranca la temporada ${inicio.seasonNumber} con`))!;
+    for (const p of fuera) expect(arranque.text).toContain(p.name);
+    expect(arranque.text).toContain(fuera.length === 1 ? '; no siguió ' : '; no siguieron ');
+  });
+
+  it('el que se va por un evento cuenta como ido, queda en su ficha y en la historia del club', () => {
+    const p = inicio.players.find((x) => !x.leftClub)!;
+    const s = resolver(inicio, 'quiere_abandonar', p.id, 1); // "Dejarlo ir sin vueltas"
+    const ido = s.players.find((x) => x.id === p.id)!;
+    expect(ido.leftClub).toBe(true);
+    expect(ido.salida?.como).toBe('se_fue');
+    expect(ido.salida?.week).toBe(s.week);
+    expect(ido.timeline.some((t) => t.kind === 'salida')).toBe(true);
+    expect(s.clubTimeline.some((t) => t.kind === 'salida' && t.text.includes(p.name))).toBe(true);
+    const sal = salidasDeLaTemporada(s);
+    // El Plantel, El club e Historia cuentan lo mismo que la comisión.
+    expect(sal.seFueron.map((x) => x.id)).toEqual([p.id]);
+    expect(sal.seFueron.length).toBe(s.playersLeftCount);
+  });
+
+  it('el que vino a prueba y no quedó se cuenta aparte, sin sumar a los idos', () => {
+    let s = resolver(inicio, 'prueba_jugador', '', 0); // "Tomarlo a prueba unas semanas"
+    const nuevo = s.players.find((x) => !inicio.players.some((y) => y.id === x.id))!;
+    expect(nuevo).toBeDefined();
+    s = resolver(s, 'prueba_veredicto', nuevo.id, 1); // "Agradecerle y soltarlo"
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.aPrueba.map((x) => x.id)).toEqual([nuevo.id]);
+    expect(sal.seFueron.length).toBe(0);
+    expect(s.playersLeftCount).toBe(0);
+  });
+
+  it('las salidas de una temporada pasada no se cuentan en la nueva', () => {
+    const s = structuredClone(inicio);
+    for (const p of s.players) if (p.salida) p.salida.season = s.seasonNumber - 1;
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.noSiguieron.length + sal.seFueron.length + sal.aPrueba.length).toBe(0);
+  });
+});
+
+describe('las pantallas dicen lo mismo (render)', () => {
+  const inicio = temporadaConBajas();
+  const n = inicio.players.filter((p) => p.leftClub).length;
+  const texto = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
+
+  it('Historia y El club cuentan a los que no siguieron, y no dicen "nadie se fue"', () => {
+    for (const vista of [HistoryView, ClubView]) {
+      const t = texto(createElement(vista as (p: { state: GameState }) => JSX.Element, { state: inicio }));
+      expect(t).toContain(`${n} ${n === 1 ? 'no siguió' : 'no siguieron'} después de la pretemporada`);
+      expect(t).not.toContain('nadie se fue');
+    }
+  });
+
+  it('la ficha del que no siguió no habla en presente', () => {
+    const ido = inicio.players.find((p) => p.leftClub)!;
+    const t = texto(createElement(PlayerProfile, { state: inicio, playerId: ido.id, onClose: () => {} }));
+    expect(t).toContain('No siguió en el club');
+    expect(t).toContain('Ya no está en el club');
+    expect(t).not.toContain('Rol esperado');
+    expect(t).not.toContain('Disponibilidad');
+    expect(t).not.toContain('Cómo viene');
+  });
+});
+
+describe('lo pendiente con el que se va (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+  const org = inicio.players.find((p) => !p.leftClub)!;
+
+  it('si se va el que organiza la cena show, la cena la toma el manager y se hace igual', () => {
+    let s = resolver(inicio, 'cena_propuesta', org.id, 1); // "Que la organice …"
+    s.club.money += 1000; // que la caja no corte la temporada antes de la noche de la cena
+    expect((s.scheduledEvents ?? []).some((e) => e.defId === 'cena_tarjetas' && e.playerId === org.id)).toBe(true);
+    s = resolver(s, 'quiere_abandonar', org.id, 1); // se va
+    const cena = (s.scheduledEvents ?? []).find((e) => e.defId === 'cena_tarjetas');
+    expect(cena).toBeDefined();
+    expect(cena!.playerId).toBeUndefined();
+    expect(cena!.payload?.manager).toBe(1);
+    expect(s.news.some((n) => n.text.includes('la cena show del club queda en tus manos'))).toBe(true);
+    let guard = 0;
+    while (!s.ledger.some((l) => l.concept.startsWith('Cena show del club (')) && s.phase === 'planning' && s.week <= s.seasonLength) {
+      if (++guard > 8) break;
+      s = jugarFecha(s);
+    }
+    expect(s.ledger.some((l) => l.concept.startsWith('Cena show del club ('))).toBe(true);
+  });
+
+  it('si se va el que debe el préstamo de la moto, la deuda se cuenta en vez de esfumarse', () => {
+    let s = resolver(inicio, 'prestamo_club', org.id, 0); // "Prestarle la plata del club"
+    expect((s.scheduledEvents ?? []).some((e) => e.defId === 'prestamo_saldado')).toBe(true);
+    s = resolver(s, 'quiere_abandonar', org.id, 1);
+    expect((s.scheduledEvents ?? []).some((e) => e.defId.startsWith('prestamo_'))).toBe(false);
+    expect(s.news.some((n) => n.text.includes(`${org.name} se fue del club sin devolver los $70`))).toBe(true);
+  });
+});
+
+describe('las promesas del que se va (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('la vigente se va con él; la que se le rompió queda como rota', () => {
+    const [a, b] = inicio.players.filter((p) => !p.leftClub);
+    let s = structuredClone(inicio);
+    s.promises.push({ playerId: a.id, playerName: a.name, type: 'titularidad', label: `${a.name}: Ser titular`, season: s.seasonNumber });
+    s.promises.push({ playerId: b.id, playerName: b.name, type: 'titularidad', label: `${b.name}: Ser titular`, season: s.seasonNumber, broken: true });
+    s = resolver(s, 'quiere_abandonar', a.id, 1);
+    s = resolver(s, 'quiere_abandonar', b.id, 1);
+    expect(s.promises.some((pr) => pr.playerId === a.id)).toBe(false);
+    expect(s.promises.find((pr) => pr.playerId === b.id)?.broken).toBe(true);
+  });
+});
+
+describe('el que está a prueba se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('el plantel y la ficha dicen cuándo se decide si se queda', () => {
+    const s = resolver(inicio, 'prueba_jugador', '', 0); // "Tomarlo a prueba unas semanas"
+    const nuevo = s.players.find((x) => !inicio.players.some((y) => y.id === x.id))!;
+    const nota = playerNotes(s, nuevo).find((n) => n.text.startsWith('A prueba'));
+    expect(nota?.text).toBe('A prueba: en 3 semanas decidís si se queda.');
+    const t = renderToStaticMarkup(createElement(RosterList, { state: s, players: s.players.filter((p) => !p.leftClub) })).replace(/<[^>]+>/g, '');
+    expect(t).toContain('A prueba: en 3 semanas decidís si se queda.');
+    // Los demás no llevan la nota.
+    const otro = s.players.find((x) => !x.leftClub && x.id !== nuevo.id)!;
+    expect(playerNotes(s, otro).some((n) => n.text.startsWith('A prueba'))).toBe(false);
+  });
+});
+
+describe('el que le debe plata al club se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('la ficha dice cuándo vence el préstamo de la moto', () => {
+    const p = inicio.players.find((x) => !x.leftClub)!;
+    const s = resolver(inicio, 'prestamo_club', p.id, 0); // "Prestarle la plata del club"
+    const nota = playerNotes(s, s.players.find((x) => x.id === p.id)!).find((n) => n.text.includes('$70 de la moto'));
+    expect(nota?.text).toBe('Le debe al club los $70 de la moto: el plazo se cumple en 4 semanas.');
+  });
+});
+
+describe('la multa impaga de la liga se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('el Tablero avisa cuándo llega el segundo mail', () => {
+    const s = resolver(inicio, 'multa_liga', '', 2); // "No pagar"
+    const aviso = watchItems(s).find((w) => w.text.startsWith('La multa de la liga sigue impaga'));
+    expect(aviso?.text).toBe('La multa de la liga sigue impaga ($20): en 2 semanas llega el segundo mail, con el doble.');
+    expect(watchItems(inicio).some((w) => w.text.startsWith('La multa de la liga'))).toBe(false);
+  });
+});
+
+describe('las salidas en una partida guardada antes de la marca (dic 2026)', () => {
+  it('el que se fue sin marca cuenta como ido en la temporada, y la ficha no se rompe', () => {
+    const s = structuredClone(temporadaConBajas());
+    for (const p of s.players) delete p.salida;
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.seFueron.length).toBe(s.players.filter((p) => p.leftClub).length);
+    expect(sal.noSiguieron.length + sal.aPrueba.length).toBe(0);
+    const ido = s.players.find((p) => p.leftClub)!;
+    const t = renderToStaticMarkup(createElement(PlayerProfile, { state: s, playerId: ido.id, onClose: () => {} })).replace(/<[^>]+>/g, '');
+    expect(t).toContain('Se fue del club');
+    expect(t).toContain(`Llegó en la temporada ${ido.joinedSeason}`);
+  });
+});

@@ -93,6 +93,11 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin
   confirmación, como el botón naranja. ¿Está bien, o el cierre se pasa sólo con el mouse?
+- **El tanteo del forfeit** (del #64): el que no junta cinco pierde 20-60
+  (`forfeitScore` en `balance.ts`), el informe y el fixture lo muestran como un partido y
+  la tabla le suma +40 de diferencia al rival (en una partida jugada, Bohemios quedó 3° con
+  +42, 40 de ese forfeit; la diferencia desempata). El reglamento FIBA da 20-0. ¿Se pasa a
+  0-20, o el 20-60 es a propósito?
 
 **Para seguir (anotado en la revisión, sin día todavía):** con pantalla completa, Esc sale
 de la pantalla completa y además es atajo del juego (falta probarlo en el navegador); la
