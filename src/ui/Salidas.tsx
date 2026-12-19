@@ -64,6 +64,18 @@ export function FraseSalidas({ state, marcarMalas = false }: { state: GameState;
   return <>; {unir(p)}.</>;
 }
 
+/** La etiqueta del que ya no está, según cómo se fue (la ficha la pone en rojo). */
+export function etiquetaDeSalida(p: Player): string {
+  return p.salida?.como === 'no_siguio' ? 'No siguió en el club' : p.salida?.como === 'prueba' ? 'No quedó tras la prueba' : 'Se fue del club';
+}
+
+/** Cuándo se fue: "en la pretemporada de la temporada 2", "en la fecha 5 de la temporada 1". Sin la marca (saves viejos), nada. */
+export function cuandoSeFue(p: Player): string | null {
+  if (!p.salida) return null;
+  const { season, week } = p.salida;
+  return week === 0 ? `en la pretemporada de la temporada ${season}` : `en la semana ${week} de la temporada ${season}`;
+}
+
 function Nombres({ players }: { players: Player[] }) {
   return (
     <>

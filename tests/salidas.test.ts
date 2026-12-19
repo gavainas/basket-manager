@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HistoryView } from '../src/ui/HistoryView';
+import { ClubView } from '../src/ui/ClubView';
+import { PlayerProfile } from '../src/ui/PlayerProfile';
 import { createPreseasonNewGame } from '../src/game/preseason';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
@@ -89,5 +94,29 @@ describe('las salidas de la temporada', () => {
     for (const p of s.players) if (p.salida) p.salida.season = s.seasonNumber - 1;
     const sal = salidasDeLaTemporada(s);
     expect(sal.noSiguieron.length + sal.seFueron.length + sal.aPrueba.length).toBe(0);
+  });
+});
+
+describe('las pantallas dicen lo mismo (render)', () => {
+  const inicio = temporadaConBajas();
+  const n = inicio.players.filter((p) => p.leftClub).length;
+  const texto = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
+
+  it('Historia y El club cuentan a los que no siguieron, y no dicen "nadie se fue"', () => {
+    for (const vista of [HistoryView, ClubView]) {
+      const t = texto(createElement(vista as (p: { state: GameState }) => JSX.Element, { state: inicio }));
+      expect(t).toContain(`${n} ${n === 1 ? 'no siguió' : 'no siguieron'} después de la pretemporada`);
+      expect(t).not.toContain('nadie se fue');
+    }
+  });
+
+  it('la ficha del que no siguió no habla en presente', () => {
+    const ido = inicio.players.find((p) => p.leftClub)!;
+    const t = texto(createElement(PlayerProfile, { state: inicio, playerId: ido.id, onClose: () => {} }));
+    expect(t).toContain('No siguió en el club');
+    expect(t).toContain('Ya no está en el club');
+    expect(t).not.toContain('Rol esperado');
+    expect(t).not.toContain('Disponibilidad');
+    expect(t).not.toContain('Cómo viene');
   });
 });
