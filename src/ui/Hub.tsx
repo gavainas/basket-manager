@@ -282,7 +282,7 @@ export function Hub({ state }: { state: GameState }) {
         {jugado ? (
           <div className="tablero-versus">
             <div className="tablero-equipo">{escudo(userClub, 84)}<div><div className="tablero-nombre">{state.club.name}</div></div></div>
-            <div className={`tablero-marcador ${jugado.scoreFor > jugado.scoreAgainst ? 'good' : 'bad'}`}>{jugado.scoreFor} – {jugado.scoreAgainst}</div>
+            <div className={`tablero-marcador ${jugado.scoreFor > jugado.scoreAgainst ? 'good' : 'bad'}`}>{jugado.forfeit ? 'Forfeit' : `${jugado.scoreFor} – ${jugado.scoreAgainst}`}</div>
             <div className="tablero-equipo">{escudo(clubByLegacyId(state.world, jugado.rivalId), 84)}<div><div className="tablero-nombre">{jugado.rivalName}</div></div></div>
           </div>
         ) : rival ? (
@@ -340,7 +340,7 @@ export function Hub({ state }: { state: GameState }) {
           {jugado ? (
             rival ? <>Lo que sigue: <b>{rival.name}</b>{fixture ? `, ${formatDateLong(fixture.date)}` : ''}.</> : <>Cerrá el informe para conocer el siguiente paso de la temporada.</>
           ) : previous ? (
-            <>Venimos de {previous.scoreFor > previous.scoreAgainst ? 'ganarle' : 'perder'} <b className={previous.scoreFor > previous.scoreAgainst ? 'good' : 'bad'}>{previous.scoreFor}–{previous.scoreAgainst}</b> {previous.scoreFor > previous.scoreAgainst ? 'a' : 'con'} {previous.rivalName}{nuestro?.pos != null && <> · <b>{nuestro.pos}°</b> en la tabla</>}{objetivoFrase(state)}</>
+            <>Venimos de {previous.forfeit ? <>perder <b className="bad">por forfeit</b> con</> : <>{previous.scoreFor > previous.scoreAgainst ? 'ganarle' : 'perder'} <b className={previous.scoreFor > previous.scoreAgainst ? 'good' : 'bad'}>{previous.scoreFor}–{previous.scoreAgainst}</b> {previous.scoreFor > previous.scoreAgainst ? 'a' : 'con'}</>} {previous.rivalName}{nuestro?.pos != null && <> · <b>{nuestro.pos}°</b> en la tabla</>}{objetivoFrase(state)}</>
           ) : pasada ? (
             <>La temporada pasada (<span>{pasada.sub}</span>): <b>{pasada.titulo}</b> {pasada.detalle}</>
           ) : (
