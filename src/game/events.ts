@@ -4,6 +4,7 @@ import { contactoQueVuelve, LO_QUE_PIDE, shortName, vueltaDeLaLibreta } from './
 import { affinity } from './relations';
 import { worstPair } from './socialMap';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
+import { marcarSalida } from './timeline';
 import { marketToPlayer, worldToMarket } from '../data/market';
 import { createRecruit } from '../data/recruits';
 import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
@@ -202,7 +203,10 @@ function rivalDeLaFecha(s: GameState): string {
 }
 
 function makeLeave(s: GameState, p: Player, reason: string): void {
-  p.leftClub = true;
+  // Su ficha y la historia del club lo cuentan (dic 2026: el que se iba por un
+  // evento desaparecía sin una línea en ninguna de las dos).
+  marcarSalida(p, s, 'se_fue', `Dejó el club. ${reason}`);
+  logClubEvent(s, 'salida', `${p.name} dejó el club. ${reason}`);
   s.playersLeftCount += 1;
   s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
   s.news.unshift({ week: s.week, text: `${p.name} dejó el club. ${reason}`, tone: 'bad' });
@@ -1954,7 +1958,7 @@ export const EVENTS: EventDef[] = [
         s.news.unshift({ week: s.week, text: `${p.name} pasó la prueba: es parte oficial del plantel.`, tone: 'good' });
         return `${p.name} quedó confirmado. Abrazos en la cancha: uno más para la familia.`;
       }
-      p.leftClub = true;
+      marcarSalida(p, s, 'prueba', 'No quedó después del período de prueba: se fue con un apretón de manos.');
       s.news.unshift({ week: s.week, text: `${p.name} no siguió tras el período de prueba.`, tone: 'neutral' });
       return 'Le agradeciste el esfuerzo, pero no quedó. Se fue con un apretón de manos y sin rencores.';
     },

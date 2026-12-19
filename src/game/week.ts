@@ -19,6 +19,7 @@ import { checkPromises } from './promises';
 import { affinity } from './relations';
 import { secondTeamWeeklyTick } from './secondTeam';
 import { logClubEvent, logPlayerEvent } from './timeline';
+import { marcarSalida } from './timeline';
 import { initialWorldDivisions } from './pyramid';
 import { buildWorld, emptyWorld, syncUserRegistrations } from './world';
 import { Rng } from './rng';
@@ -371,9 +372,8 @@ export function advanceWeek(state: GameState): GameState {
             // ir: menos probable, porque el que está bien igual la piensa.
             (burning && rng.chance(0.15)))
         ) {
-          p.leftClub = true;
+          marcarSalida(p, s, 'se_fue', 'Abandonó el club a mitad de temporada. "Esto ya no es para mí".');
           s.playersLeftCount += 1;
-          logPlayerEvent(p, s.seasonNumber, s.week, 'salida', 'Abandonó el club a mitad de temporada. "Esto ya no es para mí".');
           logClubEvent(s, 'salida', `${p.name} abandonó el club a mitad de temporada.`);
           s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
           s.club.socialClimate = clamp(s.club.socialClimate - 4);

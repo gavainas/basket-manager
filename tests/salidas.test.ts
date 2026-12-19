@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { createPreseasonNewGame } from '../src/game/preseason';
+import { salidasDeLaTemporada } from '../src/game/timeline';
+import type { GameState } from '../src/game/types';
+import { paso } from './jugar';
+
+/*
+ * Las salidas se cuentan igual en todo el juego (dic 2026). El Plantel listaba
+ * "Se fueron del club" con los que no confirmaron en la pretemporada, mientras
+ * El club e Historia decían "nadie se fue esta temporada".
+ */
+
+/** Cierra la pretemporada sin gestionar nada (los que no confirmaron, no siguen). */
+function cerrarSinGestionar(s: GameState): GameState {
+  let guard = 0;
+  while (s.phase === 'preseason') {
+    if (++guard > 12) throw new Error('la pretemporada no cierra nunca');
+    const ps = s.preseason!;
+    if (ps.pendingEvent) {
+      s = paso(s, { type: 'PS_RESOLVE_EVENT', optionIndex: 0 });
+      s = paso(s, { type: 'PS_DISMISS_EVENT_OUTCOME' });
+      continue;
+    }
+    s = ps.week >= ps.totalWeeks ? paso(s, { type: 'PS_CLOSE' }) : paso(s, { type: 'PS_ADVANCE' });
+  }
+  while (s.phase === 'preseasonEnd') s = paso(s, { type: 'START_SEASON' });
+  return s;
+}
+
+/** Una temporada empezada con al menos uno que no siguió. */
+function temporadaConBajas(): GameState {
+  for (let seed = 1; seed < 40; seed++) {
+    const s = cerrarSinGestionar(paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) }));
+    if (s.phase === 'planning' && s.players.some((p) => p.leftClub)) return s;
+  }
+  throw new Error('ninguna semilla dejó a alguien afuera de la pretemporada');
+}
+
+function resolver(s: GameState, defId: string, playerId: string, optionIndex: number): GameState {
+  s = structuredClone(s);
+  s.pendingEvent = { defId, playerId };
+  s = paso(s, { type: 'RESOLVE_EVENT', optionIndex });
+  return paso(s, { type: 'DISMISS_EVENT_OUTCOME' });
+}
+
+describe('las salidas de la temporada', () => {
+  const inicio = temporadaConBajas();
+
+  it('los que no confirmaron en la pretemporada no siguieron, y no cuentan como idos en la temporada', () => {
+    const fuera = inicio.players.filter((p) => p.leftClub);
+    for (const p of fuera) {
+      expect(p.salida).toEqual({ season: inicio.seasonNumber, week: 0, como: 'no_siguio' });
+      expect(p.timeline.some((t) => t.kind === 'salida' && t.week === 0)).toBe(true);
+    }
+    const sal = salidasDeLaTemporada(inicio);
+    expect(sal.noSiguieron.length).toBe(fuera.length);
+    expect(sal.seFueron.length).toBe(0);
+    expect(inicio.playersLeftCount).toBe(0);
+  });
+
+  it('el que se va por un evento cuenta como ido, queda en su ficha y en la historia del club', () => {
+    const p = inicio.players.find((x) => !x.leftClub)!;
+    const s = resolver(inicio, 'quiere_abandonar', p.id, 1); // "Dejarlo ir sin vueltas"
+    const ido = s.players.find((x) => x.id === p.id)!;
+    expect(ido.leftClub).toBe(true);
+    expect(ido.salida?.como).toBe('se_fue');
+    expect(ido.salida?.week).toBe(s.week);
+    expect(ido.timeline.some((t) => t.kind === 'salida')).toBe(true);
+    expect(s.clubTimeline.some((t) => t.kind === 'salida' && t.text.includes(p.name))).toBe(true);
+    const sal = salidasDeLaTemporada(s);
+    // El Plantel, El club e Historia cuentan lo mismo que la comisión.
+    expect(sal.seFueron.map((x) => x.id)).toEqual([p.id]);
+    expect(sal.seFueron.length).toBe(s.playersLeftCount);
+  });
+
+  it('el que vino a prueba y no quedó se cuenta aparte, sin sumar a los idos', () => {
+    let s = resolver(inicio, 'prueba_jugador', '', 0); // "Tomarlo a prueba unas semanas"
+    const nuevo = s.players.find((x) => !inicio.players.some((y) => y.id === x.id))!;
+    expect(nuevo).toBeDefined();
+    s = resolver(s, 'prueba_veredicto', nuevo.id, 1); // "Agradecerle y soltarlo"
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.aPrueba.map((x) => x.id)).toEqual([nuevo.id]);
+    expect(sal.seFueron.length).toBe(0);
+    expect(s.playersLeftCount).toBe(0);
+  });
+
+  it('las salidas de una temporada pasada no se cuentan en la nueva', () => {
+    const s = structuredClone(inicio);
+    for (const p of s.players) if (p.salida) p.salida.season = s.seasonNumber - 1;
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.noSiguieron.length + sal.seFueron.length + sal.aPrueba.length).toBe(0);
+  });
+});

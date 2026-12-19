@@ -34,6 +34,7 @@ import { buildCoachMarket } from './coach';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
+import { marcarSalida } from './timeline';
 import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
@@ -1487,7 +1488,14 @@ export function closePreseason(state: GameState): GameState {
     if (player.leftClub) continue;
     const st = p.continuity[player.id];
     if (st !== 'confirmado') {
-      player.leftClub = true;
+      marcarSalida(
+        player,
+        s,
+        'no_siguio',
+        st === 'retirado'
+          ? `Colgó las zapatillas antes de la temporada ${s.seasonNumber}.`
+          : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`
+      );
       lostEntries.push({ id: player.id, label: `${player.name} (${CONTINUITY_LABELS[st].label.toLowerCase()})` });
     }
   }

@@ -407,7 +407,12 @@ export function PlayerProfile({ state, playerId, onClose }: Props) {
   const fee = feeChip(p);
   const absentThisWeek = state.callUp.some((c) => c.playerId === p.id && c.status === 'ausente');
   const estados = [
-    p.leftClub ? { cls: 'bad', label: 'Se fue del club' } : null,
+    p.leftClub
+      ? {
+          cls: 'bad',
+          label: p.salida?.como === 'no_siguio' ? 'No siguió en el club' : p.salida?.como === 'prueba' ? 'No quedó tras la prueba' : 'Se fue del club',
+        }
+      : null,
     status,
     absentThisWeek ? { cls: 'warn', label: 'Faltó esta semana' } : null,
     fee,
