@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { watchItems } from '../src/ui/watch';
 import { playerNotes } from '../src/game/humanState';
 import { RosterList } from '../src/ui/RosterList';
 import { createElement } from 'react';
@@ -193,5 +194,16 @@ describe('el que le debe plata al club se ve (dic 2026)', () => {
     const s = resolver(inicio, 'prestamo_club', p.id, 0); // "Prestarle la plata del club"
     const nota = playerNotes(s, s.players.find((x) => x.id === p.id)!).find((n) => n.text.includes('$70 de la moto'));
     expect(nota?.text).toBe('Le debe al club los $70 de la moto: el plazo se cumple en 4 semanas.');
+  });
+});
+
+describe('la multa impaga de la liga se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('el Tablero avisa cuándo llega el segundo mail', () => {
+    const s = resolver(inicio, 'multa_liga', '', 2); // "No pagar"
+    const aviso = watchItems(s).find((w) => w.text.startsWith('La multa de la liga sigue impaga'));
+    expect(aviso?.text).toBe('La multa de la liga sigue impaga ($20): en 2 semanas llega el segundo mail, con el doble.');
+    expect(watchItems(inicio).some((w) => w.text.startsWith('La multa de la liga'))).toBe(false);
   });
 });
