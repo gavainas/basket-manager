@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El que está a prueba se ve (19/12/2026)**: al tomar a un jugador "a prueba unas semanas", el evento decía "En unas semanas vas a tener que decidir si se queda", y después nada lo distinguía en el plantel (sólo la cita de su ficha). Ahora el Plantel y la ficha dicen "A prueba: en 3 semanas decidís si se queda." (cuenta las semanas hasta el veredicto, que ya estaba agendado). Test en `tests/salidas.test.ts`; visto en el navegador.
+
 - **La promesa al que se fue no queda "Rota" (19/12/2026)**: si un jugador con una promesa vigente (titularidad, minutos, beca) se iba a mitad de temporada, "Lo que les prometimos" en El club la mostraba "Rota" el resto del año, aunque el motor no la había roto (ya no la evaluaba). Era lo mismo que se había arreglado para los que no siguen en la pretemporada. Ahora la promesa vigente se va con él; la que sí se le rompió queda, porque es lo que pasó. Test en `tests/salidas.test.ts`.
 
 - **"Plantel corto" dice la cuenta de verdad (19/12/2026)**: al cerrar la lista con 8 o 9, "Cómo arrancamos" avisaba "Plantel corto: dos lesiones y quedás al borde del forfeit", igual con 9 (dos bajas dejan siete) que con 8. Ahora: "Plantel corto: con 8, cuatro bajas en la misma fecha (faltas o lesiones) y no hay cinco para jugar." Test en `tests/pretemporada.test.ts`.

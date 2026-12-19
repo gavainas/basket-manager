@@ -87,6 +87,24 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
     });
   }
 
+  // A prueba (dic 2026): el evento decía "en unas semanas vas a tener que
+  // decidir si se queda", y después nada en el plantel lo distinguía de los
+  // demás. Se dice cuándo llega el veredicto, como cualquier otra cuenta.
+  const prueba = (state.scheduledEvents ?? []).find(
+    (e) => e.defId === 'prueba_veredicto' && e.playerId === p.id && e.season === state.seasonNumber
+  );
+  if (prueba) {
+    const faltan = prueba.week - state.week;
+    notes.push({
+      kind: 'agenda',
+      text:
+        faltan <= 0
+          ? 'A prueba: esta semana decidís si se queda.'
+          : `A prueba: en ${faltan === 1 ? 'una semana' : `${faltan} semanas`} decidís si se queda.`,
+      tone: 'neutral',
+    });
+  }
+
   const broken = promises.find((pr) => pr.broken);
   if (broken) {
     notes.push({ kind: 'social', text: 'Le rompiste una promesa: de eso no se olvida.', tone: 'bad' });

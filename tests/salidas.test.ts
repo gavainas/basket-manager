@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { playerNotes } from '../src/game/humanState';
+import { RosterList } from '../src/ui/RosterList';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HistoryView } from '../src/ui/HistoryView';
@@ -164,5 +166,21 @@ describe('las promesas del que se va (dic 2026)', () => {
     s = resolver(s, 'quiere_abandonar', b.id, 1);
     expect(s.promises.some((pr) => pr.playerId === a.id)).toBe(false);
     expect(s.promises.find((pr) => pr.playerId === b.id)?.broken).toBe(true);
+  });
+});
+
+describe('el que está a prueba se ve (dic 2026)', () => {
+  const inicio = temporadaConBajas();
+
+  it('el plantel y la ficha dicen cuándo se decide si se queda', () => {
+    const s = resolver(inicio, 'prueba_jugador', '', 0); // "Tomarlo a prueba unas semanas"
+    const nuevo = s.players.find((x) => !inicio.players.some((y) => y.id === x.id))!;
+    const nota = playerNotes(s, nuevo).find((n) => n.text.startsWith('A prueba'));
+    expect(nota?.text).toBe('A prueba: en 3 semanas decidís si se queda.');
+    const t = renderToStaticMarkup(createElement(RosterList, { state: s, players: s.players.filter((p) => !p.leftClub) })).replace(/<[^>]+>/g, '');
+    expect(t).toContain('A prueba: en 3 semanas decidís si se queda.');
+    // Los demás no llevan la nota.
+    const otro = s.players.find((x) => !x.leftClub && x.id !== nuevo.id)!;
+    expect(playerNotes(s, otro).some((n) => n.text.startsWith('A prueba'))).toBe(false);
   });
 });
