@@ -52,9 +52,9 @@ y todo cambio de regla del motor o de la economía declarado en el PR con su med
 
 | Día | Tarea |
 |---|---|
-| Lun 21 | **Carrera jugada por la interfaz sobre la rama combinada**: fundación, libreta, primera temporada y pretemporada de la T2 a 1280×720 y 1920×1080. Arreglar lo que se rompa o se contradiga (sin cambiar reglas) |
+| Lun 21 | **Carrera jugada por la interfaz, de la T2 en adelante**: la revisión del 20/12 jugó fundación, libreta, T1 y T2 con un bot (y de ahí salieron la comisión de la T1 y la caja justa); falta mirarla a mano a 1280×720: el mercado de verdad de la T2, el verano y la T3. Arreglar lo que se rompa o se contradiga (sin cambiar reglas) |
 | Mar 22 | **Sim de la Partida directa con eventos**: `npm run sim` no juega eventos ni acciones; medir con el manager mínimo de la carrera larga (sin becas) una temporada de Partida directa con eventos, y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. (La medición de la caja de la carrera larga que estaba para hoy la hizo la revisión del 20/12.) |
-| Mié 23 | **P1-15 / textos**: invariante en el fuzz de que ninguna pantalla muestra dos apellidos iguales sin desambiguar después de dos veranos de pases (ya lo cumple el plantel; falta mirar rivales y rankings) |
+| Mié 23 | **Lo que Gabi haya contestado**: si llegó respuesta a alguna pregunta de abajo (la beca para siempre, "La comisión pide explicaciones" en la Carrera T1, D-04), hacer la que destrabe, con su test. Si no llegó ninguna, adelantar el jueves |
 | Jue 24 | **Libre / errores**: jugar Partida directa hasta la T3 buscando incoherencias medibles, como el 18/12 |
 | Vie 25 | Feriado: sin tarea |
 | Sáb 26 | **P2-02** (tokens de `styles.css`) sólo si no apareció nada mejor: capturas idénticas antes y después |
