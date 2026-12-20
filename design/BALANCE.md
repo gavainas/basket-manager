@@ -460,6 +460,15 @@ cancha de $120 en vez de $165 (medida para todos los clubes del harness, que en 
 son todos de la T1) lo baja a 38% sin gestión, 30% con rifa y 3% con rifa y sponsor. El
 club en marcha, con gestión mínima, quiebra 0 de 60.
 
+*Comprobado el 20/12/2026* (después de encontrar que la carrera larga quebraba por un sesgo
+del harness): esta medición **no** está inflada por los eventos. El harness los resuelve con
+la primera opción, y en 14 de los 57 eventos la primera es paga (una ronda, el vestuario,
+la clínica). Con la primera opción gratis de cada evento, 60 carreras sobre la combinación
+de #59–#64 dan lo mismo dentro del ruido: sin gestión 45 → 50 de 59 se retiran, con rifa
+49 → 47, con rifa y sponsor 8 → 10; y 28 de 59 caen en la fecha 3 en los dos casos. La
+quiebra de la T1 de la Carrera es estructural (caja en $0 y margen semanal finito), no del
+manager del harness.
+
 ### La libreta trae de todos los puestos (dic 2026)
 
 El motor resta `positionMissingPenalty` (5,5%) por cada posición natural que el quinteto

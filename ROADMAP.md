@@ -81,6 +81,10 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 - **La caja de la primera temporada de la Carrera** (la más urgente; el detalle y las
   perillas medidas están en "Decisiones que están en la cancha de Gabi", más abajo). Medido
   de nuevo el 13/12 con la libreta nueva: se retiran por caja 48 de 59 clubes sin gestión.
+  Comprobado el 20/12 que no es un sesgo del harness (eligiendo la opción gratis de cada
+  evento da lo mismo: 50 de 59) y que pasa jugando por la interfaz: tres Carreras sin
+  gestión se retiraron entre la fecha 2 y la 6. Desde el #65 el cierre de la lista al menos
+  avisa cuando la caja arranca justa.
 - **D-03 → P0-11, P0-13 y P0-15**: ¿el "día" del jugador entra en la fuerza o sale de la UI?
   Es la que más backlog destraba (tres P0).
 - **D-05 → P0-04** (liberar jugador): ¿tope de plantel 14, 15 (el de "Reclutar") o sin tope?
