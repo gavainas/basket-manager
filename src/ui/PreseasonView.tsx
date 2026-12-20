@@ -1370,8 +1370,10 @@ function NegotiationModal({ state, dispatch }: Props) {
             {contacto ? mp.porQue : mp.knowledgeSource}
             <br />
             {feeAttitudeLabel(mp)}.{' '}
+            {/* Al contacto de la libreta ya se le dijo arriba "No hay pase ni
+                contrato": repetir "Un favor no tiene pase" sobraba (dic 2026). */}
             {contacto
-              ? 'Un favor no tiene pase.'
+              ? null
               : mp.signingCost > 0
                 ? `El pase cuesta $${mp.signingCost}.`
                 : 'El pase es libre.'}

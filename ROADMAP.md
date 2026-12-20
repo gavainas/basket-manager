@@ -118,6 +118,14 @@ llegada en la ficha en su semana (`actions.ts`, que el #59 toca). Pregunta chica
 Gabi: el que "solo llega a los partidos de 22:00", ¿llega tarde a uno de las 23:00? Hoy
 sí (la Liga del Centro juega 21:30 y 23:00 y lo avisa en los dos horarios).
 
+**Bloque del 16/12 (PR #61, no repite nada del #59 ni del #60):** el partido en vivo jugado
+por la interfaz de 1280×720 a 1920×1080 (el 4° cuarto ya no se da por terminado antes que
+el reloj, marcador quieto, caras sin pisarse con una incidencia, el relato avisa que hay
+más abajo) y las animaciones de P1-14 que faltaban (entrada en un cambio, triple, tensión
+de reloj, pitazo final). Observación para Gabi (arte, no se tocó): en Barlow la tilde de
+la "í" casi no se distingue del punto a 13–18 px ("Pagaría", "día", "Pívot" se leen sin
+tilde); si molesta, es cambiar o ajustar la fuente del texto corrido.
+
 **Después, en orden:** lo que destraben las decisiones de arriba (P0-11 primero); P1-13 si
 no baja a P2; P1-10 (escenas en `image-set()`); arte definitivo (Etapa 5) y armado para Steam.
 

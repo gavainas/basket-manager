@@ -199,7 +199,15 @@ export function Hub({ state }: { state: GameState }) {
     ? [...state.history].reverse().find(m => m.week < state.week)
     : state.lastMatch;
   const pasada = temporadaPasada(state);
-  const action = ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
+  // Con el pitazo final y el informe sin abrir, el botón decía "Volver al
+  // partido" y bajo los nombres seguía el récord de antes (0-0) mientras la
+  // barra ya contaba el resultado (1-0) (dic 2026). Mientras el reloj cuenta
+  // los últimos minutos el motor ya lo cerró, pero en pantalla no terminó:
+  // se espera al reloj, como en el partido.
+  const terminado = state.phase === 'match' && !!state.live?.finished && !reloj;
+  const action = terminado
+    ? ['Ver el informe del partido', 'Terminó el partido: el informe cierra la fecha.']
+    : ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
   const nuestro = enLaTabla(state, 'club');
   const suyo = rival ? enLaTabla(state, rival.id) : null;
   const liga = categoria(state);
@@ -265,7 +273,7 @@ export function Hub({ state }: { state: GameState }) {
       <section className="tablero-hero v1-hero" aria-label="El partido">
         <div className="v1-eyebrow">
           {/* Con el pitazo final y el informe sin abrir, el partido ya no está "en curso" (dic 2026). */}
-          {score ? (state.live?.finished ? 'El partido de hoy · terminó' : 'Partido en curso') : jugado ? 'El partido de hoy' : 'La próxima fecha'}
+          {score ? (terminado ? 'El partido de hoy · terminó' : 'Partido en curso') : jugado ? 'El partido de hoy' : 'La próxima fecha'}
           {' · '}<b>{jugado && cruce ? cruce.etapa : etapaProxima ?? weekLabel(jugado ? state.week : upcomingWeek, state.seasonLength).replace('Semana', 'Fecha')}</b>
           {liga && <> · {liga}</>}
         </div>
@@ -283,15 +291,15 @@ export function Hub({ state }: { state: GameState }) {
               {escudo(userClub, 84)}
               <div>
                 <div className="tablero-nombre">{state.club.name}</div>
-                {nuestro && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
+                {nuestro && !terminado && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
               </div>
             </div>
-            {score ? <div className="tablero-marcador">{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
+            {score ? <div className={`tablero-marcador${terminado ? (score.f > score.a ? ' good' : ' bad') : ''}`}>{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
             <div className="tablero-equipo">
               {escudo(rivalClub, 84)}
               <div>
                 <div className="tablero-nombre"><RivalLink id={rival.id}>{rival.name}</RivalLink></div>
-                {suyo && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
+                {suyo && !terminado && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
               </div>
             </div>
           </div>
@@ -343,7 +351,7 @@ export function Hub({ state }: { state: GameState }) {
 
       <aside className="tablero-semana v1-planilla" aria-label="Esta semana">
         <i className="v1-cinta a" /><i className="v1-cinta b" />
-        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : state.phase === 'match' && state.live?.finished ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
+        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : terminado ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
         {warnings.length === 0 ? (
           /* "Nada urgente", no "nadie con problemas": el radar avisa desde la segunda
              semana de deuda y el Plantel ya marca al que debe una (nov 2026). */

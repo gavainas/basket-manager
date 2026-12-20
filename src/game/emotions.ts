@@ -178,11 +178,23 @@ function moodText(
     }
     return options[start]; // pool agotado: alguien va a repetir, y está bien
   };
+  // "Conmigo adentro ganábamos por veinte" no se dice después de ganar por
+  // 22 (dic 2026: semifinal 78-56), ni "perdimos por poco" después de perder
+  // por 20. Con un resultado amplio, fuera las frases que lo achican (si
+  // queda alguna).
+  const noVaConElMargen = ctx.won ? (ctx.margin >= 12 ? ACHICAN_LA_VICTORIA : null) : ctx.margin >= 10 ? ACHICAN_LA_DERROTA : null;
+  const alMargen = (options: string[]) => {
+    if (!noVaConElMargen) return options;
+    const quedan = options.filter((o) => !noVaConElMargen.test(o));
+    return quedan.length > 0 ? quedan : options;
+  };
   const voiced = (pools: VoicePools, generic: string[]) =>
     pickVoiced(
       personality,
-      ctx.finDeTemporada ? { ...pools, [personality]: sinProximo(pools[personality] ?? []) } : pools,
-      sinProximo(generic),
+      ctx.finDeTemporada || noVaConElMargen
+        ? { ...pools, [personality]: alMargen(sinProximo(pools[personality] ?? [])) }
+        : pools,
+      alMargen(sinProximo(generic)),
       seed,
       used
     );
@@ -455,6 +467,10 @@ const SOLO_SIN_MINUTOS = new Set<string>([
   '"Perdimos. Yo miré. Podría haber mirado desde casa, con mate."',
 ]);
 
+/** Las quejas que achican un resultado amplio ("ganábamos por veinte" tras ganar por 22, "perdimos por poco" tras perder por 20). */
+const ACHICAN_LA_VICTORIA = /ganábamos por veinte/;
+const ACHICAN_LA_DERROTA = /por poco/;
+
 const MOLESTO_GANANDO: VoicePools = {
   competitivo: [
     '"Ganamos, sí. Yo no gané nada: no jugué."',
@@ -466,7 +482,8 @@ const MOLESTO_GANANDO: VoicePools = {
   ],
   protagonista: [
     '"Con este equipo, y conmigo adentro, ganábamos por veinte. Que quede dicho."',
-    '"Bien los muchachos. Igual el partido lo daba vuelta yo en tres minutos."',
+    // "Lo daba vuelta" es de un partido perdido; ganando, se liquida.
+    '"Bien los muchachos. Igual el partido lo liquidaba yo en tres minutos."',
   ],
   leal: [
     '"Yo banco igual, sabés que sí. Pero mirar de afuera duele, no te voy a mentir."',
