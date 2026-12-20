@@ -243,3 +243,27 @@ describe('las cuatro faltas dicen cuánto falta (dic 2026)', () => {
     expect(vistos[2]).toBeGreaterThan(0);
   });
 });
+
+/**
+ * El relato avisaba "si vuelve a protestar es la segunda técnica, y afuera",
+ * pero nadie contaba las técnicas del partido: la técnica que quedaba
+ * pendiente ("Usar la bronca", un riesgo del descanso) o una incidencia nueva
+ * le daban "la primera" otra vez al mismo, y seguía en cancha (dic 2026).
+ */
+describe('dos técnicas en el mismo partido son la expulsión (dic 2026)', () => {
+  it('con una técnica hoy, la que se cumple después lo deja afuera', async () => {
+    const { partidaNueva, paso, resolverEventos } = await import('./jugar');
+    let s = resolverEventos(partidaNueva(5));
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    s = paso(s, { type: 'START_MATCH' });
+    expect(s.phase).toBe('match');
+    const live = s.live!;
+    const id = live.onCourt[0];
+    s = { ...s, live: { ...live, pendingIncident: null, tecnicasHoy: [id], riesgos: [{ playerId: id, kind: 'tecnica', chance: 1 }] } };
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    expect((s.live!.expulsados ?? []).map((e) => e.playerId)).toContain(id);
+    expect(s.live!.onCourt).not.toContain(id);
+  });
+});

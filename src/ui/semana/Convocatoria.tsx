@@ -318,6 +318,12 @@ export function CallUpPanel({ state, dispatch }: Props) {
               <b className="bad">Sólo {availableCount} disponibles: no llega a 5.</b> Si se juega así, se pierde por forfeit.
             </p>
           )}
+          {/* La multa que votó la asamblea de delegados (dic 2026). */}
+          {availableCount >= 5 && availableCount <= 6 && state.multaConSeis === state.seasonNumber && (
+            <p className="v1-frase sem-alerta">
+              <b className="bad">Planilla con {availableCount === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${BALANCE.economy.multaConSeis}).
+            </p>
+          )}
           {/* Lo que dejaron tus decisiones va antes que la tira de días (dic
               2026): con la fila de pie pegada al pie, a 1280x720 y 1366x768 la
               crónica caía debajo de los jugadores y la respuesta a lo que

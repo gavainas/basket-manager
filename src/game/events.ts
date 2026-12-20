@@ -10,10 +10,10 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { apodoOApellido, conjuncionY, listaY, pesos } from './nombres';
+import { apodoOApellido, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById } from './moments';
 import { PERSONAJES } from './personajes';
-import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
+import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 import { deSponsor, sponsorEnFrase } from './sponsors';
@@ -462,7 +462,7 @@ export const EVENTS: EventDef[] = [
     resolve: (s, ev, opt, rng) => {
       const inviter = byId(s, ev.playerId);
       if (opt === 0) {
-        const friend = createRecruit(rng, { minTechnique: 60, maxTechnique: 80, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+        const friend = createRecruit(rng, { minTechnique: 60, maxTechnique: 80, season: s.seasonNumber, taken: nombresEnUso(s) });
         friend.description = `Amigo de ${inviter.name}. Se nota que jugó en serio, falta ver si se engancha con el grupo.`;
         // No entra al plantel: queda a prueba, entrena una semana y recién ahí decidís.
         s.trialCandidate = {
@@ -952,7 +952,7 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const kid = createRecruit(rng, { minTechnique: 35, maxTechnique: 52, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+        const kid = createRecruit(rng, { minTechnique: 35, maxTechnique: 52, season: s.seasonNumber, taken: nombresEnUso(s) });
         kid.age = 19;
         kid.description = 'El sobrino del vecino. Le falta juego, pero corre todo y no falta nunca.';
         kid.commitment = rng.int(75, 95);
@@ -1396,9 +1396,9 @@ export const EVENTS: EventDef[] = [
       if (celoso) {
         celoso.motivation = clamp(celoso.motivation - 6);
         upset(celoso);
-        return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
+        return `"La última la tira ${apodoOApellido(figura.name)}, siempre." ${figura.name} asintió como si ya lo supiera. ${celoso.name}, que también la quiere, juntó sus cosas sin saludar.`;
       }
-      return `"La última la tira ${figura.name}, siempre." ${apodoOApellido(figura.name)} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
+      return `"La última la tira ${apodoOApellido(figura.name)}, siempre." ${figura.name} asintió como si ya lo supiera, y nadie discutió: en el cierre, la pelota ya tiene dueño.`;
     },
   },
 
@@ -1956,7 +1956,7 @@ export const EVENTS: EventDef[] = [
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
-        const tryout = createRecruit(rng, { minTechnique: 55, maxTechnique: 78, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+        const tryout = createRecruit(rng, { minTechnique: 55, maxTechnique: 78, season: s.seasonNumber, taken: nombresEnUso(s) });
         tryout.description = 'A prueba en el club. Todavía se está ganando un lugar.';
         s.players.push(tryout);
         anotarLlegada(s, tryout, `Llegó ${tryout.name} (${tryout.position}) a prueba por unas semanas.`);
@@ -2003,8 +2003,10 @@ export const EVENTS: EventDef[] = [
     id: 'prestamo_club',
     title: 'Un jugador pide una mano',
     weight: 5,
-    // La devolución llega a las cuatro semanas y no cruza el verano.
-    canFire: (s) => s.club.money >= 90 && s.week <= s.seasonLength - 4 && actives(s).some((p) => p.commitment >= 55),
+    // La devolución llega a las cuatro semanas y no cruza el verano; y si pide
+    // más tiempo, la trae antes del cierre (dic 2026: pedido en la fecha 5,
+    // el "más tiempo" vencía en la 12 y los $70 se perdían sin decirlo).
+    canFire: (s) => s.club.money >= 90 && s.week <= s.seasonLength - 5 && actives(s).some((p) => p.commitment >= 55),
     pickTargets: (s, rng) => {
       const cands = actives(s).filter((p) => p.commitment >= 55);
       return cands.length ? { playerId: rng.pick(cands).id } : null;
@@ -2083,7 +2085,7 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 6);
         p.commitment = clamp(p.commitment + 3);
         // "Más tiempo" era la plata perdida sin decirlo (dic 2026): ahora la trae.
-        chain(s, 3, { defId: 'prestamo_tarde', playerId: p.id });
+        chain(s, Math.max(1, Math.min(3, s.seasonLength - s.week)), { defId: 'prestamo_tarde', playerId: p.id });
         return `Le diste aire sin hacerlo sentir mal. ${p.name} no se lo va a olvidar: "Sos un fenómeno".`;
       }
       if (opt === 1) {
@@ -2297,7 +2299,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (delegado de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2352,7 +2354,7 @@ export const EVENTS: EventDef[] = [
     weight: 5,
     canFire: (s) => {
       const r = rivalDeLaSemana(s);
-      if (!r || s.week % 2 === 1) return false; // esta semana somos visitantes
+      if (!r || somosLocales(s.world, s.week)) return false; // de local no se nos llueve la de ellos
       const rasgos = r.lore?.rasgos ?? [];
       return rasgos.includes('cancha_abierta') || rasgos.includes('agua_fria') || s.weekMoment?.id === 'tormenta';
     },
@@ -2458,8 +2460,12 @@ export const EVENTS: EventDef[] = [
         return `${p.name} le contestó solo: "Gracias, pero acá estoy bien". Lo contó en el grupo con captura y todo.`;
       }
       makeLeave(s, p, `Se fue a ${r.rival.name}: el DT de ellos le ofreció la ficha y los cuarenta minutos.`);
+      p.seFueA = r.rival.name;
       s.club.sportPrestige = clamp(s.club.sportPrestige - 3);
-      return `${p.name} se fue a ${r.rival.name} y lo vas a tener enfrente. Lo avisó por el grupo, con un "gracias por todo" que nadie contestó.`;
+      // Los planteles del mundo se rearman en el verano: el año que viene juega
+      // ahí (world.ts), no esta temporada (dic 2026: decía "lo vas a tener
+      // enfrente" y en el verano se iba a un club al azar, o a ninguno).
+      return `${p.name} se fue a ${r.rival.name}: desde la temporada que viene lo vas a tener enfrente. Lo avisó por el grupo, con un "gracias por todo" que nadie contestó.`;
     },
   },
   {
@@ -2510,7 +2516,8 @@ export const EVENTS: EventDef[] = [
           partes.push('Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche.');
         } else {
           s.club.organization = clamp(s.club.organization + 2);
-          partes.push(`Desde la fecha que viene, planilla con seis es multa.${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
+          s.multaConSeis = s.seasonNumber;
+          partes.push(`Desde la fecha que viene, planilla con seis es multa ($${BALANCE.economy.multaConSeis}).${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
         }
       }
       logClubEvent(s, 'hito', `Asamblea de delegados: ${partes[0]}`);
@@ -2523,7 +2530,9 @@ export const EVENTS: EventDef[] = [
     weight: 6,
     canFire: (s) => {
       const m = s.lastMatch;
-      if (!m || m.forfeit || m.week % 2 === 1) return false; // la fecha pasada fuimos visitantes
+      // La cantina es la de ellos: la fecha pasada tuvimos que ser visitantes
+      // (y de esta temporada, que el fixture viejo ya no está).
+      if (!m || m.forfeit || m.week >= s.week || somosLocales(s.world, m.week)) return false;
       const rasgos = loreOf(m.rivalName)?.rasgos ?? [];
       return rasgos.includes('cantina') || rasgos.includes('tercer_tiempo');
     },
@@ -2639,7 +2648,7 @@ export const EVENTS: EventDef[] = [
     },
     options: (s) => [
       { label: '"Hoy ni una palabra con el juez"', hint: 'Se guarda la bronca; no es gratis' },
-      { label: 'Que juegue como siempre', hint: 'Con este juez, la técnica sale fácil' },
+      { label: 'Que juegue como siempre', hint: refereeOfWeek(s).name.startsWith('la ') ? 'Con esta jueza, la técnica sale fácil' : 'Con este juez, la técnica sale fácil' },
       { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'A veces afloja el clima; a veces se nota demasiado' },
     ],
     resolve: (s, ev, opt, rng) => {
@@ -2754,25 +2763,38 @@ export const EVENTS: EventDef[] = [
     canFire: (s) => !!s.sponsor && actives(s).length < 15,
     text: (s) =>
       `El dueño ${deSponsor(s.sponsor!.name)} manda un mensaje con foto: "Mi hijo tiene veinte años, mide uno noventa y juega más o menos. ¿Lo pueden probar? Es por los pibes, no por la plata". La plata, igual, la pone él.`,
-    options: () => [
-      { label: 'Sumarlo al plantel', hint: 'El sponsor pone más; alguno cuenta minutos' },
+    options: (s) => [
+      {
+        label: 'Sumarlo al plantel',
+        hint:
+          (s.sponsor?.weekly ?? 0) >= BALANCE.economy.sponsorMaxWeekly
+            ? 'El aporte ya está en el tope: queda contento; alguno cuenta minutos'
+            : 'El sponsor pone más; alguno cuenta minutos',
+      },
       { label: 'Que entrene con el grupo, sin ficha', hint: 'Queda bien con todos y no compromete nada' },
       { label: 'Decir que no', hint: 'El sponsor puede tomárselo a mal' },
     ],
     resolve: (s, _ev, opt, rng) => {
       const sp = s.sponsor!;
       if (opt === 0) {
-        const kid = createRecruit(rng, { minTechnique: 30, maxTechnique: 46, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+        const kid = createRecruit(rng, { minTechnique: 30, maxTechnique: 46, season: s.seasonNumber, taken: nombresEnUso(s) });
         kid.age = 20;
         kid.height = 190;
         kid.description = `El hijo del dueño ${deSponsor(sp.name)}. Juega más o menos, como dijo el padre, y nunca falta.`;
         kid.commitment = rng.int(70, 90);
         s.players.push(kid);
         anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el hijo del dueño ${deSponsor(sp.name)}.`);
+        const antes = sp.weekly;
         sp.weekly = Math.min(BALANCE.economy.sponsorMaxWeekly, sp.weekly + 15);
         for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== kid.id)) p.motivation = clamp(p.motivation - 2);
-        s.news.unshift({ week: s.week, text: `Se sumó ${kid.name}, el hijo del sponsor. ${sp.name} subió el aporte a $${sp.weekly} por semana.`, tone: 'good' });
-        return `${kid.name} llegó con championes nuevos y el padre en la tribuna. El aporte sube a $${sp.weekly} por semana, y algún protagonista ya preguntó si "el pibe" va a jugar.`;
+        // Con el aporte en el tope no sube nada, y el texto decía que sí (dic 2026).
+        const subio = sp.weekly > antes;
+        s.news.unshift({
+          week: s.week,
+          text: `Se sumó ${kid.name}, el hijo del sponsor. ${subio ? `${sp.name} subió el aporte a $${sp.weekly} por semana.` : `${sp.name} ya ponía lo más que pone: el aporte sigue en $${sp.weekly}.`}`,
+          tone: 'good',
+        });
+        return `${kid.name} llegó con championes nuevos y el padre en la tribuna. ${subio ? `El aporte sube a $${sp.weekly} por semana` : `El aporte ya estaba en el tope ($${sp.weekly}) y no sube, pero el padre quedó chocho`}, y algún protagonista ya preguntó si "el pibe" va a jugar.`;
       }
       if (opt === 1) {
         s.club.socialClimate = clamp(s.club.socialClimate + 1);
@@ -2843,7 +2865,7 @@ export const EVENTS: EventDef[] = [
     weight: 5,
     canFire: (s) => {
       const r = rivalDeLaSemana(s);
-      return !!r && s.week % 2 === 1 && s.club.organization < 65; // esta semana somos locales
+      return !!r && somosLocales(s.world, s.week) && s.club.organization < 65; // el acto es en nuestro gimnasio
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2895,7 +2917,10 @@ export const EVENTS: EventDef[] = [
     id: 'multa_liga',
     title: 'Mail del secretario de la liga',
     weight: 6,
-    canFire: (s) => s.club.organization < 50 && !!s.lastMatch && !s.lastMatch.forfeit,
+    // "La multa no se olvida: crece": el segundo mail llega a las dos semanas,
+    // y tiene que llegar antes del cierre. Una multa impaga en la fecha 8 se
+    // perdía en el verano (dic 2026).
+    canFire: (s) => s.club.organization < 50 && !!s.lastMatch && !s.lastMatch.forfeit && s.week <= s.seasonLength - 2,
     text: (s) =>
       `Llega un mail de ${SECRETARIO_LIGA}, secretario de la liga: multa de $20 por entregar la planilla fuera de hora en el partido con ${s.lastMatch!.rivalName}. "Tercer aviso", dice, aunque es el primero que ves.`,
     options: () => [

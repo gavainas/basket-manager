@@ -133,7 +133,10 @@ export function sugerenciaTranquila(state: GameState): string {
   if (entrenar && asado) return ' Buen momento para entrenar o hacer un asado.';
   if (entrenar) return ' Buen momento para entrenar; para el asado todavía no alcanza la caja.';
   if (asado) return ' Buen momento para hacer un asado.';
-  return ' La caja no da para entrenar ni para el asado: buscar sponsor no cuesta nada.';
+  // Con un sponsor activo la acción está bloqueada (dic 2026: lo sugería igual).
+  if (getAction('sponsor').available(state).ok) return ' La caja no da para entrenar ni para el asado: buscar sponsor no cuesta nada.';
+  if (getAction('collect').available(state).ok) return ' La caja no da para entrenar ni para el asado: pasar la gorra entre los que deben no cuesta nada.';
+  return ' La caja no da para entrenar ni para el asado: esta semana, a cuidar cada peso.';
 }
 
 function diasParaElPartido(state: GameState): number {

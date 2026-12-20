@@ -278,8 +278,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       spend(s, 'Premios de la rifa relámpago', 25);
       const income = Math.round(rng.int(80, 200) * (0.7 + (s.club.socialPrestige / 100) * 0.6));
       earn(s, 'Rifa relámpago de pretemporada', income);
-      log(s, `La rifa relámpago dejó $${income}.`);
-      return `El barrio respondió: la rifa dejó $${income} limpios para la inscripción.`;
+      // "Limpios" es después de los premios (dic 2026: decía el bruto).
+      const limpio = income - 25;
+      log(s, `La rifa relámpago recaudó $${income}: $${limpio} limpios después de los premios.`);
+      return limpio > 0
+        ? `El barrio respondió: la rifa recaudó $${income} y dejó $${limpio} limpios para la inscripción, después de los $25 de premios.`
+        : `La rifa recaudó $${income}: apenas cubrió los $25 de los premios. El barrio no estaba para rifas.`;
     },
   },
   {
@@ -295,17 +299,20 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         // El club de la Carrera tiene semanas: todavía no hay "socios tradicionales".
         hint: s.mode === 'carrera' ? '+$140 ahora; al grupo no le gusta la camiseta tapada' : '+$140 ahora; a los socios tradicionales no les gusta',
       },
-      { label: 'La camiseta no se toca', hint: 'Los socios lo valoran' },
+      { label: 'La camiseta no se toca', hint: s.mode === 'carrera' ? 'El grupo lo valora' : 'Los socios lo valoran' },
     ],
     resolve: (s, _ids, opt) => {
       if (opt === 0) {
         earn(s, 'Aporte de la ferretería (logo en camiseta)', 140);
         s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
         log(s, 'La ferretería puso $140 a cambio del logo en el pecho.');
-        return 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
+        return s.mode === 'carrera'
+          ? 'Trato hecho: $140 a la caja. En el grupo del plantel ya circula un fotomontaje de la camiseta con el logo gigante.'
+          : 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
-      return '"La camiseta no se toca". La frase se repitió toda la semana entre los socios, con orgullo.';
+      // El club de la Carrera tiene semanas: todavía no hay socios (dic 2026).
+      return `"La camiseta no se toca". La frase se repitió toda la semana ${s.mode === 'carrera' ? 'en el grupo del plantel' : 'entre los socios'}, con orgullo.`;
     },
   },
   {

@@ -100,6 +100,38 @@ partido, dentro del ruido del sim).
   del nombre. ¿Más pares de colores, o se acepta repetir entre rivales (ya no con el club)?
 - **P1-17** (mundo distinto entre carreras): el club en marcha arranca siempre contra Unión
   Vecinal. ¿Es a propósito (primer partido conocido) o se sortea el fixture por partida?
+  Va con esto (del bloque del 18/12): en la asamblea de delegados el voto de cada club sale
+  del nombre y la temporada, así que en la T1 de la Divisional B el resultado es siempre el
+  mismo (sale el horario; la multa por planilla con seis no sale ni con tu voto). ¿Se sortea
+  también por partida?
+- **Pantallas grandes** (del 18/12): a 2560×1440 el juego ocupa una columna de ~1360 px en el
+  medio, con letra de 13-16 px y el resto vacío. ¿Se escala la interfaz en monitores de 1440p
+  en adelante (por ejemplo, todo un 33% más grande desde 2400 px de ancho) o se deja así?
+- **"El tercer tiempo de ellos"** (del 18/12): como el clásico del barrio, no sale nunca en
+  Partida directa: ningún rival de la Divisional B tiene cantina ni tercer tiempo en su
+  ficha. ¿Se le da ese rasgo a uno (Bohemios del Parque o Unión Vecinal) o queda para otras
+  ligas?
+- **Eventos que prometen algo que el partido no hace** (auditoría del 18/12; las que se
+  arreglaban sin decidir ya están en el #63): (a) "El juez que viene": "Hoy ni una palabra
+  con el juez" o ir a saludarlo no cambian nada en el partido (la técnica la sortea el
+  relato entre los calentones en cancha). ¿Que la elección baje o suba la chance de técnica
+  de ese jugador? (b) "Votar los árbitros pagos" cuesta $40 y no cambia a los árbitros.
+  ¿Que con árbitros pagos no toque el "casero" el resto de la temporada? (c) La comisión
+  "sigue hablando en dos fechas" y no vuelve. ¿Se agrega esa segunda visita o se saca la
+  frase? (d) En la Carrera, el contacto que bajás de la libreta por malas referencias
+  ("queda descartado") puede volver a mitad de temporada como "el que en el verano te dijo
+  que no". ¿El descartado no vuelve, o vuelve con su propio texto? (e) "El dúo de amigos"
+  (los fichás a los dos o a ninguno) no mira la regla de la plaza ("las figuras ni te
+  atienden") y, si no alcanza la plata, "sigue esperando" pero no vuelve y se los puede
+  fichar de a uno. ¿Se respeta la regla de la plaza y se cierra la oferta? (f) En el
+  partido, "llegó a cuatro faltas… una más y se va" deja el riesgo de la quinta sólo para
+  el cuarto siguiente: después del descanso, o si el plan lo saca y vuelve, ya no corre.
+  ¿Las faltas se arrastran todo el partido? (g) Los momentos de la semana dicen "el que
+  viene, viene con cara de no haber dormido" (parciales) o "llegan con la siesta encima"
+  (Día de la Madre), pero sólo sacan gente: los que vienen llegan frescos. ¿Que lleguen con
+  menos piernas? (h) El encargo "N asados con más de la mitad del grupo" cuenta un asado
+  recién con el 55% (con 11 en el plantel, 6 no alcanzan). ¿Se baja el umbral a la mitad o
+  se cambia el texto?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin

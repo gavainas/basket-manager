@@ -4,7 +4,7 @@ import { coachBoostsTraining } from './coach';
 import { createRecruit } from '../data/recruits';
 import { pickByFragility } from './injuries';
 import { bumpGrievance, sootheGrievance, upsetPlayers } from './mood';
-import { listaY } from './nombres';
+import { apodoOApellido, listaY, nombresEnUso } from './nombres';
 import { affinity, pairKey, RIVALRY_THRESHOLD } from './relations';
 import { worstPair } from './socialMap';
 import { condicionTexto, fraseDe, ofrecerSponsor } from './sponsors';
@@ -458,7 +458,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'scholarship',
     name: 'Becar a un jugador importante',
-    description: 'Eximir de la cuota a la figura del equipo para retenerlo. Los que pagan pueden molestarse.',
+    description: 'Eximir de la cuota a la figura del equipo para retenerlo. Los cumplidores, que pagan siempre, pueden molestarse.',
     costLabel: 'Resigna su cuota semanal',
     available: (s) =>
       actives(s).some((p) => p.feeStatus !== 'beca_total')
@@ -466,10 +466,13 @@ export const ACTIONS: ActionDef[] = [
         : { ok: false, reason: 'Todos ya tienen beca' },
     objetivo: (s) => {
       const star = aBecar(s);
-      return star ? `Sería para ${star.name}` : undefined;
+      // El que ya tiene media beca pasa a la total: dicho, para que no parezca
+      // que se le ofrece algo que ya tiene (dic 2026).
+      return star ? `Sería para ${star.name}${star.feeStatus === 'beca_parcial' ? ': de media beca a beca total' : ''}` : undefined;
     },
     apply: (s, rng) => {
       const star = aBecar(s)!;
+      const teniaMedia = star.feeStatus === 'beca_parcial';
       star.feeStatus = 'beca_total';
       star.weeksUnpaid = 0;
       star.motivation = clamp(star.motivation + A.scholarship.motivationBoost);
@@ -486,9 +489,9 @@ export const ACTIONS: ActionDef[] = [
         if (p.feeStatus === 'pagada' && rng.chance(0.4)) bumpGrievance(s, p, 'plata');
       }
       if (cumplidores.length > 0 && rng.chance(0.5)) {
-        s.news.unshift({ week: s.week, text: `Murmullos en el grupo: "¿Así que ${star.name} no paga y yo sí?"`, tone: 'bad' });
+        s.news.unshift({ week: s.week, text: `Murmullos en el grupo: "¿Así que ${apodoOApellido(star.name)} no paga y yo sí?"`, tone: 'bad' });
       }
-      return `${star.name} queda becado: no paga más cuota y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
+      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga más cuota y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
     },
   },
   {
@@ -543,7 +546,7 @@ export const ACTIONS: ActionDef[] = [
       }
       const recruit = createRecruit(rng, {
         season: s.seasonNumber,
-        taken: s.players.map((p) => p.name),
+        taken: nombresEnUso(s),
         llegada: { week: Math.min(s.week, s.seasonLength), text: 'Llegó a mitad de temporada: lo consiguieron las gestiones del club.' },
       });
       s.players.push(recruit);
