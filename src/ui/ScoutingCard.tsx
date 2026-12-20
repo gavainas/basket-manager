@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameState } from '../game/types';
 import { Icon } from './Icon';
 import { buildScoutView, type ScoutViewEntry } from '../game/scouting';
 import { WorldPlayerLink } from './WorldPlayerLink';
+import { menosMovimiento } from './opciones';
 
 function ScoutList({ title, icon, entries, empty }: { title: string; icon: string; entries: ScoutViewEntry[]; empty: string }) {
   return (
@@ -37,10 +38,23 @@ function ScoutList({ title, icon, entries, empty }: { title: string; icon: strin
  */
 export function ScoutingCard({ state }: { state: GameState }) {
   const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  // Dic 2026: en el Quinteto la tarjeta vive abajo de la columna del rival, y
+  // el informe se abría debajo del pliegue, detrás del pie fijo con "Salir a
+  // la cancha": el botón pasaba a "Ocultar" y no se veía nada más. Al abrir,
+  // la columna sube hasta el informe (el scroll es el de `.app-shell`).
+  useEffect(() => {
+    if (!abierto) return;
+    const el = caja.current;
+    const scroller = el?.closest<HTMLElement>('.app-shell');
+    if (!el || !scroller) return;
+    const sube = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+    if (sube > 0) scroller.scrollBy({ top: sube, behavior: menosMovimiento() ? 'auto' : 'smooth' });
+  }, [abierto]);
   const view = buildScoutView(state);
   if (!view) return null;
   return (
-    <div className={`card${abierto ? '' : ' plegada'}`} style={{ marginBottom: '1rem' }}>
+    <div ref={caja} className={`card${abierto ? '' : ' plegada'}`} style={{ marginBottom: '1rem' }}>
       <h3>
         Scouting · {view.rivalName}{' '}
         <span className={`chip ${view.knowledge >= 3 ? 'good' : view.knowledge === 2 ? 'warn' : ''}`}>

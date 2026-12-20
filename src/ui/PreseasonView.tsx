@@ -28,7 +28,7 @@ import { Icon, type IconName } from './Icon';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { USER_CLUB_ID } from '../game/world';
-import { dayLabel } from '../game/world';
+import { dayLabel, horariosQueLePisan } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { OpcionesModal } from './OpcionesModal';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
@@ -133,8 +133,7 @@ function agendaFit(state: GameState, mp: MarketPlayer): { cls: string; text: str
   if (mp.agenda.blockedDays.includes(d.gameDay)) {
     return { cls: 'bad', text: `✕ No puede los ${dayLabel(d.gameDay)} — justo nuestro día de partido` };
   }
-  const missed =
-    mp.agenda.onlyTimes.length > 0 ? d.gameTimes.filter((t) => !mp.agenda!.onlyTimes.includes(t)) : [];
+  const missed = horariosQueLePisan(mp.agenda.onlyTimes, d.gameDay, d.gameTimes);
   if (missed.length > 0) {
     return { cls: 'warn', text: `Por el trabajo, a los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
   }
@@ -654,13 +653,9 @@ function InscriptionSection({ state, dispatch }: Props) {
     const chosen = ps.chosenDivisionId === opt.divisionId;
     // La agenda del plantel confirmado, cruzada con el día y horarios de ESA liga.
     const blocked = confirmed.filter((p) => p.agenda?.blockedDays.includes(opt.gameDay));
-    const late = confirmed.filter(
-      (p) =>
-        p.agenda &&
-        p.agenda.onlyTimes.length > 0 &&
-        !blocked.includes(p) &&
-        opt.gameTimes.some((t) => !p.agenda!.onlyTimes.includes(t))
-    );
+    // El turno sólo pisa en día de semana: la misma regla que la convocatoria.
+    const pisa = (p: Player) => (p.agenda ? horariosQueLePisan(p.agenda.onlyTimes, opt.gameDay, opt.gameTimes) : []);
+    const late = confirmed.filter((p) => !blocked.includes(p) && pisa(p).length > 0);
     return (
       <div key={opt.divisionId} className={`ps-liga${chosen ? ' elegida' : ''}${opt.locked ? ' cerrada' : ''}`}>
         <div className="ps-liga-quien">
@@ -710,7 +705,7 @@ function InscriptionSection({ state, dispatch }: Props) {
           {late.length > 0 && (
             <p className="warn">
               Llegarían tarde a los de{' '}
-              {opt.gameTimes.filter((t) => late.some((p) => !p.agenda!.onlyTimes.includes(t))).join(' y ')}:{' '}
+              {opt.gameTimes.filter((t) => late.some((p) => pisa(p).includes(t))).join(' y ')}:{' '}
               {listaY(late.map((p) => p.name))}
             </p>
           )}

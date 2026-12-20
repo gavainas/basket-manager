@@ -121,6 +121,28 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 .carrera-v1 button.cv1-color.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(244, 124, 39, 0.35), 0 3px 8px rgba(0, 0, 0, 0.4); }
+/* El escudo (P1-07): seis variantes y "Otros escudos", en una fila. */
+.carrera-v1 .cv1-escudos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; }
+.carrera-v1 button.cv1-escudo {
+  display: grid;
+  place-items: center;
+  height: 58px;
+  padding: 0;
+  background: rgba(4, 16, 26, 0.45);
+  border: 2px solid rgba(239, 230, 210, 0.2);
+  border-radius: var(--radius);
+}
+.carrera-v1 button.cv1-escudo:hover { border-color: rgba(239, 230, 210, 0.5); }
+.carrera-v1 button.cv1-escudo.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(244, 124, 39, 0.35); }
+.carrera-v1 button.cv1-escudo-otros {
+  font: 600 var(--fs-2xs) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--text-dim);
+  border-style: dashed;
+}
+.carrera-v1 button.cv1-escudo-otros:hover { color: var(--text); }
 .carrera-v1 .cv1-acta-pie { display: grid; gap: 0.7rem; padding: 1.3rem 1.5rem 0; margin-top: 1.1rem; border-top: 1px dashed var(--linea-suave); }
 .carrera-v1 .cv1-acta-pie .v1-cta { width: 100%; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carrera-v1 .cv1-acta-otros { display: flex; gap: 0.6rem; }

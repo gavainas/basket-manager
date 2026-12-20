@@ -1152,6 +1152,19 @@ export function timeClashes(p: WorldPlayer, day: WeekDay, time: string): boolean
   return timeMattersOn(day) && p.availability.onlyTimes.length > 0 && !p.availability.onlyTimes.includes(time);
 }
 
+/**
+ * Los horarios de una divisional a los que llegaría para el segundo tiempo el
+ * que "solo llega a los de 22:00" (el plantel propio: `Player.agenda`). Es la
+ * misma regla que aplica la convocatoria (`callup.ts`): el turno sólo pisa en
+ * día de semana. Dic 2026: la oferta de ligas avisaba "Llegarían tarde a los
+ * de 10:00 y 11:30" para la liga de los domingos, donde nadie llega tarde por
+ * el laburo.
+ */
+export function horariosQueLePisan(onlyTimes: readonly string[], day: WeekDay, times: readonly string[]): string[] {
+  if (!timeMattersOn(day) || onlyTimes.length === 0) return [];
+  return times.filter((t) => !onlyTimes.includes(t));
+}
+
 /** Probabilidad de que un jugador del mundo esté para un partido dado. */
 export function attendChance(p: WorldPlayer, division: Division, time: string): number {
   if (p.injuryWeeks > 0) return 0;

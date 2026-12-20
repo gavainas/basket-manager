@@ -67,6 +67,10 @@ function verdugos(state: GameState): Row[] {
       } else acum.set(l.playerId, { name: l.name, club: m.rivalName, pts: l.points, partidos: 1 });
     }
   }
+  // El que nos lastimó y después se vino al club (la figura rival que se
+  // pelea con su DT): "Viera · Unión Vecinal" confundía con Viera en el
+  // plantel (dic 2026). El club de antes no entra en la columna: "hoy es nuestro".
+  const nuestros = new Set(state.players.filter((p) => !p.leftClub).map((p) => p.name));
   return [...acum.entries()]
     .sort((a, b) => b[1].pts - a[1].pts)
     .slice(0, 5)
@@ -74,7 +78,7 @@ function verdugos(state: GameState): Row[] {
       id,
       name: x.name,
       rival: true,
-      sub: x.club,
+      sub: nuestros.has(x.name) ? 'hoy es nuestro' : x.club,
       value: `${x.pts} pts${x.partidos > 1 ? ` (${x.partidos} PJ)` : ''}`,
     }));
 }

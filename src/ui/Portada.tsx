@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AbsenceDifficulty } from '../game/types';
+import type { CrestChoice } from '../game/crest';
 import {
   backupInfo,
   clearSave,
@@ -141,7 +142,7 @@ interface Props {
   pasoInicial?: 'inicio' | 'nueva';
   onNew:(difficulty: AbsenceDifficulty) => void;
   onNewPreseason: (difficulty: AbsenceDifficulty) => void;
-  onNewCareer: (difficulty: AbsenceDifficulty, clubName: string, colors: [string, string]) => void;
+  onNewCareer: (difficulty: AbsenceDifficulty, clubName: string, colors: [string, string], crest: CrestChoice) => void;
   onContinue: () => void;
   ask: (req: ConfirmRequest) => void;
 }
@@ -192,7 +193,7 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
       <CareerSetup
         difficulty={difficulty}
         portada={portada}
-        onStart={(n, c) => onNewCareer(difficulty, n, c)}
+        onStart={(n, c, e) => onNewCareer(difficulty, n, c, e)}
         onBack={() => setCarrera(false)}
       />
     );
