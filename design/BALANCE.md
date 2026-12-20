@@ -575,6 +575,38 @@ Lo que dice:
   antes de tiempo) son de balance y hoy se avisan: fallan sólo con `--estricto`, hasta que Gabi
   decida (D-04 y la economía de la carrera larga).
 
+**Corrección del 20/12/2026: las quiebras eran del harness.** El manager con gestión "rechaza
+las becas" en las negociaciones, pero resolvía todos los eventos con la primera opción, y en
+"La figura pide beca" (pretemporada, peso 10) la primera es **Becarlo**. Como la beca sigue de
+una temporada a la otra (en el verano sólo se limpia la cuota pendiente), las becas se
+juntaban: en las temporadas que terminaban en quiebra había 4,9 becados en un plantel de ~10
+(2,4 en las que seguían), las cuotas rendían $126 por semana contra $228, y la quiebra caía
+temprano (fecha 4 de media), con la cuota del fiado encima. Desde el 20/12 el manager elige en
+cada evento la primera opción que no sea becar (el quieto sigue con la primera). Con 40
+carreras × 10 temporadas sobre la combinación de #59–#64:
+
+| Gestión mínima | T1 | T2 | T4 | T6 | T8 | T10 | Terminadas antes |
+|---|---|---|---|---|---|---|---|
+| Antes (becaba en los eventos) · caja al cierre | $1230 | $1304 | $1317 | $1466 | $1561 | $1363 | **13/40** |
+| Ahora (rechaza la beca también ahí) · caja al cierre | $1230 | $1570 | $2391 | $3514 | $4774 | $5761 | **0/40** |
+| Ahora · victorias | 68% | 52% | 64% | 59% | 64% | 64% | |
+
+Lo que cambia para las decisiones abiertas:
+
+- **D-04 (quiebra en el cierre / aporte de la comisión):** con gestión mínima el club en marcha
+  ya no quiebra en diez temporadas; la caja crece sola (~$500 por temporada). La pregunta deja
+  de ser "cómo no quebrar" y pasa a ser si la caja **sobra** (¿en qué se gasta la plata en la T5?).
+  Sin gestión sigue quebrando en la T2–T3 (40 de 40), que es lo buscado.
+- **Las becas son para siempre**, y eso sí es del juego: una figura becada en la pretemporada
+  de la T2 sigue becada en la T10, aunque la promesa que se anota ("No pagar cuota (beca
+  total)") lleva la temporada. Becando a todos los que lo pedían, un tercio de las carreras
+  quebraba entre la T5 y la T10. Pregunta para Gabi en el `ROADMAP.md`.
+- Las bandas de victorias del CI (4 carreras) siguen avisando a veces (T7 89%): con 40 carreras
+  todas las temporadas quedan entre 52% y 68%. Es ruido de muestras chicas.
+- La medición del 20/12 que atribuía al commit `e1e977b` (#60, "la queja de plata es del que
+  está al día") un salto de 14/40 a 21/40 quiebras también era ruido de esta varianza: con la
+  combinación completa daba 13/40.
+
 ## Las incidencias del partido, medidas (dic 2026, P1-04)
 
 El reporte de `npm run sim` descarta las incidencias sin efecto (así midió siempre). Desde dic

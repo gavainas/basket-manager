@@ -19,7 +19,7 @@ no integra ni publica.
 **Revisión del domingo 20/12.** En la semana no se integró nada a `main` y quedaron siete PR
 abiertos: **#57** (reemplazado por el #59, se puede cerrar), **#59, #60, #61, #62, #63 y
 #64**, cada uno hecho contra `main` por separado. La revisión los combinó en ese orden en
-una sola rama, `claude/epic-newton-pke2qg` (**PR de la revisión del 20/12**), con los
+una sola rama, `claude/epic-newton-pke2qg` (**PR #65**), con los
 choques resueltos y explicados en cada merge:
 
 - `objectives.ts`: el "en riesgo" del #60 y los partidos de copa del #62 conviven ("fallado"
@@ -34,18 +34,17 @@ Con los seis combinados: build limpio, **491 tests**, fuzz en 0/0 (las dos corri
 directa jugada por un bot por la interfaz (ver el PR). **Integrar ese PR equivale a integrar
 los seis**; después se cierran #57, #59, #60, #61, #62, #63 y #64 sin integrarlos aparte.
 
-**Medido en la revisión (para la decisión D-04):** `sim:carreralarga -- 4 10` avisa dos
-bandas en la combinación y tres en `main`, pero la caja con gestión mínima baja mucho. La
-diferencia la trae un solo commit del #60 (`e1e977b`, "la queja de plata es del que está al
-día con la cuota"), que es un cambio de regla declarado. Con 40 carreras × 10 temporadas:
-**antes 14/40 carreras quiebran, después 21/40**; caja media al cierre de la T4, $1719
-contra $1242. La explicación más probable: los morosos ya no se quejan de "pagar para
-perder", así que se van menos y siguen en el plantel sin pagar. El arreglo de texto es
-correcto; lo que muestra es que la carrera larga ya estaba fuera de la banda (14/40 es más
-de 1 de cada 4) y que D-04 sigue siendo la decisión que falta.
+**Medido en la revisión (para la decisión D-04):** las quiebras de la carrera larga con
+gestión mínima (13 de 40 carreras) **eran del harness**: el manager "rechaza las becas", pero
+resolvía los eventos con la primera opción, y en "La figura pide beca" la primera es Becarlo.
+Las becas siguen de una temporada a otra, así que a la quiebra llegaban con medio plantel
+becado. Corregido el manager (`scripts/sim-carreralarga.cjs`), **0 de 40 carreras quiebran** y
+la caja crece ~$500 por temporada (detalle en `design/BALANCE.md`, "La carrera larga"). Una
+primera medición de esta revisión, que culpaba al commit `e1e977b` del #60, era ruido de esa
+varianza.
 
-**Reglas para la tarea nocturna (cambian esta semana):** mientras el PR de la revisión no
-esté en `main`, **partir de la rama `claude/epic-newton-pke2qg`** y abrir el PR contra
+**Reglas para la tarea nocturna (cambian esta semana):** mientras el #65 no esté en `main`,
+**partir de la rama `claude/epic-newton-pke2qg`** y abrir el PR contra
 `main` diciendo que va encima de ése. Si la revisión ya se integró, partir de `main`. Así
 cada noche no vuelve a chocar con seis PR. Lo demás sigue igual: un PR por noche, la tarea
 del día antes que pulido de textos, lo hecho al changelog y acá sólo bloqueos y preguntas,
@@ -54,7 +53,7 @@ y todo cambio de regla del motor o de la economía declarado en el PR con su med
 | Día | Tarea |
 |---|---|
 | Lun 21 | **Carrera jugada por la interfaz sobre la rama combinada**: fundación, libreta, primera temporada y pretemporada de la T2 a 1280×720 y 1920×1080. Arreglar lo que se rompa o se contradiga (sin cambiar reglas) |
-| Mar 22 | **La caja de la carrera larga, medida para D-04**: con `DEBUG_QUIEBRA=1` y 40 carreras, dónde se va la plata antes de cada quiebra (morosos, fiado, cancha, eventos). Documentarlo en `design/BALANCE.md` con dos o tres perillas medidas (sin tocar `balance.ts`) |
+| Mar 22 | **Sim de la Partida directa con eventos**: `npm run sim` no juega eventos ni acciones; medir con el manager mínimo de la carrera larga (sin becas) una temporada de Partida directa con eventos, y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. (La medición de la caja de la carrera larga que estaba para hoy la hizo la revisión del 20/12.) |
 | Mié 23 | **P1-15 / textos**: invariante en el fuzz de que ninguna pantalla muestra dos apellidos iguales sin desambiguar después de dos veranos de pases (ya lo cumple el plantel; falta mirar rivales y rankings) |
 | Jue 24 | **Libre / errores**: jugar Partida directa hasta la T3 buscando incoherencias medibles, como el 18/12 |
 | Vie 25 | Feriado: sin tarea |
@@ -87,9 +86,17 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 - **D-05 → P0-04** (liberar jugador): ¿tope de plantel 14, 15 (el de "Reclutar") o sin tope?
   ¿Y liberar a uno cuesta clima, prestigio social o nada?
 - **D-04 → P0-03** (quiebra en el cierre): ¿un aporte de la comisión por temporada, y el
-  segundo rojo seguido quiebra también en el cierre? El harness de la carrera larga muestra
-  que la caja corta 5 de 12 carreras con gestión mínima y que sin gestión el club en marcha
-  quiebra en la T2–T3 siempre (`design/BALANCE.md`).
+  segundo rojo seguido quiebra también en el cierre? **Dato nuevo (20/12):** las quiebras de
+  la carrera larga con gestión mínima eran del harness (becaba en los eventos). Corregido,
+  0 de 40 carreras quiebran y la caja crece ~$500 por temporada; sin gestión, el club en
+  marcha sigue quebrando en la T2–T3 (`design/BALANCE.md`). Puede que la pregunta ya no sea
+  cómo no quebrar sino en qué se gasta la plata que sobra.
+- **Las becas son para siempre** (del 20/12): una beca dada en cualquier pretemporada sigue
+  todas las temporadas que siguen (el verano sólo limpia la cuota pendiente), aunque la
+  promesa anotada ("No pagar cuota (beca total)") lleva la temporada. "La figura pide beca"
+  sale en cada pretemporada: becando a todos, un tercio de las carreras largas quebraba entre
+  la T5 y la T10. ¿La beca dura una temporada y se renegocia en el verano, o es para siempre
+  (y conviene que la ficha lo diga)?
 - **D-02 → P0-09**: ¿Playwright como dependencia de desarrollo para el recorrido e2e en el
   CI? (Es una dependencia nueva: no entra sin tu visto bueno.)
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
