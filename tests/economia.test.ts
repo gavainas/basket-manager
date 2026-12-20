@@ -354,6 +354,18 @@ describe('la proyección de la caja cuenta el segundo equipo (sep 2026, de inscr
   });
 });
 
+describe('el fiado chico no se devuelve "en cuotas de $80" (dic 2026)', () => {
+  it('lo fiado por debajo de una cuota se devuelve entero; por encima, en cuotas', async () => {
+    const { textoDelFiado } = await import('../src/game/preseason');
+    const { BALANCE } = await import('../src/game/balance');
+    const cuota = BALANCE.economy.debtInstallment;
+    expect(textoDelFiado(2)).toMatch(/te fió \$2: .*Se devuelve entero con la primera semana/);
+    expect(textoDelFiado(2)).not.toMatch(/cuotas de/);
+    expect(textoDelFiado(cuota)).toMatch(/Se devuelve entero/);
+    expect(textoDelFiado(cuota + 1)).toMatch(new RegExp(`cuotas de \\$${cuota} por semana`));
+  });
+});
+
 describe('la proyección de la caja sigue la regla del fiado (sep 2026, de jugar una Carrera por la interfaz)', () => {
   it('la cuota del fiado entra en la cuenta sólo si la caja llega después de los gastos fijos, como en el cobro', () => {
     const base = partidaNueva(21);
@@ -466,5 +478,133 @@ describe('el encargo de caja mira hacia dónde va la caja (dic 2026)', () => {
     expect(objectiveStatus(conGasto, obj, false)).toBe('en_riesgo');
     // Al cierre manda la caja real.
     expect(objectiveStatus(s, { ...obj, target: 900 }, true)).toBe('cumplido');
+  });
+});
+
+describe('La semana descuenta lo ya elegido (dic 2026)', () => {
+  it('la segunda acción que no entra con lo que queda no se puede elegir', () => {
+    const casos: Array<[string, string, number]> = [
+      ['training', 'asado', 120],
+      ['asado', 'raffle', 115],
+      ['jerseys', 'training', 210],
+    ];
+    for (const [a, b, caja] of casos) {
+      let s = resolverEventos(partidaNueva(3));
+      s.club.money = caja;
+      s = paso(s, { type: 'TOGGLE_ACTION', id: a });
+      s = paso(s, { type: 'TOGGLE_ACTION', id: b });
+      expect(s.actionsChosen).toEqual([a]);
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      expect(s.actionsLog.some((l) => l.includes('ya no se pudo realizar'))).toBe(false);
+      expect(s.club.money).toBe(caja - getAction(a).cost!);
+    }
+  });
+
+  it('si las dos entran, se eligen las dos; las gratis no miran la caja', () => {
+    let s = resolverEventos(partidaNueva(3));
+    s.club.money = 140;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    expect(s.actionsChosen).toEqual(['training', 'asado']);
+    let t = resolverEventos(partidaNueva(3));
+    t.club.money = 0;
+    t = paso(t, { type: 'TOGGLE_ACTION', id: 'rest' });
+    expect(t.actionsChosen).toEqual(['rest']);
+  });
+});
+
+describe('la cuenta de la semana cuenta lo ya elegido (dic 2026)', () => {
+  it('con el asado tildado, el cierre previsto baja $110 y coincide con la caja después de pasar lista', () => {
+    let s = resolverEventos(partidaNueva(3));
+    const sin = projectedWeekClose(s).close;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    const con = projectedWeekClose(s);
+    expect(con.close).toBe(sin - getAction('asado').cost!);
+    expect(weeklyEstimate(s).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(true);
+    // Después de pasar lista el asado ya salió de la caja: no se cuenta dos veces.
+    const despues = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    expect(weeklyEstimate(despues).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(false);
+    expect(projectedWeekClose(despues).close).toBe(con.close);
+  });
+});
+
+describe('el asado de la apuesta y la proyección del encargo (dic 2026, revisión del PR #57)', () => {
+  it('el asado ganado en una apuesta no se bloquea por caja ni figura como gasto', () => {
+    let s = resolverEventos(partidaNueva(3));
+    s.club.money = 20;
+    s.asadoBetPrize = { rivalName: 'Unión Vecinal' };
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    expect(s.actionsChosen).toEqual(['asado']);
+    expect(weeklyEstimate(s).expenses.some((e) => e.concept.startsWith('Organizar asado'))).toBe(false);
+    // Con el asado gratis elegido, el entrenamiento de $30 no entra con $20, pero sí con $30.
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+    expect(s.actionsChosen).toEqual(['asado']);
+    s.club.money = 30;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'training' });
+    expect(s.actionsChosen).toEqual(['asado', 'training']);
+    const antes = s.club.money;
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    expect(s.actionsLog.some((l) => l.includes('ya no se pudo realizar'))).toBe(false);
+    expect(s.actionsLog.some((l) => l.includes('Lo pagó Unión Vecinal'))).toBe(true);
+    expect(s.club.money).toBe(antes - getAction('training').cost!);
+  });
+
+  it('una acción tildada se resta una vez de la caja al fin de la fase, no por cada semana que queda', async () => {
+    const { cajaAlFinDeLaFase } = await import('../src/game/objectives');
+    let s = resolverEventos(partidaNueva(3));
+    s.club.money = 500;
+    const sin = cajaAlFinDeLaFase(s)!;
+    s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+    expect(s.seasonLength - s.week + 1).toBeGreaterThan(1);
+    expect(cajaAlFinDeLaFase(s)).toBe(sin - getAction('asado').cost!);
+  });
+});
+
+/**
+ * "Becar a un jugador importante" elige a la figura aunque ya tenga media
+ * beca: la acción decía "Sería para Seba Cardozo" mientras Finanzas lo
+ * mostraba con "Beca parcial", como si se le ofreciera lo que ya tiene.
+ */
+describe('becar al que ya tiene media beca (dic 2026)', () => {
+  it('la acción dice que pasa de media beca a beca total, y lo hace', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'beca_parcial';
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name}: de media beca a beca total`);
+    const texto = accion.apply(s, new Rng(1));
+    expect(star.feeStatus).toBe('beca_total');
+    expect(texto).toContain('pasa de media beca a beca total');
+  });
+});
+
+/**
+ * La asamblea de delegados decía "Desde la fecha que viene, planilla con seis
+ * es multa" y nunca se cobraba nada (dic 2026).
+ */
+describe('la multa por la planilla con seis (dic 2026)', () => {
+  function conSeis(aprobada: boolean): GameState {
+    let s = resolverEventos(partidaNueva(4));
+    if (aprobada) s = { ...s, multaConSeis: s.seasonNumber };
+    const activos = s.players.filter((p) => !p.leftClub);
+    for (const p of activos.slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    return paso(s, { type: 'START_MATCH' });
+  }
+  it('si la asamblea la votó, jugar con seis o menos la cobra; si no, no', () => {
+    const con = conSeis(true);
+    const sin = conSeis(false);
+    expect(con.phase).toBe('match');
+    const multa = con.ledger.filter((l) => l.concept.startsWith('Multa de la liga: planilla con'));
+    expect(multa).toHaveLength(1);
+    expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
+    expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
+    expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
   });
 });

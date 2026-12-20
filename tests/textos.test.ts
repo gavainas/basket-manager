@@ -8,6 +8,7 @@ import { watchItems } from '../src/ui/watch';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { conjuncionY, listaY } from '../src/game/nombres';
+import { bumpGrievance } from '../src/game/mood';
 
 /** Un partido en la previa, con el juez que se pida y una incidencia de "casero" puesta a mano. */
 function conJuezCasero(refName: string): GameState {
@@ -153,14 +154,16 @@ describe('las listas de tres con una sola "y" (sep 2026)', () => {
     s.objectives = [
       { id: 'money', label: 'Cerrar la temporada con al menos $9000 en caja', target: 9000 },
       { id: 'position', label: 'Salir campeones', target: 0 },
-      { id: 'wins', label: 'Ganar al menos 99 partidos', target: 99 },
+      // Tres que vienen flojos: uno imposible ("Ganar al menos 99") ya no se
+      // cuenta como flojo sino como perdido (dic 2026).
+      { id: 'climate', label: 'Mantener el ambiente social en 99 o más', target: 99 },
     ];
     midSeasonObjectiveCheck(s);
     const noticia = s.news.find((n) => /Visita de la comisión/.test(n.text))!;
-    expect(noticia.text).toContain('"Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Ganar al menos 99 partidos" vienen flojos');
+    expect(noticia.text).toContain('"Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Mantener el ambiente social en 99 o más" vienen flojos');
     expect(noticia.text).not.toMatch(/" y ".* y "/);
     const hito = s.clubTimeline.find((e) => /a mitad de temporada/.test(e.text))!;
-    expect(hito.text).toContain('en riesgo "Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Ganar al menos 99 partidos".');
+    expect(hito.text).toContain('en riesgo "Cerrar la temporada con al menos $9000 en caja", "Salir campeones" y "Mantener el ambiente social en 99 o más".');
   });
 
   it('el radar nombra a los tres que reciben el alta con coma y una sola "y"', () => {
@@ -200,7 +203,7 @@ describe('los que llegan para el segundo tiempo (sep 2026)', () => {
     const nombres = banco.map((id) => s.players.find((p) => p.id === id)!.name);
     s = cuarto({ ...s, live: { ...s.live!, lateIds: banco } });
     const relato = JSON.stringify(s.live);
-    expect(relato).toContain(`🕘 Llegaron ${nombres[0]} y ${nombres[1]} para el segundo tiempo: ya están para entrar.`);
+    expect(relato).toContain(JSON.stringify({ texto: `Llegaron ${nombres[0]} y ${nombres[1]} para el segundo tiempo: ya están para entrar.`, tipo: 'llegada' }));
     expect(relato).not.toContain('Llegó ');
   });
 });
@@ -227,5 +230,25 @@ describe('"y" o "e" según lo que sigue (dic 2026)', () => {
     expect(listaY(['Lemos', 'Agustín Silva'])).toBe('Lemos y Agustín Silva');
     expect(conjuncionY('hielo')).toBe('y');
     expect(conjuncionY('Yamandú')).toBe('y');
+  });
+});
+
+/**
+ * "los minutos lo tiene al límite": la causa de la bronca va en plural y el
+ * verbo tiene que acompañarla. Lo encontró el volcado de textos del fuzz (dic 2026).
+ */
+describe('la bronca por los minutos concuerda (dic 2026)', () => {
+  it('la noticia y la ficha dicen "los minutos lo tienen" y "le calientan"', () => {
+    const s = partidaNueva(3);
+    const p = s.players.find((x) => !x.leftClub)!;
+    p.grievance = undefined;
+    bumpGrievance(s, p, 'minutos', { floor: 2 });
+    bumpGrievance(s, p, 'minutos', { floor: 3 });
+    const textos = [...s.news.map((n) => n.text), ...p.timeline.map((t) => t.text)].join('\n');
+    expect(textos).toMatch(/los minutos le calientan en serio/);
+    expect(textos).toMatch(/los minutos lo tienen al límite/);
+    expect(textos).not.toMatch(/los minutos (lo tiene|le calienta)\b/);
+    // Las dos subidas en la misma semana: "1 semanas masticando lo mismo".
+    expect(textos).not.toMatch(/\b1 semanas\b/);
   });
 });

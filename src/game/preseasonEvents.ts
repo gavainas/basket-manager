@@ -1,7 +1,7 @@
 import { BALANCE, clamp } from './balance';
 import { listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
-import { marketToPlayer } from '../data/market';
+import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
 import { inscriptionOffer } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
@@ -37,6 +37,29 @@ function marketById(s: GameState, id: string): MarketPlayer {
   const mp = s.preseason!.market.find((m) => m.id === id);
   if (!mp) throw new Error(`Fichable no encontrado en evento de pretemporada: ${id}`);
   return mp;
+}
+
+/**
+ * Quién te pasa el dato de un fichable: el confirmado con más calle del
+ * plantel, o un conocido si todavía no hay nadie (dic 2026: en la Carrera,
+ * con el club recién fundado y cero confirmados, "tu capitán te manda un
+ * audio"). Devuelve el nombre o null.
+ */
+function quienAvisa(s: GameState): string | null {
+  const [p] = [...confirmed(s)].sort((a, b) => b.social - a.social || a.name.localeCompare(b.name));
+  return p ? p.name : null;
+}
+
+/**
+ * Dónde jugó antes, para meterlo en una frase. `previousTeam` mezcla clubes
+ * con situaciones ("Sin club", "Se mudó de otra ciudad": ver
+ * ORIGIN_SITUATIONS) y decía "en Sin club terminaron todos peleados con él".
+ */
+function dondeJugo(mp: MarketPlayer): string {
+  const t = mp.previousTeam;
+  if (t in ORIGIN_SITUATIONS || /^(Sin club|Liga )/.test(t)) return 'en el último equipo donde jugó';
+  if (t.startsWith('Juveniles ')) return `en las j${t.slice(1)}`;
+  return `en ${t}`;
 }
 
 function log(s: GameState, text: string): void {
@@ -80,7 +103,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       return cands.length ? [rng.pick(cands).id] : null;
     },
     text: (s, ids) =>
-      `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Became o lo pienso".`,
+      `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Dame la beca o lo pienso".`,
     options: () => [
       { label: 'Becarlo', hint: 'Se asegura su continuidad, pero la cuota no entra y alguno va a protestar' },
       { label: 'Negarse', hint: 'Puede empezar a dudar de seguir' },
@@ -173,7 +196,10 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     ],
     resolve: (s, _ids, opt, rng) => {
       if (opt === 0) {
-        const vet = createRecruit(rng, { minTechnique: 52, maxTechnique: 62, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+        const vet = createRecruit(rng, {
+          minTechnique: 52, maxTechnique: 62, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+          llegada: { week: 0, text: 'Volvió del retiro en la pretemporada: es un histórico del club.' },
+        });
         vet.name = '"Griego" Kalitis';
         vet.previousTeam = 'Histórico del club: vuelve del retiro';
         vet.age = 36;
@@ -204,7 +230,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     },
     text: (s, ids) => {
       const mp = marketById(s, ids[0]);
-      return `Tu capitán te manda un audio sobre ${mp.name}: "Ojo con ese. Como jugador no te digo nada, pero en ${mp.previousTeam} terminaron todos peleados con él".`;
+      const quien = quienAvisa(s);
+      return `${quien ?? 'Un conocido del barrio'} te manda un audio sobre ${mp.name}: "Ojo con ese. Como jugador no te digo nada, pero ${dondeJugo(mp)} terminaron todos peleados con él".`;
     },
     options: () => [
       { label: 'Bajarlo de la lista', hint: 'Te evitás un posible problema de vestuario' },
@@ -214,7 +241,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const mp = marketById(s, ids[0]);
       if (opt === 0) {
         mp.status = 'rechazo';
-        return `Listo: ${mp.name} queda descartado. El capitán te manda un pulgar arriba.`;
+        const quien = quienAvisa(s);
+        return `Listo: ${mp.name} queda descartado. ${quien ? `${quien} te manda` : 'Te mandan'} un pulgar arriba.`;
       }
       mp.estTechnique = Math.round(clamp(mp.technique + rng.range(-5, 5), 20, 95));
       mp.estPhysical = Math.round(clamp(mp.physical + rng.range(-5, 5), 20, 95));
@@ -250,8 +278,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       spend(s, 'Premios de la rifa relámpago', 25);
       const income = Math.round(rng.int(80, 200) * (0.7 + (s.club.socialPrestige / 100) * 0.6));
       earn(s, 'Rifa relámpago de pretemporada', income);
-      log(s, `La rifa relámpago dejó $${income}.`);
-      return `El barrio respondió: la rifa dejó $${income} limpios para la inscripción.`;
+      // "Limpios" es después de los premios (dic 2026: decía el bruto).
+      const limpio = income - 25;
+      log(s, `La rifa relámpago recaudó $${income}: $${limpio} limpios después de los premios.`);
+      return limpio > 0
+        ? `El barrio respondió: la rifa recaudó $${income} y dejó $${limpio} limpios para la inscripción, después de los $25 de premios.`
+        : `La rifa recaudó $${income}: apenas cubrió los $25 de los premios. El barrio no estaba para rifas.`;
     },
   },
   {
@@ -267,17 +299,20 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         // El club de la Carrera tiene semanas: todavía no hay "socios tradicionales".
         hint: s.mode === 'carrera' ? '+$140 ahora; al grupo no le gusta la camiseta tapada' : '+$140 ahora; a los socios tradicionales no les gusta',
       },
-      { label: 'La camiseta no se toca', hint: 'Los socios lo valoran' },
+      { label: 'La camiseta no se toca', hint: s.mode === 'carrera' ? 'El grupo lo valora' : 'Los socios lo valoran' },
     ],
     resolve: (s, _ids, opt) => {
       if (opt === 0) {
         earn(s, 'Aporte de la ferretería (logo en camiseta)', 140);
         s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
         log(s, 'La ferretería puso $140 a cambio del logo en el pecho.');
-        return 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
+        return s.mode === 'carrera'
+          ? 'Trato hecho: $140 a la caja. En el grupo del plantel ya circula un fotomontaje de la camiseta con el logo gigante.'
+          : 'Trato hecho: $140 a la caja. En el grupo de socios ya circula un fotomontaje de la camiseta con el logo gigante.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
-      return '"La camiseta no se toca". La frase se repitió toda la semana entre los socios, con orgullo.';
+      // El club de la Carrera tiene semanas: todavía no hay socios (dic 2026).
+      return `"La camiseta no se toca". La frase se repitió toda la semana ${s.mode === 'carrera' ? 'en el grupo del plantel' : 'entre los socios'}, con orgullo.`;
     },
   },
   {
@@ -301,7 +336,10 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         sponsor.motivation = clamp(sponsor.motivation - 3);
         return `${sponsor.name} lo entendió, aunque le quedó un gustito amargo: "Bueno, después no digas que no te ofrecí gente".`;
       }
-      const friend = createRecruit(rng, { minTechnique: 40, maxTechnique: 70, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+      const friend = createRecruit(rng, {
+        minTechnique: 40, maxTechnique: 70, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+        llegada: { week: 0, text: `Llegó en la pretemporada de la mano de ${sponsor.name}.` },
+      });
       friend.description = `Amigo de ${sponsor.name}. Nadie sabe bien cuánto vale, pero paga la cuota.`;
       s.players.push(friend);
       s.preseason!.continuity[friend.id] = 'confirmado';

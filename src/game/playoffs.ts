@@ -3,7 +3,7 @@
 // la fecha 10, finales en la 11). Los dos últimos se van a casa. Si el usuario
 // no clasifica, las copas se simulan igual: el mundo sigue jugando.
 
-import { clamp } from './balance';
+import { BALANCE, clamp } from './balance';
 import { logClubEvent, logPlayerEvent } from './timeline';
 import { userSeasonFate } from './pyramid';
 import { addCupFixture } from './world';
@@ -32,8 +32,8 @@ function simulateTie(s: GameState, tie: PlayoffTie, rng: Rng): void {
   const b = s.rivals.find((r) => r.id === tie.awayId)!;
   const pa = a.strength ** 2 / (a.strength ** 2 + b.strength ** 2);
   const aWins = rng.chance(pa);
-  const winScore = rng.int(66, 92);
-  const loseScore = winScore - rng.int(2, 18);
+  const winScore = rng.int(...BALANCE.world.rivalWinScore);
+  const loseScore = winScore - rng.int(...BALANCE.world.rivalMargin);
   tie.scoreHome = aWins ? winScore : loseScore;
   tie.scoreAway = aWins ? loseScore : winScore;
   tie.winnerId = aWins ? tie.homeId : tie.awayId;

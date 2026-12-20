@@ -1,5 +1,6 @@
 import type { GameState } from '../game/types';
 import { BALANCE } from '../game/balance';
+import { lesionDeEntrenamiento } from '../game/actions';
 import { CUANDO_QUIERE, conductLabel, recordOf } from '../game/conduct';
 import { projectedWeekClose } from '../game/economy';
 import { refereeOfWeek } from '../game/leagueLife';
@@ -9,6 +10,7 @@ import { aggrieved, grievanceWarning } from '../game/mood';
 import { momentById } from '../game/moments';
 import { listaY, pesos } from '../game/nombres';
 import { objectiveProgress, objectiveStatus } from '../game/objectives';
+import { comision, encargos } from '../game/comision';
 import { buildSocialMap } from '../game/socialMap';
 
 /**
@@ -96,6 +98,12 @@ export function watchItems(state: GameState): WatchItem[] {
   // retira): con el aviso ya dado, la semana en curso es la última.
   const caja = projectedWeekClose(state);
   const avisada = (state.semanasEnRojo ?? 0) > 0;
+  // Cuántas cuotas que no entren la dejan en rojo (dic 2026): decía "si
+  // alguno no paga la cuota, queda en rojo" con $89 de margen, y una cuota
+  // son $30. El umbral del aviso sigue siendo el del imprevisto.
+  const fee = BALANCE.economy.feeWeekly;
+  const cuotasDeMargen = Math.floor(Math.max(0, caja.close) / fee) + 1;
+  const siNoPagan = cuotasDeMargen === 1 ? 'si alguno no paga la cuota' : `si ${cuotasDeMargen} no pagan la cuota`;
   // Las acciones (la rifa, el sponsor, la gorra, sentar a los dos) se eligen
   // en la planificación: pasada la lista, el consejo de hacerlas "esta semana"
   // ya no se puede seguir (dic 2026).
@@ -104,15 +112,15 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
+      text: `${comision(state).La} ya ${comision(state).v('avisó', 'avisaron')}: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
       tile: 'lista',
     });
   } else if (avisada) {
     items.push({
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
-      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
-        caja.close < BALANCE.economy.mishapMax ? ', y si alguno no paga la cuota queda otra vez en rojo. Con dos seguidas el club se retira de la liga' : ' y el aviso queda en el olvido'
+      text: `La semana pasada cerró en rojo y ${comision(state).la} ${comision(state).v('avisó', 'avisaron')}: así ésta cierra con ${pesos(caja.close)}${
+        caja.close < BALANCE.economy.mishapMax ? `, y ${siNoPagan} queda otra vez en rojo. Con dos seguidas el club se retira de la liga` : ' y el aviso queda en el olvido'
       }.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
@@ -123,14 +131,14 @@ export function watchItems(state: GameState): WatchItem[] {
       // El título corto antes de los dos puntos: con el paréntesis adelante, el
       // Tablero no encontraba dónde partirlo y el aviso entero iba en negrita
       // (cinco renglones que dejaban cortado al tercer aviso, dic 2026).
-      text: `La semana cierra en rojo y la comisión te cita: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
+      text: `La semana cierra en rojo y ${comision(state).la} te ${comision(state).v('cita', 'citan')}: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
     items.push({
       kind: 'plata',
       cls: 'warn',
-      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): si alguno no paga la cuota, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
+      text: `La caja cierra la semana justa (${pesos(caja.close)} después de cuotas y gastos): ${siNoPagan}, queda en rojo.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
     });
   }
@@ -203,8 +211,26 @@ export function watchItems(state: GameState): WatchItem[] {
   // el que seguía roto no se nombraba).
   const injured = active.filter((x) => x.status === 'lesionado' && (x.injuryWeeks !== 1 || lesionHoy(x)));
   if (returning.length > 0) {
-    const backPhys = returning.filter((p) => p.injuryReason !== 'laboral');
+    // El que se resintió en el entrenamiento de esta semana no "recibe el alta":
+    // recién se rompió, y lo que importa es que se pierde la fecha (dic 2026).
+    const delEntrenamiento =
+      state.phase === 'planning' || state.phase === 'callUp' || state.phase === 'lineup'
+        ? returning.filter((p) => p.injuryReason !== 'laboral' && lesionDeEntrenamiento(state, p))
+        : [];
+    const backPhys = returning.filter((p) => p.injuryReason !== 'laboral' && !delEntrenamiento.includes(p));
     const backWork = returning.filter((p) => p.injuryReason === 'laboral');
+    if (delEntrenamiento.length > 0) {
+      items.push({
+        kind: 'fisico',
+        cls: 'warn',
+        text:
+          delEntrenamiento.length === 1
+            ? `${delEntrenamiento[0].name} se resintió en el entrenamiento: se pierde esta fecha y vuelve la semana que viene.`
+            : `${listaY(delEntrenamiento.map((p) => p.name))} se resintieron en el entrenamiento: se pierden esta fecha y vuelven la semana que viene.`,
+        tile: 'plantilla',
+        who: delEntrenamiento.map((p) => p.id),
+      });
+    }
     if (backPhys.length > 0) {
       items.push({
         kind: 'fisico',
@@ -367,13 +393,23 @@ export function watchItems(state: GameState): WatchItem[] {
     const statuses = state.objectives.map((o) => ({ o, st: objectiveStatus(state, o, false) }));
     const atRisk = statuses.filter(({ st }) => st === 'en_riesgo' || st === 'fallado');
     if (atRisk.length > 0) {
+      // El que ya no se puede cumplir no "viene flojo" (dic 2026: en la
+      // fecha 9, con 3 de 5 ganados y una por jugar, el Tablero decía que
+      // "Ganar al menos 5 partidos" venía flojo).
+      const perdidos = atRisk.filter(({ st }) => st === 'fallado').length;
       items.push({
         kind: 'alerta',
-        cls: atRisk.some(({ st }) => st === 'fallado') ? 'bad' : 'warn',
+        cls: perdidos > 0 ? 'bad' : 'warn',
         text:
           atRisk.length === 1
-            ? `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
-            : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
+            ? perdidos === 1
+              ? `${comision(state).La} ya lo ${comision(state).v('da', 'dan')} por perdido: "${atRisk[0].o.label}" no se llega a cumplir (${objectiveProgress(state, atRisk[0].o)}), y al cierre se cobra.`
+              : `${comision(state).La} ${comision(state).v('mira', 'miran')} de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
+            : perdidos === atRisk.length
+              ? `${atRisk.length} ${encargos(state)} ya no se llegan a cumplir, y al cierre se cobran.`
+              : perdidos > 0
+                ? `${atRisk.length} ${encargos(state)} vienen flojos: ${perdidos === 1 ? 'uno ya no se llega' : `${perdidos} ya no se llegan`} a cumplir, y al cierre se cobran.`
+                : `${atRisk.length} ${encargos(state)} vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });
     }
@@ -428,6 +464,19 @@ export function watchItems(state: GameState): WatchItem[] {
           ? `La cena show del club está en marcha (${quien}): ${cuando} se ve cómo viene la venta de tarjetas.`
           : `La cena show del club es ${cuando} (${quien})${vendidas ? `: ${vendidas} tarjetas vendidas` : ''}.`,
       tile: 'noticias',
+    });
+  }
+  // La multa de la liga que no pagaste "no se olvida: crece" (dic 2026: entre
+  // el primer mail y el segundo, con el doble, no se veía en ningún lado).
+  const multa = (state.scheduledEvents ?? []).find((e) => e.defId === 'multa_duplicada' && e.season === state.seasonNumber);
+  if (multa) {
+    const faltan = multa.week - state.week;
+    const cuando = faltan <= 0 ? 'esta semana' : faltan === 1 ? 'la semana que viene' : `en ${faltan} semanas`;
+    items.push({
+      kind: 'plata',
+      cls: 'warn',
+      text: `La multa de la liga sigue impaga ($20): ${cuando} llega el segundo mail, con el doble.`,
+      tile: 'gastos',
     });
   }
   if (state.secondTeam && !state.secondTeam.finished) {

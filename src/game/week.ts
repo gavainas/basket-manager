@@ -7,6 +7,7 @@ import { getAction } from './actions';
 import { rollWeekBanter } from './banter';
 import { applyWeeklyEconomy } from './economy';
 import { getEvent, rollEvent, rollTrialPractice, takeScheduledEvent } from './events';
+import { soltarCadenas } from './events';
 import { maybeFriendMessage } from './friendsAbroad';
 import { rollWeekMoment } from './moments';
 import { bumpGrievance, decayGrievance, grievanceNote, isBurning, isHot, sootheGrievance } from './mood';
@@ -19,12 +20,14 @@ import { checkPromises } from './promises';
 import { affinity } from './relations';
 import { secondTeamWeeklyTick } from './secondTeam';
 import { logClubEvent, logPlayerEvent } from './timeline';
+import { comision, sinComision } from './comision';
+import { marcarSalida } from './timeline';
 import { initialWorldDivisions } from './pyramid';
 import { buildWorld, emptyWorld, syncUserRegistrations } from './world';
 import { Rng } from './rng';
 import type { AbsenceDifficulty, ActiveEvent, GameState } from './types';
 
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 26;
 
 export function createNewGame(seed: number, difficulty: AbsenceDifficulty = 'medio'): GameState {
   const rng = new Rng(seed);
@@ -189,7 +192,11 @@ function trialPlanningEvent(s: GameState, rng: Rng): ActiveEvent | null {
 export function weeklyGrievanceTriggers(s: GameState, rng: Rng): void {
   const B = BALANCE.broncas;
   const roster = s.players.filter((p) => !p.leftClub && p.status !== 'lesionado');
-  const paga = (p: (typeof roster)[number]) => p.feeStatus === 'pagada' || p.feeStatus === 'pendiente';
+  // El que paga y está al día. Dic 2026: contaba también a los morosos
+  // ('pendiente' con semanas sin pagar), y el que debía cinco semanas decía
+  // "3 derrotas seguidas y él pagando la cuota puntual".
+  const paga = (p: (typeof roster)[number]) =>
+    p.feeStatus === 'pagada' || (p.feeStatus === 'pendiente' && p.weeksUnpaid === 0);
   const box = s.lastMatch && !s.lastMatch.forfeit ? s.lastMatch.box : [];
   const minutesOf = (id: string) => box.find((b) => b.playerId === id)?.minutes ?? 0;
 
@@ -371,13 +378,13 @@ export function advanceWeek(state: GameState): GameState {
             // ir: menos probable, porque el que está bien igual la piensa.
             (burning && rng.chance(0.15)))
         ) {
-          p.leftClub = true;
+          marcarSalida(p, s, 'se_fue', 'Abandonó el club a mitad de temporada. "Esto ya no es para mí".');
           s.playersLeftCount += 1;
-          logPlayerEvent(p, s.seasonNumber, s.week, 'salida', 'Abandonó el club a mitad de temporada. "Esto ya no es para mí".');
           logClubEvent(s, 'salida', `${p.name} abandonó el club a mitad de temporada.`);
           s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
           s.club.socialClimate = clamp(s.club.socialClimate - 4);
           s.news.unshift({ week: s.week, text: `${p.name} abandonó el club. "Esto ya no es para mí", dejó dicho.`, tone: 'bad' });
+          soltarCadenas(s, p);
         }
       }
     }
@@ -541,26 +548,29 @@ export function advanceWeek(state: GameState): GameState {
     if (s.semanasEnRojo >= BALANCE.economy.semanasEnRojoParaQuebrar) {
       quiebra = true;
     } else {
+      const c = comision(s);
+      const citaron = sinComision(s) ? 'te juntaron en el bar' : 'te citó a la sede';
       s.news.unshift({
         week: semanaCerrada,
-        text: `La caja cerró la semana en rojo (${pesos(s.club.money)}) y la comisión te citó a la sede: "una vez pasa; dos seguidas, no". Con otra semana así, el club se retira de la liga. Una rifa, un sponsor o pasar la gorra: algo hay que hacer ya.`,
+        text: `La caja cerró la semana en rojo (${pesos(s.club.money)}) y ${c.la} ${citaron}: "una vez pasa; dos seguidas, no". Con otra semana así, el club se retira de la liga. Una rifa, un sponsor o pasar la gorra: algo hay que hacer ya.`,
         tone: 'bad',
       });
-      logClubEvent(s, 'hito', `La comisión avisó: la caja cerró en rojo (${pesos(s.club.money)}). Con otra semana así, el club se retira de la liga.`, semanaCerrada);
+      logClubEvent(s, 'hito', `${c.La} ${c.v('avisó', 'avisaron')}: la caja cerró en rojo (${pesos(s.club.money)}). Con otra semana así, el club se retira de la liga.`, semanaCerrada);
     }
   } else if ((s.semanasEnRojo ?? 0) > 0) {
     s.semanasEnRojo = 0;
     s.news.unshift({
       week: semanaCerrada,
-      text: `La caja volvió al positivo (${pesos(s.club.money)}). En la comisión respiran: el aviso queda en el olvido, mientras no se repita.`,
+      text: `La caja volvió al positivo (${pesos(s.club.money)}). ${sinComision(s) ? 'Los que pusieron plata respiran' : 'En la comisión respiran'}: el aviso queda en el olvido, mientras no se repita.`,
       tone: 'good',
     });
   }
 
   if (quiebra) {
     s.phase = 'gameOver';
-    s.gameOverReason = `El club cerró ${s.semanasEnRojo === 2 ? 'dos' : s.semanasEnRojo} semanas seguidas en rojo. La comisión ya había avisado: sin caja no hay cancha, ni árbitros, ni liga. La temporada se termina acá.`;
-    logClubEvent(s, 'salida', 'La caja siguió en rojo después del aviso de la comisión y el club no pudo seguir en la liga.', semanaCerrada);
+    const c = comision(s);
+    s.gameOverReason = `El club cerró ${s.semanasEnRojo === 2 ? 'dos' : s.semanasEnRojo} semanas seguidas en rojo. ${c.La} ya ${c.v('había', 'habían')} avisado: sin caja no hay cancha, ni árbitros, ni liga. La temporada se termina acá.`;
+    logClubEvent(s, 'salida', `La caja siguió en rojo después del aviso ${c.de} y el club no pudo seguir en la liga.`, semanaCerrada);
   } else if (active.length < 5) {
     s.phase = 'gameOver';
     s.gameOverReason = 'Quedaron menos de 5 jugadores en el plantel. No hay equipo para presentar: el club se retira de la liga.';

@@ -341,7 +341,10 @@ export function attemptAbsenceAction(
         ? 'No vino igual, y encima se pudrió de la insistencia.'
         : actionId === 'companero' && !friend
           ? 'Nadie del grupo se ofreció a ir a buscarlo. Eso también dice algo del vestuario.'
-          : 'No hubo caso: esta semana no cuenta con él.';
+          : action.cost > 0
+            ? // La plata se fue igual (dic 2026: el desenlace no lo decía).
+              `El Uber fue y volvió vacío: $${action.cost} perdidos, y esta semana no cuenta con él.`
+            : 'No hubo caso: esta semana no cuenta con él.';
   }
 
   s.seed = rng.nextSeed();

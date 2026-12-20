@@ -266,7 +266,9 @@ describe('la acción que elige sola dice a quién (nov 2026)', () => {
     const t: GameState = structuredClone(s);
     getAction('scholarship').apply(t, new Rng(1));
     const becado = t.players.find((p) => p.feeStatus === 'beca_total' && s.players.find((q) => q.id === p.id)!.feeStatus !== 'beca_total')!;
-    expect(linea).toBe(`Sería para ${becado.name}`);
+    // El que ya tenía media beca lo dice (dic 2026).
+    const teniaMedia = s.players.find((q) => q.id === becado.id)!.feeStatus === 'beca_parcial';
+    expect(linea).toBe(`Sería para ${becado.name}${teniaMedia ? ': de media beca a beca total' : ''}`);
   });
 
   it('la gorra nombra a los que deben, y sin deudores no dice nada', () => {

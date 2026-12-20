@@ -16,7 +16,8 @@ import { decimal, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers'
 import { useEspacio } from '../teclas';
 import { Crest } from '../Crest';
 import { clubByLegacyId, userFixtureOfWeek } from '../../game/world';
-import { absentIds, Cara, POS_ABBR, POSITION_ORDER, shortName, type Props } from './comun';
+import { absentIds, POS_ABBR, POSITION_ORDER, shortName, type Props } from './comun';
+import { Cara } from '../Busto';
 
 /** Asigna los titulares a los 5 puestos de la pizarra (primero por posición natural). */
 function assignSlots(starters: Player[]): (Player | null)[] {
@@ -220,7 +221,7 @@ export function LineupPanel({ state, dispatch }: Props) {
         draggable={avail}
         onDragStart={avail ? dragStart(p.id) : undefined}
       >
-        <Cara p={p} size={30} gris={!avail} />
+        <Cara clase="sem-cara" persona={p} size={30} gris={!avail} />
         <div className="sem-jug-quien">
           <div className="sem-jug-nom">
             <PlayerLink id={p.id}>{p.name}</PlayerLink>
@@ -334,7 +335,7 @@ export function LineupPanel({ state, dispatch }: Props) {
                       : `Arrastrá un jugador para el puesto de ${pos}`
                   }
                 >
-                  {pl ? <Cara p={pl} size={64} cls={oop ? 'warn' : ''} /> : <span className="sem-slot-vacio">+</span>}
+                  {pl ? <Cara clase="sem-cara" persona={pl} size={64} estado={oop ? 'warn' : ''} /> : <span className="sem-slot-vacio">+</span>}
                   <div className="sem-slot-placa">
                     <b>{pl ? shortName(pl.name) : pos}</b>
                     <span>
@@ -367,7 +368,7 @@ export function LineupPanel({ state, dispatch }: Props) {
                   draggable
                   onDragStart={dragStart(p.id)}
                 >
-                  <Cara p={p} size={42} />
+                  <Cara clase="sem-cara" persona={p} size={42} />
                   <b>{shortName(p.name)}</b>
                   <span>{POS_ABBR[p.position]}</span>
                 </button>

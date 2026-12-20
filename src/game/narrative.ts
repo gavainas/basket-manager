@@ -10,6 +10,7 @@ import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
 import type { Rng } from './rng';
+import { textoNota } from './notas';
 
 // (la forma serializable de la incidencia pendiente vive en types.ts)
 
@@ -58,7 +59,7 @@ export function quarterFlavor(ctx: FlavorContext, rng: Rng): string[] {
   const starTotal = star ? ctx.live.stats[star.id]?.pts ?? 0 : 99;
   // Una vez por partido: si el 3er cuarto ya dijo "le cuesta sumar: 2 puntos
   // en 20 minutos", el 4to no lo repite con "4 puntos en 30 minutos".
-  const yaDicho = !!star && ctx.live.quarters.some((q) => q.notes.some((n) => n.startsWith(`A ${star.name} le cuesta sumar`)));
+  const yaDicho = !!star && ctx.live.quarters.some((q) => q.notes.some((n) => textoNota(n).startsWith(`A ${star.name} le cuesta sumar`)));
   if (star && !yaDicho && ctx.qIndex >= 2 && (ctx.live.minutes[star.id] ?? 0) >= 20 && starTotal <= 4) {
     out.push(
       starTotal === 0
@@ -198,7 +199,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   // Entre los calentones en cancha se sortea: que no sea siempre el mismo el
   // que acumula todas las técnicas de la temporada.
   const hotheads = onCourt.filter(esCalenton);
-  const hothead = hotheads.length > 0 ? rng.pick(hotheads) : rng.pick(onCourt);
+  let hothead = hotheads.length > 0 ? rng.pick(hotheads) : rng.pick(onCourt);
   const aggressive = live.defense === 'hombre' || live.defense === 'presion';
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
   const fragil = onCourt.filter((p) => fragilityOf(p) >= 45 || freshOf(p.id) < 40);
@@ -231,6 +232,16 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
     }
   }
 
+  // El que ya tiene una técnica hoy no recibe "la primera" otra vez (dic
+  // 2026): la técnica le toca a otro que esté protestando; si no hay otro,
+  // el fallo queda en falta dudosa.
+  if (kind === 'tecnica' && (live.tecnicasHoy ?? []).includes(hothead.id)) {
+    const sinTecnica = onCourt.filter((p) => !(live.tecnicasHoy ?? []).includes(p.id));
+    const otros = sinTecnica.filter(esCalenton);
+    if (sinTecnica.length > 0) hothead = otros.length > 0 ? rng.pick(otros) : rng.pick(sinTecnica);
+    else kind = 'falta_dudosa';
+  }
+
   const ref = refNombre(live);
   const severo = refSevero(live);
 
@@ -261,6 +272,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
 
   if (kind === 'tecnica') {
     live.refTension = clamp(tension + 1, 0, 5);
+    live.tecnicasHoy = [...(live.tecnicasHoy ?? []), hothead.id];
     // La técnica queda en el prontuario: a la tercera del año, la mesa pide informe.
     hothead.seasonTechs = (hothead.seasonTechs ?? 0) + 1;
     const nth = hothead.seasonTechs;
@@ -412,7 +424,8 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   };
 
   if (inc.kind === 'falta_dudosa') {
-    const calenton = onCourt.find(esCalenton);
+    // El que protesta más fuerte, entre los que todavía no tienen técnica hoy.
+    const calenton = onCourt.find((p) => esCalenton(p) && !(live.tecnicasHoy ?? []).includes(p.id));
     if (choice === 0) {
       live.refTension = Math.max(0, (live.refTension ?? 0) - 2);
       if (calenton && rng.chance(0.4)) {
@@ -425,6 +438,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       const tecnica = severo ? rng.chance(0.6) : live.refStyle === 'permisivo' ? false : rng.chance(0.35);
       if (tecnica && calenton) {
         calenton.seasonTechs = (calenton.seasonTechs ?? 0) + 1;
+        live.tecnicasHoy = [...(live.tecnicasHoy ?? []), calenton.id];
         live.refTension = clamp((live.refTension ?? 0) + 2, 0, 5);
         note(`Respaldaste la protesta y ${ref} la cortó de un silbato: técnica para ${calenton.name}, que era el que más gritaba.`);
       } else {

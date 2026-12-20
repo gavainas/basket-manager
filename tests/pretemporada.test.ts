@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/game/balance';
-import { weeklyFee } from '../src/game/economy';
+import { projectedWeekClose, weeklyFee } from '../src/game/economy';
 import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
@@ -8,11 +8,12 @@ import { rivalryWith } from '../src/game/leagueLife';
 import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
+import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
 import { weekShort } from '../src/ui/helpers';
+import { closingRisks } from '../src/ui/PreseasonView';
 import { jugarFecha, jugarTemporada, partidaNueva, paso } from './jugar';
 
 /** Avanza la pretemporada semana a semana sin contactar a nadie y la cierra. */
@@ -561,6 +562,16 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
   });
 });
 
+describe('el mercado sin historia no repite la frase de lo que se sabe (dic 2026)', () => {
+  it('en 300 mercados del pool, ninguna frase sale dos veces en el mismo mercado', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const market = buildMarket(new Rng(seed), { sinHistoriaPrevia: true });
+      const frases = market.map((m) => m.knowledgeSource ?? '');
+      expect(frases.filter((f, i) => frases.indexOf(f) !== i), `semilla ${seed}`).toEqual([]);
+    }
+  });
+});
+
 describe('el cierre avisa si las cuotas no llegan a los gastos (nov 2026)', () => {
   it('con cuotas entre el 60% y el 100% de los gastos, "Ojo con" lo dice; si cubren, "A favor"', () => {
     const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
@@ -763,5 +774,69 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
       }
     }
     expect(contados).toBeGreaterThan(0);
+  });
+});
+
+describe('el plantel corto dice la cuenta de verdad (dic 2026)', () => {
+  it('con 8 o 9, cuántas bajas en la misma fecha dejan sin cinco', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 40 && vistos < 3; seed++) {
+      const s = cerrarSinJugarla(paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) }));
+      const summary = s.preseason?.summary;
+      if (!summary) continue;
+      const n = summary.roster.length;
+      const riesgo = summary.risks.find((r) => r.startsWith('Plantel corto'));
+      if (n > 9) {
+        expect(riesgo).toBeUndefined();
+        continue;
+      }
+      vistos++;
+      expect(riesgo).toBe(`Plantel corto: con ${n}, ${n === 9 ? 'cinco' : n === 8 ? 'cuatro' : '?'} bajas en la misma fecha (faltas o lesiones) y no hay cinco para jugar.`);
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
+describe('el cierre de la lista avisa la caja justa (dic 2026)', () => {
+  /** Pretemporada del club en marcha con `n` confirmados que pagan entera y el resto dudando. */
+  function conConfirmados(n: number): GameState {
+    const s: GameState = structuredClone(createPreseasonNewGame(21));
+    const ps = s.preseason!;
+    activePlayers(s.players).forEach((p, i) => {
+      ps.continuity[p.id] = i < n ? 'confirmado' : 'dudando';
+      if (i < n) p.feeStatus = 'pagada';
+    });
+    // La liga de siempre, elegida, para que la ficha no lleve recargo.
+    ps.chosenDivisionId = inscriptionOffer(s).find((o) => o.isCurrent)!.divisionId;
+    return s;
+  }
+  const ficha = (s: GameState) => inscriptionOffer(s).find((o) => o.divisionId === s.preseason!.chosenDivisionId)!.fee;
+  const caja = (s: GameState) => closingRisks(s).find((r) => r.short === 'La caja arranca justa');
+
+  it('con la caja en cero después de la inscripción, dice cuántas cuotas que falten la ponen en rojo', () => {
+    const nueve = conConfirmados(9);
+    nueve.club.money = ficha(nueve);
+    expect(caja(nueve)?.long).toMatch(/la caja queda en cero y cada semana deja \$25 si pagan todos: con uno que no pague la cuota, la primera fecha cierra en rojo/);
+    const diez = conConfirmados(10);
+    diez.club.money = ficha(diez);
+    expect(caja(diez)?.long).toMatch(/con dos que no paguen la cuota/);
+    const once = conConfirmados(11);
+    once.club.money = ficha(once);
+    expect(caja(once)).toBeUndefined();
+    const sobrada = conConfirmados(9);
+    sobrada.club.money = ficha(sobrada) + 500;
+    expect(caja(sobrada)).toBeUndefined();
+  });
+
+  it('y es verdad: cerrando así, con uno que no pague la cuota la primera semana cierra en rojo', () => {
+    let s = conConfirmados(9);
+    s.club.money = ficha(s);
+    s.preseason!.week = s.preseason!.totalWeeks;
+    s = paso(s, { type: 'PS_CLOSE' });
+    s = paso(s, { type: 'START_SEASON' });
+    expect(s.club.money).toBe(0);
+    const uno = activePlayers(s.players).find((p) => p.feeStatus === 'pagada')!;
+    uno.feeStatus = 'pendiente';
+    expect(projectedWeekClose(s).close).toBeLessThan(0);
   });
 });

@@ -385,6 +385,7 @@
 .liga .lg-rk-pos { font: 700 0.85rem var(--font-display); color: var(--text-dim); }
 .liga .lg-rk-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .liga .lg-rk-nom small { color: var(--text-dim); font-size: 0.8rem; }
+.liga .lg-rk-nom .lg-rk-sub { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
 .liga .lg-rk-val { font: 600 0.9rem var(--font-display); letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; }
 .liga .lg-rk-lista li.primero { font-size: 1rem; padding: 0.15rem 0 0.3rem; }
 .liga .lg-rk-lista li.primero .lg-rk-pos { color: var(--warn); font-size: 1rem; }

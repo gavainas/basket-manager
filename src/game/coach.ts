@@ -158,6 +158,14 @@ export function coachWeeklyTick(s: GameState, rng: Rng): void {
   if (coach.type === 'jugador') {
     const p = s.players.find((x) => x.id === coach.playerId);
     if (!p || p.leftClub) {
+      // Dic 2026: el banco quedaba vacío sin una palabra, aunque la historia
+      // tenía anotado "dirige y juega".
+      logClubEvent(s, 'salida', `Con la salida de ${coach.name}, el club se quedó sin jugador-DT.`);
+      s.news.unshift({
+        week: s.week,
+        text: `${coach.name} se fue del club y con él el buzo de DT: desde ahora los cambios corren por tu cuenta.`,
+        tone: 'bad',
+      });
       s.coach = null;
       return;
     }

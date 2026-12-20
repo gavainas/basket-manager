@@ -9,7 +9,8 @@
 //     si un cuarto del plantel debe, busca sponsor si no hay, hace rifa si la
 //     caja está corta y si no entrena; en la pretemporada
 //     habla con los que dudan y, si el plantel queda corto, ficha del mercado
-//     al mejor que pueda pagar; acepta lo que le piden salvo becas. Se queda
+//     al mejor que pueda pagar; acepta lo que le piden salvo becas (también
+//     en los eventos: elige la primera opción que no sea becar). Se queda
 //     en su liga.
 //   - quieto: no hace nada (ni acciones, ni gestiones). La línea de base.
 //
@@ -45,6 +46,8 @@ const { ACTIONS } = require(path.join(OUT, 'game', 'actions.js'));
 const { confirmedPlayers } = require(path.join(OUT, 'game', 'preseason.js'));
 const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
 const { cuotaAlDia } = require(path.join(OUT, 'game', 'economy.js'));
+const { getEvent } = require(path.join(OUT, 'game', 'events.js'));
+const { getPreseasonEvent } = require(path.join(OUT, 'game', 'preseasonEvents.js'));
 const { DIVISIONS } = require(path.join(OUT, 'data', 'worldData.js'));
 
 const numeros = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -60,11 +63,29 @@ const activos = (s) => s.players.filter((p) => !p.leftClub);
 const nivel = (s) => DIVISIONS.find((d) => d.id === s.divisionId)?.level ?? 0;
 const ligaDe = (s) => DIVISIONS.find((d) => d.id === s.divisionId)?.leagueId ?? '?';
 
-function resolverEventos(s) {
+/**
+ * La primera opción del evento que no sea becar (dic 2026): el manager con
+ * gestión "acepta lo que le piden salvo becas", pero los eventos se resolvían
+ * siempre con la primera opción, y en "La figura pide beca" la primera es
+ * "Becarlo". Como la beca sigue de una temporada a la otra, a la T7 medio
+ * plantel no pagaba cuota y las quiebras eran de eso. El quieto sigue con la
+ * primera opción, como antes.
+ */
+const BECA = /\bbec(a|ar|arlo|arlos)\b/i;
+function opcionSinBeca(opciones) {
+  const i = opciones.findIndex((o) => !BECA.test(o.label));
+  return i >= 0 ? i : 0;
+}
+
+function resolverEventos(s, gestion) {
   let guard = 0;
   while (s.pendingEvent || s.eventOutcome) {
     if (++guard > 12) throw new Error('los eventos no terminan');
-    if (s.pendingEvent) s = paso(s, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    if (s.pendingEvent) {
+      const ev = s.pendingEvent;
+      const i = gestion ? opcionSinBeca(getEvent(ev.defId).options(s, ev)) : 0;
+      s = paso(s, { type: 'RESOLVE_EVENT', optionIndex: i });
+    }
     if (s.eventOutcome) s = paso(s, { type: 'DISMISS_EVENT_OUTCOME' });
   }
   return s;
@@ -91,11 +112,11 @@ function accionesDeLaSemana(s) {
 }
 
 function jugarFecha(s, gestion) {
-  s = resolverEventos(s);
+  s = resolverEventos(s, gestion);
   if (s.phase !== 'planning') throw new Error(`esperaba planning y es ${s.phase}`);
   if (gestion) s = accionesDeLaSemana(s);
   s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
-  s = resolverEventos(s);
+  s = resolverEventos(s, gestion);
   if (s.phase === 'gameOver') return s;
   s = paso(s, { type: 'PROCEED_TO_LINEUP' });
   s = paso(s, { type: 'AUTO_LINEUP' });
@@ -128,7 +149,9 @@ function jugarPretemporada(s, gestion) {
   while (s.phase === 'preseason' && ++guard < 80) {
     const ps = s.preseason;
     if (ps.pendingEvent) {
-      s = paso(s, { type: 'PS_RESOLVE_EVENT', optionIndex: 0 });
+      const ev = ps.pendingEvent;
+      const i = gestion ? opcionSinBeca(getPreseasonEvent(ev.defId).options(s, ev.targetIds)) : 0;
+      s = paso(s, { type: 'PS_RESOLVE_EVENT', optionIndex: i });
       if (s.preseason && s.preseason.eventOutcome) s = paso(s, { type: 'PS_DISMISS_EVENT_OUTCOME' });
       continue;
     }

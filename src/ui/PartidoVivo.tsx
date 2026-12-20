@@ -30,7 +30,10 @@ import {
   courtFreshness,
   cuartosDe,
   MINUTOS_POR_PARTIDO,
+  cincoDelDT,
+  planDelProximoCuarto,
   posicionesSinCubrir,
+  PRESET_LABELS,
   RIVAL_DEFENSE_LABELS,
   rivalBoxScore,
   rivalDefenseDe,
@@ -39,17 +42,18 @@ import {
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
-import { apellido, apellidoEnEquipo, cortoEnPlantel } from '../game/nombres';
-import type { DefenseTactic, GameState, Player, Position, WorldPlayer } from '../game/types';
+import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
+import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
+import { claveNota, textoNota, tipoNota } from '../game/notas';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
-import { Busto } from './Busto';
+import { Cara } from './Busto';
 import { Crest } from './Crest';
 import { Icon, TextoConIcono } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
-import { rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { POS_CORTA, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useEscape, useEspacio, useTeclasOpciones } from './teclas';
 import { menosMovimiento } from './opciones';
 import './partido.css';
@@ -60,7 +64,7 @@ interface Props {
 }
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-const POS_ABBR: Record<Position, string> = { Base: 'B', Escolta: 'E', Alero: 'A', 'Ala-Pívot': 'AP', Pívot: 'P' };
+const POS_ABBR = POS_CORTA;
 const Q_LABELS = ['1er', '2do', '3er', '4to'];
 
 /** "Suplementario", "2° suplementario"…: el período i (desde 4) del partido. */
@@ -69,6 +73,14 @@ function nombreSuplementario(i: number): string {
 }
 
 const shortName = apellido;
+
+/** Cómo se dice, en el descanso, lo que el plan va a hacer en el cuarto que viene. */
+const PLAN_FRASE: Record<LineupPreset, string> = {
+  frescos: `mete la unidad "${PRESET_LABELS.frescos}"`,
+  titulares: 'vuelve a los titulares',
+  cerradores: 'manda a los cerradores',
+  segunda: `mete la "${PRESET_LABELS.segunda}"`,
+};
 
 /** El apellido en la cancha, con la inicial si otro del plantel se apellida igual ("M. Techera"). */
 function apellidoEnPlantel(p: Player, plantel: Player[]): string {
@@ -98,11 +110,16 @@ const HALF_SLOTS: { x: number; y: number }[] = [
  * letra ("ernández") y los de las puntas, media etiqueta abajo en la
  * notebook. Con `clamp()` el centro nunca queda a menos de media ficha del
  * borde; en una cancha ancha no cambia nada.
+ *
+ * Las cotas son variables de CSS (`--ficha-mx`, `--ficha-my`): con una
+ * incidencia la cancha baja a 100 px y las fichas quedan sin nombre (sólo la
+ * cara), así que el margen de la ficha entera empujaba al escolta contra el
+ * ala-pívot y se pisaban las caras (dic 2026; ver partido.css).
  */
 function posicionFicha(xPct: number, yPct: number): React.CSSProperties {
   return {
-    left: `clamp(42px, ${xPct}%, calc(100% - 42px))`,
-    top: `clamp(31px, ${yPct}%, calc(100% - 31px))`,
+    left: `clamp(var(--ficha-mx, 42px), ${xPct}%, calc(100% - var(--ficha-mx, 42px)))`,
+    top: `clamp(var(--ficha-my, 31px), ${yPct}%, calc(100% - var(--ficha-my, 31px)))`,
   };
 }
 
@@ -141,9 +158,10 @@ function CanchaLineas() {
   );
 }
 
-/** Notas de cambios para el filtro "Cambios": entradas, salidas, el plan, el DT, la lesión. */
-function esDeCambios(n: string): boolean {
-  return /cambio|entra |plan de cambios|unidad|cerradores|titulares|movió el banco|descansa|🕘|🚑|📋/i.test(n);
+/** Notas de cambios para el filtro "Cambios": entradas, salidas, el plan, el DT, la lesión, la pizarra, el que llegó. */
+function esDeCambios(n: Nota): boolean {
+  const tipo = tipoNota(n);
+  return tipo === 'llegada' || tipo === 'lesion' || tipo === 'pizarra' || /cambio|entra |plan de cambios|unidad|cerradores|titulares|movió el banco|descansa/i.test(textoNota(n));
 }
 
 /** Qué hacer contra cada defensa del rival: la pista corta, al lado de la defensa que le viste. */
@@ -242,6 +260,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // la página baja lo justo (el `scroll-margin-bottom` del CSS deja lugar
   // para el pie fijo). Una vez por incidencia, no en cada render.
   const incidenciaRef = useRef<HTMLDivElement | null>(null);
+  // Los que entraron a la cancha hace un momento (ver `recienEntro`, más abajo).
+  // Va acá arriba porque después del `if (!live)` no puede haber hooks.
+  const entradasRef = useRef<{ antes: Set<string> | null; hasta: Map<string, number> }>({ antes: null, hasta: new Map() });
   const incidenciaTxt = live?.pendingIncident && !reloj ? live.pendingIncident.text : null;
   useEffect(() => {
     if (incidenciaTxt) incidenciaRef.current?.scrollIntoView({ block: 'nearest' });
@@ -462,7 +483,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const coldStreak = enDescanso && !live.finished && lastQ !== null && lastDiff <= -6;
   const comebackMode = enDescanso && !live.finished && played.length > 0 && diff <= -BALANCE.liveMatch.comebackDeficit;
   const holdMode = enDescanso && !live.finished && played.length > 0 && diff >= BALANCE.liveMatch.comebackDeficit;
-  const injuryNote = enDescanso ? (lastQ?.notes.find((n) => n.startsWith('🚑')) ?? null) : null;
+  const injuryNote = enDescanso ? (lastQ?.notes.find((n) => tipoNota(n) === 'lesion') ?? null) : null;
 
   const segundosReloj = reloj ? Math.floor(Math.min(relojFin, reloj.t) * 60 + 1e-6) : 0;
   const tiempoReloj = `${Math.floor(segundosReloj / 60)}:${String(segundosReloj % 60).padStart(2, '0')}`;
@@ -513,13 +534,55 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const rivalPtsTotal = rivalBoxScore(state, live);
   const rivalPts: Record<string, number> = {};
   for (const [id, n] of Object.entries(rivalPtsTotal)) rivalPts[id] = n - ptsOcultos(id);
-  // Quién acaba de anotar: la ficha late un momento en la cancha.
+  // Quién acaba de entrar en un cambio (nuestro o del rival): su ficha aparece
+  // con un aro verde un momento, en vez de estar de golpe en el lugar del que
+  // salió (Art Bible §15, "sustituciones"; dic 2026). Se compara con los cinco
+  // del render anterior; al abrir la pantalla nadie "entra". El plazo va en
+  // tiempo real para que un render más (el reloj corre) no corte la animación.
+  const ahora = Date.now();
+  const enCancha = new Set([...vitals.onCourt, ...rivalCinco.court.map((p) => p.id)]);
+  const entradas = entradasRef.current;
+  if (entradas.antes) for (const id of enCancha) if (!entradas.antes.has(id)) entradas.hasta.set(id, ahora + 1200);
+  entradas.antes = enCancha;
+  const recienEntro = (id: string) => (entradas.hasta.get(id) ?? 0) > ahora;
+  // Quién acaba de anotar: la ficha late un momento en la cancha. El triple
+  // late más fuerte (Art Bible §15, "triple o jugada importante"; dic 2026).
   const acabaDeAnotar = reloj && ultimaVisible && reloj.t - ultimaVisible.t < 0.9 ? ultimaVisible.quienId : null;
+  const fueTriple = acabaDeAnotar !== null && ultimaVisible?.pts === 3;
+  const anotoCls = (id: string) => (acabaDeAnotar === id ? (fueTriple ? ' anoto triple' : ' anoto') : '');
+  // Tensión de reloj (Art Bible §15): los dos últimos minutos del 4° cuarto o de
+  // un suplementario con el partido a seis o menos, el reloj se pone en rojo.
+  const tension = !!reloj && reloj.q >= 3 && relojFin - reloj.t <= 2 && Math.abs(diff) <= 6;
 
-  // El aviso de cansancio: alguien en cancha fundido y un recambio con piernas.
-  const cansado = onCourt.find((p) => freshOf(p.id) < 45);
+  // Lo que va a hacer el plan "Rota solo" al arrancar el próximo cuarto (dic
+  // 2026): en el descanso la cancha muestra a los que terminaron el cuarto, y
+  // el cambio de cinco recién se leía en el relato del cuarto siguiente. Ahora
+  // el descanso dice quiénes entran y quiénes salen, y que un cambio tuyo lo frena.
+  const planProx = enDescanso && !live.finished ? planDelProximoCuarto(state, live) : null;
+  const planCinco = planProx && !planProx.frenado && planProx.five.length === 5 ? planProx.five : null;
+  // Con el DT al mando, lo mismo: lo que va a hacer su piloto en el descanso.
+  const dtCinco = enDescanso && live.quarters.length <= 3 ? cincoDelDT(state, live) : null;
+  const quienDT = state.coach ? shortName(state.coach.name) : 'el DT';
+  const cincoProx = planCinco ?? dtCinco;
+  const entranPlan = cincoProx ? cincoProx.filter((id) => !live.onCourt.includes(id)) : [];
+  const salenPlan = cincoProx ? live.onCourt.filter((id) => !cincoProx.includes(id)) : [];
+  // El período que viene, para el anuncio del descanso: "el 2° cuarto" o "el suplementario".
+  const qProx = live.quarters.length;
+  const cuartoPlan = !(planProx || dtCinco) ? '' : qProx >= 4 ? 'supl.' : `${qProx + 1}°`;
+  const elPeriodo = qProx >= 5 ? `el ${qProx - 3}° suplementario` : qProx === 4 ? 'el suplementario' : `el ${qProx + 1}° cuarto`;
+  // Con el nombre corto de la fila ("Chino", no "Rodríguez"): la frase y la marca dicen lo mismo.
+  const plantelNombres = state.players.filter((x) => !x.leftClub).map((x) => x.name);
+  const cortoNuestro = (id: string) => cortoEnPlantel(byId(id).name, plantelNombres);
+  // Los cinco que van a jugar el próximo cuarto: los del plan, o los que están.
+  const losQueJuegan = entranPlan.length > 0 ? cincoProx!.map(byId) : onCourt;
+
+  // El aviso de cansancio: alguien que va a jugar fundido y un recambio con piernas.
+  const cansado = losQueJuegan.find((p) => freshOf(p.id) < 45);
   const recambio = cansado
-    ? bench.find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
+    ? live.squad
+        .filter((id) => !losQueJuegan.some((p) => p.id === id))
+        .map(byId)
+        .find((p) => isSelectable(p) && canEnterCourt(live, p.id) && freshOf(p.id) > freshOf(cansado.id) + 12)
     : undefined;
   // El puesto sin cubrir (dic 2026): el motor lo cobra en cada tramo y el
   // relato lo dice después ("falta un base natural y se nota"); antes del
@@ -549,6 +612,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
     setEntraSel(null);
   };
   const cambioEnCurso = (saleSel || entraSel) && !live.finished;
+  // El motor cierra el partido entero al empezar el último tramo del 4° cuarto
+  // (o del suplementario): `live.finished` ya es true mientras el reloj todavía
+  // cuenta esos minutos. Lo que se VE como final espera al reloj: con 38:00 y
+  // 60-57 en pantalla, el pie ya decía "Final: 60-57" (el final fue 64-60),
+  // "Terminó el partido" y "Saltar el suplementario" sin suplementario (dic 2026).
+  const finVisto = live.finished && !reloj;
   // El hueco que abre el cambio, antes de confirmarlo (dic 2026): sacar al único
   // pívot por un alero se enteraba recién después, en la línea de abajo de la
   // cancha. Cuenta si este quinteto es el que juega: el del cuarto en curso
@@ -627,7 +696,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const noLlego = lado === 'bench' && !fuera && !canEnterCourt(live, p.id);
     const bloqueado = fuera || noLlego;
     const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
-    const conMarca = esRef || fuera || noLlego || reservado;
+    // Lo que el plan va a hacer con él al arrancar el próximo cuarto.
+    const planMarca = lado === 'court' ? salenPlan.includes(p.id) && 'sale' : entranPlan.includes(p.id) && 'entra';
+    const conMarca = esRef || fuera || noLlego || reservado || !!planMarca;
     const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
@@ -681,6 +752,18 @@ export function PartidoVivo({ state, dispatch }: Props) {
           )}
           {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
           {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
+          {planMarca && (
+            <small
+              className={`vivo-j-nota plan-${planMarca}`}
+              title={
+                planCinco
+                  ? `El plan lo ${planMarca === 'sale' ? 'saca' : 'mete'} para ${elPeriodo}. Un cambio tuyo en este descanso frena el plan.`
+                  : `${quienDT.charAt(0).toUpperCase()}${quienDT.slice(1)} lo ${planMarca === 'sale' ? 'saca' : 'mete'} para ${elPeriodo}.`
+              }
+            >
+              {planMarca} al {cuartoPlan}
+            </small>
+          )}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
         <span className="vivo-j-piernas" title={`Piernas ${fresh}`}>
@@ -730,19 +813,22 @@ export function PartidoVivo({ state, dispatch }: Props) {
      y su punto en el relato pasan al segundo color, con filo oscuro porque
      es el claro: con los dos iguales no se sabía quién había anotado. */
   const mismoColor = rivalColores[0].toLowerCase() === nuestrosColores[0].toLowerCase();
+  const camisetaRival = mismoColor ? rivalColores[1] : rivalColores[0];
   const colores = {
     '--nuestro': nuestrosColores[0],
-    '--rival': mismoColor ? rivalColores[1] : rivalColores[0],
+    '--rival': camisetaRival,
     ...(mismoColor ? { '--rival-filo': 'rgba(10, 18, 26, 0.85)' } : {}),
   } as React.CSSProperties;
   const hayDrama = hotStreak || coldStreak || comebackMode || holdMode || !!injuryNote;
 
   // La letra chica del partido, dicha una vez, debajo de la cancha.
-  const leyenda = live.finished ? (
+  const leyenda = finVisto ? (
     <>Terminó el partido. <b>Espacio</b> abre el informe.</>
   ) : reloj ? (
     <>
-      {live.minutoPedido
+      {live.finished
+        ? 'Los últimos minutos: ya no queda pelota muerta para cambios.'
+        : live.minutoPedido
         ? 'Pediste minuto: corre en la próxima pelota muerta.'
         : reloj.pausa
           ? 'Reloj parado: armá el cambio y seguí cuando quieras.'
@@ -772,14 +858,37 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
         </>
       )}
-      Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}
+      {planProx?.frenado ? (
+        <>
+          <b>Plan en pausa:</b> hiciste cambios en este descanso, así que {elPeriodo} lo juegan estos cinco
+          {planProx.qIndex < 3 ? ' y en el siguiente vuelve a rotar' : ''}.{' '}
+        </>
+      ) : dtCinco && entranPlan.length > 0 ? (
+        <>
+          <b>Para {elPeriodo}</b>, {quienDT} hace cambios: entra{entranPlan.length > 1 ? 'n' : ''}{' '}
+          <b>{listaY(entranPlan.map(cortoNuestro))}</b> por {listaY(salenPlan.map(cortoNuestro))}. Para decidir vos, tocá <b>Vos</b>.{' '}
+        </>
+      ) : entranPlan.length > 0 ? (
+        <>
+          <b>Para {elPeriodo}</b>, el plan {PLAN_FRASE[planProx!.preset]}:{' '}
+          entra{entranPlan.length > 1 ? 'n' : ''} <b>{listaY(entranPlan.map(cortoNuestro))}</b>
+          {entranPlan.length < 5 && <> por {listaY(salenPlan.map(cortoNuestro))}</>}. Un cambio tuyo lo frena.{' '}
+        </>
+      ) : (
+        <>Piernas nuestras en cancha: <b>{Math.round(courtFreshness(live))}</b>.{' '}</>
+      )}
+      {/* Con el anuncio de los cambios, la línea ya ocupa dos renglones: la de
+          la táctica (la misma en cada descanso) se omite para no comerle el
+          relato a 1366×768. */}
       {live.enCurso
-        ? 'La táctica entra en la próxima pelota muerta.'
-        : live.quarters.length === 0
-          ? 'La táctica que elijas arranca con el salto; el rival también juega.'
-          : live.quarters.length >= 4
-            ? 'La táctica se aplica desde el suplementario; el rival también juega.'
-            : 'La táctica se aplica desde el próximo cuarto; el rival también juega.'}{' '}
+        ? 'La táctica entra en la próxima pelota muerta. '
+        : entranPlan.length === 0 && !planProx?.frenado
+          ? live.quarters.length === 0
+            ? 'La táctica que elijas arranca con el salto; el rival también juega. '
+            : live.quarters.length >= 4
+              ? 'La táctica se aplica desde el suplementario; el rival también juega. '
+              : 'La táctica se aplica desde el próximo cuarto; el rival también juega. '
+          : ''}
       <b>Espacio</b> juega.
     </>
   );
@@ -820,7 +929,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
             <span key={reloj ? totalFor : 'quieto'} className={`${diff < 0 ? 'abajo' : ''}${reloj ? ' late' : ''}`}>{totalFor}</span>
           </div>
           <div className="vivo-reloj">
-            <span className="vivo-momento">
+            {/* El final cae como un sello, en verde o rojo (Art Bible §15, "resultado final"). */}
+            <span className={`vivo-momento${tension ? ' tension' : ''}${finVisto ? (diff > 0 ? ' final gano' : diff < 0 ? ' final perdio' : ' final') : ''}`}>
               {reloj && !reloj.pausa && <i className="vivo-punto" aria-hidden="true" />}
               {momento}
             </span>
@@ -927,7 +1037,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
                     ['cerradores', 'Cerradores', 'Los mejores acá y ahora, para cerrar'],
                   ] as const
                 ).map(([id, label, tip]) => (
-                  <button key={id} disabled={live.finished} title={tip} onClick={() => dispatch({ type: 'APPLY_PRESET', preset: id })}>
+                  <button
+                    key={id}
+                    className={planCinco && planProx?.preset === id ? 'del-plan' : undefined}
+                    disabled={live.finished}
+                    title={planCinco && planProx?.preset === id ? `${tip}. Es la que pone el plan en ${elPeriodo}.` : tip}
+                    onClick={() => dispatch({ type: 'APPLY_PRESET', preset: id })}
+                  >
                     {label}
                   </button>
                 ))}
@@ -962,11 +1078,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${acabaDeAnotar === p.id ? ' anoto' : ''}`}
+                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}`}
                   style={posicionFicha(HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.name} · ${p.position} · ${ptsOf(p.id)} pts · piernas ${freshOf(p.id)}`}
                 >
-                  <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
+                  <Cara clase="vivo-ficha-cara" persona={p} />
                   <span className="vivo-ficha-nom">{apellidoNuestro(p)}</span>
                 </div>
               ) : null
@@ -975,11 +1091,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha rival${acabaDeAnotar === p.id ? ' anoto' : ''}`}
+                  className={`vivo-ficha rival${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}`}
                   style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
                   title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
                 >
-                  <span className="vivo-ficha-cara"><Busto seed={p.id} personality={p.personality} /></span>
+                  <Cara clase="vivo-ficha-cara" persona={p} camiseta={camisetaRival} />
                   <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
                 </div>
               ) : null
@@ -1034,8 +1150,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   // en su minuto). "Puntos" muestra sólo las canastas;
                   // "Cambios", sólo las entradas y salidas; "Todo", todo.
                   const jugadas = jugadasDe(i).filter((j) => (filtro === 'puntos' ? !j.tipo : filtro === 'cambios' ? j.tipo === 'cambio' : true));
-                  const enTramos = new Set((q.tramos ?? []).flatMap((t) => t.notes ?? []));
-                  const notasDelCuarto = q.notes.filter((n) => !enTramos.has(n));
+                  // Por clave (texto y tipo): después de cargar la partida, la
+                  // misma nota del cuarto y del tramo ya no es el mismo objeto.
+                  const enTramos = new Set((q.tramos ?? []).flatMap((t) => t.notes ?? []).map(claveNota));
+                  const notasDelCuarto = q.notes.filter((n) => !enTramos.has(claveNota(n)));
                   const notas = enVivo || filtro === 'puntos' ? [] : filtro === 'cambios' ? notasDelCuarto.filter(esDeCambios) : notasDelCuarto;
                   if (jugadas.length === 0 && notas.length === 0 && filtro !== 'todo' && !enVivo) return null;
                   const parcialQ = reloj && i === reloj.q ? `${totalFor - antesDelReloj!.f}-${totalAgainst - antesDelReloj!.a}` : `${q.for}-${q.against}`;
@@ -1063,7 +1181,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                                 <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
                               )}
                               <span className="vivo-rj-texto">
-                                <b><TextoConIcono text={j.texto} /></b>
+                                <b><TextoConIcono text={j.linea ? { texto: j.texto, tipo: j.linea } : j.texto} /></b>
                                 {j.sub && <span>{j.sub}</span>}
                               </span>
                             </div>
@@ -1091,7 +1209,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                       {notas.length > 0 && (
                         <ul className="vivo-notas">
                           {notas.map((n, j) => (
-                            <li key={j} className={n.startsWith('🚑') ? 'lesion' : /racha|prendió el aro/.test(n) ? 'racha' : ''}>
+                            <li key={j} className={tipoNota(n) === 'lesion' ? 'lesion' : /racha|prendió el aro/.test(textoNota(n)) ? 'racha' : ''}>
                               <TextoConIcono text={n} />
                             </li>
                           ))}
@@ -1170,7 +1288,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       <div className="partido-pie pie-fijo vivo-pie">
         {cambioEnPie}
         <div className="vivo-pie-fila">
-          {live.finished ? (
+          {finVisto ? (
             <p className="v1-frase vivo-final">
               Final: <b className={diff > 0 ? 'good' : diff < 0 ? 'bad' : ''}>{totalFor}-{totalAgainst}</b> contra {rival.name}.
             </p>
@@ -1186,7 +1304,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                       ['presion', 'Presión', 'A toda cancha: el máximo castigo y el máximo desgaste. Sólo con piernas frescas.'],
                     ] as const
                   ).map(([id, label, tip]) => (
-                    <button key={id} className={live.defense === id ? 'on' : ''} title={tip} onClick={() => dispatch({ type: 'SET_TACTIC', defense: id })}>
+                    <button key={id} className={live.defense === id ? 'on' : ''} disabled={live.finished} title={tip} onClick={() => dispatch({ type: 'SET_TACTIC', defense: id })}>
                       {label}
                     </button>
                   ))}
@@ -1202,7 +1320,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                       ['correr', 'Correr', 'Ida y vuelta: más puntos para los dos. Gana el que tiene piernas.'],
                     ] as const
                   ).map(([id, label, tip]) => (
-                    <button key={id} className={live.attack === id ? 'on' : ''} title={tip} onClick={() => dispatch({ type: 'SET_TACTIC', attack: id })}>
+                    <button key={id} className={live.attack === id ? 'on' : ''} disabled={live.finished} title={tip} onClick={() => dispatch({ type: 'SET_TACTIC', attack: id })}>
                       {label}
                     </button>
                   ))}
@@ -1232,7 +1350,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 >
                   <Icon name="reloj" size={14} /> Pedir minuto{minutosQueQuedan > 0 ? ` · ${minutosQueQuedan}` : ''}
                 </button>
-                <button onClick={saltar}>{cuartosCerrados >= 4 ? 'Saltar el suplementario' : 'Saltar el cuarto'} <Icon name="semana" size={14} /></button>
+                {/* El cuarto que muestra el reloj, no los cerrados en el motor (que
+                    ya cuentan el que se está viendo: en el 4° decía "suplementario"). */}
+                <button onClick={saltar}>{reloj.q >= 4 ? 'Saltar el suplementario' : 'Saltar el cuarto'} <Icon name="semana" size={14} /></button>
                 <button className="primary v1-cta" onClick={pausar}>
                   {reloj.pausa ? '▶ Seguir' : '❚❚ Pausar'}
                 </button>

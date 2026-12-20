@@ -4,19 +4,20 @@ import { BALANCE } from '../game/balance';
 import { activePlayers } from '../game/match';
 import { getAction } from '../game/actions';
 import { CAUSE_SHORT } from '../game/mood';
+import { comision, sinComision } from '../game/comision';
 import { lecturaDelCruce } from '../game/playoffs';
 import { clubByLegacyId, USER_CLUB_ID, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { weekTimeline } from '../game/weekTimeline';
 import { cortoEnPlantel } from '../game/nombres';
 import { sortedStandings } from '../game/standings';
 import { Crest } from './Crest';
-import { Busto, FilaDePie, type PersonaDePie } from './Busto';
+import { Cara, FilaDePie, type PersonaDePie } from './Busto';
 import { OpenProfileContext } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { NavigateTabContext, type AppFocus, type AppTab } from './nav';
 import { useEspacio } from './teclas';
 import { partirAviso, watchItems, type TileId, type WatchItem } from './watch';
-import { formatDateLong, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { formatDateLong, POS_CORTA, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
 import './Hub.css';
 
@@ -50,14 +51,6 @@ function playerSignals(p: Player): { cls: string; label: string }[] {
 
   return [animo, cuota, fisico];
 }
-
-const POS_ABBR: Record<string, string> = {
-  Base: 'BAS',
-  Escolta: 'ESC',
-  Alero: 'ALE',
-  'Ala-Pívot': 'ALA',
-  Pívot: 'PIV',
-};
 
 /** En la tira entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
 
@@ -141,7 +134,10 @@ export function sugerenciaTranquila(state: GameState): string {
   if (entrenar && asado) return ' Buen momento para entrenar o hacer un asado.';
   if (entrenar) return ' Buen momento para entrenar; para el asado todavía no alcanza la caja.';
   if (asado) return ' Buen momento para hacer un asado.';
-  return ' La caja no da para entrenar ni para el asado: buscar sponsor no cuesta nada.';
+  // Con un sponsor activo la acción está bloqueada (dic 2026: lo sugería igual).
+  if (getAction('sponsor').available(state).ok) return ' La caja no da para entrenar ni para el asado: buscar sponsor no cuesta nada.';
+  if (getAction('collect').available(state).ok) return ' La caja no da para entrenar ni para el asado: pasar la gorra entre los que deben no cuesta nada.';
+  return ' La caja no da para entrenar ni para el asado: esta semana, a cuidar cada peso.';
 }
 
 function diasParaElPartido(state: GameState): number {
@@ -207,7 +203,15 @@ export function Hub({ state }: { state: GameState }) {
     ? [...state.history].reverse().find(m => m.week < state.week)
     : state.lastMatch;
   const pasada = temporadaPasada(state);
-  const action = ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
+  // Con el pitazo final y el informe sin abrir, el botón decía "Volver al
+  // partido" y bajo los nombres seguía el récord de antes (0-0) mientras la
+  // barra ya contaba el resultado (1-0) (dic 2026). Mientras el reloj cuenta
+  // los últimos minutos el motor ya lo cerró, pero en pantalla no terminó:
+  // se espera al reloj, como en el partido.
+  const terminado = state.phase === 'match' && !!state.live?.finished && !reloj;
+  const action = terminado
+    ? ['Ver el informe del partido', 'Terminó el partido: el informe cierra la fecha.']
+    : ACTIONS[state.phase] ?? ['Continuar la temporada', 'Seguí con el próximo paso del club.'];
   const nuestro = enLaTabla(state, 'club');
   const suyo = rival ? enLaTabla(state, rival.id) : null;
   const liga = categoria(state);
@@ -226,11 +230,11 @@ export function Hub({ state }: { state: GameState }) {
         <span className="tablero-aviso-nro">{i + 1}</span>
         <span className={`tablero-aviso-cara n${caras.length}`} aria-hidden="true">
           {caras.length === 0 ? <span className="tablero-aviso-ico">{item.kind === 'plata' ? '$' : '!'}</span>
-            : caras.map((p) => <span key={p.id} className="tablero-cara"><Busto seed={p.id} personality={p.personality} /></span>)}
+            : caras.map((p) => <Cara key={p.id} clase="tablero-cara" persona={p} />)}
         </span>
         <span className="tablero-aviso-txt">
           <b>{titulo}</b>
-          <span>{bajada} <em>{DESTINO[item.tile]} →</em></span>
+          <span>{bajada} <em>{item.tile === 'objetivos' && sinComision(state) ? 'Los encargos' : DESTINO[item.tile]} →</em></span>
         </span>
       </button>
     );
@@ -247,7 +251,7 @@ export function Hub({ state }: { state: GameState }) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
-        sub: POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase(),
+        sub: POS_CORTA[p.position],
         estado: est.label ? { cls: est.cls, label: est.label } : null,
         fuera: est.fuera,
         title: `${p.name} — ${playerSignals(p).map((s) => s.label).join(' · ')}`,
@@ -273,7 +277,7 @@ export function Hub({ state }: { state: GameState }) {
       <section className="tablero-hero v1-hero" aria-label="El partido">
         <div className="v1-eyebrow">
           {/* Con el pitazo final y el informe sin abrir, el partido ya no está "en curso" (dic 2026). */}
-          {score ? (state.live?.finished ? 'El partido de hoy · terminó' : 'Partido en curso') : jugado ? 'El partido de hoy' : 'La próxima fecha'}
+          {score ? (terminado ? 'El partido de hoy · terminó' : 'Partido en curso') : jugado ? 'El partido de hoy' : 'La próxima fecha'}
           {' · '}<b>{jugado && cruce ? cruce.etapa : etapaProxima ?? weekLabel(jugado ? state.week : upcomingWeek, state.seasonLength).replace('Semana', 'Fecha')}</b>
           {liga && <> · {liga}</>}
         </div>
@@ -282,7 +286,7 @@ export function Hub({ state }: { state: GameState }) {
         {jugado ? (
           <div className="tablero-versus">
             <div className="tablero-equipo">{escudo(userClub, 84)}<div><div className="tablero-nombre">{state.club.name}</div></div></div>
-            <div className={`tablero-marcador ${jugado.scoreFor > jugado.scoreAgainst ? 'good' : 'bad'}`}>{jugado.scoreFor} – {jugado.scoreAgainst}</div>
+            <div className={`tablero-marcador ${jugado.scoreFor > jugado.scoreAgainst ? 'good' : 'bad'}`}>{jugado.forfeit ? 'Forfeit' : `${jugado.scoreFor} – ${jugado.scoreAgainst}`}</div>
             <div className="tablero-equipo">{escudo(clubByLegacyId(state.world, jugado.rivalId), 84)}<div><div className="tablero-nombre">{jugado.rivalName}</div></div></div>
           </div>
         ) : rival ? (
@@ -291,15 +295,15 @@ export function Hub({ state }: { state: GameState }) {
               {escudo(userClub, 84)}
               <div>
                 <div className="tablero-nombre">{state.club.name}</div>
-                {nuestro && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
+                {nuestro && !terminado && <div className="tablero-sub">{nuestro.pos !== null && <><b>{nuestro.pos}°</b> · </>}{nuestro.record}</div>}
               </div>
             </div>
-            {score ? <div className="tablero-marcador">{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
+            {score ? <div className={`tablero-marcador${terminado ? (score.f > score.a ? ' good' : ' bad') : ''}`}>{score.f} – {score.a}</div> : <div className="tablero-vs">VS</div>}
             <div className="tablero-equipo">
               {escudo(rivalClub, 84)}
               <div>
                 <div className="tablero-nombre"><RivalLink id={rival.id}>{rival.name}</RivalLink></div>
-                {suyo && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
+                {suyo && !terminado && <div className="tablero-sub">{suyo.pos !== null && <><b>{suyo.pos}°</b> · </>}{suyo.record}</div>}
               </div>
             </div>
           </div>
@@ -340,7 +344,7 @@ export function Hub({ state }: { state: GameState }) {
           {jugado ? (
             rival ? <>Lo que sigue: <b>{rival.name}</b>{fixture ? `, ${formatDateLong(fixture.date)}` : ''}.</> : <>Cerrá el informe para conocer el siguiente paso de la temporada.</>
           ) : previous ? (
-            <>Venimos de {previous.scoreFor > previous.scoreAgainst ? 'ganarle' : 'perder'} <b className={previous.scoreFor > previous.scoreAgainst ? 'good' : 'bad'}>{previous.scoreFor}–{previous.scoreAgainst}</b> {previous.scoreFor > previous.scoreAgainst ? 'a' : 'con'} {previous.rivalName}{nuestro?.pos != null && <> · <b>{nuestro.pos}°</b> en la tabla</>}{objetivoFrase(state)}</>
+            <>Venimos de {previous.forfeit ? <>perder <b className="bad">por forfeit</b> con</> : <>{previous.scoreFor > previous.scoreAgainst ? 'ganarle' : 'perder'} <b className={previous.scoreFor > previous.scoreAgainst ? 'good' : 'bad'}>{previous.scoreFor}–{previous.scoreAgainst}</b> {previous.scoreFor > previous.scoreAgainst ? 'a' : 'con'}</>} {previous.rivalName}{nuestro?.pos != null && <> · <b>{nuestro.pos}°</b> en la tabla</>}{objetivoFrase(state)}</>
           ) : pasada ? (
             <>La temporada pasada (<span>{pasada.sub}</span>): <b>{pasada.titulo}</b> {pasada.detalle}</>
           ) : (
@@ -351,7 +355,7 @@ export function Hub({ state }: { state: GameState }) {
 
       <aside className="tablero-semana v1-planilla" aria-label="Esta semana">
         <i className="v1-cinta a" /><i className="v1-cinta b" />
-        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : state.phase === 'match' && state.live?.finished ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
+        <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : terminado ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
         {warnings.length === 0 ? (
           /* "Nada urgente", no "nadie con problemas": el radar avisa desde la segunda
              semana de deuda y el Plantel ya marca al que debe una (nov 2026). */
@@ -389,11 +393,12 @@ function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** El encargo de la comisión que más importa, dicho como frase. */
+/** El encargo de la comisión (o de los que pusieron plata) que más importa, dicho como frase. */
 function objetivoFrase(state: GameState) {
   const o = state.objectives[0];
   if (!o) return null;
-  return <> · la comisión pide <b>{o.label.charAt(0).toLowerCase() + o.label.slice(1)}</b></>;
+  const c = comision(state);
+  return <> · {c.la} {c.v('pide', 'piden')} <b>{o.label.charAt(0).toLowerCase() + o.label.slice(1)}</b></>;
 }
 
 /** Lo que se escribe debajo de cada jugador en la fila: una sola cosa, la peor. */

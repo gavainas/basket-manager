@@ -2,9 +2,11 @@ import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
 import { cuotaAlDia, projectedWeekClose, weeklyEstimate } from '../game/economy';
 import { condicionTexto, sponsorEnFrase } from '../game/sponsors';
+import { comision } from '../game/comision';
 import { feeChipAlways, formatMoney, weekLabel, weekShort } from './helpers';
 import { PlayerLink } from './PlayerLink';
-import { Cara, Planilla, plural } from './bloqueD';
+import { Planilla, plural } from './bloqueD';
+import { Cara } from './Busto';
 import './club.css';
 
 /** +$40 / −$80: el signo siempre, para leer la plata de un vistazo. */
@@ -68,7 +70,7 @@ export function FinancesView({ state }: { state: GameState }) {
             <>
               <b className="bad">Cierra en rojo.</b>{' '}
               {enRojo > 0
-                ? 'Ya cerró en rojo una vez y la comisión avisó: otra semana así y el club quiebra.'
+                ? `Ya cerró en rojo una vez y ${comision(state).la} ${comision(state).v('avisó', 'avisaron')}: otra semana así y el club quiebra.`
                 : 'Dos semanas seguidas cerrando en rojo y el club quiebra.'}
             </>
           ) : neto < 0 ? (
@@ -145,7 +147,7 @@ export function FinancesView({ state }: { state: GameState }) {
             const cls = fee.cls === 'good' ? '' : fee.cls === 'accent' ? 'warn' : fee.cls;
             return (
               <div key={p.id} className={`fz-cuota${cls === 'bad' ? ' debe' : ''}`}>
-                <Cara id={p.id} personality={p.personality} size={32} />
+                <Cara clase="bd-cara" persona={p} size={32} />
                 <span className="fz-cuota-nom">
                   <PlayerLink id={p.id}>{p.name}</PlayerLink>
                 </span>

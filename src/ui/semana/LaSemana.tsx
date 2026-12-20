@@ -8,7 +8,7 @@
 // renglón por acción. La previa y el asado son voces del club, no cards.
 
 import type { GameState, Player } from '../../game/types';
-import { ACTIONS } from '../../game/actions';
+import { ACTIONS, cajaComprometida, costoDeLaAccion, entraEnLaCaja } from '../../game/actions';
 import { BALANCE } from '../../game/balance';
 import { refereeOfWeek, rivalryWith } from '../../game/leagueLife';
 import { lecturaDelCruce } from '../../game/playoffs';
@@ -17,11 +17,11 @@ import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { Crest } from '../Crest';
-import { Busto } from '../Busto';
 import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
 import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
-import { actionIcon, Cara, SemanaStrip, shortName, type Props } from './comun';
+import { actionIcon, SemanaStrip, shortName, type Props } from './comun';
+import { Cara } from '../Busto';
 
 /** «a», «a y b», «a, b y c». */
 function enLista(items: string[]): string {
@@ -48,9 +48,7 @@ function PreviaFeed({ state, dispatch }: Props) {
         return (
           <div className={`sem-voz ${m.side === 'rival' ? 'rival' : 'nuestra'}`} key={i}>
             {seed ? (
-              <span className="sem-cara" style={{ width: 40, height: 40 }} aria-hidden="true">
-                <Busto seed={seed} personality={m.personality ?? own?.personality} />
-              </span>
+              <Cara clase="sem-cara" persona={{ id: seed, personality: m.personality ?? own?.personality }} size={40} />
             ) : (
               <span className="sem-voz-sin" aria-hidden="true">
                 <Icon name="chat" size={17} />
@@ -109,7 +107,7 @@ function AsadoRsvp({ state }: { state: GameState }) {
         <div className="sem-caras-fila">
           {going.map(({ p }) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
-              <Cara p={p} size={34} />
+              <Cara clase="sem-cara" persona={p} size={34} />
               <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>
             </span>
           ))}
@@ -147,6 +145,10 @@ export function PlanningPanel({ state, dispatch }: Props) {
   const chosen = state.actionsChosen
     .map((id) => ACTIONS.find((a) => a.id === id))
     .filter((a): a is (typeof ACTIONS)[number] => !!a);
+  // Lo que ya comprometen las acciones elegidas: la que no entra con lo que
+  // queda se bloquea antes de elegirla (dic 2026: antes "ya no se pudo
+  // realizar" aparecía recién al pasar lista).
+  const quedan = state.club.money - cajaComprometida(state);
   const dias = Math.max(0, -weekTimeline(state).todayOffset);
   const referee = refereeOfWeek(state);
   const rivalry = rival ? rivalryWith(state, rival.id) : null;
@@ -248,7 +250,9 @@ export function PlanningPanel({ state, dispatch }: Props) {
         <h3 className="v1-mano">
           Qué hacemos esta semana{' '}
           <span title="Cada acción tiene su costo, su beneficio y algún riesgo. Se aplican al pasar lista.">
-            {chosen.length} de {max} · ninguna es obligatoria
+            {/* Con el cupo lleno las demás quedan grises: el encabezado dice
+                cómo cambiar (dic 2026; antes seguía "ninguna es obligatoria"). */}
+            {chosen.length} de {max} · {chosen.length >= max ? 'para elegir otra, destildá una' : 'ninguna es obligatoria'}
           </span>
         </h3>
         <div className="sem-acciones-lista">
@@ -257,7 +261,14 @@ export function PlanningPanel({ state, dispatch }: Props) {
             // A quién le toca, cuando la acción elige sola (la beca, la charla, la mesa, la gorra).
             const quien = a.objetivo?.(state);
             const selected = state.actionsChosen.includes(a.id);
-            const blocked = !check.ok && !selected;
+            const noEntra = check.ok && !selected && !entraEnLaCaja(state, a.id);
+            const motivo = noEntra
+              ? `Cuesta $${costoDeLaAccion(state, a.id)}: con lo elegido quedan $${Math.max(0, quedan)}`
+              : check.reason;
+            // El asado de la apuesta ganada lo paga el rival: no dice "Cuesta $110".
+            const costoTxt =
+              a.id === 'asado' && state.asadoBetPrize ? `Lo paga ${state.asadoBetPrize.rivalName}: apuesta ganada` : a.costLabel;
+            const blocked = (!check.ok || noEntra) && !selected;
             const full = !selected && state.actionsChosen.length >= max;
             /* Un botón de verdad: tiene foco, se marca y se destilda con el
                teclado, y el lector de pantalla sabe si está elegida. La
@@ -278,9 +289,9 @@ export function PlanningPanel({ state, dispatch }: Props) {
                   <Icon name={actionIcon(a.id)} size={16} /> {a.name}
                 </span>
                 {blocked ? (
-                  <span className="sem-accion-costo bad">{check.reason}</span>
+                  <span className="sem-accion-costo bad">{motivo}</span>
                 ) : (
-                  <span className="sem-accion-costo">{a.costLabel}</span>
+                  <span className="sem-accion-costo">{costoTxt}</span>
                 )}
                 <span className="sem-accion-desc">{a.description}</span>
                 {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}

@@ -238,6 +238,27 @@ describe('las referencias al fichar son interesadas', () => {
   });
 });
 
+describe('el Uber que vuelve vacío lo dice (dic 2026)', () => {
+  it('si no viene igual, el desenlace nombra los $25 que se fueron', () => {
+    let s = partidaNueva(15);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado')!;
+    const base: GameState = {
+      ...s,
+      club: { ...s.club, money: 100 },
+      callUp: [{ playerId: p.id, playerName: p.name, status: 'ausente', note: 'Se le rompió el auto.', reasonId: 'mecanico' }],
+    };
+    let fallo: GameState | undefined;
+    for (let seed = 1; seed < 200 && !fallo; seed++) {
+      const next = attemptAbsenceAction(base, p.id, 'uber', new Rng(seed));
+      if (next.callUp[0].status !== 'confirmado') fallo = next;
+    }
+    expect(fallo).toBeDefined();
+    expect(fallo!.club.money).toBe(75);
+    expect(fallo!.callUp[0].resolution).toContain('$25 perdidos');
+  });
+});
+
 describe('el que diste vuelta entra al banco (nov 2026)', () => {
   it('si hay lugar en el banco, el que iba a faltar y viene queda en la rotación, no "sin lugar"', () => {
     let s = partidaNueva(15);

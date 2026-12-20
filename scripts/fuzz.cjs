@@ -64,7 +64,10 @@ const nota = (msg) => problemas.push(`[semilla ${contexto.seed} · T${contexto.t
 
 // --- Todos los textos que el juego escribe, con su origen ---
 const textos = new Map();
-const anotar = (origen, t) => {
+// Las notas del partido pueden ser { texto, tipo } (P1-12): se cosecha el texto.
+const textoDe = (t) => (t && typeof t === 'object' ? t.texto : t);
+const anotar = (origen, t0) => {
+  const t = textoDe(t0);
   if (t && !textos.has(t)) textos.set(t, origen);
 };
 function cosechar(s) {
@@ -110,6 +113,8 @@ function paso(s, a) {
     nota(`jugador duplicado ${dup} recién metido por ${a.type} ${JSON.stringify({ ...a, state: undefined })}`);
   }
   const json = JSON.stringify(next);
+  // "[object Object]": una nota con tipo metida en un texto sin sacarle el texto (P1-12).
+  if (json.includes('[object Object]')) nota(`"[object Object]" en el guardado tras ${a.type}`);
   const i = json.indexOf('NaN') >= 0 ? json.indexOf('NaN') : json.indexOf('undefined');
   if (i >= 0) nota(`NaN/undefined en el guardado tras ${a.type}: …${json.slice(Math.max(0, i - 120), i + 40)}…`);
   // Lo que se guarda tiene que volver a cargarse igual ("Continuar" e importar
@@ -153,6 +158,19 @@ function invariantes(s, donde) {
   for (const wp of s.world?.players ?? []) {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     if (nuestros.has(nombre) && !wp.exUserClub) nota(`${nombre} juega en ${wp.clubName ?? 'ningún club'} y también en el club (${donde})`);
+  }
+  // P1-12: ningún texto de línea empieza con emoji; el tipo viaja como dato
+  // (`tipo` en las noticias, `{ texto, tipo }` en las notas del partido).
+  const conEmoji = (t) => /^\p{Extended_Pictographic}/u.test(textoDe(t) ?? '');
+  for (const n of s.news ?? []) {
+    if (conEmoji(n.text)) nota(`noticia que empieza con emoji: ${n.text.slice(0, 60)} (${donde})`);
+  }
+  const notasDelPartido = [
+    ...(s.live ? [...s.live.quarters.flatMap((q) => [...q.notes, ...(q.tramos ?? []).flatMap((t) => t.notes ?? [])]), ...s.live.pendingSubNotes, ...(s.live.previa ?? [])] : []),
+    ...(s.lastMatch ? [...s.lastMatch.effects, ...s.lastMatch.highlights] : []),
+  ];
+  for (const n of notasDelPartido) {
+    if (conEmoji(n) || /^[^:]{1,40}: \p{Extended_Pictographic}/u.test(textoDe(n) ?? '')) nota(`nota del partido con emoji: ${String(textoDe(n)).slice(0, 60)} (${donde})`);
   }
 }
 
@@ -380,7 +398,15 @@ const patrones = [
   // "Al día siguiente La inmobiliaria Techera cortó el contrato": el sponsor a mitad de frase va en minúscula (dic 2026).
   // "Objetivo de la comisión incumplido: Juntar al plantel: 1 asado…": el objetivo va entre comillas (dic 2026).
   ['objetivo de la comisión sin comillas', /objetivo: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b|incumplido: (Terminar|Ganar|Cerrar|Mantener|Salir|Juntar)\b/],
+  // "¿Así que "Tato" Fernández no paga y yo sí?": el apodo entre comillas dentro de una cita (dic 2026).
+  ['apodo entre comillas dentro de una cita', /^[^"]*(?:"[^"]*"[^"]*)*"[^"]*"[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+" [A-ZÁÉÍÓÚÑ]/],
+  // "ya no lo disimula: los minutos lo tiene al límite": la causa en plural con el verbo en singular (dic 2026).
+  ['los minutos con el verbo en singular', /\blos minutos (lo tiene|le calienta|dejó|quedó)\b/],
+  // "La Dueña de la Óptica (delegado de Óptica Mirasol)" (dic 2026).
+  ['delegada nombrada en masculino', /\b[Ll]a [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
   ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
+  // "Está caliente por la promesa incumplida. Van 1 semana." (dic 2026).
+  ['"Van 1" en vez de "Va una"', /\b[Vv]an 1\b/],
 ];
 let rotos = 0;
 for (const [nombre, re] of patrones) {

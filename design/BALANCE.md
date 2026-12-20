@@ -460,6 +460,15 @@ cancha de $120 en vez de $165 (medida para todos los clubes del harness, que en 
 son todos de la T1) lo baja a 38% sin gestión, 30% con rifa y 3% con rifa y sponsor. El
 club en marcha, con gestión mínima, quiebra 0 de 60.
 
+*Comprobado el 20/12/2026* (después de encontrar que la carrera larga quebraba por un sesgo
+del harness): esta medición **no** está inflada por los eventos. El harness los resuelve con
+la primera opción, y en 14 de los 57 eventos la primera es paga (una ronda, el vestuario,
+la clínica). Con la primera opción gratis de cada evento, 60 carreras sobre la combinación
+de #59–#64 dan lo mismo dentro del ruido: sin gestión 45 → 50 de 59 se retiran, con rifa
+49 → 47, con rifa y sponsor 8 → 10; y 28 de 59 caen en la fecha 3 en los dos casos. La
+quiebra de la T1 de la Carrera es estructural (caja en $0 y margen semanal finito), no del
+manager del harness.
+
 ### La libreta trae de todos los puestos (dic 2026)
 
 El motor resta `positionMissingPenalty` (5,5%) por cada posición natural que el quinteto
@@ -575,6 +584,38 @@ Lo que dice:
   antes de tiempo) son de balance y hoy se avisan: fallan sólo con `--estricto`, hasta que Gabi
   decida (D-04 y la economía de la carrera larga).
 
+**Corrección del 20/12/2026: las quiebras eran del harness.** El manager con gestión "rechaza
+las becas" en las negociaciones, pero resolvía todos los eventos con la primera opción, y en
+"La figura pide beca" (pretemporada, peso 10) la primera es **Becarlo**. Como la beca sigue de
+una temporada a la otra (en el verano sólo se limpia la cuota pendiente), las becas se
+juntaban: en las temporadas que terminaban en quiebra había 4,9 becados en un plantel de ~10
+(2,4 en las que seguían), las cuotas rendían $126 por semana contra $228, y la quiebra caía
+temprano (fecha 4 de media), con la cuota del fiado encima. Desde el 20/12 el manager elige en
+cada evento la primera opción que no sea becar (el quieto sigue con la primera). Con 40
+carreras × 10 temporadas sobre la combinación de #59–#64:
+
+| Gestión mínima | T1 | T2 | T4 | T6 | T8 | T10 | Terminadas antes |
+|---|---|---|---|---|---|---|---|
+| Antes (becaba en los eventos) · caja al cierre | $1230 | $1304 | $1317 | $1466 | $1561 | $1363 | **13/40** |
+| Ahora (rechaza la beca también ahí) · caja al cierre | $1230 | $1570 | $2391 | $3514 | $4774 | $5761 | **0/40** |
+| Ahora · victorias | 68% | 52% | 64% | 59% | 64% | 64% | |
+
+Lo que cambia para las decisiones abiertas:
+
+- **D-04 (quiebra en el cierre / aporte de la comisión):** con gestión mínima el club en marcha
+  ya no quiebra en diez temporadas; la caja crece sola (~$500 por temporada). La pregunta deja
+  de ser "cómo no quebrar" y pasa a ser si la caja **sobra** (¿en qué se gasta la plata en la T5?).
+  Sin gestión sigue quebrando en la T2–T3 (40 de 40), que es lo buscado.
+- **Las becas son para siempre**, y eso sí es del juego: una figura becada en la pretemporada
+  de la T2 sigue becada en la T10, aunque la promesa que se anota ("No pagar cuota (beca
+  total)") lleva la temporada. Becando a todos los que lo pedían, un tercio de las carreras
+  quebraba entre la T5 y la T10. Pregunta para Gabi en el `ROADMAP.md`.
+- Las bandas de victorias del CI (4 carreras) siguen avisando a veces (T7 89%): con 40 carreras
+  todas las temporadas quedan entre 52% y 68%. Es ruido de muestras chicas.
+- La medición del 20/12 que atribuía al commit `e1e977b` (#60, "la queja de plata es del que
+  está al día") un salto de 14/40 a 21/40 quiebras también era ruido de esta varianza: con la
+  combinación completa daba 13/40.
+
 ## Las incidencias del partido, medidas (dic 2026, P1-04)
 
 El reporte de `npm run sim` descarta las incidencias sin efecto (así midió siempre). Desde dic
@@ -583,6 +624,36 @@ El reporte de `npm run sim` descarta las incidencias sin efecto (así midió sie
 victorias van de 51,9% (descartadas) a 50,3% (la primera) y 51,9% (la última); con `mixta`,
 de 63,3% a 64,2% y 66,4%. Lesiones y abandonos se mueven dentro del ruido. Lectura: las
 incidencias pesan, pero ninguna opción fija es dominante ni rompe el balance.
+
+## El minuto pedido y el suplementario por tramos (dic 2026, P0-14 y P1-02, medidos)
+
+Medido el 14/12/2026 con un script temporal por el reducer (fecha 1 de Partida directa,
+quinteto sugerido, incidencias con la primera opción).
+
+**El minuto que pedís vos** (`liveMatch.timeoutCutPropio`). Se compara la misma pelota muerta
+con y sin minuto (mismo azar), pedido en el tramo 2, 7, 12 o 17; la cifra es la diferencia
+de puntos del tramo que sigue (dos minutos), en 300 partidos por valor:
+
+| `timeoutCutPropio` | Puntos que vale | Mejora el tramo | Igual | Lo empeora |
+|---|---|---|---|---|
+| 0.92 (el del rival, el valor viejo) | 0,25 | 74 | 226 | 0 |
+| 0.75 | 0,69 | 205 | 95 | 0 |
+| **0.6 (el de hoy)** | **1,16** | 299 | 1 | 0 |
+| 0.5 | 1,44 | 300 | 0 | 0 |
+
+Con 0.6 el minuto se nota (algo más de un punto, el objetivo de P0-14: corta un parcial
+sin dar vuelta un partido) y quedan dos por partido. Ojo de diseño: con el mismo azar el
+minuto **nunca empeora** el tramo, así que pedirlo siempre conviene; lo que lo limita es el
+tope de dos. `npm run sim` no pide minutos: no se mueve.
+
+**El suplementario por tramos** (`liveMatch.otMinutes: 5`, cinco tramos de un minuto con la
+mitad de puntos, rebotes, desgaste y chance de lesión de un cuarto). En 800 partidos:
+
+- Hay suplementario en el **4,0%** (32 partidos); uno de ellos fue doble.
+- Se juegan **17,1 puntos** por suplementario entre los dos equipos.
+- Lo gana el club **26 de 32** (81%), contra el 83% de esos mismos 800 partidos: el
+  suplementario lo decide la misma diferencia de fuerza que el partido, no una moneda (el
+  sorteo viejo de 5 a 10 puntos por lado era 50%). Margen final medio: 2,9 puntos.
 
 ## Pendiente (ver ROADMAP)
 

@@ -5,24 +5,19 @@
 // en `PartidoVivo.tsx`. `WeekView.tsx` sólo elige cuál mostrar.
 
 import { useEffect, useRef } from 'react';
-import type { GameState, Player, Position, WeekDay } from '../../game/types';
+import type { GameState, Position, WeekDay } from '../../game/types';
 import type { GameAction } from '../../state/gameReducer';
 import { weekTimeline } from '../../game/weekTimeline';
 import { userGameDay } from '../../game/moments';
 import { userFixtureOfWeek } from '../../game/world';
 import { apellido } from '../../game/nombres';
 import { Icon, type IconName } from '../Icon';
-import { Busto } from '../Busto';
+import { POS_CORTA } from '../helpers';
 import './semana.css';
 
 export const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-export const POS_ABBR: Record<Position, string> = {
-  Base: 'BA',
-  Escolta: 'ES',
-  Alero: 'AL',
-  'Ala-Pívot': 'AP',
-  Pívot: 'PI',
-};
+/** El puesto en dos letras: el de todo el juego (helpers.ts). */
+export const POS_ABBR = POS_CORTA;
 
 export interface Props {
   state: GameState;
@@ -100,20 +95,6 @@ export function Steps({ phase }: { phase: GameState['phase'] }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/**
- * La cara de una persona en un círculo (UI V1): el mismo busto del Tablero,
- * recortado a la altura de la cara. Para renglones de planilla, la pizarra y
- * el banco: donde la fila de pie no entra pero la persona tiene que seguir
- * siendo una persona. El borde toma el color del estado si lo hay.
- */
-export function Cara({ p, size = 44, cls, gris }: { p: Pick<Player, 'id' | 'personality'>; size?: number; cls?: 'good' | 'warn' | 'bad' | ''; gris?: boolean }) {
-  return (
-    <span className={`sem-cara${cls ? ` ${cls}` : ''}`} style={{ width: size, height: size }} aria-hidden="true">
-      <Busto seed={p.id} personality={p.personality} gris={gris} />
-    </span>
   );
 }
 

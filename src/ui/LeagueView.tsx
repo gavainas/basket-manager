@@ -537,7 +537,8 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                         <td className="num">
                           {match ? (
                             <span className={match.won ? 'good' : 'bad'}>
-                              {match.won ? 'G' : 'P'} {match.scoreFor}-{match.scoreAgainst}
+                              {/* El forfeit no es un partido (dic 2026: decía "P 20-60" como uno jugado). */}
+                              {match.forfeit ? 'Forfeit' : `${match.won ? 'G' : 'P'} ${match.scoreFor}-${match.scoreAgainst}`}
                             </span>
                           ) : week === state.week ? (
                             <span className="lg-hoy">Esta semana</span>
@@ -658,7 +659,10 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
               {state.secondTeam ? (
                 <> Y el club tiene un segundo equipo: <b>{state.secondTeam.name}</b>.</>
               ) : expansible.length > 0 ? (
-                <> Hay {expansible.length === 1 ? 'una liga que acepta' : `${expansible.length} ligas que aceptan`} un segundo equipo del club.</>
+                <>
+                  {' '}Hay {expansible.length === 1 ? 'una liga que acepta' : `${expansible.length} ligas que aceptan`} un segundo equipo del club
+                  {expansible.every((id) => checkExpansion(state, id).cerrada) ? ', desde la fecha 1 de la temporada que viene' : ''}.
+                </>
               ) : null}
             </p>
           </section>
@@ -669,6 +673,10 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
               const isOurs = l.id === userLeague.id;
               const segundo = state.secondTeam?.leagueId === l.id ? state.secondTeam : null;
               const fila = segundo?.table.find((r) => r.teamId === SECOND_TEAM_ID);
+              // Con la temporada avanzada, el torneo del segundo equipo ya no entra.
+              const insc = !segundo && !state.secondTeam && expansible.includes(l.id) ? checkExpansion(state, l.id) : null;
+              const cerrada = !!insc?.cerrada;
+              const hasta = insc && !cerrada ? insc.hastaFecha : null;
               return (
                 <div className={`lg-liga v1-renglon${isOurs ? ' nuestra' : ''}`} key={l.id}>
                   <span className="lg-liga-nom">
@@ -691,7 +699,11 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                         {expansible.includes(l.id)
                           ? state.secondTeam
                             ? ' · abre cupo, pero el club ya banca dos equipos'
-                            : ' · el club todavía no tiene equipo acá'
+                            : cerrada
+                              ? ' · la inscripción para un segundo equipo abre con la fecha 1 de la temporada que viene'
+                              : ` · el club todavía no tiene equipo acá${
+                                  hasta === null ? '' : hasta <= state.week ? ' · esta fecha es la última para anotarse' : ` · se anota hasta la fecha ${hasta}`
+                                }`
                           : ' · el equipo principal se puede anotar acá en la próxima pretemporada'}
                       </>
                     )}
@@ -701,7 +713,7 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                       un panel que sólo decía que no). En las demás, la puerta
                       es la inscripción del principal. */}
                   <span className="lg-liga-accion">
-                    {!isOurs && !segundo && !state.secondTeam && expansible.includes(l.id) && (
+                    {!isOurs && !segundo && !state.secondTeam && expansible.includes(l.id) && !cerrada && (
                       <button className="bd-boton" onClick={() => setExpandLeague(l.id)}>
                         Inscribir equipo…
                       </button>

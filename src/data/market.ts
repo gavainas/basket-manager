@@ -338,6 +338,11 @@ const FUENTE_NEUTRA: Record<KnowledgeLevel, string[]> = {
     'Lo tenés visto de memoria: con él no hay sorpresas.',
     'Medio barrio lo vio jugar, vos incluido: se sabe lo que rinde.',
     'Hace años que anda por las canchas de la zona: se sabe bien lo que da.',
+    // Dic 2026: el pool tiene nueve "muy conocidos"; con cinco sin historia
+    // en el mismo mercado de la T2, la quinta repetía la primera.
+    'Jugó años en los torneos del barrio: lo que da está a la vista de todos.',
+    'En el ambiente lo conoce todo el mundo: con él no hay misterio.',
+    'Lo seguiste partido a partido más de una vez: lo tenés bien medido.',
   ],
   // Dic 2026: con cuatro "conocidos" sin historia en el mismo mercado de la T2,
   // la tercera frase se repetía. Más frases por nivel.

@@ -3,7 +3,8 @@ import { DEBUG_FULL_SCOUTING, perceivedLevel, scoutingLevel } from '../game/scou
 import { divisionOfTeam, horariosVigentes, teamByLegacyRival, teamRoster, worldPlayerName } from '../game/world';
 import { loreOf, RASGOS } from '../data/clubLore';
 import { ClubLink } from './ClubLink';
-import { Carita, Ficha, Renglon, Seccion } from './Ficha';
+import { Ficha, Renglon, Seccion } from './Ficha';
+import { Cara, CamisetaDelClub } from './Busto';
 import { Jersey } from './ClubProfile';
 import { Crest } from './Crest';
 import { LeagueLink } from './LeagueLink';
@@ -12,6 +13,14 @@ import { initials, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers'
 import { useTeclasModal } from './teclas';
 import { listaY } from '../game/nombres';
 import { sortedStandings } from '../game/standings';
+
+/** Cómo se ordena el plantel rival: lo que se ve de cada uno, y su puesto. */
+const NIVELES = ['figura', 'buen jugador', 'correcto', 'flojo', 'estimación poco confiable'];
+const PUESTOS = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
+const ordenDe = (lista: string[], valor: string) => {
+  const i = lista.indexOf(valor);
+  return i < 0 ? lista.length : i;
+};
 
 interface Props {
   state: GameState;
@@ -39,8 +48,18 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   const league = division ? state.world.leagues.find((l) => l.id === division.leagueId) : undefined;
   const venue = team ? state.world.venues.find((v) => v.id === team.venueId) : undefined;
   const worldClub = team ? state.world.clubs.find((c) => c.id === team.clubId) : undefined;
+  const knowledge = scoutingLevel(state, rival.id);
+  // Ordenado por lo que se ve, no por el nivel real: con el real, el orden
+  // delataba lo que el scouting no sabe ("figura" debajo de dos "buen
+  // jugador", dic 2026). Dentro de cada etiqueta, por puesto.
   const roster = team
-    ? teamRoster(state.world, team.id).sort((a, b) => b.level - a.level)
+    ? teamRoster(state.world, team.id)
+        .map((p) => ({ p, nivel: perceivedLevel(state, p, knowledge) }))
+        .sort((a, b) =>
+          DEBUG_FULL_SCOUTING
+            ? b.p.level - a.p.level
+            : ordenDe(NIVELES, a.nivel) - ordenDe(NIVELES, b.nivel) || ordenDe(PUESTOS, a.p.position) - ordenDe(PUESTOS, b.p.position),
+        )
     : [];
   const upcoming = state.schedule
     .map((id, i) => ({ id, week: i + 1 }))
@@ -50,7 +69,6 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
     );
 
   const lore = loreOf(rival.name);
-  const knowledge = scoutingLevel(state, rival.id);
   const knowsWell = knowledge >= 3 || DEBUG_FULL_SCOUTING;
   const played = row ? row.wins + row.losses : 0;
   const diff = row ? row.pointsFor - row.pointsAgainst : 0;
@@ -113,6 +131,8 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   );
 
   return (
+    // Los del rival visten su camiseta (P0-20: se ve con las piezas de capas).
+    <CamisetaDelClub.Provider value={worldClub?.colors[0]}>
     <Ficha onClose={onClose} label={rival.name} heroe={heroe} clase="ficha-club">
       {team && (
         <Seccion titulo="El club">
@@ -159,14 +179,14 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
       {roster.length > 0 && (
         <Seccion titulo={`Plantel ${state.world.season.id.replace('s', 'temporada ')}`} extra={`${roster.length} jugadores`}>
           <div className="data-grid ficha-plantel">
-            {roster.map((p) => (
+            {roster.map(({ p, nivel }) => (
               <Renglon key={p.id} label={p.position}>
                 <span className="ficha-persona">
-                  <Carita seed={p.id} personality={p.personality} />
+                  <Cara clase="ficha-carita" persona={p} />
                   <span>
                     <WorldPlayerLink id={p.id}>{worldPlayerName(p)}</WorldPlayerLink>{' '}
                     <span className="muted">
-                      {perceivedLevel(state, p, knowledge)}
+                      {nivel}
                       {' · '}{p.age} años
                       {p.injuryWeeks > 0 ? ' · lesionado' : ''}
                       {knowsWell && p.availability.distanceKm > 50 ? ` · ${p.availability.residence}` : ''}
@@ -193,5 +213,6 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
         </Seccion>
       )}
     </Ficha>
+    </CamisetaDelClub.Provider>
   );
 }

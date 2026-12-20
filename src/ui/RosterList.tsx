@@ -2,8 +2,7 @@ import type { CSSProperties } from 'react';
 import { useContext } from 'react';
 import type { GameState, Player } from '../game/types';
 import { playerNotes } from '../game/humanState';
-import { Avatar } from './Avatar';
-import { Busto } from './Busto';
+import { Cara } from './Busto';
 import { HumanNoteRow } from './HumanNoteRow';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { Tip, TIPS } from './Tip';
@@ -78,19 +77,6 @@ const ROL: Record<Player['expectedRole'], [string, string]> = {
   suplente: ['Suplente', '~8 min'],
 };
 
-/** La cara redonda de la planilla: el mismo retrato que la fila de pie. */
-export function CaraPlantel({ p, size }: { p: Player; size?: 'chica' }) {
-  return (
-    <span className={`pl-cara${size ? ` ${size}` : ''}`} aria-hidden="true">
-      {p.personality ? (
-        <Busto seed={p.id} personality={p.personality} gris={p.status === 'lesionado'} />
-      ) : (
-        <Avatar seed={p.id} age={p.age} size={44} appearance={p.appearance} title={p.name} />
-      )}
-    </span>
-  );
-}
-
 function Renglon({ state, p, indice }: { state: GameState; p: Player; indice: number }) {
   const open = useContext(OpenProfileContext);
   /* La nota del renglón es la que pide algo del manager: cuota, lesión, bronca,
@@ -116,7 +102,7 @@ function Renglon({ state, p, indice }: { state: GameState; p: Player; indice: nu
       onClick={() => open(p.id)}
       title={`Abrir la ficha de ${p.name}`}
     >
-      <CaraPlantel p={p} />
+      <Cara clase="pl-cara" persona={p} gris={p.status === 'lesionado'} respaldo={44} />
 
       <span className="pl-quien">
         <span className="pl-nombre">

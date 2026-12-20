@@ -3,6 +3,7 @@
 // no muestra la cifra sola. Este módulo centraliza esas frases.
 
 import { grievanceCause, grievanceNote } from './mood';
+import { sinComision } from './comision';
 import { affinity, coachAffinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
 import type { GameState, Player, PlayerEmotion } from './types';
 
@@ -87,6 +88,42 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
     });
   }
 
+  // A prueba (dic 2026): el evento decía "en unas semanas vas a tener que
+  // decidir si se queda", y después nada en el plantel lo distinguía de los
+  // demás. Se dice cuándo llega el veredicto, como cualquier otra cuenta.
+  const prueba = (state.scheduledEvents ?? []).find(
+    (e) => e.defId === 'prueba_veredicto' && e.playerId === p.id && e.season === state.seasonNumber
+  );
+  if (prueba) {
+    const faltan = prueba.week - state.week;
+    notes.push({
+      kind: 'agenda',
+      text:
+        faltan <= 0
+          ? 'A prueba: esta semana decidís si se queda.'
+          : `A prueba: en ${faltan === 1 ? 'una semana' : `${faltan} semanas`} decidís si se queda.`,
+      tone: 'neutral',
+    });
+  }
+
+  // La plata que le debe al club (el préstamo de la moto): salía del libro de
+  // caja y no se volvía a ver hasta el día de la devolución (dic 2026).
+  const deuda = (state.scheduledEvents ?? []).find(
+    (e) => (e.defId === 'prestamo_saldado' || e.defId === 'prestamo_tarde') && e.playerId === p.id && e.season === state.seasonNumber
+  );
+  if (deuda) {
+    const faltan = deuda.week - state.week;
+    const cuando = faltan <= 0 ? 'esta semana' : faltan === 1 ? 'la semana que viene' : `en ${faltan} semanas`;
+    notes.push({
+      kind: 'plata',
+      text:
+        deuda.defId === 'prestamo_tarde'
+          ? `Pidió más tiempo para los $70 de la moto: dice que los trae ${cuando}.`
+          : `Le debe al club los $70 de la moto: el plazo se cumple ${cuando}.`,
+      tone: 'neutral',
+    });
+  }
+
   const broken = promises.find((pr) => pr.broken);
   if (broken) {
     notes.push({ kind: 'social', text: 'Le rompiste una promesa: de eso no se olvida.', tone: 'bad' });
@@ -108,7 +145,7 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
   if (p.feeStatus === 'pendiente') {
     notes.push(
       p.weeksUnpaid >= 3
-        ? { kind: 'plata', text: `Debe ${p.weeksUnpaid} semanas de cuota: en la comisión ya se comenta.`, tone: 'bad' }
+        ? { kind: 'plata', text: `Debe ${p.weeksUnpaid} semanas de cuota: ${sinComision(state) ? 'entre los que pusieron plata' : 'en la comisión'} ya se comenta.`, tone: 'bad' }
         : { kind: 'plata', text: 'Cuota atrasada: dice que la semana que viene se pone al día.', tone: 'warn' }
     );
   } else if (p.feeStatus === 'beca_total' || p.feeStatus === 'beca_parcial') {

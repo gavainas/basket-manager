@@ -2,11 +2,14 @@ import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
 import { objectiveProgress, objectiveStatus, type ObjectiveStatus } from '../game/objectives';
 import { promiseHealth, type PromiseHealth } from '../game/promises';
+import { sinComision } from '../game/comision';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { Tip, TIPS } from './Tip';
 import { avgMotivation, weekShort } from './helpers';
-import { Cara, Planilla, RenglonNoticia } from './bloqueD';
+import { Planilla, RenglonNoticia } from './bloqueD';
+import { Cara } from './Busto';
+import { FraseSalidas } from './Salidas';
 import './club.css';
 
 /** Cómo va cada encargo de la comisión: la marca a mano y el estado sólo si no es «en curso». */
@@ -94,13 +97,19 @@ export function ClubView({ state }: { state: GameState }) {
           {' '}Lo que más flojea, {peor.label.toLowerCase()}:{' '}
           <b className={peor.value < 40 ? 'bad' : peor.value < 65 ? 'warn' : undefined}>{Math.round(peor.value)}</b>
           {peor.value < 65 ? ` (${enPalabras(peor.value)})` : ''}. En el plantel hay <b>{active.length}</b>
-          {state.playersLeftCount > 0 ? <>; se fueron <b className="bad">{state.playersLeftCount}</b> esta temporada.</> : ' y nadie se fue esta temporada.'}
+          <FraseSalidas state={state} marcarMalas />
         </p>
       </section>
 
-      <Planilla mano titulo="Lo que pide la comisión" nota={`temporada ${state.seasonNumber}`} className="ec-comision" focus="objetivos">
+      <Planilla
+        mano
+        titulo={sinComision(state) ? 'Lo que piden los que pusieron plata' : 'Lo que pide la comisión'}
+        nota={`temporada ${state.seasonNumber}`}
+        className="ec-comision"
+        focus="objetivos"
+      >
         {state.objectives.length === 0 ? (
-          <p className="bd-vacio">La comisión no pidió nada esta temporada.</p>
+          <p className="bd-vacio">{sinComision(state) ? 'Los que pusieron plata no pidieron nada esta temporada.' : 'La comisión no pidió nada esta temporada.'}</p>
         ) : (
           state.objectives.map((obj, i) => {
             const st = objectiveStatus(state, obj, false);
@@ -127,7 +136,7 @@ export function ClubView({ state }: { state: GameState }) {
               const pl = state.players.find((p) => p.id === pr.playerId);
               return (
                 <div className="ec-promesa v1-renglon" key={i}>
-                  <Cara id={pr.playerId} personality={pl?.personality} size={30} />
+                  <Cara clase="bd-cara" persona={{ id: pr.playerId, personality: pl?.personality }} size={30} />
                   <span className="ec-promesa-txt">
                     <PlayerLink id={pr.playerId}>{pr.playerName}</PlayerLink>
                     <span> · {pr.label.replace(`${pr.playerName}: `, '')}</span>
@@ -169,7 +178,7 @@ export function ClubView({ state }: { state: GameState }) {
             const pl = state.players.find((p) => p.id === m.playerId);
             return (
               <div className="ec-msj v1-renglon" key={m.playerId}>
-                <Cara id={m.playerId} personality={pl?.personality} size={40} />
+                <Cara clase="bd-cara" persona={{ id: m.playerId, personality: pl?.personality }} size={40} />
                 <div className="ec-msj-txt">
                   <PlayerLink id={m.playerId}>{m.name}</PlayerLink>
                   <p>{m.text}</p>

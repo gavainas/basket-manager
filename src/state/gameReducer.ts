@@ -29,6 +29,7 @@ import {
 } from '../game/preseason';
 import { resolvePreseasonEvent } from '../game/preseasonEvents';
 import { planAsado } from '../game/asado';
+import { entraEnLaCaja } from '../game/actions';
 import { Rng, randomSeed } from '../game/rng';
 import { attemptAbsenceAction, type AbsenceActionId } from '../game/absences';
 import { respondAsadoBet } from '../game/banter';
@@ -37,12 +38,13 @@ import { appointPlayerCoach, fireCoach, hireCoach } from '../game/coach';
 import { resolveIncident } from '../game/narrative';
 import { registerSecondTeam } from '../game/secondTeam';
 import { advanceWeek, confirmActions, createNewGame, resolveEvent } from '../game/week';
+import type { CrestChoice } from '../game/crest';
 import type { AbsenceDifficulty, AttackTactic, DefenseTactic, GameState, LineupPreset, MatchPlan } from '../game/types';
 
 export type GameAction =
   | { type: 'NEW_GAME'; difficulty: AbsenceDifficulty }
   | { type: 'NEW_GAME_PRESEASON'; difficulty: AbsenceDifficulty }
-  | { type: 'NEW_GAME_CAREER'; difficulty: AbsenceDifficulty; clubName: string; colors: [string, string] }
+  | { type: 'NEW_GAME_CAREER'; difficulty: AbsenceDifficulty; clubName: string; colors: [string, string]; crest?: CrestChoice }
   | { type: 'NEW_SEASON' }
   | { type: 'LOAD'; state: GameState }
   /** Vuelve a la portada. Con `nueva`, la portada abre directo en Nueva partida (modo y dificultad). */
@@ -95,7 +97,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
     case 'NEW_GAME_PRESEASON':
       return createPreseasonNewGame(randomSeed(), action.difficulty);
     case 'NEW_GAME_CAREER':
-      return createCareerNewGame(randomSeed(), action.difficulty, { clubName: action.clubName, colors: action.colors });
+      return createCareerNewGame(randomSeed(), action.difficulty, { clubName: action.clubName, colors: action.colors, crest: action.crest });
     case 'LOAD':
       return action.state;
     case 'QUIT_TO_MENU':
@@ -158,7 +160,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
       if (state.phase !== 'planning') return state;
       const chosen = state.actionsChosen.includes(action.id)
         ? state.actionsChosen.filter((id) => id !== action.id)
-        : state.actionsChosen.length < BALANCE.actions.maxPerWeek
+        : state.actionsChosen.length < BALANCE.actions.maxPerWeek && entraEnLaCaja(state, action.id)
           ? [...state.actionsChosen, action.id]
           : state.actionsChosen;
       // Proponer el asado dispara la convocatoria: el plantel responde una sola

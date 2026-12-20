@@ -10,17 +10,18 @@
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
-import type { CallUpEntry, GameState, Player, Position } from '../../game/types';
+import type { CallUpEntry, GameState, Player } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
-import { getAction } from '../../game/actions';
+import { getAction, lesionDeEntrenamiento } from '../../game/actions';
 import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
-import { weekLabel } from '../helpers';
+import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
-import { Cara, POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
+import { POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
+import { Cara } from '../Busto';
 
 const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: string }> = {
   fieston: { icon: 'asado', title: 'Asadazo', cls: 'good' },
@@ -28,8 +29,6 @@ const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: stri
   flojo: { icon: 'animo', title: 'Asado flojo', cls: 'warn' },
   papelon: { icon: 'alerta', title: 'Papelón', cls: 'bad' },
 };
-
-const POS_CORTO: Record<Position, string> = { Base: 'BAS', Escolta: 'ESC', Alero: 'ALE', 'Ala-Pívot': 'ALA', Pívot: 'PIV' };
 
 /**
  * Crónica del asado: quiénes estuvieron en la mesa y qué dejó la noche.
@@ -62,7 +61,7 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
         <div className={`sem-caras-fila${conNombre ? '' : ' solo-caras'}`}>
           {attended.map((p) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
-              <Cara p={p} size={conNombre ? 30 : 28} />
+              <Cara clase="sem-cara" persona={p} size={conNombre ? 30 : 28} />
               {conNombre && <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>}
             </span>
           ))}
@@ -249,7 +248,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, nombresDelPlantel),
         personality: p.personality,
-        sub: POS_CORTO[p.position],
+        sub: POS_CORTA[p.position],
         estado,
         fuera,
         title: `${p.name}${estado ? ` — ${estado.label}` : ' — Confirmado'}`,
@@ -319,6 +318,12 @@ export function CallUpPanel({ state, dispatch }: Props) {
               <b className="bad">Sólo {availableCount} disponibles: no llega a 5.</b> Si se juega así, se pierde por forfeit.
             </p>
           )}
+          {/* La multa que votó la asamblea de delegados (dic 2026). */}
+          {availableCount >= 5 && availableCount <= 6 && state.multaConSeis === state.seasonNumber && (
+            <p className="v1-frase sem-alerta">
+              <b className="bad">Planilla con {availableCount === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${BALANCE.economy.multaConSeis}).
+            </p>
+          )}
           {/* Lo que dejaron tus decisiones va antes que la tira de días (dic
               2026): con la fila de pie pegada al pie, a 1280x720 y 1366x768 la
               crónica caía debajo de los jugadores y la respuesta a lo que
@@ -364,7 +369,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
                     className={`sem-baja ${est.cls}`}
                     data-pendiente={(canAct && reason.actions.length > 0) || (e.exhausted && !e.resolved) ? cortoEnPlantel(e.playerName, nombresDelPlantel) : undefined}
                   >
-                    {pl ? <Cara p={pl} size={48} cls={est.cls} /> : <span />}
+                    {pl ? <Cara clase="sem-cara" persona={pl} size={48} estado={est.cls} /> : <span />}
                     <div className="sem-baja-txt">
                       <div className="sem-baja-nom">
                         <PlayerLink id={e.playerId}>{e.playerName}</PlayerLink>
@@ -416,14 +421,21 @@ export function CallUpPanel({ state, dispatch }: Props) {
               })}
               {stillInjured.map((p) => (
                 <div key={p.id} className="sem-baja apagada">
-                  <Cara p={p} size={48} gris />
+                  <Cara clase="sem-cara" persona={p} size={48} gris />
                   <div className="sem-baja-txt">
                     <div className="sem-baja-nom">
                       <PlayerLink id={p.id}>{p.name}</PlayerLink>
                       <span className="v1-est bad">{p.injuryReason === 'laboral' ? 'Laburo' : 'Lesionado'}</span>
                     </div>
                     <p className="sem-baja-nota">
-                      {p.injuryReason === 'laboral' ? 'Sigue a full con el laburo' : 'Sigue lesionado'}: le queda
+                      {/* "Sigue" sólo si viene de antes: el que se resintió en el
+                          entrenamiento de esta semana recién se rompió (dic 2026). */}
+                      {p.injuryReason === 'laboral'
+                        ? 'Sigue a full con el laburo'
+                        : lesionDeEntrenamiento(state, p)
+                          ? 'Se resintió en el entrenamiento de esta semana'
+                          : 'Sigue lesionado'}
+                      : le queda
                       {p.injuryWeeks > 1 ? 'n' : ''} {p.injuryWeeks} semana{p.injuryWeeks > 1 ? 's' : ''}.
                     </p>
                   </div>
@@ -431,7 +443,7 @@ export function CallUpPanel({ state, dispatch }: Props) {
               ))}
               {suspended.map((p) => (
                 <div key={p.id} className="sem-baja apagada">
-                  <Cara p={p} size={48} gris />
+                  <Cara clase="sem-cara" persona={p} size={48} gris />
                   <div className="sem-baja-txt">
                     <div className="sem-baja-nom">
                       <PlayerLink id={p.id}>{p.name}</PlayerLink>

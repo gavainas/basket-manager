@@ -50,7 +50,7 @@ export function deSponsor(name: string): string {
 export function condicionTexto(c: SponsorContract): string {
   switch (c.condicion) {
     case 'ganar':
-      return `ganar ${c.meta} de los ${c.weeksTotal} partidos del contrato (van ${c.progreso})`;
+      return `ganar ${c.meta} de los ${c.weeksTotal} partidos del contrato (${c.progreso === 1 ? 'va 1' : `van ${c.progreso}`})`;
     case 'publico':
       return `terminar el contrato con el prestigio social en ${c.meta} o más`;
     case 'sin_papelon':

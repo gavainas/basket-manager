@@ -34,10 +34,14 @@ import { buildCoachMarket } from './coach';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
+import { marcarSalida } from './timeline';
 import { condicionTexto } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
+import { eleccionValida, type CrestChoice } from './crest';
+import { comision } from './comision';
+import { promesaQueSeEvalua } from './promises';
 import type {
   AbsenceDifficulty,
   Club,
@@ -331,7 +335,9 @@ function buildPreseasonState(
     actionOutcome: null,
     pendingEvent: null,
     eventOutcome: null,
-    log,
+    // Con la semana adelante, como cada renglón que suma `psLog` (dic 2026: en
+    // la T2 "S1: Los años pesan…" convivía con "El título pesa…" sin semana).
+    log: log.map((l) => `S1: ${l}`),
     moneySpent: 0,
     summary: null,
   };
@@ -601,10 +607,24 @@ export function createPreseasonNewGame(seed: number, difficulty: AbsenceDifficul
  * plata que se junta entre amigos y una libreta de contactos en vez de un
  * mercado. El nombre y los colores los puso el jugador al fundarlo.
  */
+/**
+ * Lo que dice el cierre del fiado de la inscripción. La cuota semanal es
+ * `min(debtInstallment, lo que falta)` (economy.ts): con $2 fiados decía "Se
+ * devuelve en cuotas de $80 por semana" (dic 2026).
+ */
+export function textoDelFiado(owed: number): string {
+  const cuota = BALANCE.economy.debtInstallment;
+  const devolucion =
+    owed <= cuota
+      ? `Se devuelve entero con la primera semana de la temporada`
+      : `Se devuelve en cuotas de $${cuota} por semana durante la temporada`;
+  return `No alcanzaba para la inscripción y la liga te fió $${owed}: acá te conocen. ${devolucion} — y si no pagás, la liga aprieta (prestigio social -${BALANCE.preseason.fiadoSocialHit}).`;
+}
+
 export function createCareerNewGame(
   seed: number,
   difficulty: AbsenceDifficulty = 'medio',
-  opts: { clubName: string; colors: [string, string] }
+  opts: { clubName: string; colors: [string, string]; crest?: CrestChoice }
 ): GameState {
   const rng = new Rng(seed);
   const C = BALANCE.carrera;
@@ -623,6 +643,8 @@ export function createCareerNewGame(
     club: {
       name,
       colors: opts.colors,
+      // Sólo si es una elección usable: sin ella, el escudo sale del id, como antes.
+      ...(eleccionValida(opts.crest) ? { crest: eleccionValida(opts.crest)! } : {}),
       money: C.startingMoney + BALANCE.absenceDifficulty[difficulty].cajaExtra,
       socialClimate: 55,
       organization: 35,
@@ -1139,7 +1161,10 @@ export function signMarketPlayer(
     addPromise(s, player.id, player.name, terms.demandApplied, terms.promiseLabel ?? DEMAND_LABELS[terms.demandApplied]);
   }
   if (terms.demandApplied === 'amigo') {
-    const friend = createRecruit(rng, { minTechnique: 42, maxTechnique: 64, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+    const friend = createRecruit(rng, {
+      minTechnique: 42, maxTechnique: 64, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+      llegada: { week: 0, text: `Llegó en la pretemporada junto con su amigo ${mp.name}.` },
+    });
     friend.description = `Vino porque ficharon a su amigo ${mp.name}.`;
     s.players.push(friend);
     p.continuity[friend.id] = 'confirmado';
@@ -1259,7 +1284,7 @@ export function resolveNegotiation(
           baseChance: Math.max(mp.agenda.baseChance, 0.88),
           notes: ['Se comprometió a priorizar al club: va a acomodar sus cosas para estar.'],
         };
-        p.actionOutcome = `${mp.name} lo pensó un segundo y asintió: "Si me hacés un lugar, yo me acomodo". Va a priorizar al club. La negociación sigue abierta.`;
+        p.actionOutcome = `${mp.name} lo pensó un segundo y asintió: "Si me hacés un lugar, yo me acomodo". Va a priorizar al club. Para cerrar el trato, hay que volver a sentarse con él.`;
         psLog(s, `${mp.name} se comprometió a priorizar al club si lo fichás.`);
       } else {
         p.actionOutcome = `${mp.name} fue honesto: "Mi agenda es la que es. Si te sirvo así, encantado; si no, lo entiendo". Sigue disponible.`;
@@ -1450,7 +1475,17 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   }
 
   if (roster.length >= 11) strengths.push('Plantel largo: hay recambio para lesiones y ausencias.');
-  else if (roster.length <= 9) risks.push('Plantel corto: dos lesiones y quedás al borde del forfeit.');
+  else if (roster.length <= 9) {
+    // La cuenta de verdad (dic 2026): decía "dos lesiones y quedás al borde
+    // del forfeit" igual con 9 que con 8, y con 9 dos bajas dejan siete.
+    const margen = roster.length - 5 + 1;
+    const bajas = ['una', 'dos', 'tres', 'cuatro', 'cinco'][margen - 1];
+    risks.push(
+      bajas
+        ? `Plantel corto: con ${roster.length}, ${bajas} ${margen === 1 ? 'baja' : 'bajas'} en la misma fecha (faltas o lesiones) y no hay cinco para jugar.`
+        : 'Plantel corto: no hay cinco para jugar.'
+    );
+  }
 
   const socialAvg = roster.reduce((sum, p) => sum + p.social, 0) / Math.max(1, roster.length);
   if (socialAvg >= 66) strengths.push('Grupo con buena pasta social: el vestuario se banca solo.');
@@ -1466,7 +1501,9 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   const unknowns = roster.filter((p) => p.description.includes('No tenés referencias') || p.description.includes('datos sueltos')).length;
   if (unknowns >= 2) risks.push(`Fichaste ${unknowns} jugadores casi sin referencias: pueden ser cualquier cosa.`);
 
-  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber).length;
+  // Sólo las que se pueden romper (dic 2026: contaba también la beca o el
+  // amigo fichado, que se cumplen al firmar).
+  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type)).length;
   if (promisesCount >= 3) risks.push(`Hay ${promisesCount} promesas por cumplir: si fallás, se van a acordar.`);
 
   if (s.club.money < 150) risks.push('La caja quedó al límite: una mala semana y estás en rojo.');
@@ -1487,7 +1524,14 @@ export function closePreseason(state: GameState): GameState {
     if (player.leftClub) continue;
     const st = p.continuity[player.id];
     if (st !== 'confirmado') {
-      player.leftClub = true;
+      marcarSalida(
+        player,
+        s,
+        'no_siguio',
+        st === 'retirado'
+          ? `Colgó las zapatillas antes de la temporada ${s.seasonNumber}.`
+          : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`
+      );
       lostEntries.push({ id: player.id, label: `${player.name} (${CONTINUITY_LABELS[st].label.toLowerCase()})` });
     }
   }
@@ -1533,7 +1577,10 @@ export function closePreseason(state: GameState): GameState {
   if (roster.length < BALANCE.preseason.minPlayers) {
     const needed = BALANCE.preseason.minPlayers - roster.length;
     for (let i = 0; i < needed; i++) {
-      const emergency = createRecruit(rng, { minTechnique: 32, maxTechnique: 48, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+      const emergency = createRecruit(rng, {
+        minTechnique: 32, maxTechnique: 48, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+        llegada: { week: 0, text: 'Llegó a último momento para que el club pudiera inscribirse.' },
+      });
       emergency.description = 'Vino a dar una mano a último momento para que el club pudiera inscribirse.';
       s.players.push(emergency);
       p.continuity[emergency.id] = 'confirmado';
@@ -1596,7 +1643,7 @@ export function closePreseason(state: GameState): GameState {
     if (target.fee > 0) fee += BALANCE.preseason.lateInscriptionFee;
     s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.lateInscriptionPrestigeHit);
     consequences.push(
-      `No elegiste liga a tiempo: la comisión te anotó a último momento en ${target.leagueName}${
+      `No elegiste liga a tiempo: ${comision(s).la} te ${comision(s).v('anotó', 'anotaron')} a último momento en ${target.leagueName}${
         target.fee > 0 ? ` con recargo ($${BALANCE.preseason.lateInscriptionFee})` : ''
       }. El apuro se notó (prestigio social -${BALANCE.preseason.lateInscriptionPrestigeHit}).`
     );
@@ -1611,20 +1658,18 @@ export function closePreseason(state: GameState): GameState {
       if (cash > 0) psSpend(s, `Inscripción a ${target.leagueName} (entrega a cuenta)`, cash);
       s.inscriptionDebt = { total: owed, remaining: owed, leagueName: target.leagueName, missedWeeks: 0 };
       s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.fiadoSocialHit);
-      consequences.push(
-        `No alcanzaba para la inscripción y la liga te fió $${owed}: acá te conocen. Se devuelve en cuotas de $${BALANCE.economy.debtInstallment} por semana durante la temporada — y si no pagás, la liga aprieta (prestigio social -${BALANCE.preseason.fiadoSocialHit}).`
-      );
+      consequences.push(textoDelFiado(owed));
       logClubEvent(s, 'hito', `La ${target.leagueName} le fió al club $${owed} de la inscripción: acá lo conocen.`, 0);
     } else {
       // Liga que no te conoce (cuando la oferta las sume): cobra contado; si
       // no hay, queda la gorra de la comisión como último recurso, bien cara.
       if (s.club.money < fee) {
         const needed = fee - s.club.money;
-        psEarn(s, 'Aporte extraordinario de la comisión', needed);
+        psEarn(s, `Aporte extraordinario ${comision(s).de}`, needed);
         s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
         s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
         consequences.push(
-          `${target.leagueName} cobra contado: acá no te conocen. La comisión puso $${needed} de su bolsillo y el club arranca debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
+          `${target.leagueName} cobra contado: acá no te conocen. ${comision(s).La} ${comision(s).v('puso', 'pusieron')} $${needed} de su bolsillo y el club arranca debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
         );
       }
       psSpend(s, `Inscripción a ${target.leagueName}`, fee);
@@ -1636,11 +1681,11 @@ export function closePreseason(state: GameState): GameState {
   // sin aviso). La comisión tapa el rojo, con el mismo costo de favores.
   if (s.club.money < 0) {
     const needed = -s.club.money;
-    psEarn(s, 'Aporte extraordinario de la comisión', needed);
+    psEarn(s, `Aporte extraordinario ${comision(s).de}`, needed);
     s.club.socialPrestige = clamp(s.club.socialPrestige - BALANCE.preseason.bailoutSocialHit);
     s.club.sportPrestige = clamp(s.club.sportPrestige - BALANCE.preseason.bailoutSportHit);
     consequences.push(
-      `La caja quedó en rojo y la comisión tapó el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
+      `La caja quedó en rojo y ${comision(s).la} ${comision(s).v('tapó', 'taparon')} el agujero ($${needed}) para poder arrancar. El club empieza debiendo favores (prestigio social -${BALANCE.preseason.bailoutSocialHit}, deportivo -${BALANCE.preseason.bailoutSportHit}).`
     );
   }
 
@@ -1695,7 +1740,19 @@ export function startSeasonFromPreseason(state: GameState): GameState {
       : `¡Arranca la temporada ${s.seasonNumber}! La comisión fijó los objetivos del año.`,
     tone: 'good',
   });
-  logClubEvent(s, 'hito', `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel.`, 0);
+  // Con quiénes no (dic 2026): la historia del club decía cuántos arrancaban y
+  // no quiénes se habían quedado afuera en el cierre de la lista.
+  const noSiguieron = s.players
+    .filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber)
+    .map((p) => p.name);
+  logClubEvent(
+    s,
+    'hito',
+    `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel${
+      noSiguieron.length ? `; no ${noSiguieron.length === 1 ? 'siguió' : 'siguieron'} ${listaY(noSiguieron)}` : ''
+    }.`,
+    0
+  );
   // La libreta sigue viva: los que no firmaron pueden volver a aparecer en la
   // temporada (ver `libreta_vuelve` en events.ts).
   if (s.preseason?.libreta) s.libretaPendiente = libretaPendienteAlCerrar(s.preseason.market);

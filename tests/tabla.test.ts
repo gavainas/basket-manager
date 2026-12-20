@@ -69,6 +69,25 @@ describe('el desempate de la tabla (P0-05, dic 2026)', () => {
     expect(standingsOrder(s)).toEqual([r2, 'club', r1, r3]);
   });
 
+  it('a mitad de temporada la minitabla va por porcentaje, no por victorias (dic 2026)', () => {
+    const s = createNewGame(12);
+    const legacy = (teamId: string) => s.world.teams.find((t) => t.id === teamId)!.legacyRivalId!;
+    const fx = s.world.fixtures.find((f) => !f.isUserMatch && !f.label && f.week <= s.seasonLength)!;
+    const [r1, r2] = [legacy(fx.homeTeamId), legacy(fx.awayTeamId)];
+    // r1 tiene la mejor diferencia. Entre ellos: el club le ganó a r1 (1-0) y
+    // r1 le ganó a r2 (1-1); club y r2 todavía no se cruzaron. Contando
+    // victorias, club y r1 empataban la minitabla y la diferencia ponía a r1
+    // arriba; por porcentaje, el club (1,000) va antes que r1 (0,500).
+    tabla(s, [
+      ['club', 4, 3, 540, 530],
+      [r1, 4, 3, 600, 500],
+      [r2, 4, 3, 520, 540],
+    ]);
+    jugado(s, 'club', r1);
+    jugado(s, r1, r2);
+    expect(standingsOrder(s)).toEqual(['club', r1, r2]);
+  });
+
   it('sin enfrentamiento directo decide la diferencia y después los tantos a favor', () => {
     const s = createNewGame(13);
     const [r1, r2] = s.rivals.map((r) => r.id);
@@ -148,5 +167,36 @@ describe('la evaluación con el tamaño real de la liga (P0-05, dic 2026)', () =
       // 65 por ganar todo + 35 por el puesto.
       expect(deportivo(s).score).toBe(100);
     }
+  });
+});
+
+/**
+ * Los partidos entre rivales que no se juegan salían de 62-88 (66-92 en las
+ * copas) con margen 2-20, y los que juega el motor terminan alrededor de
+ * 70-62: semifinales ajenas de 91-84 y, como la tabla desempata por
+ * diferencia y por tantos a favor, los rivales sumaban más que el club con
+ * el mismo récord (dic 2026).
+ */
+describe('los tanteos simulados se parecen a los jugados (dic 2026)', () => {
+  it('el ganador y el margen de los partidos entre rivales andan cerca de los del club', async () => {
+    const { jugarTemporada, partidaNueva } = await import('./jugar');
+    const nuestros: [number, number][] = [];
+    const ajenos: [number, number][] = [];
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) if (!m.forfeit) nuestros.push([Math.max(m.scoreFor, m.scoreAgainst), Math.abs(m.scoreFor - m.scoreAgainst)]);
+      for (const f of s.world.fixtures) {
+        if (f.scoreHome === undefined || f.scoreAway === undefined || f.divisionId !== s.divisionId) continue;
+        if (f.homeTeamId === USER_TEAM_ID || f.awayTeamId === USER_TEAM_ID) continue;
+        ajenos.push([Math.max(f.scoreHome, f.scoreAway), Math.abs(f.scoreHome - f.scoreAway)]);
+      }
+      for (const t of s.playoffs?.ties ?? []) {
+        if (!t.isUserMatch && t.scoreHome !== undefined) expect(Math.max(t.scoreHome, t.scoreAway!)).toBeLessThanOrEqual(80);
+      }
+    }
+    const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(ajenos.length).toBeGreaterThan(200);
+    expect(Math.abs(media(ajenos.map((x) => x[0])) - media(nuestros.map((x) => x[0])))).toBeLessThan(3);
+    expect(Math.abs(media(ajenos.map((x) => x[1])) - media(nuestros.map((x) => x[1])))).toBeLessThan(2.5);
   });
 });

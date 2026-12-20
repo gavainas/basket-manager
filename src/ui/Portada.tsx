@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AbsenceDifficulty } from '../game/types';
+import type { CrestChoice } from '../game/crest';
 import {
   backupInfo,
   clearSave,
@@ -141,7 +142,7 @@ interface Props {
   pasoInicial?: 'inicio' | 'nueva';
   onNew:(difficulty: AbsenceDifficulty) => void;
   onNewPreseason: (difficulty: AbsenceDifficulty) => void;
-  onNewCareer: (difficulty: AbsenceDifficulty, clubName: string, colors: [string, string]) => void;
+  onNewCareer: (difficulty: AbsenceDifficulty, clubName: string, colors: [string, string], crest: CrestChoice) => void;
   onContinue: () => void;
   ask: (req: ConfirmRequest) => void;
 }
@@ -192,7 +193,7 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
       <CareerSetup
         difficulty={difficulty}
         portada={portada}
-        onStart={(n, c) => onNewCareer(difficulty, n, c)}
+        onStart={(n, c, e) => onNewCareer(difficulty, n, c, e)}
         onBack={() => setCarrera(false)}
       />
     );
@@ -385,9 +386,27 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
                       confirmLabel: 'Borrar',
                       danger: true,
                       onConfirm: () => {
-                        clearSave();
-                        setMensaje({ ok: true, texto: 'Partida borrada. Quedó en el respaldo.' });
-                        forceRender((n) => n + 1);
+                        if (clearSave()) {
+                          setMensaje({ ok: true, texto: 'Partida borrada. Quedó en el respaldo.' });
+                          forceRender((n) => n + 1);
+                          return;
+                        }
+                        // Sin lugar para el respaldo, no se borra sin preguntar otra vez.
+                        ask({
+                          title: 'No se pudo hacer el respaldo',
+                          message:
+                            'El navegador no dejó guardar el respaldo (¿sin espacio o en modo privado?). Si la borrás igual, se pierde sin vuelta. Para conservarla, bajala antes a un archivo.',
+                          confirmLabel: 'Borrar sin respaldo',
+                          danger: true,
+                          onConfirm: () => {
+                            setMensaje(
+                              clearSave({ sinRespaldo: true })
+                                ? { ok: true, texto: 'Partida borrada, sin respaldo.' }
+                                : { ok: false, texto: 'El navegador no dejó borrarla.' },
+                            );
+                            forceRender((n) => n + 1);
+                          },
+                        });
                       },
                     })
                   }

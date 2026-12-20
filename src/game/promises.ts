@@ -13,6 +13,11 @@ export type PromiseHealth = 'en_pie' | 'en_riesgo' | 'rota' | 'cumplida';
 /** Promesas que se evalúan semana a semana (las demás se cumplen al firmar). */
 const EVALUATED = new Set(['titularidad', 'minutos', 'competitivo', 'ambiente']);
 
+/** ¿Esta promesa se puede romper durante la temporada? (las demás se cumplen al firmar). */
+export function promesaQueSeEvalua(type: string): boolean {
+  return EVALUATED.has(type);
+}
+
 /**
  * Cuántos partidos seguidos en el banco rompen la promesa de titularidad.
  * Un banco no es nada, dos es una charla, tres es una traición… según quién.
@@ -96,6 +101,10 @@ function isBroken(s: GameState, pr: ClubPromise, p: Player): boolean {
   switch (pr.type) {
     case 'titularidad': {
       const log = seasonLog(s, p);
+      // La fecha en que arrancó, la promesa se cumplió: no se rompe ese día
+      // (dic 2026: con "1b 2T 5b 7b 8T", la dilución la rompía justo la semana
+      // en que lo pusiste de titular, y el Quinteto no podía avisarlo).
+      if (log[log.length - 1]?.started) return false;
       if (benchTail(log) >= benchTolerance(p)) return true;
       // Bajarlo de a poco también cuenta: menos de la mitad de las últimas 5.
       const last5 = log.slice(-5);
@@ -105,6 +114,8 @@ function isBroken(s: GameState, pr: ClubPromise, p: Player): boolean {
       // Lugar asegurado en la rotación: dos exclusiones en las últimas 5 fechas
       // disponibles ya son una promesa pisada.
       const log = seasonLog(s, p).slice(-5);
+      // Igual que la titularidad: la fecha en que estuvo en la lista, cumpliste.
+      if (log[log.length - 1]?.inSquad) return false;
       return log.length >= 2 && log.filter((e) => !e.inSquad).length >= 2;
     }
     case 'competitivo':
@@ -158,6 +169,10 @@ export function checkPromises(s: GameState): void {
     if (pr.broken || pr.season !== s.seasonNumber || !EVALUATED.has(pr.type)) continue;
     const p = s.players.find((x) => x.id === pr.playerId);
     if (!p || p.leftClub) continue;
+    // Las de cancha se juzgan sólo en una fecha que contó (estuvo disponible y
+    // se anotó): la semana que faltó no cambia nada, ni para reclamar ni para
+    // romper con lo que ya se había visto la anterior.
+    if ((pr.type === 'titularidad' || pr.type === 'minutos') && !(p.promiseLog ?? []).some((e) => e.season === s.seasonNumber && e.week === s.week)) continue;
     // Antes de romperse, el jugador avisa: la charla es la última salida.
     if (maybeComplain(s, pr, p)) continue;
     if (!isBroken(s, pr, p)) continue;
@@ -170,13 +185,17 @@ export function checkPromises(s: GameState): void {
     }
     // Una promesa rota no es una molestia: entra directo como bronca, y es la
     // queja que manda por encima de cualquier otra que tuviera.
+    // La etiqueta lleva el nombre adelante ("Tato" Fernández: Un equipo que
+    // pelee arriba) para las listas; en su propia ficha sobra, y con apodo
+    // quedaba una cita adentro de otra (dic 2026).
+    const loPrometido = pr.label.startsWith(`${p.name}: `) ? pr.label.slice(p.name.length + 2) : pr.label;
     bumpGrievance(s, p, 'promesa', {
       floor: 2,
-      note: `Le rompiste "${pr.label}". De acá en más lo mira todo con esa lente.`,
+      note: `Le rompiste "${loPrometido}". De acá en más lo mira todo con esa lente.`,
     });
     // El rencor queda anotado: pesa en la renegociación del año que viene.
     p.grudge = { season: s.seasonNumber, type: pr.type, label: pr.label };
-    logPlayerEvent(p, s.seasonNumber, s.week, 'animo', `Promesa incumplida: "${pr.label}". No se olvida.`);
+    logPlayerEvent(p, s.seasonNumber, s.week, 'animo', `Promesa incumplida: "${loPrometido}". No se olvida.`);
     s.news.unshift({
       week: s.week,
       text: `${p.name} te cruzó: "${promiseComplaint(pr)}". La promesa rota le pegó fuerte.`,

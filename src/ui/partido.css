@@ -34,7 +34,9 @@
 .vivo .vivo-tanto {
   font: 700 clamp(3.4rem, 5.6vw, 5rem) / 0.9 var(--font-display);
   font-variant-numeric: tabular-nums;
-  min-width: 2ch;
+  /* Dos cifras de las tabulares de Barlow miden un poco más que 2ch: con 2ch
+     el tanto crecía 5 px al pasar de 9 a 10 y corría los nombres (dic 2026). */
+  min-width: 2.25ch;
   text-align: center;
 }
 .vivo .vivo-tanto .abajo { color: rgba(243, 240, 232, 0.66); }
@@ -59,6 +61,27 @@
   white-space: nowrap;
   text-shadow: none;
 }
+/* Tensión de reloj (Art Bible §15; dic 2026): los dos últimos minutos de un
+   final apretado (a seis o menos) el reloj se pone en rojo y respira. */
+.vivo .vivo-momento.tension {
+  color: #ffd9d3;
+  border-color: var(--bad);
+  background: rgba(70, 14, 12, 0.78);
+  animation: reloj-tension 1s ease-in-out infinite;
+}
+/* El pitazo final (Art Bible §15, "resultado final"; dic 2026): "Final" cae
+   como un sello, en el color del resultado. */
+.vivo .vivo-momento.final { animation: momento-final 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.25); }
+.vivo .vivo-momento.final.gano { color: var(--good); border-color: var(--good); }
+.vivo .vivo-momento.final.perdio { color: #ff8a7e; border-color: var(--bad); }
+@keyframes momento-final {
+  from { opacity: 0; transform: scale(1.7) rotate(-4deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reloj-tension {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 110, 96, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 110, 96, 0.32); }
+}
 .vivo .vivo-punto {
   width: 8px;
   height: 8px;
@@ -67,6 +90,11 @@
   animation: rj-late 1.2s ease-in-out infinite;
 }
 .vivo .vivo-cuartos { display: flex; gap: 0.7rem; font: 500 0.85rem var(--font-display); color: var(--text-dim); letter-spacing: 0.04em; white-space: nowrap; }
+.vivo .vivo-cuartos { font-variant-numeric: tabular-nums; }
+/* Cada parcial guarda el lugar de un "23-19" desde el salto: si no, la columna
+   del reloj crecía cuarto a cuarto (190 → 211 px a 1366) y los dos nombres y
+   los tantos se iban corriendo hacia afuera durante el partido (dic 2026). */
+.vivo .vivo-cuartos > span { min-width: 3.85em; }
 .vivo .vivo-cuartos b { font-weight: 700; color: var(--text-faint); margin-right: 0.15rem; }
 .vivo .vivo-cuartos .jugado { color: var(--text); }
 .vivo .vivo-cuartos .on { color: var(--text); }
@@ -142,6 +170,9 @@
 .vivo .vivo-j-nom > .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .vivo .vivo-j-ref { color: var(--warn); display: inline-flex; flex: none; }
 .vivo .vivo-j-nota { flex: none; font: 600 0.62rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+/* Lo que el plan "Rota solo" hará al arrancar el próximo cuarto: se lee en el descanso. */
+.vivo .vivo-j-nota.plan-entra { color: var(--good); }
+.vivo .vivo-j-nota.plan-sale { color: var(--text-dim); }
 .vivo .vivo-j-pts { font: 700 1.05rem var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 .vivo .vivo-j-piernas { display: grid; grid-template-columns: minmax(0, 1fr) 1.5rem; align-items: center; gap: 0.3rem; }
 .vivo .vivo-j-piernas .mini-medidor { margin: 0; }
@@ -176,6 +207,8 @@
 .vivo .vivo-unidades { display: flex; gap: 0.25rem; }
 .vivo .vivo-unidades button { flex: 1 1 auto; padding: 0.22rem 0.25rem; font-size: 0.74rem; white-space: nowrap; background: transparent; border-color: var(--linea-suave); color: var(--text-dim); }
 .vivo .vivo-unidades button:hover:not(:disabled) { color: var(--text); border-color: var(--tiza); }
+/* La unidad que el plan "Rota solo" pone en el cuarto que viene (se ve en el descanso). */
+.vivo .vivo-unidades button.del-plan { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 .vivo .vivo-select {
   width: 100%;
   min-width: 0;
@@ -275,9 +308,37 @@
 }
 .vivo .vivo-ficha.ref .vivo-ficha-cara { box-shadow: 0 0 0 2px var(--warn), 0 4px 8px rgba(0, 0, 0, 0.45); }
 .vivo .vivo-ficha.fundido .vivo-ficha-cara { border-style: dashed; filter: saturate(0.55); }
+/* El que entra en un cambio: la cara aparece creciendo con un aro verde y el
+   apellido con un fundido (Art Bible §15, "sustituciones"; dic 2026). Sin
+   `fill-mode`: al terminar vuelve el borde de siempre (el del rival, el de la
+   referencia). Va antes de `.anoto`: si anota apenas entra, manda el latido. */
+.vivo .vivo-ficha.entra .vivo-ficha-cara { animation: ficha-entra 1.1s ease-out; }
+.vivo .vivo-ficha.entra .vivo-ficha-nom { animation: ficha-entra-nom 0.6s ease-out; }
+@keyframes ficha-entra {
+  0% { opacity: 0; transform: scale(0.55); box-shadow: 0 0 0 7px var(--good); }
+  35% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 0 5px var(--good); }
+  100% { transform: scale(1); box-shadow: 0 0 0 1px var(--good), 0 4px 8px rgba(0, 0, 0, 0.45); }
+}
+@keyframes ficha-entra-nom {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .vivo .vivo-ficha.anoto .vivo-ficha-cara {
   animation: ficha-anoto 0.9s ease-out;
   box-shadow: 0 0 0 4px rgba(243, 240, 232, 0.85), 0 4px 8px rgba(0, 0, 0, 0.45);
+}
+/* El triple late más grande, dos veces, con el aro naranja (Art Bible §15:
+   "triple o jugada importante"; dic 2026). */
+.vivo .vivo-ficha.anoto.triple .vivo-ficha-cara {
+  animation: ficha-triple 1.1s ease-out;
+  box-shadow: 0 0 0 5px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+@keyframes ficha-triple {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.5); }
+  45% { transform: scale(1.15); }
+  65% { transform: scale(1.35); }
+  100% { transform: scale(1); }
 }
 .vivo .vivo-ficha-nom {
   font: 700 0.72rem var(--font-display);
@@ -291,6 +352,10 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Por encima de la cara: cuando late (anotó, metió un triple, entró) la cara
+     crece y tapaba el apellido justo cuando importa quién fue (dic 2026). */
+  position: relative;
+  z-index: 1;
 }
 
 .vivo .vivo-leyenda { font-size: 0.9rem; line-height: 1.4; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
@@ -317,6 +382,25 @@
 .vivo .vivo-relato-cab .v1-mano { font-size: 1.75rem; }
 .vivo .vivo-filtro button { padding: 0.2rem 0.65rem; font: 600 0.72rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
 .vivo .vivo-relato-cuerpo { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.3rem 1rem 0.8rem; }
+/* Hay más abajo (dic 2026): antes del salto, a 1366×768, la previa cortaba
+   "Elegí la defensa y el ataque abajo… y tocá Jugar el 1er cuarto" a mitad
+   de renglón, sin señal de que el panel scrollea. Con lo de abajo tapado, el
+   borde inferior se funde; al llegar al final (o si todo entra) no hay
+   degradé. Sale del propio scroll (scroll-driven animation): donde el
+   navegador no lo sabe hacer, queda como antes. */
+@property --relato-fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes relato-hay-mas {
+  from, 96% { --relato-fade: 2.2rem; }
+  to { --relato-fade: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .vivo .vivo-relato-cuerpo {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--relato-fade)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--relato-fade)), transparent);
+    animation: relato-hay-mas linear both;
+    animation-timeline: scroll(self);
+  }
+}
 .vivo .vivo-q + .vivo-q { margin-top: 0.6rem; }
 .vivo .vivo-q-cab {
   display: flex;
@@ -384,10 +468,18 @@
    opciones entren sin scrollear: lo que hay que decidir es eso. La leyenda de
    abajo de la cancha ("Resolvé la incidencia… 1, 2 o 3 también eligen") se
    va: cada opción ya muestra su tecla y el botón del pie dice lo mismo. */
-.vivo .vivo-centro.con-incidencia .vivo-cancha { height: clamp(100px, 13vh, 170px); }
+.vivo .vivo-centro.con-incidencia .vivo-cancha {
+  height: clamp(100px, 13vh, 170px);
+  /* Sin nombre la ficha es sólo la cara (30 px): el margen contra el borde
+     baja a media cara y un poco. Con el de la ficha entera (31 px arriba), en
+     la notebook el escolta quedaba encima del ala-pívot y el alero encima del
+     pívot (ver posicionFicha). */
+  --ficha-mx: 18px;
+  --ficha-my: 17px;
+}
 .vivo .vivo-centro.con-incidencia .vivo-leyenda { display: none; }
 .vivo .vivo-centro.con-incidencia .vivo-ficha-nom { display: none; }
-.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 32px; height: 32px; border-width: 2px; }
+.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 30px; height: 30px; border-width: 2px; }
 
 /* ---------- 3. El pie: la consola del DT ---------- */
 .vivo .vivo-pie { display: grid; gap: 0.5rem; }

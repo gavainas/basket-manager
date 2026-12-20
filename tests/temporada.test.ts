@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRecruit } from '../src/data/recruits';
 import { activePlayers } from '../src/game/match';
-import { objectiveStatus } from '../src/game/objectives';
+import { midSeasonObjectiveCheck, objectiveStatus } from '../src/game/objectives';
 import { Rng } from '../src/game/rng';
 import { fechaLabel } from '../src/game/timeline';
+import type { GameState } from '../src/game/types';
 import { jugarFecha, jugarTemporada, partidaNueva } from './jugar';
 
 describe('los momentos memorables del partido', () => {
@@ -164,6 +165,38 @@ describe('"Salir campeones" es ganar la copa (dic 2026)', () => {
     expect(objectiveStatus({ ...s, playoffs }, campeones, true)).toBe('cumplido');
     const otro = { ...playoffs, champions: { oro: s.rivals[0].id } };
     expect(objectiveStatus({ ...s, playoffs: otro }, campeones, true)).toBe('fallado');
+  });
+});
+
+describe('"Ganar al menos N partidos" también viene flojo (dic 2026)', () => {
+  const tres = { id: 'wins', label: 'Ganar al menos 3 partidos', target: 3 };
+  const con = (s: GameState, wins: number, losses: number): GameState => ({
+    ...s,
+    week: wins + losses + 1,
+    standings: s.standings.map((r) => (r.teamId === 'club' ? { ...r, wins, losses } : r)),
+  });
+
+  it('con 0-5 y tres por ganar en cuatro fechas está en riesgo, no "encaminado"', () => {
+    const s = partidaNueva(3);
+    expect(s.seasonLength).toBe(9);
+    expect(objectiveStatus(con(s, 0, 1), tres, false)).toBe('en_curso');
+    expect(objectiveStatus(con(s, 1, 4), tres, false)).toBe('en_curso');
+    expect(objectiveStatus(con(s, 0, 5), tres, false)).toBe('en_riesgo');
+    // Con la copa también cuenta (PR #62): 0-7 todavía puede llegar con las
+    // dos fechas y la semifinal y la final; 0-9 ya no.
+    expect(objectiveStatus(con(s, 0, 7), tres, false)).toBe('en_riesgo');
+    expect(objectiveStatus(con(s, 0, 9), tres, false)).toBe('fallado');
+    expect(objectiveStatus(con(s, 3, 2), tres, false)).toBe('cumplido');
+  });
+
+  it('la visita de la fecha 5 lo nombra entre los que vienen flojos', () => {
+    const s = con(partidaNueva(3), 0, 5);
+    s.objectives = [tres];
+    s.news = [];
+    midSeasonObjectiveCheck(s);
+    expect(s.news[0].text).toMatch(/Ganar al menos 3 partidos/);
+    expect(s.news[0].text).not.toMatch(/encaminados/);
+    expect(s.news[0].tone).toBe('bad');
   });
 });
 

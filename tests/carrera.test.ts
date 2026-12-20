@@ -7,9 +7,15 @@ import { activePlayers } from '../src/game/match';
 import { createCareerNewGame, createPreseasonNewGame, inscriptionOffer, startPreseason } from '../src/game/preseason';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
-import { worldPlayerName } from '../src/game/world';
+import { horariosQueLePisan, USER_CLUB_ID, userFixtureOfWeek, worldPlayerName } from '../src/game/world';
+import { rollCallUp } from '../src/game/callup';
+import { partidaNueva } from './jugar';
+import { CREST_VARIANTS, crestFromSeed, eleccionValida, variantesDeEscudo, type CrestChoice } from '../src/game/crest';
 import { CLUB_COLOR_NAMES, CLUB_COLORS, clubConEseNombre } from '../src/data/worldData';
-import { jugarTemporada, paso } from './jugar';
+import { jugarFecha, jugarTemporada, paso, resolverEventos } from './jugar';
+import { computeSeasonEvaluation } from '../src/game/evaluation';
+import { midSeasonObjectiveCheck, settleObjectives } from '../src/game/objectives';
+import { watchItems } from '../src/ui/watch';
 
 const C = BALANCE.carrera;
 const MIN = BALANCE.preseason.minPlayers;
@@ -121,6 +127,8 @@ describe('fundar el club (modo Carrera)', () => {
           expect(c.height).toBeGreaterThanOrEqual(194);
           expect(c.height).toBeLessThanOrEqual(197);
           expect(['Ala-Pívot', 'Pívot']).toContain(c.position);
+          // "Tiene veinte años" (dic 2026: la ficha podía decir 19 o 22).
+          expect(c.age).toBe(20);
         }
       }
     }
@@ -385,5 +393,220 @@ describe('la libreta trae de todos los puestos (dic 2026)', () => {
       const pibe = libreta.find((c) => c.relacion === 'El pibe del edificio');
       if (pibe) expect(['Ala-Pívot', 'Pívot']).toContain(pibe.position);
     }
+  });
+});
+
+describe('el escudo se elige al fundar (P1-07, dic 2026)', () => {
+  const ROMBO: CrestChoice = { shape: 3, partition: 2, charge: 2 };
+
+  it('cada tanda trae seis escudos que se distinguen a la vista, y la primera arranca con el de siempre', () => {
+    const base = crestFromSeed(USER_CLUB_ID, 'Club de Prueba');
+    const primera = variantesDeEscudo(USER_CLUB_ID, 0);
+    expect(primera[0]).toEqual({ shape: base.shape, partition: base.partition, charge: base.charge });
+    for (let tanda = 0; tanda < 30; tanda++) {
+      const v = variantesDeEscudo(USER_CLUB_ID, tanda);
+      expect(v).toHaveLength(6);
+      // Ninguna repite silueta y partición: no son seis iguales con otra figura.
+      expect(new Set(v.map((e) => `${e.shape}-${e.partition}`)).size).toBe(6);
+      for (const e of v) expect(eleccionValida(e)).toEqual(e);
+      // La misma tanda da los mismos escudos (no cambian al re-renderizar).
+      expect(variantesDeEscudo(USER_CLUB_ID, tanda)).toEqual(v);
+    }
+    // "Otros escudos" trae otra mano de verdad.
+    expect(variantesDeEscudo(USER_CLUB_ID, 1)).not.toEqual(primera);
+  });
+
+  it('la elección manda sobre el id; las iniciales siguen saliendo del nombre', () => {
+    const d = crestFromSeed(USER_CLUB_ID, 'Club de Prueba', 2025, ROMBO);
+    expect([d.shape, d.partition, d.charge]).toEqual([3, 2, 2]);
+    expect(d.initials).toBe('PR');
+    expect(d.initials).toBe(crestFromSeed(USER_CLUB_ID, 'Club de Prueba').initials);
+  });
+
+  it('una elección rota (save tocado a mano) no rompe el escudo: vuelve al de siempre', () => {
+    const base = crestFromSeed(USER_CLUB_ID, 'X');
+    for (const roto of [{ shape: 9, partition: 0, charge: 0 }, { shape: 1.5, partition: 0, charge: 0 }, { shape: 1 }, null, 'rombo']) {
+      expect(eleccionValida(roto)).toBeNull();
+      const d = crestFromSeed(USER_CLUB_ID, 'X', undefined, roto as CrestChoice);
+      expect([d.shape, d.partition, d.charge]).toEqual([base.shape, base.partition, base.charge]);
+    }
+    expect(eleccionValida({ shape: CREST_VARIANTS.shape - 1, partition: 0, charge: CREST_VARIANTS.charge - 1 })).not.toBeNull();
+  });
+
+  it('la fundación lo guarda en el club, y sin elegir no se guarda nada', () => {
+    const s = paso(null as unknown as GameState, {
+      type: 'NEW_GAME_CAREER',
+      difficulty: 'medio',
+      clubName: 'Club de Prueba',
+      colors: ['#111111', '#eeeeee'],
+      crest: ROMBO,
+    });
+    expect(s.club.crest).toEqual(ROMBO);
+    expect(fundar(1).club.crest).toBeUndefined();
+    const roto = createCareerNewGame(1, 'medio', { clubName: 'X', colors: ['#111111', '#eeeeee'], crest: { shape: 7, partition: 0, charge: 0 } });
+    expect('crest' in roto.club).toBe(false);
+  });
+
+  it('el escudo elegido cruza la temporada y el verano', () => {
+    let llego: GameState | null = null;
+    for (let seed = 1; seed < 30 && !llego; seed++) {
+      const inicio = createCareerNewGame(seed, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'], crest: ROMBO });
+      const s = jugarLibreta(paso(null as unknown as GameState, { type: 'LOAD', state: inicio }), seed);
+      if (s.phase === 'preseasonEnd') llego = s;
+    }
+    expect(llego).not.toBeNull();
+    let s = paso(llego!, { type: 'START_SEASON' });
+    expect(s.club.crest).toEqual(ROMBO);
+    s = jugarTemporada({ ...s, club: { ...s.club, money: 3000 } });
+    expect(s.club.crest).toEqual(ROMBO);
+    s = startPreseason(s);
+    expect(s.club.crest).toEqual(ROMBO);
+  });
+});
+
+describe('el aviso de horario de la oferta de ligas es el del motor (dic 2026)', () => {
+  it('el turno sólo pisa en día de semana: el domingo a la mañana nadie llega tarde por el laburo', () => {
+    expect(horariosQueLePisan(['22:00'], 'domingo', ['10:00', '11:30'])).toEqual([]);
+    expect(horariosQueLePisan(['22:00'], 'sábado', ['16:00'])).toEqual([]);
+    expect(horariosQueLePisan(['22:00'], 'miércoles', ['20:00', '22:00'])).toEqual(['20:00']);
+    expect(horariosQueLePisan([], 'miércoles', ['20:00'])).toEqual([]);
+  });
+
+  it('la convocatoria hace lo mismo que dice el aviso', () => {
+    const base = partidaNueva(4);
+    const conTurno = (s: GameState): GameState => {
+      for (const p of s.players) {
+        p.agenda = { baseChance: 1, blockedDays: [], onlyTimes: ['22:00'], lateChance: 0, residence: 'Montevideo', distanceKm: 0, notes: [] };
+      }
+      return s;
+    };
+    const tardes = (fecha: string, hora: string): number => {
+      let n = 0;
+      for (let i = 0; i < 20; i++) {
+        const s = conTurno(structuredClone(base));
+        const fx = userFixtureOfWeek(s.world, s.week)!;
+        fx.date = fecha;
+        fx.time = hora;
+        rollCallUp(s, new Rng(100 + i));
+        n += s.callUp.filter((c) => c.lateArrival).length;
+      }
+      return n;
+    };
+    // 10/5/2026 es domingo; 11/5/2026, lunes.
+    expect(horariosQueLePisan(['22:00'], 'domingo', ['10:00'])).toEqual([]);
+    expect(tardes('2026-05-10', '10:00')).toBe(0);
+    expect(horariosQueLePisan(['22:00'], 'lunes', ['20:00'])).toEqual(['20:00']);
+    expect(tardes('2026-05-11', '20:00')).toBeGreaterThan(0);
+    expect(tardes('2026-05-11', '22:00')).toBe(0);
+  });
+});
+
+/** El club de la Carrera tiene semanas: el sponsor del logo no habla de "los socios" (dic 2026). */
+describe('el sponsor del logo en un club recién fundado (dic 2026)', () => {
+  it('ninguna opción ni desenlace nombra a los socios', async () => {
+    const { getPreseasonEvent } = await import('../src/game/preseasonEvents');
+    const ev = getPreseasonEvent('ps_sponsor_logo');
+    const s = createCareerNewGame(3, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'] });
+    const textos = [
+      ...ev.options(s, []).map((o) => o.hint ?? ''),
+      ev.resolve(structuredClone(s), [], 0, new Rng(1)),
+      ev.resolve(structuredClone(s), [], 1, new Rng(1)),
+    ];
+    for (const t of textos) expect(t).not.toMatch(/socios/);
+  });
+});
+
+/**
+ * Auditoría de la pretemporada (dic 2026): el físico estimado de los de la
+ * libreta salía de 70 ± ruido y no del físico real, y la rifa relámpago
+ * decía "limpios" del bruto.
+ */
+describe('lo que la pretemporada dice, es (dic 2026)', () => {
+  it('el físico estimado de un contacto sale de su físico real', () => {
+    let lejos = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const c of buildLibreta(new Rng(seed))) {
+        const margen = c.knowledge === 'muy_conocido' ? 3 : c.knowledge === 'conocido' ? 6 : 11;
+        if (Math.abs(c.estPhysical - c.physical) > margen + 0.5) lejos++;
+      }
+    }
+    expect(lejos).toBe(0);
+  });
+
+  it('la rifa relámpago dice lo que dejó después de los premios', async () => {
+    const { getPreseasonEvent } = await import('../src/game/preseasonEvents');
+    const s = createCareerNewGame(3, 'medio', { clubName: 'Club de Prueba', colors: ['#111111', '#eeeeee'] });
+    s.club.money = 500;
+    const antes = s.club.money;
+    const texto = getPreseasonEvent('ps_rifa_urgente').resolve(s, [], 0, new Rng(4));
+    const limpio = s.club.money - antes;
+    if (limpio > 0) expect(texto).toContain(`dejó $${limpio} limpios`);
+    else expect(texto).toMatch(/apenas cubrió/);
+  });
+});
+
+describe('en la primera temporada de la Carrera no hay comisión (dic 2026)', () => {
+  /** Una Carrera que llegó a la temporada 1, en la planificación de la fecha 1. */
+  function temporadaUno(): GameState {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = jugarLibreta(fundar(seed), seed);
+      if (s.phase === 'preseasonEnd') return paso(s, { type: 'START_SEASON' });
+    }
+    throw new Error('ninguna Carrera llegó a la temporada');
+  }
+  /** Dos fechas seguidas cerrando en rojo: el aviso y la quiebra. */
+  function quebrar(s: GameState): GameState {
+    for (let i = 0; i < 2 && s.phase !== 'gameOver'; i++) {
+      s = resolverEventos(s);
+      s.club.money = -500;
+      s = jugarFecha(s);
+    }
+    return s;
+  }
+  const todosLosTextos = (s: GameState) => [
+    ...s.news.map((n) => n.text),
+    ...s.clubTimeline.map((e) => e.text),
+    s.gameOverReason ?? '',
+    ...computeSeasonEvaluation(s).dimensions.flatMap((d) => [d.label, d.detail]),
+  ];
+
+  it('el aviso de la caja en rojo, la quiebra y la nota del cierre son de los que pusieron plata', () => {
+    const s = quebrar(temporadaUno());
+    expect(s.phase).toBe('gameOver');
+    const textos = todosLosTextos(s);
+    expect(textos.filter((t) => /comisi/i.test(t))).toEqual([]);
+    expect(s.gameOverReason).toMatch(/Los que pusieron plata ya habían avisado/);
+    expect(s.news.some((n) => /los que pusieron plata te juntaron en el bar/.test(n.text))).toBe(true);
+    expect(computeSeasonEvaluation(s).dimensions.map((d) => d.label)).toContain('Encargos de los que pusieron plata');
+  });
+
+  it('la visita de mitad de temporada y el cobro de los encargos, también', () => {
+    const s = temporadaUno();
+    midSeasonObjectiveCheck(s);
+    settleObjectives(s);
+    const textos = s.news.slice(0, 4).map((n) => n.text);
+    expect(textos.filter((t) => /comisi/i.test(t))).toEqual([]);
+    expect(textos.some((t) => /pusieron plata/.test(t))).toBe(true);
+  });
+
+  it('el Tablero tampoco: el aviso de la caja en rojo es de los que pusieron plata', () => {
+    const s = resolverEventos(temporadaUno());
+    s.club.money = -400;
+    const antes = watchItems(s).filter((w) => w.kind === 'plata').map((w) => w.text);
+    expect(antes.some((x) => /los que pusieron plata te citan/.test(x))).toBe(true);
+    s.semanasEnRojo = 1;
+    const avisada = watchItems(s).filter((w) => w.kind === 'plata').map((w) => w.text);
+    expect(avisada.some((x) => /Los que pusieron plata ya avisaron/.test(x))).toBe(true);
+    expect([...antes, ...avisada].filter((x) => /comisi/i.test(x))).toEqual([]);
+  });
+
+  it('desde la segunda temporada (y en el club en marcha) vuelve a ser la comisión', () => {
+    const t1 = temporadaUno();
+    const t2 = { ...t1, seasonNumber: 2 };
+    const s = quebrar(t2);
+    expect(s.gameOverReason).toMatch(/La comisión ya había avisado/);
+    const club = quebrar(partidaNueva(4));
+    expect(club.gameOverReason).toMatch(/La comisión ya había avisado/);
+    expect(computeSeasonEvaluation(club).dimensions.map((d) => d.label)).toContain('Objetivos de la comisión');
   });
 });

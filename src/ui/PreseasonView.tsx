@@ -2,6 +2,7 @@ import { BALANCE } from '../game/balance';
 import { marketReference } from '../game/conduct';
 import { weeklyFee } from '../game/economy';
 import { CAUSE_SHORT } from '../game/mood';
+import { comision, sinComision } from '../game/comision';
 import { cortoEnPlantel, listaY, pesos } from '../game/nombres';
 import {
   CONTINUITY_LABELS,
@@ -20,7 +21,7 @@ import { DIVISIONS } from '../data/worldData';
 import { ORIGIN_SITUATIONS, originSentence } from '../data/market';
 import type { DemandType, GameState, KnowledgeLevel, MarketPlayer, Player, Position } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
-import { formatMoney, starsFor } from './helpers';
+import { formatMoney, POS_CORTA, starsFor } from './helpers';
 import { Avatar } from './Avatar';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { Crest } from './Crest';
@@ -28,7 +29,7 @@ import { Icon, type IconName } from './Icon';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
 import { RivalLink } from './RivalLink';
 import { USER_CLUB_ID } from '../game/world';
-import { dayLabel } from '../game/world';
+import { dayLabel, horariosQueLePisan } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { OpcionesModal } from './OpcionesModal';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
@@ -133,8 +134,7 @@ function agendaFit(state: GameState, mp: MarketPlayer): { cls: string; text: str
   if (mp.agenda.blockedDays.includes(d.gameDay)) {
     return { cls: 'bad', text: `✕ No puede los ${dayLabel(d.gameDay)} — justo nuestro día de partido` };
   }
-  const missed =
-    mp.agenda.onlyTimes.length > 0 ? d.gameTimes.filter((t) => !mp.agenda!.onlyTimes.includes(t)) : [];
+  const missed = horariosQueLePisan(mp.agenda.onlyTimes, d.gameDay, d.gameTimes);
   if (missed.length > 0) {
     return { cls: 'warn', text: `Por el trabajo, a los partidos de ${listaY(missed)} llegaría para el 2do tiempo` };
   }
@@ -174,7 +174,7 @@ function originNode(state: GameState, previousTeam: string) {
 // ---------- Los riesgos de cerrar así ----------
 
 /** Un riesgo de cerrar así: el chip que se lee de un saque y la explicación al pasar el mouse. */
-interface ClosingRisk {
+export interface ClosingRisk {
   short: string;
   long: string;
 }
@@ -185,7 +185,7 @@ interface ClosingRisk {
  * cifras de fondo —confirmados, caja, cuotas— ya viven en la barra de recursos,
  * así que acá sólo va lo que está mal, no el estado entero.
  */
-function closingRisks(state: GameState): ClosingRisk[] {
+export function closingRisks(state: GameState): ClosingRisk[] {
   const ps = state.preseason!;
   const confirmed = confirmedPlayers(state);
   const min = BALANCE.preseason.minPlayers;
@@ -206,10 +206,11 @@ function closingRisks(state: GameState): ClosingRisk[] {
 
   const risks: ClosingRisk[] = [];
   const carrera = state.mode === 'carrera' && !!ps.libreta;
+  const c = comision(state);
   if (state.club.money < 0)
     risks.push({
       short: `Caja en rojo (${formatMoney(state.club.money)})`,
-      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
+      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, ${c.la} ${c.v('va', 'van')} a tener que tapar el agujero, y eso cuesta prestigio.`,
     });
   if (confirmed.length < min) {
     const faltan = min - confirmed.length;
@@ -234,7 +235,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,
-            long: `La caja no cubre la inscripción ($${fee}): la comisión tendría que pasar la gorra, y eso cuesta prestigio.`,
+            long: `La caja no cubre la inscripción ($${fee}): ${c.la} ${c.v('tendría', 'tendrían')} que pasar la gorra, y eso cuesta prestigio.`,
           }
     );
   if (fees < costs && confirmed.length >= min)
@@ -242,6 +243,26 @@ function closingRisks(state: GameState): ClosingRisk[] {
       short: `Las cuotas ($${fees}) no cubren los gastos ($${costs})`,
       long: `Las cuotas proyectadas ($${fees}/sem) no cubren los gastos fijos ($${costs}/sem).`,
     });
+  // La caja justa al arrancar (dic 2026). En la temporada el Tablero avisa
+  // "si alguno no paga la cuota, queda en rojo", pero el cierre de la lista,
+  // que es lo que no tiene vuelta, no decía nada: una Carrera cerraba con $6
+  // después de la inscripción y la semana dejando $25 si pagaban todos, un
+  // moroso la ponía en rojo en la fecha 1 y la temporada terminaba en la 2.
+  // Después de pagar la inscripción (o de entregar todo a cuenta del fiado, o
+  // de que tapen el agujero) la caja queda en lo que sobre, nunca menos de 0.
+  // La cuota del fiado no entra: el motor la cobra sólo si la caja llega.
+  if (fees >= costs && confirmed.length >= min) {
+    const alArrancar = Math.max(0, state.club.money - fee);
+    const cierre = alArrancar + fees - costs;
+    const cuotasDeMargen = Math.floor(cierre / BALANCE.economy.feeWeekly) + 1;
+    if (cuotasDeMargen <= 2)
+      risks.push({
+        short: 'La caja arranca justa',
+        long: `Después de la inscripción ${alArrancar > 0 ? `quedan ${pesos(alArrancar)}` : 'la caja queda en cero'} y cada semana deja ${pesos(fees - costs)} si pagan todos: ${
+          cuotasDeMargen === 1 ? 'con uno que no pague la cuota' : 'con dos que no paguen la cuota'
+        }, la primera fecha cierra en rojo, y dos seguidas en rojo terminan la temporada.`,
+      });
+  }
   // Los del plantel que todavía no dijeron que sí: al cierre no juegan. Con un
   // evento de la última semana (la figura que pide beca y queda dudando) se
   // perdía a un titular con un click y sin aviso (dic 2026).
@@ -261,7 +282,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
     risks.push({
       short: 'Sin liga elegida',
       // Sin recargo si la de siempre es gratis (la Plaza): sólo la mala imagen.
-      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
+      long: `Todavía no elegiste liga: si cerrás la pretemporada así, ${c.la} te ${c.v('anota', 'anotan')} a último momento en ${sinComision(state) ? 'la del barrio' : 'la de siempre'} (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
     });
   return risks;
 }
@@ -654,13 +675,9 @@ function InscriptionSection({ state, dispatch }: Props) {
     const chosen = ps.chosenDivisionId === opt.divisionId;
     // La agenda del plantel confirmado, cruzada con el día y horarios de ESA liga.
     const blocked = confirmed.filter((p) => p.agenda?.blockedDays.includes(opt.gameDay));
-    const late = confirmed.filter(
-      (p) =>
-        p.agenda &&
-        p.agenda.onlyTimes.length > 0 &&
-        !blocked.includes(p) &&
-        opt.gameTimes.some((t) => !p.agenda!.onlyTimes.includes(t))
-    );
+    // El turno sólo pisa en día de semana: la misma regla que la convocatoria.
+    const pisa = (p: Player) => (p.agenda ? horariosQueLePisan(p.agenda.onlyTimes, opt.gameDay, opt.gameTimes) : []);
+    const late = confirmed.filter((p) => !blocked.includes(p) && pisa(p).length > 0);
     return (
       <div key={opt.divisionId} className={`ps-liga${chosen ? ' elegida' : ''}${opt.locked ? ' cerrada' : ''}`}>
         <div className="ps-liga-quien">
@@ -710,7 +727,7 @@ function InscriptionSection({ state, dispatch }: Props) {
           {late.length > 0 && (
             <p className="warn">
               Llegarían tarde a los de{' '}
-              {opt.gameTimes.filter((t) => late.some((p) => !p.agenda!.onlyTimes.includes(t))).join(' y ')}:{' '}
+              {opt.gameTimes.filter((t) => late.some((p) => pisa(p).includes(t))).join(' y ')}:{' '}
               {listaY(late.map((p) => p.name))}
             </p>
           )}
@@ -744,7 +761,8 @@ function InscriptionSection({ state, dispatch }: Props) {
       <PlanCab titulo="La oferta de ligas" derecha={`${offer.length} ${offer.length === 1 ? 'opción' : 'opciones'}`}>
         <p className="v1-frase">
           Elegir liga es elegir el día de partido: mirá qué día puede tu gente antes de firmar. Se puede cambiar hasta el
-          cierre; si no elegís, la comisión te anota a último momento en la de siempre (
+          cierre; si no elegís, {comision(state).la} te {comision(state).v('anota', 'anotan')} a último momento en{' '}
+          {sinComision(state) ? 'la del barrio' : 'la de siempre'} (
           {(offer.find((o) => o.isCurrent)?.fee ?? 0) > 0 && (
             <>
               recargo <b>${BALANCE.preseason.lateInscriptionFee}</b> y{' '}
@@ -761,14 +779,6 @@ function InscriptionSection({ state, dispatch }: Props) {
 // ---------- Plantel: continuidad ----------
 
 const POSITION_ORDER: Position[] = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'];
-
-const POS_ABBR: Record<string, string> = {
-  Base: 'BAS',
-  Escolta: 'ESC',
-  Alero: 'ALE',
-  'Ala-Pívot': 'ALA',
-  Pívot: 'PIV',
-};
 
 /** En la fila de pie entra el apodo si lo tiene, y si no el apellido (nombres.ts). */
 
@@ -862,7 +872,7 @@ function RosterSection({ state, dispatch }: Props) {
         id: p.id,
         nombre: cortoEnPlantel(p.name, roster.map((x) => x.name)),
         personality: p.personality,
-        sub: POS_ABBR[p.position] ?? p.position.slice(0, 3).toUpperCase(),
+        sub: POS_CORTA[p.position],
         estado:
           st === 'confirmado'
             ? fee
@@ -1383,8 +1393,10 @@ function NegotiationModal({ state, dispatch }: Props) {
             {contacto ? mp.porQue : mp.knowledgeSource}
             <br />
             {feeAttitudeLabel(mp)}.{' '}
+            {/* Al contacto de la libreta ya se le dijo arriba "No hay pase ni
+                contrato": repetir "Un favor no tiene pase" sobraba (dic 2026). */}
             {contacto
-              ? 'Un favor no tiene pase.'
+              ? null
               : mp.signingCost > 0
                 ? `El pase cuesta $${mp.signingCost}.`
                 : 'El pase es libre.'}

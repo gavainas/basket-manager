@@ -8,6 +8,9 @@
 // - Cada dibujo llega a los bordes 3 y 21: si uno queda chico, se nota en fila.
 // - El color sale de `currentColor`, así hereda el contexto (cromo, banda, tinta).
 
+import { textoNota, tipoNota } from '../game/notas';
+import type { Nota, TipoNota } from '../game/types';
+
 export type IconName =
   // Secciones y recursos
   | 'tablero'
@@ -181,48 +184,31 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 /*
- * Los textos que el motor guarda con un emoji adelante (las noticias, las notas
- * del relato, las consecuencias del informe) lo necesitan ahí: así se
- * reconocen ("🚑" es la lesión, "💬 La previa" la chicana de los grupos). En
- * pantalla, en cambio, el emoji de colores rompe el set de línea (dic 2026: lo
- * último de la purga de emojis de cromo). `partirEmoji` lo separa del texto y
- * dice qué ícono va en su lugar; uno que no esté en la lista se saca y listo.
+ * El ícono de línea de una nota del partido (P1-12, dic 2026). Hasta acá el
+ * motor guardaba un emoji adelante ("🚑" la lesión, "🟥" la roja) y la UI lo
+ * partía; ahora la nota trae su tipo (`game/notas.ts`) y acá sólo se elige el
+ * ícono.
  */
-export const EMOJI_ICONO: Record<string, IconName> = {
-  '📰': 'liga',
-  '💬': 'chat',
-  '📅': 'agenda',
-  '🚑': 'enfermeria',
-  '🟥': 'alerta',
-  '🕘': 'reloj',
-  '📋': 'pizarra',
-  '🛡': 'pizarra',
-  '🔥': 'rayo',
-  // La durabilidad de la ficha (injuries.ts).
-  '🩹': 'enfermeria',
-  '⚠': 'alerta',
-  '🪨': 'fisico',
-  '✔': 'fisico',
+export const ICONO_NOTA: Record<TipoNota, IconName> = {
+  lesion: 'enfermeria',
+  roja: 'alerta',
+  llegada: 'reloj',
+  pizarra: 'pizarra',
+  defensa: 'pizarra',
+  rivalidad: 'rayo',
 };
-const EMOJI_ADELANTE = /^(\p{Extended_Pictographic})️?\s*/u;
 
-export function partirEmoji(text: string): { icon: IconName | null; text: string } {
-  const m = text.match(EMOJI_ADELANTE);
-  if (!m) return { icon: null, text };
-  return { icon: EMOJI_ICONO[m[1]] ?? null, text: text.slice(m[0].length) };
-}
-
-/** El texto con su ícono de línea adelante (si traía emoji), para renglones y listas. */
-export function TextoConIcono({ text, size = 13 }: { text: string; size?: number }) {
-  const { icon, text: limpio } = partirEmoji(text);
+/** La nota con su ícono de línea adelante (si tiene tipo), para renglones y listas. */
+export function TextoConIcono({ text, size = 13 }: { text: Nota; size?: number }) {
+  const tipo = tipoNota(text);
   return (
     <>
-      {icon && (
+      {tipo && (
         <span className="txt-ico">
-          <Icon name={icon} size={size} />
+          <Icon name={ICONO_NOTA[tipo]} size={size} />
         </span>
       )}
-      {limpio}
+      {textoNota(text)}
     </>
   );
 }
