@@ -1,5 +1,6 @@
 # Calidad en cada push y en cada pull request: build (TypeScript + Vite), los
-# tests del motor y las dos simulaciones, en corridas cortas. El deploy a
+# tests del motor y las simulaciones, en corridas cortas; y en un job aparte,
+# el recorrido en el navegador con Playwright. El deploy a
 # GitHub Pages es aparte (deploy.yml) y sólo corre sobre main.
 name: CI
 
@@ -40,3 +41,32 @@ jobs:
         run: npm run sim:carreralarga -- 4 10
       - name: Fuzz del reducer (24 partidas al azar × 2 temporadas)
         run: npm run fuzz -- 24 2
+
+  # El recorrido en el navegador (P0-09): Playwright juega la partida directa
+  # (una temporada entera y el arranque de la segunda), la Carrera (fundar,
+  # libreta, inscripción, primera fecha y retomar después de recargar) y todas
+  # las secciones a 1440×900 y 1366×768. Falla con cualquier error de consola o
+  # scroll horizontal. Las capturas quedan como artefacto descargable.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Recorrido en el navegador
+        run: npm run e2e
+      - name: Capturas e informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-capturas
+          path: |
+            e2e/.resultados/
+            e2e/.informe/
+          retention-days: 14

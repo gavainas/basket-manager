@@ -14,5 +14,11 @@ scripts/.sim-out/
 design/canvas/*.html
 !design/canvas/*.dc.html
 
+# Salida de npm run e2e (capturas, trazas de los fallos y el informe html)
+e2e/.resultados/
+e2e/.informe/
+playwright-report/
+test-results/
+
 # Capturas sueltas de los scripts de verificación (van al scratchpad, no al repo)
 /*.png
