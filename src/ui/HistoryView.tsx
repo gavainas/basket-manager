@@ -12,6 +12,7 @@ import { formatMoney, POS_CORTA, weekShort } from './helpers';
 import { largoDeTemporada } from './Timeline';
 import { apodoOApellido } from '../game/nombres';
 import { Planilla, plural, RenglonNoticia } from './bloqueD';
+import { FraseSalidas } from './Salidas';
 import './club.css';
 
 const KIND_ICONS: Record<TimelineKind, IconName> = {
@@ -118,7 +119,7 @@ export function HistoryView({ state }: { state: GameState }) {
             </>
           )}
           En el plantel hay <b>{plantel}</b>
-          {state.playersLeftCount > 0 ? <> y se fueron <b>{state.playersLeftCount}</b> esta temporada.</> : ' y nadie se fue esta temporada.'}
+          <FraseSalidas state={state} />
         </p>
       </section>
 

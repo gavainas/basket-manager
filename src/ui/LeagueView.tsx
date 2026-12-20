@@ -537,7 +537,8 @@ export function LeagueView({ state, dispatch, inicial = 'tabla' }: { state: Game
                         <td className="num">
                           {match ? (
                             <span className={match.won ? 'good' : 'bad'}>
-                              {match.won ? 'G' : 'P'} {match.scoreFor}-{match.scoreAgainst}
+                              {/* El forfeit no es un partido (dic 2026: decía "P 20-60" como uno jugado). */}
+                              {match.forfeit ? 'Forfeit' : `${match.won ? 'G' : 'P'} ${match.scoreFor}-${match.scoreAgainst}`}
                             </span>
                           ) : week === state.week ? (
                             <span className="lg-hoy">Esta semana</span>

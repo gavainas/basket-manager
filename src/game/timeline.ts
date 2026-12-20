@@ -1,6 +1,6 @@
 // Historias del juego: la de cada jugador y la del club.
 
-import type { GameState, Player, TimelineEvent, TimelineKind } from './types';
+import type { GameState, Player, SalidaDelClub, TimelineEvent, TimelineKind } from './types';
 
 /** Registra un momento en la historia de un jugador. */
 export function logPlayerEvent(p: Player, season: number, week: number, kind: TimelineKind, text: string): void {
@@ -44,6 +44,52 @@ export function fechaCorta(week: number, seasonLength: number): string {
 export function fechaLabel(s: Pick<GameState, 'week' | 'seasonLength'>): string {
   if (s.week <= s.seasonLength) return `Semana ${s.week}`;
   return s.week === s.seasonLength + 1 ? 'Semifinales' : 'Finales';
+}
+
+/**
+ * Marca que un jugador dejó el club y anota en su historia cómo (dic 2026): el
+ * Plantel, El club e Historia cuentan las salidas con esta marca, así no se
+ * contradicen. No toca `playersLeftCount` (eso es del que llama: sólo cuenta
+ * el que se fue con la temporada en juego).
+ */
+export function marcarSalida(
+  p: Player,
+  s: Pick<GameState, 'seasonNumber' | 'week' | 'preseason'>,
+  como: SalidaDelClub['como'],
+  texto: string
+): void {
+  const week = como === 'no_siguio' || s.preseason ? 0 : s.week;
+  p.leftClub = true;
+  p.salida = { season: s.seasonNumber, week, como };
+  logPlayerEvent(p, s.seasonNumber, week, 'salida', texto);
+}
+
+/** Los que dejaron el club esta temporada, separados por cómo se fueron. */
+export interface SalidasDeLaTemporada {
+  /** Se fueron con la temporada en juego (los que cuenta `playersLeftCount`). */
+  seFueron: Player[];
+  /** No siguieron al cerrar la pretemporada. */
+  noSiguieron: Player[];
+  /** Vinieron a prueba y no quedaron. */
+  aPrueba: Player[];
+}
+
+/**
+ * Las salidas de la temporada en curso. Los que se fueron sin la marca (saves
+ * de antes de dic 2026) cuentan como idos en la temporada: es lo que el juego
+ * decía de ellos hasta entonces.
+ */
+export function salidasDeLaTemporada(s: Pick<GameState, 'players' | 'seasonNumber'>): SalidasDeLaTemporada {
+  const r: SalidasDeLaTemporada = { seFueron: [], noSiguieron: [], aPrueba: [] };
+  for (const p of s.players) {
+    if (!p.leftClub) continue;
+    if (p.salida && p.salida.season !== s.seasonNumber) continue;
+    const como = p.salida?.como ?? 'se_fue';
+    if (como === 'no_siguio') r.noSiguieron.push(p);
+    else if (como === 'prueba') r.aPrueba.push(p);
+    else r.seFueron.push(p);
+  }
+  return r;
 }
 
 /** Los eventos de una historia, del más reciente al más viejo. */

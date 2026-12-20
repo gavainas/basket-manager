@@ -8,6 +8,7 @@ import { Tip, TIPS } from './Tip';
 import { avgMotivation, weekShort } from './helpers';
 import { Planilla, RenglonNoticia } from './bloqueD';
 import { Cara } from './Busto';
+import { FraseSalidas } from './Salidas';
 import './club.css';
 
 /** Cómo va cada encargo de la comisión: la marca a mano y el estado sólo si no es «en curso». */
@@ -95,7 +96,7 @@ export function ClubView({ state }: { state: GameState }) {
           {' '}Lo que más flojea, {peor.label.toLowerCase()}:{' '}
           <b className={peor.value < 40 ? 'bad' : peor.value < 65 ? 'warn' : undefined}>{Math.round(peor.value)}</b>
           {peor.value < 65 ? ` (${enPalabras(peor.value)})` : ''}. En el plantel hay <b>{active.length}</b>
-          {state.playersLeftCount > 0 ? <>; se fueron <b className="bad">{state.playersLeftCount}</b> esta temporada.</> : ' y nadie se fue esta temporada.'}
+          <FraseSalidas state={state} marcarMalas />
         </p>
       </section>
 

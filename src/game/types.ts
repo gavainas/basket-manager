@@ -33,6 +33,17 @@ export type TimelineKind =
   | 'hito'
   | 'salida';
 
+/**
+ * Cómo dejó el club un jugador: no siguió al cerrar la pretemporada, se fue con
+ * la temporada en juego (lo que cuenta `playersLeftCount`) o vino a prueba y no quedó.
+ */
+export interface SalidaDelClub {
+  season: number;
+  /** Semana de la temporada (0 = pretemporada). */
+  week: number;
+  como: 'no_siguio' | 'se_fue' | 'prueba';
+}
+
 /** Un momento en la historia de un jugador (o del club). */
 export interface TimelineEvent {
   season: number;
@@ -185,6 +196,13 @@ export interface Player {
   seasonTechs?: number;
   /** La promesa que le rompiste: el rencor persiste hasta compensarlo (o un año). */
   grudge?: { season: number; type: string; label: string } | null;
+  /**
+   * Cómo y cuándo dejó el club (dic 2026). El Plantel listaba juntos a los que
+   * no siguieron al cerrar la pretemporada, al que no quedó tras la prueba y a
+   * los que se fueron con la temporada en juego, mientras El club e Historia
+   * decían "nadie se fue esta temporada". Opcional: los saves viejos no lo tienen.
+   */
+  salida?: SalidaDelClub;
   /** Registro semanal para promesas de titularidad/rotación: solo fechas en las que estuvo disponible. */
   promiseLog?: { season: number; week: number; started: boolean; inSquad: boolean }[];
   /** Semanas restantes de suspensión por acumulación de técnicas. */

@@ -197,6 +197,8 @@ export function CalendarView({ state }: Props) {
                     const userScore = isHome ? fx.scoreHome : fx.scoreAway;
                     const rivalScore = isHome ? fx.scoreAway : fx.scoreHome;
                     const won = played && userScore! > rivalScore!;
+                    // El forfeit no se jugó: se dice como tal, no como un "P 20-60" (dic 2026).
+                    const forfeit = played && state.history.some((m) => m.week === fx.week && m.forfeit);
                     const e = estadoFx(fx);
                     return (
                       <tr key={fx.id} className={fx.week === week ? 'bd-nos' : ''}>
@@ -214,7 +216,7 @@ export function CalendarView({ state }: Props) {
                         <td className="num">
                           {played ? (
                             <span className={won ? 'good' : 'bad'}>
-                              {won ? 'G' : 'P'} {userScore}-{rivalScore}
+                              {forfeit ? 'Forfeit' : `${won ? 'G' : 'P'} ${userScore}-${rivalScore}`}
                             </span>
                           ) : fx.week === week ? (
                             <span className="lg-hoy">Esta semana</span>

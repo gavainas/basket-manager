@@ -465,6 +465,19 @@ export function watchItems(state: GameState): WatchItem[] {
       tile: 'noticias',
     });
   }
+  // La multa de la liga que no pagaste "no se olvida: crece" (dic 2026: entre
+  // el primer mail y el segundo, con el doble, no se veía en ningún lado).
+  const multa = (state.scheduledEvents ?? []).find((e) => e.defId === 'multa_duplicada' && e.season === state.seasonNumber);
+  if (multa) {
+    const faltan = multa.week - state.week;
+    const cuando = faltan <= 0 ? 'esta semana' : faltan === 1 ? 'la semana que viene' : `en ${faltan} semanas`;
+    items.push({
+      kind: 'plata',
+      cls: 'warn',
+      text: `La multa de la liga sigue impaga ($20): ${cuando} llega el segundo mail, con el doble.`,
+      tile: 'gastos',
+    });
+  }
   if (state.secondTeam && !state.secondTeam.finished) {
     const fit = state.players.filter(
       (p) => state.secondTeam!.playerIds.includes(p.id) && !p.leftClub && p.status !== 'lesionado'

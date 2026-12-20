@@ -9,6 +9,7 @@ import { estadoPlantel, RosterList } from './RosterList';
 import { PlayerLink } from './PlayerLink';
 import { RosterSheet } from './RosterSheet';
 import { VestuarioCard } from './VestuarioCard';
+import { ListaSalidas } from './Salidas';
 import type { AppFocus } from './nav';
 import './plantel.css';
 
@@ -87,7 +88,6 @@ export function RosterView({
   const active = [...activePlayers(state.players)].sort(
     (a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position) || b.visibleRating - a.visibleRating
   );
-  const gone = state.players.filter((p) => p.leftClub);
 
   return (
     <div className="plantel-pantalla">
@@ -110,7 +110,7 @@ export function RosterView({
           <div className="pl-hoja">
             <RosterList state={state} players={active} />
             <aside className="pl-margen v1-hero" aria-label="El plantel en frases">
-              <ResumenPlantel players={active} gone={gone} />
+              <ResumenPlantel players={active} state={state} />
             </aside>
           </div>
         )}
@@ -136,7 +136,7 @@ export function RosterView({
  * ahí salen las quejas por minutos), cuántos tienen algo para resolver, el
  * descargo de la valoración y los que ya no están.
  */
-function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }) {
+function ResumenPlantel({ players, state }: { players: Player[]; state: GameState }) {
   const cuenta = (r: Player['expectedRole']) => players.filter((p) => p.expectedRole === r).length;
   const tit = cuenta('titular');
   const rot = cuenta('rotación');
@@ -221,18 +221,7 @@ function ResumenPlantel({ players, gone }: { players: Player[]; gone: Player[] }
         La <b>≈ valoración</b> es una estimación: lo que rinde depende del físico, las ganas y cómo encaja. Nadie
         muestra todas sus cartas.
       </p>
-      {gone.length > 0 && (
-        <p className="v1-frase">
-          Se {gone.length === 1 ? 'fue' : 'fueron'} del club:{' '}
-          {gone.map((p, i) => (
-            <span key={p.id}>
-              {i > 0 && (i === gone.length - 1 ? ' y ' : ', ')}
-              <PlayerLink id={p.id}>{p.name}</PlayerLink>
-            </span>
-          ))}
-          .
-        </p>
-      )}
+      <ListaSalidas state={state} className="v1-frase" />
     </>
   );
 }

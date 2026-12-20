@@ -142,6 +142,11 @@ partido, dentro del ruido del sim).
   o el clásico queda para la Carrera y las otras ligas?
 - **Sponsor "sin papelón" y el forfeit** (del #62): no cuenta el forfeit (20-60). Es raro
   (0 en 120 temporadas medidas), pero ¿debería cortar el contrato?
+- **El tanteo del forfeit** (del #64): el que no junta cinco pierde 20-60
+  (`forfeitScore` en `balance.ts`), el informe y el fixture lo muestran como un partido y
+  la tabla le suma +40 de diferencia al rival (en una partida jugada, Bohemios quedó 3° con
+  +42, 40 de ese forfeit; la diferencia desempata). El reglamento FIBA da 20-0. ¿Se pasa a
+  0-20, o el 20-60 es a propósito?
 
 **Para seguir (anotado en la revisión, sin día todavía):** con pantalla completa, Esc sale
 de la pantalla completa y además es atajo del juego (falta probarlo en el navegador); la
