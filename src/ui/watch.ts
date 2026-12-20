@@ -10,6 +10,7 @@ import { aggrieved, grievanceWarning } from '../game/mood';
 import { momentById } from '../game/moments';
 import { listaY, pesos } from '../game/nombres';
 import { objectiveProgress, objectiveStatus } from '../game/objectives';
+import { comision, encargos } from '../game/comision';
 import { buildSocialMap } from '../game/socialMap';
 
 /**
@@ -111,14 +112,14 @@ export function watchItems(state: GameState): WatchItem[] {
     items.push({
       kind: 'plata',
       cls: 'bad',
-      text: `La comisión ya avisó: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
+      text: `${comision(state).La} ya ${comision(state).v('avisó', 'avisaron')}: la semana pasada cerró en rojo y así ésta cierra en rojo otra vez (${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos). Con dos seguidas el club se retira de la liga${planificando ? ': esta semana va una rifa, un sponsor o pasar la gorra, sí o sí' : ''}.`,
       tile: 'lista',
     });
   } else if (avisada) {
     items.push({
       kind: 'plata',
       cls: caja.close < BALANCE.economy.mishapMax ? 'bad' : 'warn',
-      text: `La semana pasada cerró en rojo y la comisión avisó: así ésta cierra con ${pesos(caja.close)}${
+      text: `La semana pasada cerró en rojo y ${comision(state).la} ${comision(state).v('avisó', 'avisaron')}: así ésta cierra con ${pesos(caja.close)}${
         caja.close < BALANCE.economy.mishapMax ? `, y ${siNoPagan} queda otra vez en rojo. Con dos seguidas el club se retira de la liga` : ' y el aviso queda en el olvido'
       }.${planificando ? ' Una rifa o un sponsor la despejan.' : ''}`,
       tile: 'lista',
@@ -130,7 +131,7 @@ export function watchItems(state: GameState): WatchItem[] {
       // El título corto antes de los dos puntos: con el paréntesis adelante, el
       // Tablero no encontraba dónde partirlo y el aviso entero iba en negrita
       // (cinco renglones que dejaban cortado al tercer aviso, dic 2026).
-      text: `La semana cierra en rojo y la comisión te cita: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
+      text: `La semana cierra en rojo y ${comision(state).la} te ${comision(state).v('cita', 'citan')}: ${pesos(state.club.money)} en caja, $${caja.income} de ingresos contra $${caja.expenses} de gastos. Con dos semanas seguidas en rojo el club se retira de la liga.${planificando ? ' Esta semana va una rifa, un sponsor o pasar la gorra.' : ''}`,
       tile: 'lista',
     });
   } else if (caja.close < BALANCE.economy.mishapMax) {
@@ -402,13 +403,13 @@ export function watchItems(state: GameState): WatchItem[] {
         text:
           atRisk.length === 1
             ? perdidos === 1
-              ? `La comisión ya lo da por perdido: "${atRisk[0].o.label}" no se llega a cumplir (${objectiveProgress(state, atRisk[0].o)}), y al cierre se cobra.`
-              : `La comisión mira de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
+              ? `${comision(state).La} ya lo ${comision(state).v('da', 'dan')} por perdido: "${atRisk[0].o.label}" no se llega a cumplir (${objectiveProgress(state, atRisk[0].o)}), y al cierre se cobra.`
+              : `${comision(state).La} ${comision(state).v('mira', 'miran')} de reojo: "${atRisk[0].o.label}" viene flojo (${objectiveProgress(state, atRisk[0].o)}).`
             : perdidos === atRisk.length
-              ? `${atRisk.length} objetivos de la comisión ya no se llegan a cumplir, y al cierre se cobran.`
+              ? `${atRisk.length} ${encargos(state)} ya no se llegan a cumplir, y al cierre se cobran.`
               : perdidos > 0
-                ? `${atRisk.length} objetivos de la comisión vienen flojos: ${perdidos === 1 ? 'uno ya no se llega' : `${perdidos} ya no se llegan`} a cumplir, y al cierre se cobran.`
-                : `${atRisk.length} objetivos de la comisión vienen flojos, y al cierre se cobran.`,
+                ? `${atRisk.length} ${encargos(state)} vienen flojos: ${perdidos === 1 ? 'uno ya no se llega' : `${perdidos} ya no se llegan`} a cumplir, y al cierre se cobran.`
+                : `${atRisk.length} ${encargos(state)} vienen flojos, y al cierre se cobran.`,
         tile: 'objetivos',
       });
     }

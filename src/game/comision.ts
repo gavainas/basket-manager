@@ -41,3 +41,8 @@ const FUNDADORES: Comision = {
 export function comision(s: Pick<GameState, 'mode' | 'seasonNumber'>): Comision {
   return sinComision(s) ? FUNDADORES : COMISION;
 }
+
+/** "objetivos de la comisión" / "encargos de los que pusieron plata" */
+export function encargos(s: Pick<GameState, 'mode' | 'seasonNumber'>): string {
+  return sinComision(s) ? 'encargos de los que pusieron plata' : 'objetivos de la comisión';
+}

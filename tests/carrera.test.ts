@@ -15,6 +15,7 @@ import { CLUB_COLOR_NAMES, CLUB_COLORS, clubConEseNombre } from '../src/data/wor
 import { jugarFecha, jugarTemporada, paso, resolverEventos } from './jugar';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { midSeasonObjectiveCheck, settleObjectives } from '../src/game/objectives';
+import { watchItems } from '../src/ui/watch';
 
 const C = BALANCE.carrera;
 const MIN = BALANCE.preseason.minPlayers;
@@ -586,6 +587,17 @@ describe('en la primera temporada de la Carrera no hay comisión (dic 2026)', ()
     const textos = s.news.slice(0, 4).map((n) => n.text);
     expect(textos.filter((t) => /comisi/i.test(t))).toEqual([]);
     expect(textos.some((t) => /pusieron plata/.test(t))).toBe(true);
+  });
+
+  it('el Tablero tampoco: el aviso de la caja en rojo es de los que pusieron plata', () => {
+    const s = resolverEventos(temporadaUno());
+    s.club.money = -400;
+    const antes = watchItems(s).filter((w) => w.kind === 'plata').map((w) => w.text);
+    expect(antes.some((x) => /los que pusieron plata te citan/.test(x))).toBe(true);
+    s.semanasEnRojo = 1;
+    const avisada = watchItems(s).filter((w) => w.kind === 'plata').map((w) => w.text);
+    expect(avisada.some((x) => /Los que pusieron plata ya avisaron/.test(x))).toBe(true);
+    expect([...antes, ...avisada].filter((x) => /comisi/i.test(x))).toEqual([]);
   });
 
   it('desde la segunda temporada (y en el club en marcha) vuelve a ser la comisión', () => {
