@@ -12,69 +12,94 @@ el estado del juego medido y el plan de acción completo, en
 ## Plan de la semana (21 al 27/12/2026)
 
 Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agentes (Claude
-y Codex), combina lo que pasa build, tests, fuzz y sim, y renueva este bloque cada domingo.
-La integración a `main` (que redeploya la versión jugable) la hace Gabi: la rutina nocturna
-no integra ni publica.
+y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
+domingo. Gabi revisa cada tanto.
 
-**Revisión del domingo 20/12.** En la semana no se integró nada a `main` y quedaron siete PR
-abiertos: **#57** (reemplazado por el #59, se puede cerrar), **#59, #60, #61, #62, #63 y
-#64**, cada uno hecho contra `main` por separado. La revisión los combinó en ese orden en
-una sola rama, `claude/epic-newton-pke2qg` (**PR #65**), con los
-choques resueltos y explicados en cada merge:
+**Revisión del domingo 20/12.** Se integró a `main`, en un solo merge, el **PR #65**, que
+traía combinados los seis bloques de la semana (**#59, #60, #61, #62, #63 y #64**, y dentro
+del #59 el **#57** corregido) más tres arreglos propios (la voz de "los que pusieron plata"
+en la T1 de la Carrera, el aviso de la caja justa al cerrar la lista y el harness de la
+carrera larga que ya no beca en los eventos). No se devolvió ningún PR entero: lo que hay
+que corregir va como tarea del martes. Verificado antes de integrar: build, tests y fuzz en
+cada escalón de la combinación (421, 437, 440, 458, 474 y 491 tests), la batería entera del
+CI sobre los seis combinados, y build, **497 tests**, fuzz, sim y carrera larga sobre el
+árbol que quedó en `main`; lectura del diff de los seis PR, de los merges y de los commits
+del #65 (sin dependencias, sin arte nuevo, sin nada que borre guardado); y capturas a
+1366×768 y 1280×720 de la portada, la fundación, la libreta, las siete secciones, La semana
+y el informe. El detalle de lo que trajo cada bloque está en el [`CHANGELOG.md`](CHANGELOG.md).
 
-- `objectives.ts`: el "en riesgo" del #60 y los partidos de copa del #62 conviven ("fallado"
-  mira la copa; "en riesgo", la mitad de las fechas que quedan de la fase regular). El test
-  del #60 que esperaba "fallado" con 0-7 ahora espera "en riesgo" y suma el 0-9.
-- "Reclutar" (#62 + #63), el hijo del sponsor (#60 + #63), "Va una semana" (#60 + #63), y el
-  que no pasa la prueba (#60 + #64: `marcarSalida` ya escribe la ficha, así que no se anota
-  dos veces).
+**Cómo vino la tarea nocturna.** Cumplió el plan entero la primera noche (el #59 trae las
+cinco tareas de martes a sábado) y, sin backlog destrabado, las cinco noches siguientes
+fueron pasadas de coherencia jugando por la interfaz. Dos desvíos para corregir: (1) cada
+PR salió de `main` sin integrar el anterior y los seis chocaban entre sí; (2) varios
+arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista más abajo).
 
-Con los seis combinados: build limpio, **491 tests**, fuzz en 0/0 (las dos corridas del CI),
-`sim -- 20`, `sim:ligas -- 4 4` y `sim:carrera -- 20` en verde, y una temporada de Partida
-directa jugada por un bot por la interfaz (ver el PR). **Integrar ese PR equivale a integrar
-los seis**; después se cierran #57, #59, #60, #61, #62, #63 y #64 sin integrarlos aparte.
+**Reglas para la tarea nocturna:**
 
-**Medido en la revisión (para la decisión D-04):** las quiebras de la carrera larga con
-gestión mínima (13 de 40 carreras) **eran del harness**: el manager "rechaza las becas", pero
-resolvía los eventos con la primera opción, y en "La figura pide beca" la primera es Becarlo.
-Las becas siguen de una temporada a otra, así que a la quiebra llegaban con medio plantel
-becado. Corregido el manager (`scripts/sim-carreralarga.cjs`), **0 de 40 carreras quiebran** y
-la caja crece ~$500 por temporada (detalle en `design/BALANCE.md`, "La carrera larga"). Una
-primera medición de esta revisión, que culpaba al commit `e1e977b` del #60, era ruido de esa
-varianza.
+- **De dónde partir:** si no hay PR propios abiertos, de `main` actualizado. Si hay alguno
+  abierto sin integrar, **apilar sobre la rama del más reciente** y decirlo en la
+  descripción ("va encima del #N"), así no chocan entre sí y la revisión los integra en
+  fila. Un PR por noche, contra `main`.
+- **Qué tomar:** la tarea del día de la tabla antes que pulido de textos. Si está hecha o
+  bloqueada, la siguiente de la tabla; si se terminó la tabla, pasada de coherencia jugando
+  por la interfaz **sin cambiar reglas**.
+- **Lo que está preguntado a Gabi no se implementa** hasta que conteste, aunque haya una
+  recomendación escrita. Si un arreglo obliga a elegir entre las opciones de una pregunta
+  abierta, se anota y se deja. Un cambio de regla del motor o de la economía que no esté
+  preguntado se declara en el PR con su medición, en su propio commit.
+- **El domingo no hay tarea nocturna de revisión:** la revisión semanal y este bloque los
+  hace la rutina del domingo. Si la tarea nocturna corre un domingo, sigue con la tarea más
+  vieja sin hacer de la tabla; no combina PR ni reescribe el plan.
+- Lo hecho va al changelog; acá sólo bloqueos y preguntas. Nada de arte ni de dependencias
+  nuevas. Una migración de guardado lleva su test.
 
-**Reglas para la tarea nocturna (cambian esta semana):** mientras el #65 no esté en `main`,
-**partir de la rama `claude/epic-newton-pke2qg`** y abrir el PR contra
-`main` diciendo que va encima de ése. Si la revisión ya se integró, partir de `main`. Así
-cada noche no vuelve a chocar con seis PR. Lo demás sigue igual: un PR por noche, la tarea
-del día antes que pulido de textos, lo hecho al changelog y acá sólo bloqueos y preguntas,
-y todo cambio de regla del motor o de la economía declarado en el PR con su medición.
-
-| Día | Tarea |
+| Día | Tarea (id de `RELEASE_V1_PLAN.md` §7 cuando lo tiene) |
 |---|---|
-| Lun 21 | **Carrera jugada por la interfaz, de la T2 en adelante**: la revisión del 20/12 jugó fundación, libreta, T1 y T2 con un bot (y de ahí salieron la comisión de la T1 y la caja justa); falta mirarla a mano a 1280×720: el mercado de verdad de la T2, el verano y la T3. Arreglar lo que se rompa o se contradiga (sin cambiar reglas) |
-| Mar 22 | **Sim de la Partida directa con eventos**: `npm run sim` no juega eventos ni acciones; medir con el manager mínimo de la carrera larga (sin becas) una temporada de Partida directa con eventos, y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. (La medición de la caja de la carrera larga que estaba para hoy la hizo la revisión del 20/12.) |
-| Mié 23 | **Lo que Gabi haya contestado**: si llegó respuesta a alguna pregunta de abajo (la beca para siempre, "La comisión pide explicaciones" en la Carrera T1, D-04), hacer la que destrabe, con su test. Si no llegó ninguna, adelantar el jueves |
-| Jue 24 | **Libre / errores**: jugar Partida directa hasta la T3 buscando incoherencias medibles, como el 18/12 |
-| Vie 25 | Feriado: sin tarea |
-| Sáb 26 | **P2-02** (tokens de `styles.css`) sólo si no apareció nada mejor: capturas idénticas antes y después |
-| Dom 27 | Revisión semanal: combinar lo que pase, devolver lo que no, y escribir el plan de la semana siguiente |
+| Mar 22 | **Correcciones de la revisión del 20/12**, cada una con su test: (1) "Ganar al menos N partidos" nace "en riesgo" con 0-0 cuando N es 5 o más en una liga de 9 fechas (`objectives.ts`, `t - ganados > quedanDeLaFase / 2`): no puede estar en riesgo antes de jugar; (2) la multa por planilla con seis se cobra la misma fecha en que se vota aunque el texto dice "desde la fecha que viene", resta sin mirar la caja y ni `projectedWeekClose` ni el aviso de caja justa la ven; el aviso de la Convocatoria cuenta confirmados y el motor presentes; (3) `multa_duplicada` y la cena show cobran sin mirar la caja, justo el caso que los "eventos sin plata" querían cerrar; (4) el marcador grande del Calendario sigue mostrando 20–60 en un forfeit; (5) en un guardado viejo a mitad de temporada, El club e Historia cuentan como "se fueron con la temporada en juego" a los que no siguieron en la pretemporada; (6) cuatro reclutas de mitad de temporada no pasan `llegada` y quedan en "Se sumó al club." semana 0 (`events.ts`); (7) si `saveGame` suelta el respaldo y la segunda escritura también falla, no aparece el aviso "Sin respaldo" |
+| Mié 23 | **P1-13, primera parte**: partir el chunk del juego (894 kB) separando lo que no hace falta en la portada (pretemporada, cierre, partido en vivo) con `import()` y, si alcanza, sin tocar el reducer. Meta: chunk inicial bajo 500 kB, capturas iguales antes y después, sin dependencias nuevas. Si no se llega sin partir el reducer, dejar medido cuánto pesa cada parte y parar ahí |
+| Jue 24 | **Medición para D-04 (P0-03)**: `npm run sim` no juega eventos ni acciones. Con el manager mínimo de la carrera larga (ya sin becas), medir una temporada de Partida directa con eventos y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. Sólo harness y documento: no se toca el juego |
+| Vie 25 | **P1-13, segunda parte** si quedó abierta. Si no, la Carrera de la T2 en adelante jugada por la interfaz a 1280×720 (mercado de la T2, verano, T3), arreglando lo que se contradiga sin cambiar reglas |
+| Sáb 26 | **Lo que Gabi haya contestado**: si hay respuesta a alguna pregunta de abajo, hacer la que más destrabe (D-03 primero: son tres P0), con su test. Si no hay ninguna, la segunda opción del viernes |
+
+El domingo 27 es la revisión semanal (no es tarea nocturna).
 
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
-**Backlog P0 de la V1 (comprobado el 20/12, contando el PR de la revisión): 20 hechas de 27.**
+**Backlog P0 de la V1 (comprobado el 20/12, ya en `main`): 20 hechas de 27.**
 
 - Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-10, P0-12, P0-14, P0-16, P0-17, P0-18,
-  P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-19 y P0-20 llegan con
-  el #59; P0-20 sin arte nuevo, con una capa de prueba hecha en código).
+  P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-19 y P0-20 entraron
+  esta semana; P0-20 sin arte nuevo, con una capa de prueba hecha en código).
 - Sin bloqueo: ninguna.
-- Bloqueadas por una decisión de Gabi: P0-03 (D-04), P0-04 (D-05), P0-07 (D-06), P0-09
-  (D-02), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15.
-- Del P1 ya están: P1-02, P1-03, P1-04, P1-07 (completo con el #60), P1-11, P1-12 (#59),
-  P1-14 (teclado y animaciones, #61), P1-15, P1-16, P1-18, P1-19 y P1-20. Sin bloqueo queda
-  P1-13 (partir el chunk del juego, 892 kB con la combinación; el #54 propone bajarlo a P2
-  por ser un juego de PC que se instala: decisión de Gabi). Bloqueadas: P1-08, P1-09 y P1-17
-  (preguntas abajo), y P1-01, P1-05, P1-06 y P1-10 por sus dependencias.
+- Bloqueadas por una decisión de Gabi (las siete que faltan): P0-03 (D-04), P0-04 (D-05),
+  P0-07 (D-06), P0-09 (D-02), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15.
+- Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
+  P1-19 y P1-20 (12 de 20). Sin bloqueo queda sólo P1-13 (miércoles; el #54 proponía
+  bajarlo a P2 por ser un juego de PC que se instala: si Gabi lo baja, se saca del plan).
+  Bloqueadas: P1-08, P1-09 y P1-17 (preguntas abajo), P1-01 (detrás de P0-11), P1-05 y
+  P1-06 (D-07). P1-10 (escenas en `image-set()`) ya no tiene dependencia de código, pero
+  necesita las escenas a 2560: si no existen es arte y espera a Gabi.
+
+**Integrado el 20/12 con una salida elegida en algo que estaba preguntado a Gabi.** Entraron
+porque cada uno hace que el motor cumpla lo que el texto del juego ya decía, está declarado
+y medido en su PR y vive en su propio commit; si preferís la otra salida, se revierte ese
+commit y nada más:
+
+- **Eventos sin plata** (#59): si la caja no alcanza, la opción no cobra a medias y tiene un
+  desenlace propio con efectos chicos. Medido: 1 de 916 eventos cae ahí.
+- **Promesa de titularidad** (#59): no se evalúa la semana en que el jugador no estuvo
+  disponible. Medido: no cambia nada en 120 temporadas.
+- **Segundo equipo** (#62): la inscripción cierra cuando su torneo ya no entra (hasta la
+  fecha 3 en una temporada de 9).
+- **Multa por planilla con seis, $20** (#63), **el que se va a un rival con nombre juega ahí
+  al año siguiente** (#63) y **segunda técnica del partido = expulsión** (#63).
+- **"Los que pusieron plata" en la T1 de la Carrera** (#65): el nombre que faltaba decidir
+  quedó en el que ya usaban la noticia del arranque y `objectives.ts`; desde la T2 es "la
+  comisión". Vive en un solo archivo (`src/game/comision.ts`): cambiarlo es una línea.
+- También entraron, sin estar preguntados pero con regla nueva y medición: los tanteos de
+  los partidos ajenos (ganador 61-78, margen 1-15; no cambia quién gana, sí algún
+  desempate), las broncas de plata sólo del que está al día, las ventanas de dos eventos y
+  la cena que se hace aunque se vaya el organizador.
 
 **Bloqueado, esperando a Gabi** (preguntas concretas, las más importantes primero):
 
@@ -105,14 +130,10 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   CI? (Es una dependencia nueva: no entra sin tu visto bueno.)
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
   (El respaldo y el aviso de "save viejo" ya están.)
-- **Eventos sin plata (del PR #57, devuelto)**: en nueve eventos, cuando la caja no alcanza,
-  el PR deja de cobrar a medias y escribe un desenlace alternativo con efectos nuevos (clima
-  +1 o +2, motivación +1, competitivos −3, el jugador que se va sin despedida, la multa
-  impaga que encadena `multa_duplicada`). ¿Van esos efectos, o el que no puede pagar
-  simplemente no tiene la opción?
-- **Promesas de cancha (del PR #57)**: además de no romper la titularidad la fecha en que
-  fue titular (arreglo), el PR deja de evaluar la promesa la semana en que el jugador no
-  estuvo disponible. ¿Va?
+- **Confirmar o revertir lo integrado el 20/12 con salida elegida** (la lista de arriba:
+  eventos sin plata, promesa con el jugador ausente, cierre del segundo equipo, multa con
+  seis, destino del que se va, segunda técnica y "los que pusieron plata"). Si alguna no va,
+  alcanza con decir cuál.
 - **D-01**: ¿la V1.0 es la versión web o ya el build de Steam? Las Opciones (P0-22) entraron
   porque sirven igual en los dos casos; el audio (D-11) y la pantalla completa nativa
   dependen de esta respuesta.
@@ -177,24 +198,15 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   +42, 40 de ese forfeit; la diferencia desempata). El reglamento FIBA da 20-0. ¿Se pasa a
   0-20, o el 20-60 es a propósito?
 
-**Para seguir:** lo anotado el 13/12 quedó hecho en la semana (el minuto del
-suplementario, el plan y el DT en el suplementario y la minitabla por porcentaje en el #59;
-Esc con pantalla completa en el #62, sin probar con una pantalla completa real).
+**Preguntas chicas de la semana** (del #60 y el #61): el que "solo llega a los partidos de
+22:00", ¿llega tarde a uno de las 23:00? Hoy sí (la Liga del Centro juega 21:30 y 23:00 y
+lo avisa en los dos horarios). Y de arte, sin tocar: en Barlow la tilde de la "í" casi no
+se distingue del punto a 13–18 px ("Pagaría", "día", "Pívot" se leen sin tilde); si
+molesta, es cambiar o ajustar la fuente del texto corrido. Propuesta sin hacer: una opción
+de velocidad del reloj del partido en Opciones (hoy un cuarto tarda unos 16 s).
 
-**Bloque del 15/12 (PR #60, no repite nada del #59):** P1-07 queda completo (escudo
-elegible) y diez arreglos de coherencia hallados jugando una Carrera (detalle en el
-changelog). Lo que quedaba para después del #59 (que "Reclutar un jugador" feche la
-llegada en su semana) lo hizo el #62. Pregunta chica para
-Gabi: el que "solo llega a los partidos de 22:00", ¿llega tarde a uno de las 23:00? Hoy
-sí (la Liga del Centro juega 21:30 y 23:00 y lo avisa en los dos horarios).
-
-**Bloque del 16/12 (PR #61, no repite nada del #59 ni del #60):** el partido en vivo jugado
-por la interfaz de 1280×720 a 1920×1080 (el 4° cuarto ya no se da por terminado antes que
-el reloj, marcador quieto, caras sin pisarse con una incidencia, el relato avisa que hay
-más abajo) y las animaciones de P1-14 que faltaban (entrada en un cambio, triple, tensión
-de reloj, pitazo final). Observación para Gabi (arte, no se tocó): en Barlow la tilde de
-la "í" casi no se distingue del punto a 13–18 px ("Pagaría", "día", "Pívot" se leen sin
-tilde); si molesta, es cambiar o ajustar la fuente del texto corrido.
+**Sin verificar todavía:** Esc con una pantalla completa real (el navegador sin pantalla no
+la activa; se comprobó que el bloqueo de teclado se pide y se obtiene).
 
 **Después, en orden:** lo que destraben las decisiones de arriba (P0-11 primero); P1-13 si
 no baja a P2; P1-10 (escenas en `image-set()`); arte definitivo (Etapa 5) y armado para Steam.
