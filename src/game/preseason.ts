@@ -332,7 +332,9 @@ function buildPreseasonState(
     actionOutcome: null,
     pendingEvent: null,
     eventOutcome: null,
-    log,
+    // Con la semana adelante, como cada renglón que suma `psLog` (dic 2026: en
+    // la T2 "S1: Los años pesan…" convivía con "El título pesa…" sin semana).
+    log: log.map((l) => `S1: ${l}`),
     moneySpent: 0,
     summary: null,
   };
@@ -1156,7 +1158,10 @@ export function signMarketPlayer(
     addPromise(s, player.id, player.name, terms.demandApplied, terms.promiseLabel ?? DEMAND_LABELS[terms.demandApplied]);
   }
   if (terms.demandApplied === 'amigo') {
-    const friend = createRecruit(rng, { minTechnique: 42, maxTechnique: 64, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+    const friend = createRecruit(rng, {
+      minTechnique: 42, maxTechnique: 64, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+      llegada: { week: 0, text: `Llegó en la pretemporada junto con su amigo ${mp.name}.` },
+    });
     friend.description = `Vino porque ficharon a su amigo ${mp.name}.`;
     s.players.push(friend);
     p.continuity[friend.id] = 'confirmado';
@@ -1550,7 +1555,10 @@ export function closePreseason(state: GameState): GameState {
   if (roster.length < BALANCE.preseason.minPlayers) {
     const needed = BALANCE.preseason.minPlayers - roster.length;
     for (let i = 0; i < needed; i++) {
-      const emergency = createRecruit(rng, { minTechnique: 32, maxTechnique: 48, season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+      const emergency = createRecruit(rng, {
+        minTechnique: 32, maxTechnique: 48, season: s.seasonNumber, taken: s.players.map((p) => p.name),
+        llegada: { week: 0, text: 'Llegó a último momento para que el club pudiera inscribirse.' },
+      });
       emergency.description = 'Vino a dar una mano a último momento para que el club pudiera inscribirse.';
       s.players.push(emergency);
       p.continuity[emergency.id] = 'confirmado';

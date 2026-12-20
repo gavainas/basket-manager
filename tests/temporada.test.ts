@@ -182,7 +182,10 @@ describe('"Ganar al menos N partidos" también viene flojo (dic 2026)', () => {
     expect(objectiveStatus(con(s, 0, 1), tres, false)).toBe('en_curso');
     expect(objectiveStatus(con(s, 1, 4), tres, false)).toBe('en_curso');
     expect(objectiveStatus(con(s, 0, 5), tres, false)).toBe('en_riesgo');
-    expect(objectiveStatus(con(s, 0, 7), tres, false)).toBe('fallado');
+    // Con la copa también cuenta (PR #62): 0-7 todavía puede llegar con las
+    // dos fechas y la semifinal y la final; 0-9 ya no.
+    expect(objectiveStatus(con(s, 0, 7), tres, false)).toBe('en_riesgo');
+    expect(objectiveStatus(con(s, 0, 9), tres, false)).toBe('fallado');
     expect(objectiveStatus(con(s, 3, 2), tres, false)).toBe('cumplido');
   });
 

@@ -107,15 +107,41 @@ export function enPantallaCompleta(): boolean {
   return typeof document !== 'undefined' && !!document.fullscreenElement;
 }
 
+/** La Keyboard Lock API (Chrome, Edge): no está en los tipos de TypeScript. */
+interface TecladoDelNavegador {
+  lock?: (teclas?: string[]) => Promise<void>;
+  unlock?: () => void;
+}
+
+function teclado(): TecladoDelNavegador | undefined {
+  return typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: TecladoDelNavegador }).keyboard;
+}
+
+/**
+ * ¿Esc sigue siendo del juego en pantalla completa? En los navegadores con
+ * Keyboard Lock sí: se sale manteniéndola apretada (el navegador lo avisa).
+ * En los demás, Esc deja la pantalla completa.
+ */
+export function escapeQuedaEnElJuego(): boolean {
+  return typeof teclado()?.lock === 'function';
+}
+
 /**
  * Entra o sale de pantalla completa. Tiene que llamarse desde un click o una
  * tecla (el navegador no deja pedirla sola); si la niega, no pasa nada.
+ *
+ * Al entrar, se reserva Escape para el juego (dic 2026, "Para seguir" del
+ * ROADMAP): sin eso, la misma tecla cerraba la ficha o volvía al Tablero y
+ * además sacaba de la pantalla completa. El lock se suelta solo al salir.
  */
 export function alternarPantallaCompleta() {
   if (enPantallaCompleta()) {
     document.exitFullscreen?.().catch(() => {});
   } else if (pantallaCompletaDisponible()) {
-    document.documentElement.requestFullscreen().catch(() => {});
+    document.documentElement
+      .requestFullscreen()
+      .then(() => teclado()?.lock?.(['Escape']))
+      .catch(() => {});
   }
 }
 

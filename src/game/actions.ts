@@ -541,7 +541,11 @@ export const ACTIONS: ActionDef[] = [
       if (rng.chance(A.recruit.failChance)) {
         return 'Preguntamos por todos lados, pero esta semana no apareció nadie con ganas de sumarse.';
       }
-      const recruit = createRecruit(rng, { season: s.seasonNumber, taken: s.players.map((p) => p.name) });
+      const recruit = createRecruit(rng, {
+        season: s.seasonNumber,
+        taken: s.players.map((p) => p.name),
+        llegada: { week: Math.min(s.week, s.seasonLength), text: 'Llegó a mitad de temporada: lo consiguieron las gestiones del club.' },
+      });
       s.players.push(recruit);
       logClubEvent(s, 'llegada', `Se sumó ${recruit.name} (${recruit.position}) al plantel a mitad de temporada.`);
       s.news.unshift({ week: s.week, text: `Se sumó ${recruit.name} (${recruit.position}) al plantel.`, tone: 'good' });

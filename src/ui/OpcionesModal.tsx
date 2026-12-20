@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Icon } from './Icon';
 import {
   alternarPantallaCompleta,
+  escapeQuedaEnElJuego,
   guardarOpciones,
   menosMovimiento,
   pantallaCompletaDisponible,
@@ -95,7 +96,9 @@ export function OpcionesModal({ onClose, onSalir }: Props) {
             titulo="Pantalla completa"
             bajada={
               puedeCompleta
-                ? 'El juego ocupa toda la pantalla. Esc también la deja.'
+                ? escapeQuedaEnElJuego()
+                  ? 'El juego ocupa toda la pantalla. Esc sigue siendo del juego: para dejarla, mantené Esc apretada.'
+                  : 'El juego ocupa toda la pantalla. Esc también la deja.'
                 : 'Este navegador no deja ponerla desde el juego.'
             }
             on={completa}
