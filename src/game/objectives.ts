@@ -4,6 +4,7 @@ import { projectedWeekClose } from './economy';
 import { activePlayers, clubPosition } from './match';
 import { listaY, pesos } from './nombres';
 import { logClubEvent, semanaDeCierre } from './timeline';
+import { comision, sinComision } from './comision';
 import type { GameState, Objective } from './types';
 import type { Rng } from './rng';
 
@@ -234,24 +235,30 @@ export function objectiveProgress(state: GameState, obj: Objective): string | nu
  */
 export function settleObjectives(s: GameState): void {
   const week = Math.min(s.week, s.seasonLength);
+  const c = comision(s);
   for (const obj of s.objectives) {
     const st = objectiveStatus(s, obj, true);
     if (st === 'cumplido') {
       s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
       s.club.sportPrestige = clamp(s.club.sportPrestige + 1);
-      s.news.unshift({ week, text: `La comisión tilda el objetivo "${obj.label}". Palabra cumplida.`, tone: 'good' });
+      s.news.unshift({ week, text: `${c.La} ${c.v('tilda', 'tildan')} ${sinComision(s) ? 'el encargo' : 'el objetivo'} "${obj.label}". Palabra cumplida.`, tone: 'good' });
     } else {
       s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
       s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
-      s.news.unshift({ week, text: `La comisión no perdona: quedó incumplido "${obj.label}". Lo van a recordar.`, tone: 'bad' });
+      s.news.unshift({ week, text: `${c.La} no ${c.v('perdona', 'perdonan')}: quedó incumplido "${obj.label}". Lo van a recordar.`, tone: 'bad' });
       // En la historia va al cierre, después de los playoffs (las noticias
       // siguen con la última semana de la fase regular, que es su etiqueta).
-      logClubEvent(s, 'hito', `Objetivo de la comisión incumplido: "${obj.label}".`, semanaDeCierre(s));
+      logClubEvent(s, 'hito', `${sinComision(s) ? 'Encargo' : 'Objetivo'} ${c.de} incumplido: "${obj.label}".`, semanaDeCierre(s));
     }
   }
   const met = s.objectives.filter((o) => objectiveStatus(s, o, true) === 'cumplido').length;
   if (met === s.objectives.length && s.objectives.length > 0) {
-    logClubEvent(s, 'hito', 'La comisión cerró el año conforme: los tres objetivos, cumplidos.', semanaDeCierre(s));
+    logClubEvent(
+      s,
+      'hito',
+      `${c.La} ${c.v('cerró', 'cerraron')} el año ${c.v('conforme', 'conformes')}: ${sinComision(s) ? 'los encargos' : 'los objetivos'}, cumplidos.`,
+      semanaDeCierre(s)
+    );
   }
 }
 
@@ -263,6 +270,7 @@ export function settleObjectives(s: GameState): void {
 export function midSeasonObjectiveCheck(s: GameState): void {
   if (s.objectives.length === 0) return;
   const week = Math.min(s.week, s.seasonLength);
+  const c = comision(s);
   const atRisk = s.objectives.filter((o) => {
     const st = objectiveStatus(s, o, false);
     return st === 'en_riesgo' || st === 'fallado';
@@ -270,7 +278,9 @@ export function midSeasonObjectiveCheck(s: GameState): void {
   if (atRisk.length === 0) {
     s.news.unshift({
       week,
-      text: 'La comisión pasó por el entrenamiento y se fue conforme: los objetivos vienen encaminados.',
+      text: sinComision(s)
+        ? 'Los que pusieron plata pasaron por el entrenamiento y se fueron conformes: los encargos vienen encaminados.'
+        : 'La comisión pasó por el entrenamiento y se fue conforme: los objetivos vienen encaminados.',
       tone: 'good',
     });
     return;
@@ -287,12 +297,12 @@ export function midSeasonObjectiveCheck(s: GameState): void {
   const dicho = flojos.length > 0 ? '"Confiamos en vos, pero mirá el almanaque"' : '"Eso ya fue: que no pase lo mismo con lo demás"';
   s.news.unshift({
     week,
-    text: `Visita de la comisión a mitad de temporada: ${partes.join(', y ')}. ${dicho}, dejaron dicho.`,
+    text: `Visita ${c.de} a mitad de temporada: ${partes.join(', y ')}. ${dicho}, dejaron dicho.`,
     tone: 'bad',
   });
   const enElLog = [
     ...(flojos.length > 0 ? [`en riesgo ${lista(flojos)}`] : []),
     ...(perdidos.length > 0 ? [`ya perdido ${lista(perdidos)}`] : []),
   ];
-  logClubEvent(s, 'hito', `La comisión avisó a mitad de temporada: ${enElLog.join('; ')}.`, week);
+  logClubEvent(s, 'hito', `${c.La} ${c.v('avisó', 'avisaron')} a mitad de temporada: ${enElLog.join('; ')}.`, week);
 }

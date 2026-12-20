@@ -1,6 +1,7 @@
 import { activePlayers, clubPosition } from './match';
 import { pesos } from './nombres';
 import { objectiveStatus } from './objectives';
+import { sinComision } from './comision';
 import { userSeasonFate } from './pyramid';
 import type { GameState } from './types';
 
@@ -116,13 +117,15 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
     },
     {
       key: 'objectives',
-      label: 'Objetivos de la comisión',
+      label: sinComision(state) ? 'Encargos de los que pusieron plata' : 'Objetivos de la comisión',
       score: objectivesScore,
       grade: grade(objectivesScore),
       detail:
         state.objectives.length === 0
-          ? 'La comisión no encargó objetivos esta temporada.'
-          : `${objectivesMet} de ${state.objectives.length} objetivos cumplidos.`,
+          ? sinComision(state)
+            ? 'Los que pusieron plata no dejaron encargos esta temporada.'
+            : 'La comisión no encargó objetivos esta temporada.'
+          : `${objectivesMet} de ${state.objectives.length} ${sinComision(state) ? 'encargos' : 'objetivos'} cumplidos.`,
     },
     {
       key: 'sportPrestige',

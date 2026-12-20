@@ -4,6 +4,7 @@ import { BALANCE } from '../game/balance';
 import { activePlayers } from '../game/match';
 import { getAction } from '../game/actions';
 import { CAUSE_SHORT } from '../game/mood';
+import { comision, sinComision } from '../game/comision';
 import { lecturaDelCruce } from '../game/playoffs';
 import { clubByLegacyId, USER_CLUB_ID, USER_TEAM_ID, userFixtureOfWeek } from '../game/world';
 import { weekTimeline } from '../game/weekTimeline';
@@ -233,7 +234,7 @@ export function Hub({ state }: { state: GameState }) {
         </span>
         <span className="tablero-aviso-txt">
           <b>{titulo}</b>
-          <span>{bajada} <em>{DESTINO[item.tile]} →</em></span>
+          <span>{bajada} <em>{item.tile === 'objetivos' && sinComision(state) ? 'Los encargos' : DESTINO[item.tile]} →</em></span>
         </span>
       </button>
     );
@@ -392,11 +393,12 @@ function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** El encargo de la comisión que más importa, dicho como frase. */
+/** El encargo de la comisión (o de los que pusieron plata) que más importa, dicho como frase. */
 function objetivoFrase(state: GameState) {
   const o = state.objectives[0];
   if (!o) return null;
-  return <> · la comisión pide <b>{o.label.charAt(0).toLowerCase() + o.label.slice(1)}</b></>;
+  const c = comision(state);
+  return <> · {c.la} {c.v('pide', 'piden')} <b>{o.label.charAt(0).toLowerCase() + o.label.slice(1)}</b></>;
 }
 
 /** Lo que se escribe debajo de cada jugador en la fila: una sola cosa, la peor. */

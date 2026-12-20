@@ -2,6 +2,7 @@ import { BALANCE } from '../game/balance';
 import { marketReference } from '../game/conduct';
 import { weeklyFee } from '../game/economy';
 import { CAUSE_SHORT } from '../game/mood';
+import { comision, sinComision } from '../game/comision';
 import { cortoEnPlantel, listaY, pesos } from '../game/nombres';
 import {
   CONTINUITY_LABELS,
@@ -205,10 +206,11 @@ function closingRisks(state: GameState): ClosingRisk[] {
 
   const risks: ClosingRisk[] = [];
   const carrera = state.mode === 'carrera' && !!ps.libreta;
+  const c = comision(state);
   if (state.club.money < 0)
     risks.push({
       short: `Caja en rojo (${formatMoney(state.club.money)})`,
-      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, la comisión va a tener que tapar el agujero, y eso cuesta prestigio.`,
+      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, ${c.la} ${c.v('va', 'van')} a tener que tapar el agujero, y eso cuesta prestigio.`,
     });
   if (confirmed.length < min) {
     const faltan = min - confirmed.length;
@@ -233,7 +235,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,
-            long: `La caja no cubre la inscripción ($${fee}): la comisión tendría que pasar la gorra, y eso cuesta prestigio.`,
+            long: `La caja no cubre la inscripción ($${fee}): ${c.la} ${c.v('tendría', 'tendrían')} que pasar la gorra, y eso cuesta prestigio.`,
           }
     );
   if (fees < costs && confirmed.length >= min)
@@ -260,7 +262,7 @@ function closingRisks(state: GameState): ClosingRisk[] {
     risks.push({
       short: 'Sin liga elegida',
       // Sin recargo si la de siempre es gratis (la Plaza): sólo la mala imagen.
-      long: `Todavía no elegiste liga: si cerrás la pretemporada así, la comisión te anota a último momento en la de siempre (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
+      long: `Todavía no elegiste liga: si cerrás la pretemporada así, ${c.la} te ${c.v('anota', 'anotan')} a último momento en ${sinComision(state) ? 'la del barrio' : 'la de siempre'} (${recargo > 0 ? `recargo $${recargo} y ` : ''}mala imagen).`,
     });
   return risks;
 }
@@ -739,7 +741,8 @@ function InscriptionSection({ state, dispatch }: Props) {
       <PlanCab titulo="La oferta de ligas" derecha={`${offer.length} ${offer.length === 1 ? 'opción' : 'opciones'}`}>
         <p className="v1-frase">
           Elegir liga es elegir el día de partido: mirá qué día puede tu gente antes de firmar. Se puede cambiar hasta el
-          cierre; si no elegís, la comisión te anota a último momento en la de siempre (
+          cierre; si no elegís, {comision(state).la} te {comision(state).v('anota', 'anotan')} a último momento en{' '}
+          {sinComision(state) ? 'la del barrio' : 'la de siempre'} (
           {(offer.find((o) => o.isCurrent)?.fee ?? 0) > 0 && (
             <>
               recargo <b>${BALANCE.preseason.lateInscriptionFee}</b> y{' '}

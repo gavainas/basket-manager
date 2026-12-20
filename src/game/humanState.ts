@@ -3,6 +3,7 @@
 // no muestra la cifra sola. Este módulo centraliza esas frases.
 
 import { grievanceCause, grievanceNote } from './mood';
+import { sinComision } from './comision';
 import { affinity, coachAffinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
 import type { GameState, Player, PlayerEmotion } from './types';
 
@@ -144,7 +145,7 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
   if (p.feeStatus === 'pendiente') {
     notes.push(
       p.weeksUnpaid >= 3
-        ? { kind: 'plata', text: `Debe ${p.weeksUnpaid} semanas de cuota: en la comisión ya se comenta.`, tone: 'bad' }
+        ? { kind: 'plata', text: `Debe ${p.weeksUnpaid} semanas de cuota: ${sinComision(state) ? 'entre los que pusieron plata' : 'en la comisión'} ya se comenta.`, tone: 'bad' }
         : { kind: 'plata', text: 'Cuota atrasada: dice que la semana que viene se pone al día.', tone: 'warn' }
     );
   } else if (p.feeStatus === 'beca_total' || p.feeStatus === 'beca_parcial') {

@@ -2,6 +2,7 @@ import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
 import { objectiveProgress, objectiveStatus, type ObjectiveStatus } from '../game/objectives';
 import { promiseHealth, type PromiseHealth } from '../game/promises';
+import { sinComision } from '../game/comision';
 import { Icon } from './Icon';
 import { PlayerLink } from './PlayerLink';
 import { Tip, TIPS } from './Tip';
@@ -100,9 +101,15 @@ export function ClubView({ state }: { state: GameState }) {
         </p>
       </section>
 
-      <Planilla mano titulo="Lo que pide la comisión" nota={`temporada ${state.seasonNumber}`} className="ec-comision" focus="objetivos">
+      <Planilla
+        mano
+        titulo={sinComision(state) ? 'Lo que piden los que pusieron plata' : 'Lo que pide la comisión'}
+        nota={`temporada ${state.seasonNumber}`}
+        className="ec-comision"
+        focus="objetivos"
+      >
         {state.objectives.length === 0 ? (
-          <p className="bd-vacio">La comisión no pidió nada esta temporada.</p>
+          <p className="bd-vacio">{sinComision(state) ? 'Los que pusieron plata no pidieron nada esta temporada.' : 'La comisión no pidió nada esta temporada.'}</p>
         ) : (
           state.objectives.map((obj, i) => {
             const st = objectiveStatus(state, obj, false);

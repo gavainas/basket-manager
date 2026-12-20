@@ -12,7 +12,9 @@ import { rollCallUp } from '../src/game/callup';
 import { partidaNueva } from './jugar';
 import { CREST_VARIANTS, crestFromSeed, eleccionValida, variantesDeEscudo, type CrestChoice } from '../src/game/crest';
 import { CLUB_COLOR_NAMES, CLUB_COLORS, clubConEseNombre } from '../src/data/worldData';
-import { jugarTemporada, paso } from './jugar';
+import { jugarFecha, jugarTemporada, paso, resolverEventos } from './jugar';
+import { computeSeasonEvaluation } from '../src/game/evaluation';
+import { midSeasonObjectiveCheck, settleObjectives } from '../src/game/objectives';
 
 const C = BALANCE.carrera;
 const MIN = BALANCE.preseason.minPlayers;
@@ -539,5 +541,60 @@ describe('lo que la pretemporada dice, es (dic 2026)', () => {
     const limpio = s.club.money - antes;
     if (limpio > 0) expect(texto).toContain(`dejó $${limpio} limpios`);
     else expect(texto).toMatch(/apenas cubrió/);
+  });
+});
+
+describe('en la primera temporada de la Carrera no hay comisión (dic 2026)', () => {
+  /** Una Carrera que llegó a la temporada 1, en la planificación de la fecha 1. */
+  function temporadaUno(): GameState {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = jugarLibreta(fundar(seed), seed);
+      if (s.phase === 'preseasonEnd') return paso(s, { type: 'START_SEASON' });
+    }
+    throw new Error('ninguna Carrera llegó a la temporada');
+  }
+  /** Dos fechas seguidas cerrando en rojo: el aviso y la quiebra. */
+  function quebrar(s: GameState): GameState {
+    for (let i = 0; i < 2 && s.phase !== 'gameOver'; i++) {
+      s = resolverEventos(s);
+      s.club.money = -500;
+      s = jugarFecha(s);
+    }
+    return s;
+  }
+  const todosLosTextos = (s: GameState) => [
+    ...s.news.map((n) => n.text),
+    ...s.clubTimeline.map((e) => e.text),
+    s.gameOverReason ?? '',
+    ...computeSeasonEvaluation(s).dimensions.flatMap((d) => [d.label, d.detail]),
+  ];
+
+  it('el aviso de la caja en rojo, la quiebra y la nota del cierre son de los que pusieron plata', () => {
+    const s = quebrar(temporadaUno());
+    expect(s.phase).toBe('gameOver');
+    const textos = todosLosTextos(s);
+    expect(textos.filter((t) => /comisi/i.test(t))).toEqual([]);
+    expect(s.gameOverReason).toMatch(/Los que pusieron plata ya habían avisado/);
+    expect(s.news.some((n) => /los que pusieron plata te juntaron en el bar/.test(n.text))).toBe(true);
+    expect(computeSeasonEvaluation(s).dimensions.map((d) => d.label)).toContain('Encargos de los que pusieron plata');
+  });
+
+  it('la visita de mitad de temporada y el cobro de los encargos, también', () => {
+    const s = temporadaUno();
+    midSeasonObjectiveCheck(s);
+    settleObjectives(s);
+    const textos = s.news.slice(0, 4).map((n) => n.text);
+    expect(textos.filter((t) => /comisi/i.test(t))).toEqual([]);
+    expect(textos.some((t) => /pusieron plata/.test(t))).toBe(true);
+  });
+
+  it('desde la segunda temporada (y en el club en marcha) vuelve a ser la comisión', () => {
+    const t1 = temporadaUno();
+    const t2 = { ...t1, seasonNumber: 2 };
+    const s = quebrar(t2);
+    expect(s.gameOverReason).toMatch(/La comisión ya había avisado/);
+    const club = quebrar(partidaNueva(4));
+    expect(club.gameOverReason).toMatch(/La comisión ya había avisado/);
+    expect(computeSeasonEvaluation(club).dimensions.map((d) => d.label)).toContain('Objetivos de la comisión');
   });
 });

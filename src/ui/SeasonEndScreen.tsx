@@ -3,6 +3,7 @@ import type { GameAction } from '../state/gameReducer';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../game/evaluation';
 import { userSeasonFate } from '../game/pyramid';
 import { objectiveStatus } from '../game/objectives';
+import { comision } from '../game/comision';
 import { secondTeamPosition } from '../game/secondTeam';
 import { userLeagueId } from '../game/world';
 import { DIVISIONS, leagueEntryOf } from '../data/worldData';
@@ -120,11 +121,11 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
             </div>
           </section>
 
-          <aside className="cierre-planilla v1-planilla" aria-label="La nota de la comisión">
+          <aside className="cierre-planilla v1-planilla" aria-label={`La nota ${comision(state).de}`}>
             <i className="v1-cinta a" />
             <i className="v1-cinta b" />
             <h2 className="v1-mano">
-              La nota <span>de la comisión</span>
+              La nota <span>{comision(state).de}</span>
             </h2>
             <div className="cierre-notas">
               {ev.dimensions.map((d) => {

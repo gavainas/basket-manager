@@ -145,6 +145,11 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   menos piernas? (h) El encargo "N asados con más de la mitad del grupo" cuenta un asado
   recién con el 55% (con 11 en el plantel, 6 no alcanzan). ¿Se baja el umbral a la mitad o
   se cambia el texto?
+- **"La comisión pide explicaciones" en la Carrera T1** (del 20/12): el resto de los textos
+  ya dicen "los que pusieron plata" en la primera temporada de la Carrera, pero este evento
+  nombra a los tres de la comisión y la sede, y sale con tres derrotas al hilo también ahí.
+  ¿No sale en la T1 de la Carrera, o sale con los que pusieron plata (texto nuevo, mismo
+  efecto)?
 - **Balance de la carrera larga**: la técnica del plantel sube sin techo con entrenamiento
   semanal (63.7 → 74 en diez temporadas). ¿Se acepta o se busca un techo?
 - **Espacio en el cierre de la temporada** (del #56): sigue a la pretemporada sin

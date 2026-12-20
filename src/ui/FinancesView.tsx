@@ -2,6 +2,7 @@ import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
 import { cuotaAlDia, projectedWeekClose, weeklyEstimate } from '../game/economy';
 import { condicionTexto, sponsorEnFrase } from '../game/sponsors';
+import { comision } from '../game/comision';
 import { feeChipAlways, formatMoney, weekLabel, weekShort } from './helpers';
 import { PlayerLink } from './PlayerLink';
 import { Planilla, plural } from './bloqueD';
@@ -69,7 +70,7 @@ export function FinancesView({ state }: { state: GameState }) {
             <>
               <b className="bad">Cierra en rojo.</b>{' '}
               {enRojo > 0
-                ? 'Ya cerró en rojo una vez y la comisión avisó: otra semana así y el club quiebra.'
+                ? `Ya cerró en rojo una vez y ${comision(state).la} ${comision(state).v('avisó', 'avisaron')}: otra semana así y el club quiebra.`
                 : 'Dos semanas seguidas cerrando en rojo y el club quiebra.'}
             </>
           ) : neto < 0 ? (
