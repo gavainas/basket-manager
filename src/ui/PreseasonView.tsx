@@ -174,7 +174,7 @@ function originNode(state: GameState, previousTeam: string) {
 // ---------- Los riesgos de cerrar así ----------
 
 /** Un riesgo de cerrar así: el chip que se lee de un saque y la explicación al pasar el mouse. */
-interface ClosingRisk {
+export interface ClosingRisk {
   short: string;
   long: string;
 }
@@ -185,7 +185,7 @@ interface ClosingRisk {
  * cifras de fondo —confirmados, caja, cuotas— ya viven en la barra de recursos,
  * así que acá sólo va lo que está mal, no el estado entero.
  */
-function closingRisks(state: GameState): ClosingRisk[] {
+export function closingRisks(state: GameState): ClosingRisk[] {
   const ps = state.preseason!;
   const confirmed = confirmedPlayers(state);
   const min = BALANCE.preseason.minPlayers;
@@ -243,6 +243,26 @@ function closingRisks(state: GameState): ClosingRisk[] {
       short: `Las cuotas ($${fees}) no cubren los gastos ($${costs})`,
       long: `Las cuotas proyectadas ($${fees}/sem) no cubren los gastos fijos ($${costs}/sem).`,
     });
+  // La caja justa al arrancar (dic 2026). En la temporada el Tablero avisa
+  // "si alguno no paga la cuota, queda en rojo", pero el cierre de la lista,
+  // que es lo que no tiene vuelta, no decía nada: una Carrera cerraba con $6
+  // después de la inscripción y la semana dejando $25 si pagaban todos, un
+  // moroso la ponía en rojo en la fecha 1 y la temporada terminaba en la 2.
+  // Después de pagar la inscripción (o de entregar todo a cuenta del fiado, o
+  // de que tapen el agujero) la caja queda en lo que sobre, nunca menos de 0.
+  // La cuota del fiado no entra: el motor la cobra sólo si la caja llega.
+  if (fees >= costs && confirmed.length >= min) {
+    const alArrancar = Math.max(0, state.club.money - fee);
+    const cierre = alArrancar + fees - costs;
+    const cuotasDeMargen = Math.floor(cierre / BALANCE.economy.feeWeekly) + 1;
+    if (cuotasDeMargen <= 2)
+      risks.push({
+        short: 'La caja arranca justa',
+        long: `Después de la inscripción ${alArrancar > 0 ? `quedan ${pesos(alArrancar)}` : 'la caja queda en cero'} y cada semana deja ${pesos(fees - costs)} si pagan todos: ${
+          cuotasDeMargen === 1 ? 'con uno que no pague la cuota' : 'con dos que no paguen la cuota'
+        }, la primera fecha cierra en rojo, y dos seguidas en rojo terminan la temporada.`,
+      });
+  }
   // Los del plantel que todavía no dijeron que sí: al cierre no juegan. Con un
   // evento de la última semana (la figura que pide beca y queda dudando) se
   // perdía a un titular con un click y sin aviso (dic 2026).
