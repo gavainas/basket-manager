@@ -4,12 +4,13 @@ import { BALANCE } from '../src/game/balance';
 import { applyWeeklyEconomy, projectedWeekClose, weeklyEstimate } from '../src/game/economy';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
+import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
 import { Rng } from '../src/game/rng';
-import { condicionCumplida, SPONSORS } from '../src/game/sponsors';
+import { condicionCumplida, loQuePideParaRenovar, renovacionAlAlcance, SPONSORS } from '../src/game/sponsors';
 import { createNewGame } from '../src/game/week';
 import type { GameState, SponsorContract } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Busca sponsor hasta conseguirlo (el azar dice que sí en alguna semana). */
 function conSponsor(seed: number): GameState {
@@ -606,5 +607,67 @@ describe('la multa por la planilla con seis (dic 2026)', () => {
     expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
     expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
     expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
+  });
+
+  // Revisión del 20/12: se cobraba la misma fecha en que se votaba ("desde la
+  // fecha que viene", decía el texto), y ni la proyección de la caja ni el
+  // aviso de caja justa la veían venir.
+  function conSeisEnPlanificacion(desde?: number): GameState {
+    const s = structuredClone(resolverEventos(partidaNueva(4)));
+    s.multaConSeis = s.seasonNumber;
+    if (desde !== undefined) s.multaConSeisDesde = desde;
+    for (const p of s.players.filter((x) => !x.leftClub).slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    return s;
+  }
+
+  it('votada esta semana, no corre hasta la fecha que viene', () => {
+    const s = conSeisEnPlanificacion();
+    expect(multaConSeisDeLaFecha(s)).toBe(BALANCE.economy.multaConSeis);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week + 1 })).toBe(0);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week })).toBe(BALANCE.economy.multaConSeis);
+  });
+
+  it('la proyección de la caja la descuenta antes del partido', () => {
+    const con = conSeisEnPlanificacion();
+    const sin = conSeisEnPlanificacion(con.week + 1);
+    expect(con.phase).toBe('planning');
+    expect(weeklyEstimate(con).expenses.some((e) => /planilla con seis/.test(e.concept))).toBe(true);
+    expect(projectedWeekClose(con).close).toBe(projectedWeekClose(sin).close - BALANCE.economy.multaConSeis);
+  });
+
+  it('cuenta los que figuran en la planilla, como el partido: con siete no hay multa', () => {
+    const s = conSeisEnPlanificacion();
+    const sano = s.players.find((p) => !p.leftClub && p.status === 'lesionado')!;
+    sano.status = 'disponible';
+    sano.injuryWeeks = 0;
+    expect(presentesEnLaPlanilla(s)).toBe(7);
+    expect(multaConSeisDeLaFecha(s)).toBe(0);
+  });
+});
+
+describe('el sponsor que ya no llega a renovar lo dice (dic 2026, Carrera T2 por la interfaz)', () => {
+  const gimnasio: SponsorContract = { id: 'gimnasio', name: 'El gimnasio de la avenida', weekly: 60, weeksLeft: 1, weeksTotal: 6, condicion: 'ganar', meta: 3, progreso: 0, renovaciones: 0 };
+
+  it('con 1 semana y 0 de 3 ganados ya no llega; con 3 semanas y 0, todavía sí', () => {
+    expect(renovacionAlAlcance(gimnasio)).toBe(false);
+    expect(loQuePideParaRenovar(gimnasio)).toMatch(/^ya no llega a renovar: pedía ganar 3 de los 6/);
+    expect(renovacionAlAlcance({ ...gimnasio, weeksLeft: 3 })).toBe(true);
+    expect(loQuePideParaRenovar({ ...gimnasio, weeksLeft: 3 })).toMatch(/^para renovar pide ganar 3 de los 6/);
+    // Las otras condiciones se miran al final: siempre están al alcance.
+    expect(renovacionAlAlcance({ ...gimnasio, condicion: 'publico', meta: 55 })).toBe(true);
+  });
+
+  it('la noticia del verano no le pide al que sigue lo que ya no puede cumplir', () => {
+    const fin = structuredClone(jugarTemporada(partidaNueva(21)));
+    expect(fin.phase).toBe('seasonEnd');
+    fin.sponsor = gimnasio;
+    fin.sponsorWeeks = 1;
+    const verano = paso(fin, { type: 'NEW_SEASON' });
+    const n = verano.news.find((x) => x.text.startsWith('El gimnasio de la avenida sigue con el club'))!;
+    expect(n.text).toMatch(/Ya no llega a renovar: pedía ganar 3 de los 6 partidos del contrato \(van 0\)\./);
+    expect(n.text).not.toMatch(/Para renovar pide/);
   });
 });

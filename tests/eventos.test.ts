@@ -465,11 +465,9 @@ describe('las opciones que cuestan plata lo dicen antes de elegir (nov 2026)', (
     // Con un partido jugado, para los eventos que miran el último resultado.
     const base = jugarFecha(partidaNueva(4));
     let probadas = 0;
-    // La multa duplicada es una deuda: la liga la cobra igual (la otra opción
-    // también descuenta, con recargo), así que puede dejar la caja en rojo.
-    const deudas = new Set(['multa_duplicada']);
+    // Desde la revisión del 20/12 también la multa duplicada y la cena show:
+    // sin caja, la liga anota al club entre los deudores y la cena no arranca.
     for (const def of EVENTS) {
-      if (deudas.has(def.id)) continue;
       let targets: ReturnType<NonNullable<typeof def.pickTargets>> = {};
       try {
         targets = def.pickTargets ? def.pickTargets(base, new Rng(1)) : {};
@@ -603,6 +601,26 @@ describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', (
   });
 });
 
+describe('la apelación rechazada sin caja (revisión del 20/12)', () => {
+  it('no deja la caja en rojo: la multa queda impaga y vuelve el segundo mail', () => {
+    const def = getEvent('multa_liga');
+    const base = jugarFecha(partidaNueva(4));
+    let probadas = 0;
+    for (let seed = 1; seed <= 20 && probadas < 2; seed++) {
+      const s: GameState = structuredClone(base);
+      s.club.money = 5;
+      s.scheduledEvents = [];
+      const texto = def.resolve(s, { defId: 'multa_liga' }, 1, new Rng(seed));
+      if (!/rechazada/.test(texto)) continue;
+      expect(s.club.money, texto).toBe(5);
+      expect(texto).toMatch(/no llegaste a los \$20/);
+      expect((s.scheduledEvents ?? []).some((e) => e.defId === 'multa_duplicada')).toBe(true);
+      probadas++;
+    }
+    expect(probadas).toBeGreaterThan(0);
+  });
+});
+
 describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)', () => {
   const ev = getEvent('asamblea_liga');
   it('si sale la moción del horario, lo que queda de la temporada se juega una hora antes; lo jugado no se toca', () => {
@@ -642,6 +660,10 @@ describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)',
       const m = texto.match(/aplaudió; era de ([^.]+)\./);
       if (!m) continue;
       expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      // "Desde la fecha que viene": la de esta semana no se multa (revisión del 20/12).
+      const votado = structuredClone(s);
+      ev.resolve(votado, { defId: 'asamblea_liga' }, 2, new Rng(1));
+      expect(votado.multaConSeisDesde).toBe(s.week + 1);
       vistos++;
     }
     expect(vistos).toBeGreaterThan(0);

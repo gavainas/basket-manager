@@ -11,6 +11,7 @@ import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
+import { momentById } from './moments';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
@@ -64,6 +65,26 @@ export function matchAbsentIds(state: GameState): Set<string> {
 /** Disponible para el partido de la semana: sano, en el club y sin excusa. */
 export function availableForMatch(state: GameState, p: Player): boolean {
   return isSelectable(p) && !matchAbsentIds(state).has(p.id);
+}
+
+/** Los que figuran en la planilla de la fecha: sanos, en el club y sin excusa (llegar tarde cuenta). */
+export function presentesEnLaPlanilla(state: GameState): number {
+  const absent = matchAbsentIds(state);
+  return state.players.filter((p) => isSelectable(p) && !absent.has(p.id)).length;
+}
+
+/**
+ * La multa que votó la asamblea de delegados si la fecha se presenta con seis
+ * o cinco; 0 si no corre (dic 2026). Corre "desde la fecha que viene" a la
+ * asamblea, como dice el texto: antes se cobraba la misma semana en que se
+ * votaba. La usan el partido, la proyección de la caja y la Convocatoria,
+ * para que los tres cuenten igual (la Convocatoria contaba sólo confirmados).
+ */
+export function multaConSeisDeLaFecha(state: GameState): number {
+  if (state.multaConSeis !== state.seasonNumber) return 0;
+  if (state.week < (state.multaConSeisDesde ?? 0)) return 0;
+  const n = presentesEnLaPlanilla(state);
+  return n >= 5 && n <= 6 ? BALANCE.economy.multaConSeis : 0;
 }
 
 /** Ids que no pueden ARRANCAR el partido: los ausentes y los que avisaron que
@@ -748,8 +769,8 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !noStart.has(p.id));
   if (starters.length === 0) return simulateForfeit(s, rival, rng);
   // La multa que votó la asamblea: planilla con seis o menos (dic 2026).
-  if (s.multaConSeis === s.seasonNumber && present.length <= 6) {
-    const multa = BALANCE.economy.multaConSeis;
+  const multa = multaConSeisDeLaFecha(s);
+  if (multa > 0) {
     const cuantos = present.length === 6 ? 'seis' : 'cinco';
     s.club.money -= multa;
     s.ledger.push({ week: s.week, concept: `Multa de la liga: planilla con ${cuantos}`, amount: -multa });
@@ -2773,8 +2794,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   }
 
   // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
-  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026). Del
+  // momento de la semana, sólo si faltar fue elegir otra cosa: no el paro, el
+  // temporal ni el parcial (dic 2026).
+  const momentoPorGusto = !!momentById(s.weekMoment?.id)?.porGusto;
+  const absentOnes = s.callUp.filter(
+    (c) => c.status === 'ausente' && (c.reasonId === 'vago' || (c.reasonId === 'momento' && momentoPorGusto))
+  );
   const lockerRoom = lockerRoomNotes(
     s,
     {

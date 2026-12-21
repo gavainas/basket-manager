@@ -60,6 +60,20 @@ export function condicionTexto(c: SponsorContract): string {
   }
 }
 
+/**
+ * ¿Todavía se puede renovar? Las de "ganar" dejan de poder cuando no quedan
+ * partidos de contrato para llegar a la meta (dic 2026: en la pretemporada de
+ * la T2 decía "le queda 1 semana… para renovar pide ganar 3 de los 6 (van 0)").
+ */
+export function renovacionAlAlcance(c: SponsorContract): boolean {
+  return c.condicion !== 'ganar' || c.progreso + c.weeksLeft >= c.meta;
+}
+
+/** "pide ganar 3 de los 6…" o, si ya no llega, "ya no llega a renovar: pedía ganar 3 de los 6…". */
+export function loQuePideParaRenovar(c: SponsorContract): string {
+  return renovacionAlAlcance(c) ? `para renovar pide ${condicionTexto(c)}` : `ya no llega a renovar: pedía ${condicionTexto(c)}`;
+}
+
 /** Un contrato nuevo con un comercio que no sea el que acaba de irse. */
 export function ofrecerSponsor(s: GameState, rng: Rng): SponsorContract {
   const ultimo = s.sponsor?.id;

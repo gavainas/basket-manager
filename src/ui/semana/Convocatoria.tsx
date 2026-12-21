@@ -13,6 +13,7 @@ import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
+import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../../game/match';
 import { getAction, lesionDeEntrenamiento } from '../../game/actions';
 import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
@@ -318,10 +319,12 @@ export function CallUpPanel({ state, dispatch }: Props) {
               <b className="bad">Sólo {availableCount} disponibles: no llega a 5.</b> Si se juega así, se pierde por forfeit.
             </p>
           )}
-          {/* La multa que votó la asamblea de delegados (dic 2026). */}
-          {availableCount >= 5 && availableCount <= 6 && state.multaConSeis === state.seasonNumber && (
+          {/* La multa que votó la asamblea de delegados (dic 2026). Cuenta lo
+              mismo que el partido —los que figuran en la planilla, también los
+              que llegan tarde—, no sólo los confirmados de esta lista. */}
+          {multaConSeisDeLaFecha(state) > 0 && (
             <p className="v1-frase sem-alerta">
-              <b className="bad">Planilla con {availableCount === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${BALANCE.economy.multaConSeis}).
+              <b className="bad">Planilla con {presentesEnLaPlanilla(state) === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${multaConSeisDeLaFecha(state)}).
             </p>
           )}
           {/* Lo que dejaron tus decisiones va antes que la tira de días (dic

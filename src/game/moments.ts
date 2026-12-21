@@ -35,11 +35,19 @@ export interface WeekMomentDef {
   rivalNote: (count: number) => string;
   /** El momento le suma gente al asado de la semana (se juntan igual). */
   asadoBoost?: number;
+  /**
+   * Faltar por esto es elegir otra cosa (la Selección, un recital, el clásico):
+   * el vestuario se lo puede chicanear con "para el picado nunca falta". El
+   * paro, el temporal, el corte de luz, los parciales o el Día de la Madre, no
+   * (dic 2026: le decían eso al que faltó por rendir un parcial).
+   */
+  porGusto?: boolean;
 }
 
 export const WEEK_MOMENTS: WeekMomentDef[] = [
   {
     id: 'seleccion',
+    porGusto: true,
     title: 'Juega la Selección',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
@@ -80,6 +88,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'finde_largo',
+    porGusto: true,
     title: 'Finde largo',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
@@ -99,6 +108,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'recital',
+    porGusto: true,
     title: 'Recital en el parque',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
@@ -117,6 +127,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'mundialito',
+    porGusto: true,
     title: 'Final del Mundialito del barrio',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
@@ -172,6 +183,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'clasico_futbol',
+    porGusto: true,
     title: 'Clásico del fútbol',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
