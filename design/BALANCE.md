@@ -616,6 +616,40 @@ Lo que cambia para las decisiones abiertas:
   está al día") un salto de 14/40 a 21/40 quiebras también era ruido de esta varianza: con la
   combinación completa daba 13/40.
 
+## Cuánto mueven los eventos una temporada (dic 2026, medición para D-04)
+
+`npm run sim` no juega eventos ni acciones del manager. `npm run sim:eventos` (nuevo, sólo
+mide) juega una temporada de Partida directa por el reducer con los dos managers de la carrera
+larga y las mismas semillas, con los eventos que salen y sin ninguno (el harness los descarta
+antes de resolverlos). Medido el 21/12/2026 con 150 temporadas por variante:
+
+| Variante | Victorias | Caja al cierre (media / mediana) | Retiros por caja | Abandonos | Eventos | Plata al resolverlos (entra / sale) |
+|---|---|---|---|---|---|---|
+| Gestión mínima · con eventos | 68,1% | $1308 / $1289 | 0/150 | 0,23 | 6,5 | +$115 / −$49 |
+| Gestión mínima · sin eventos | 66,4% | $1161 / $1152 | 0/150 | 0,14 | — | — |
+| Sin gestión · con eventos | 48,3% | $533 / $507 | 1/150 | 0,37 | 5,9 | +$78 / −$57 |
+| Sin gestión · sin eventos | 47,1% | $513 / $544 | 6/150 | 0,39 | — | — |
+
+Lectura:
+
+- **La caja**: con gestión mínima los eventos dejan **~$150 más por temporada** (el efecto
+  directo al resolverlos es +$66 neto; el resto llega después: un sponsor del barrio, la cena,
+  el torneo relámpago). Sin gestión dejan ~$20: lo que entra lo come lo que se paga sin elegir.
+  Los que más plata ponen: el sponsor del barrio ($120 por vez), la cena show (~$275 la noche,
+  menos los $50 de arrancarla), el torneo relámpago ($90), la donación ($80) y la cuota impaga
+  cobrada ($50). Los que más sacan: la camiseta perdida, la mudanza, la figura del rival que
+  queda libre, el ranking de canchas y el préstamo ($40–80 cada uno).
+- **Las victorias no se mueven**: la diferencia cambia de signo entre 60 semillas (−2,6
+  puntos) y 150 (+1,6): es ruido de muestra (los eventos consumen azar y los partidos salen
+  distintos). Los abandonos suben apenas con gestión (+0,09 por temporada).
+- **La quiebra**: en la primera temporada del club en marcha, sin gestión, los eventos la
+  evitan más de lo que la causan (6 retiros sin eventos contra 1 con eventos, de 150).
+- **Para D-04**: los eventos no cambian la conclusión del 20/12 (la carrera larga con gestión
+  mínima no quiebra y la caja crece). En la T1 de Partida directa la caja con gestión termina
+  en ~$1300 y los eventos suman ~$150 de eso: un aporte de la comisión por temporada sería
+  plata que hoy, con gestión mínima, no hace falta. La pregunta abierta sigue siendo la de la
+  T1 de la Carrera (que arranca con la caja en cero), no la del club en marcha.
+
 ## Las incidencias del partido, medidas (dic 2026, P1-04)
 
 El reporte de `npm run sim` descarta las incidencias sin efecto (así midió siempre). Desde dic
