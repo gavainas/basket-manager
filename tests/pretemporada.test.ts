@@ -409,6 +409,26 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     sana.club.money = 400;
     expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
   });
+
+  it('arrancando con $0, $31 al cierre no es "Salud financiera: Excelente" (Carrera T1, dic 2026)', () => {
+    // La T1 de la Carrera arranca con la caja en cero: $31 al cierre daba
+    // Excelente y "La caja está sana" al lado del aviso de que no llega a la ficha.
+    const cero: GameState = structuredClone(fin);
+    cero.playoffs = null;
+    cero.playersLeftCount = 0;
+    cero.memorableMoments = [];
+    cero.startingMoney = 0;
+    cero.club.money = 31;
+    const ev = computeSeasonEvaluation(cero);
+    const caja = ev.dimensions.find((d) => d.key === 'finance')!;
+    expect(caja.grade).not.toBe('Excelente');
+    expect(caja.grade).not.toBe('Buena');
+    expect(caja.detail).toMatch(/la inscripción del año que viene es de \$\d+/);
+    expect(ev.outcomeText).not.toMatch(/caja está sana|Caja sana/i);
+    // Con la ficha cubierta y más, sí está bien.
+    cero.club.money = 700;
+    expect(computeSeasonEvaluation(cero).dimensions.find((d) => d.key === 'finance')!.grade).toBe('Excelente');
+  });
 });
 
 /**
