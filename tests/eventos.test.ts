@@ -642,6 +642,10 @@ describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)',
       const m = texto.match(/aplaudió; era de ([^.]+)\./);
       if (!m) continue;
       expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      // "Desde la fecha que viene": la de esta semana no se multa (revisión del 20/12).
+      const votado = structuredClone(s);
+      ev.resolve(votado, { defId: 'asamblea_liga' }, 2, new Rng(1));
+      expect(votado.multaConSeisDesde).toBe(s.week + 1);
       vistos++;
     }
     expect(vistos).toBeGreaterThan(0);

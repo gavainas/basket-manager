@@ -66,6 +66,26 @@ export function availableForMatch(state: GameState, p: Player): boolean {
   return isSelectable(p) && !matchAbsentIds(state).has(p.id);
 }
 
+/** Los que figuran en la planilla de la fecha: sanos, en el club y sin excusa (llegar tarde cuenta). */
+export function presentesEnLaPlanilla(state: GameState): number {
+  const absent = matchAbsentIds(state);
+  return state.players.filter((p) => isSelectable(p) && !absent.has(p.id)).length;
+}
+
+/**
+ * La multa que votó la asamblea de delegados si la fecha se presenta con seis
+ * o cinco; 0 si no corre (dic 2026). Corre "desde la fecha que viene" a la
+ * asamblea, como dice el texto: antes se cobraba la misma semana en que se
+ * votaba. La usan el partido, la proyección de la caja y la Convocatoria,
+ * para que los tres cuenten igual (la Convocatoria contaba sólo confirmados).
+ */
+export function multaConSeisDeLaFecha(state: GameState): number {
+  if (state.multaConSeis !== state.seasonNumber) return 0;
+  if (state.week < (state.multaConSeisDesde ?? 0)) return 0;
+  const n = presentesEnLaPlanilla(state);
+  return n >= 5 && n <= 6 ? BALANCE.economy.multaConSeis : 0;
+}
+
 /** Ids que no pueden ARRANCAR el partido: los ausentes y los que avisaron que
  *  llegan para el segundo tiempo (esos solo entran desde el banco). */
 /** Los que tienen titularidad prometida esta temporada y la promesa sigue en pie. */
@@ -748,8 +768,8 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !noStart.has(p.id));
   if (starters.length === 0) return simulateForfeit(s, rival, rng);
   // La multa que votó la asamblea: planilla con seis o menos (dic 2026).
-  if (s.multaConSeis === s.seasonNumber && present.length <= 6) {
-    const multa = BALANCE.economy.multaConSeis;
+  const multa = multaConSeisDeLaFecha(s);
+  if (multa > 0) {
     const cuantos = present.length === 6 ? 'seis' : 'cinco';
     s.club.money -= multa;
     s.ledger.push({ week: s.week, concept: `Multa de la liga: planilla con ${cuantos}`, amount: -multa });

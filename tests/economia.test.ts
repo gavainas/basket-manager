@@ -4,6 +4,7 @@ import { BALANCE } from '../src/game/balance';
 import { applyWeeklyEconomy, projectedWeekClose, weeklyEstimate } from '../src/game/economy';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
+import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
 import { Rng } from '../src/game/rng';
 import { condicionCumplida, SPONSORS } from '../src/game/sponsors';
@@ -606,5 +607,43 @@ describe('la multa por la planilla con seis (dic 2026)', () => {
     expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
     expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
     expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
+  });
+
+  // Revisión del 20/12: se cobraba la misma fecha en que se votaba ("desde la
+  // fecha que viene", decía el texto), y ni la proyección de la caja ni el
+  // aviso de caja justa la veían venir.
+  function conSeisEnPlanificacion(desde?: number): GameState {
+    const s = structuredClone(resolverEventos(partidaNueva(4)));
+    s.multaConSeis = s.seasonNumber;
+    if (desde !== undefined) s.multaConSeisDesde = desde;
+    for (const p of s.players.filter((x) => !x.leftClub).slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    return s;
+  }
+
+  it('votada esta semana, no corre hasta la fecha que viene', () => {
+    const s = conSeisEnPlanificacion();
+    expect(multaConSeisDeLaFecha(s)).toBe(BALANCE.economy.multaConSeis);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week + 1 })).toBe(0);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week })).toBe(BALANCE.economy.multaConSeis);
+  });
+
+  it('la proyección de la caja la descuenta antes del partido', () => {
+    const con = conSeisEnPlanificacion();
+    const sin = conSeisEnPlanificacion(con.week + 1);
+    expect(con.phase).toBe('planning');
+    expect(weeklyEstimate(con).expenses.some((e) => /planilla con seis/.test(e.concept))).toBe(true);
+    expect(projectedWeekClose(con).close).toBe(projectedWeekClose(sin).close - BALANCE.economy.multaConSeis);
+  });
+
+  it('cuenta los que figuran en la planilla, como el partido: con siete no hay multa', () => {
+    const s = conSeisEnPlanificacion();
+    const sano = s.players.find((p) => !p.leftClub && p.status === 'lesionado')!;
+    sano.status = 'disponible';
+    sano.injuryWeeks = 0;
+    expect(presentesEnLaPlanilla(s)).toBe(7);
+    expect(multaConSeisDeLaFecha(s)).toBe(0);
   });
 });

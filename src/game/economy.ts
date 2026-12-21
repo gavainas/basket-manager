@@ -1,6 +1,7 @@
 import { ACTIONS, costoDeLaAccion } from './actions';
 import { BALANCE, clamp } from './balance';
 import { recordFee } from './conduct';
+import { multaConSeisDeLaFecha } from './match';
 import { condicionTexto, semanaDelSponsor } from './sponsors';
 import type { GameState, Player } from './types';
 import type { Rng } from './rng';
@@ -91,6 +92,13 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
       const cost = costoDeLaAccion(state, id);
       if (a && cost) expenses.push({ concept: `${a.name} (elegida esta semana)`, amount: -cost });
     }
+  }
+  // La multa por planilla con seis se cobra al arrancar el partido (match.ts):
+  // hasta entonces es un gasto de esta semana que la caja tiene que ver venir
+  // (dic 2026: el radar y el aviso de caja justa no la contaban).
+  if (state.phase === 'planning' || state.phase === 'callUp' || state.phase === 'lineup') {
+    const multa = multaConSeisDeLaFecha(state);
+    if (multa > 0) expenses.push({ concept: 'Multa de la liga: planilla con seis o menos (si se juega así)', amount: -multa });
   }
   const debt = state.inscriptionDebt;
   if (debt && debt.remaining > 0) {

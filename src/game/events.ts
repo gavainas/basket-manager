@@ -2550,6 +2550,7 @@ export const EVENTS: EventDef[] = [
         } else {
           s.club.organization = clamp(s.club.organization + 2);
           s.multaConSeis = s.seasonNumber;
+          s.multaConSeisDesde = s.week + 1;
           partes.push(`Desde la fecha que viene, planilla con seis es multa ($${BALANCE.economy.multaConSeis}).${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
         }
       }
