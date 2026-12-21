@@ -7,10 +7,10 @@ import { hireCoach } from '../src/game/coach';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
 import { Rng } from '../src/game/rng';
-import { condicionCumplida, SPONSORS } from '../src/game/sponsors';
+import { condicionCumplida, loQuePideParaRenovar, renovacionAlAlcance, SPONSORS } from '../src/game/sponsors';
 import { createNewGame } from '../src/game/week';
 import type { GameState, SponsorContract } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Busca sponsor hasta conseguirlo (el azar dice que sí en alguna semana). */
 function conSponsor(seed: number): GameState {
@@ -645,5 +645,29 @@ describe('la multa por la planilla con seis (dic 2026)', () => {
     sano.injuryWeeks = 0;
     expect(presentesEnLaPlanilla(s)).toBe(7);
     expect(multaConSeisDeLaFecha(s)).toBe(0);
+  });
+});
+
+describe('el sponsor que ya no llega a renovar lo dice (dic 2026, Carrera T2 por la interfaz)', () => {
+  const gimnasio: SponsorContract = { id: 'gimnasio', name: 'El gimnasio de la avenida', weekly: 60, weeksLeft: 1, weeksTotal: 6, condicion: 'ganar', meta: 3, progreso: 0, renovaciones: 0 };
+
+  it('con 1 semana y 0 de 3 ganados ya no llega; con 3 semanas y 0, todavía sí', () => {
+    expect(renovacionAlAlcance(gimnasio)).toBe(false);
+    expect(loQuePideParaRenovar(gimnasio)).toMatch(/^ya no llega a renovar: pedía ganar 3 de los 6/);
+    expect(renovacionAlAlcance({ ...gimnasio, weeksLeft: 3 })).toBe(true);
+    expect(loQuePideParaRenovar({ ...gimnasio, weeksLeft: 3 })).toMatch(/^para renovar pide ganar 3 de los 6/);
+    // Las otras condiciones se miran al final: siempre están al alcance.
+    expect(renovacionAlAlcance({ ...gimnasio, condicion: 'publico', meta: 55 })).toBe(true);
+  });
+
+  it('la noticia del verano no le pide al que sigue lo que ya no puede cumplir', () => {
+    const fin = structuredClone(jugarTemporada(partidaNueva(21)));
+    expect(fin.phase).toBe('seasonEnd');
+    fin.sponsor = gimnasio;
+    fin.sponsorWeeks = 1;
+    const verano = paso(fin, { type: 'NEW_SEASON' });
+    const n = verano.news.find((x) => x.text.startsWith('El gimnasio de la avenida sigue con el club'))!;
+    expect(n.text).toMatch(/Ya no llega a renovar: pedía ganar 3 de los 6 partidos del contrato \(van 0\)\./);
+    expect(n.text).not.toMatch(/Para renovar pide/);
   });
 });

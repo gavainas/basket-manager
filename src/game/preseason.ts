@@ -35,7 +35,7 @@ import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
 import { marcarSalida } from './timeline';
-import { condicionTexto } from './sponsors';
+import { loQuePideParaRenovar } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
@@ -853,7 +853,7 @@ export function startPreseason(state: GameState): GameState {
   const sponsorNews = sponsor
     ? [{
         week: 0,
-        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. Para renovar pide ${condicionTexto(sponsor)}.`,
+        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. ${loQuePideParaRenovar(sponsor).replace(/^./, (c) => c.toUpperCase())}.`,
         tone: 'good' as NewsTone,
       }]
     : !state.sponsor && state.sponsorWeeks > 0
