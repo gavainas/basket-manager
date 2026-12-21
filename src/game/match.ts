@@ -11,6 +11,7 @@ import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
+import { momentById } from './moments';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
@@ -2793,8 +2794,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   }
 
   // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
-  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026). Del
+  // momento de la semana, sólo si faltar fue elegir otra cosa: no el paro, el
+  // temporal ni el parcial (dic 2026).
+  const momentoPorGusto = !!momentById(s.weekMoment?.id)?.porGusto;
+  const absentOnes = s.callUp.filter(
+    (c) => c.status === 'ausente' && (c.reasonId === 'vago' || (c.reasonId === 'momento' && momentoPorGusto))
+  );
   const lockerRoom = lockerRoomNotes(
     s,
     {
