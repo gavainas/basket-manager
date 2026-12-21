@@ -189,6 +189,18 @@ describe('"Ganar al menos N partidos" también viene flojo (dic 2026)', () => {
     expect(objectiveStatus(con(s, 3, 2), tres, false)).toBe('cumplido');
   });
 
+  it('una meta de 5 o más en 9 fechas no nace en riesgo con 0-0 (revisión del 20/12)', () => {
+    const s = partidaNueva(3);
+    for (const target of [5, 6, 7, 8]) {
+      const meta = { id: 'wins', label: `Ganar al menos ${target} partidos`, target };
+      expect(objectiveStatus(con(s, 0, 0), meta, false)).toBe('en_curso');
+    }
+    const cinco = { id: 'wins', label: 'Ganar al menos 5 partidos', target: 5 };
+    // Al ritmo de la meta (2-1: faltan 3 en 6) sigue en curso; atrasado, no.
+    expect(objectiveStatus(con(s, 2, 1), cinco, false)).toBe('en_curso');
+    expect(objectiveStatus(con(s, 1, 4), cinco, false)).toBe('en_riesgo');
+  });
+
   it('la visita de la fecha 5 lo nombra entre los que vienen flojos', () => {
     const s = con(partidaNueva(3), 0, 5);
     s.objectives = [tres];
