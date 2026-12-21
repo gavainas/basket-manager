@@ -25,10 +25,8 @@ import { EscudoPropio } from './ui/Crest';
 import { activePlayers, clubRecord } from './game/match';
 import { cuotaAlDia } from './game/economy';
 import { NavigateTabContext, type AppFocus, type AppTab } from './ui/nav';
-import { SeasonEndScreen } from './ui/SeasonEndScreen';
 import { HistoryView } from './ui/HistoryView';
-import { PreseasonView } from './ui/PreseasonView';
-import { PreseasonEndScreen } from './ui/PreseasonEndScreen';
+import { Diferida, precargarPantallas, PreseasonEndScreen, PreseasonView, SeasonEndScreen } from './ui/diferidas';
 import { formatMoney, weekLabel } from './ui/helpers';
 import { ConfirmDialog, type ConfirmRequest } from './ui/ConfirmDialog';
 import { OpcionesModal } from './ui/OpcionesModal';
@@ -217,6 +215,13 @@ export default function App() {
   // Guardado automático. Si para guardar hubo que soltar el respaldo (storage
   // lleno), se avisa una vez: ya no hay a qué volver desde "Gestionar partida".
   const [respaldoSoltado, setRespaldoSoltado] = useState(false);
+
+  // Las pantallas diferidas (pretemporada, cierres, partido, fundación) se
+  // piden apenas hay algo en pantalla, para que ninguna transición espere.
+  useEffect(() => {
+    const t = window.setTimeout(precargarPantallas, 300);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (!state) return;
     const r = saveGame(state);
@@ -373,17 +378,29 @@ export default function App() {
   );
 
   if (state.phase === 'preseason') {
-    return withProviders(<PreseasonView state={state} dispatch={dispatch} />);
+    return withProviders(
+      <Diferida>
+        <PreseasonView state={state} dispatch={dispatch} />
+      </Diferida>
+    );
   }
 
   // El cierre de pretemporada, y también su fracaso: en el modo Carrera, no
   // juntar ocho termina la partida antes de la primera fecha.
   if (state.phase === 'preseasonEnd' || (state.phase === 'gameOver' && state.preseason?.summary)) {
-    return withProviders(<PreseasonEndScreen state={state} dispatch={dispatch} />);
+    return withProviders(
+      <Diferida>
+        <PreseasonEndScreen state={state} dispatch={dispatch} />
+      </Diferida>
+    );
   }
 
   if (state.phase === 'seasonEnd' || state.phase === 'gameOver') {
-    return withProviders(<SeasonEndScreen state={state} dispatch={dispatch} />);
+    return withProviders(
+      <Diferida>
+        <SeasonEndScreen state={state} dispatch={dispatch} />
+      </Diferida>
+    );
   }
 
   /* El récord cuenta el partido de hoy apenas termina: la tabla se entera
