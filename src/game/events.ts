@@ -1830,8 +1830,8 @@ export const EVENTS: EventDef[] = [
     text: (s) =>
       `${PERSONAJES.tesoreraLarga}, trae la idea a la sede con el cuaderno abierto: una cena show en el club, la parrilla de la cantina, el hijo de Don Aldo cantando tangos y la tarjeta a $${CENA.precio}. "Se junta plata y se junta gente", dice, y mira la caja: ${pesos(s.club.money)}. Alguien tiene que llevarla.`,
     options: (s, ev) => [
-      { label: 'Llevarla vos: la parrilla, las tarjetas, el sonido', hint: `$${CENA.gasto} de la caja ahora; el club te ve en todo y se ordena` },
-      { label: `Que la organice ${byId(s, ev.playerId).name}`, hint: `$${CENA.gasto} de la caja ahora; el grupo se prende, y si la noche sale mal es su papelón` },
+      { label: 'Llevarla vos: la parrilla, las tarjetas, el sonido', hint: `$${CENA.gasto} de la caja ahora; el club te ve en todo y se ordena`, cost: CENA.gasto },
+      { label: `Que la organice ${byId(s, ev.playerId).name}`, hint: `$${CENA.gasto} de la caja ahora; el grupo se prende, y si la noche sale mal es su papelón`, cost: CENA.gasto },
       { label: 'Ahora no: el club no está para fiestas', hint: `Sin gasto y sin cena; ${PERSONAJES.tesorera} guarda el cuaderno` },
     ],
     resolve: (s, ev, opt) => {
@@ -1840,8 +1840,12 @@ export const EVENTS: EventDef[] = [
         logClubEvent(s, 'hito', `${PERSONAJES.tesoreraLarga}, propuso una cena show y el club la dejó pasar.`);
         return `${PERSONAJES.tesorera} cerró el cuaderno sin decir nada. "Cuando quieran", dijo, y en el barrio alguno comentó que el club anda con la persiana medio baja.`;
       }
-      s.club.money -= CENA.gasto;
-      s.ledger.push({ week: s.week, concept: 'Cena show: parrilla, sonido y tarjetas', amount: -CENA.gasto });
+      // Sin los $50 de la parrilla no hay cena (revisión del 20/12: los
+      // restaba igual y la caja podía quedar en rojo por una fiesta).
+      if (!pagar(s, CENA.gasto, 'Cena show: parrilla, sonido y tarjetas')) {
+        logClubEvent(s, 'hito', `${PERSONAJES.tesoreraLarga}, propuso una cena show y no hubo plata para arrancarla.`);
+        return `Para arrancar hacían falta $${CENA.gasto} y ${conLaCaja(s)} no hubo parrilla ni tarjetas. ${PERSONAJES.tesorera} guardó el cuaderno: "La hacemos cuando haya con qué empezar".`;
+      }
       const org = byId(s, ev.playerId);
       if (opt === 0) {
         s.club.organization = clamp(s.club.organization + 3);
@@ -2977,9 +2981,12 @@ export const EVENTS: EventDef[] = [
           s.club.organization = clamp(s.club.organization + 2);
           return `Mandaste una carta de dos carillas con el horario del árbitro como prueba. ${SECRETARIO_LIGA} dejó la multa sin efecto "por esta vez".`;
         }
-        s.club.money -= 20;
-        s.ledger.push({ week: s.week, concept: 'Multa de la liga: planilla fuera de hora', amount: -20 });
         s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+        if (!pagar(s, 20, 'Multa de la liga: planilla fuera de hora')) {
+          // Rechazada y sin caja: queda impaga, como la del que no paga.
+          chain(s, 2, { defId: 'multa_duplicada' });
+          return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. ${mayus(conLaCaja(s))} no llegaste a los $20: ${SECRETARIO_LIGA} la dejó anotada y va a volver a escribir.`;
+        }
         return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. Pagaste los $20 y un poco de cartel.`;
       }
       s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
@@ -2996,17 +3003,24 @@ export const EVENTS: EventDef[] = [
     text: () => `Segundo mail de ${SECRETARIO_LIGA}, en mayúsculas en el asunto: la multa impaga se duplicó a $40. "Sin más avisos", y abajo el número de cuenta de la liga.`,
     options: () => [
       { label: 'Pagar los $40 ahora', hint: 'Se termina acá', cost: 40 },
-      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan, con recargo, y la liga se acuerda' },
+      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan con $20 de recargo ($60), y la liga se acuerda', cost: 60 },
     ],
     resolve: (s, _ev, opt) => {
+      // Sin caja no se cobra a medias (revisión del 20/12: las dos opciones
+      // restaban aunque hubiera $0): la liga anota al club entre los
+      // deudores y el cartel lo paga.
+      const sinCaja = (monto: number): string => {
+        s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
+        s.club.organization = clamp(s.club.organization - 1);
+        logClubEvent(s, 'hito', 'La liga anotó al club entre los deudores de multas.');
+        return `${mayus(conLaCaja(s))} no llegaban los $${monto}. ${SECRETARIO_LIGA} anotó al club en la lista de deudores que lee en cada reunión de delegados, con el nombre primero.`;
+      };
       if (opt === 0) {
-        s.club.money -= 40;
-        s.ledger.push({ week: s.week, concept: 'Multa duplicada de la liga', amount: -40 });
+        if (!pagar(s, 40, 'Multa duplicada de la liga')) return sinCaja(40);
         s.club.organization = clamp(s.club.organization + 1);
         return `Pagaste los $40 con la cara que se paga una multa duplicada. ${SECRETARIO_LIGA} contestó "recibido", esta vez con punto.`;
       }
-      s.club.money -= 60;
-      s.ledger.push({ week: s.week, concept: 'Multa de la liga descontada con recargo', amount: -60 });
+      if (!pagar(s, 60, 'Multa de la liga descontada con recargo')) return sinCaja(60);
       s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
       return `La liga lo descontó de la ficha con $20 de recargo: $60. ${SECRETARIO_LIGA} lo anunció en el grupo de delegados, con nombre del club.`;
     },
