@@ -32,7 +32,7 @@ const BACKUP_KEY = `${KEY}-backup`;
  * lugar (el jugador tiene que enterarse: ya no puede volver atrás); o no se
  * pudo (storage bloqueado o lleno).
  */
-export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo';
+export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo' | 'falloSinRespaldo';
 
 export function saveGame(state: GameState): SaveOutcome {
   const texto = JSON.stringify(state);
@@ -43,16 +43,20 @@ export function saveGame(state: GameState): SaveOutcome {
     // Sin espacio: la partida en curso vale más que el respaldo. Si había uno,
     // se suelta y se prueba otra vez.
   }
+  let soltado = false;
   try {
     if (localStorage.getItem(BACKUP_KEY) === null) return 'fallo';
     localStorage.removeItem(BACKUP_KEY);
+    soltado = true;
     localStorage.setItem(KEY, texto);
     // Dic 2026: antes se soltaba en silencio, y "Gestionar partida" dejaba de
     // ofrecer el respaldo sin que nadie supiera por qué.
     return 'sinRespaldo';
   } catch {
-    // Storage bloqueado o lleno igual: el juego sigue sin guardar.
-    return 'fallo';
+    // Storage bloqueado o lleno igual: el juego sigue sin guardar. Si el
+    // respaldo ya se soltó, también hay que decirlo (revisión del 20/12:
+    // devolvía 'fallo' y el aviso de "Sin respaldo" no salía).
+    return soltado ? 'falloSinRespaldo' : 'fallo';
   }
 }
 

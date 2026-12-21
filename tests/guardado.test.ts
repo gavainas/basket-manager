@@ -264,6 +264,35 @@ describe('guardar y cargar', () => {
     }
   });
 
+  it('si suelta el respaldo y aun así no entra, lo dice (revisión del 20/12)', () => {
+    const a = createNewGame(1);
+    saveGame(a);
+    backupSave('nueva');
+    expect(backupInfo()).not.toBeNull();
+    const original = fakeStorage.setItem;
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      expect(saveGame(createNewGame(2))).toBe('falloSinRespaldo');
+      expect(backupInfo()).toBeNull();
+      expect(loadGame()).toEqual(a);
+    } finally {
+      fakeStorage.setItem = original;
+    }
+    // Sin respaldo de entrada, el fallo es un fallo a secas.
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      expect(saveGame(createNewGame(3))).toBe('fallo');
+    } finally {
+      fakeStorage.setItem = original;
+    }
+  });
+
   it('importar con el storage lleno no suelta el respaldo: falla y deja todo como estaba', () => {
     const a = createNewGame(1);
     saveGame(a);

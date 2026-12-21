@@ -220,8 +220,8 @@ export default function App() {
   useEffect(() => {
     if (!state) return;
     const r = saveGame(state);
-    setSaveFailed(r === 'fallo');
-    if (r === 'sinRespaldo') setRespaldoSoltado(true);
+    setSaveFailed(r === 'fallo' || r === 'falloSinRespaldo');
+    if (r === 'sinRespaldo' || r === 'falloSinRespaldo') setRespaldoSoltado(true);
   }, [state]);
 
   // Al cambiar de fase, llevar al usuario a la pantalla correcta.
@@ -506,7 +506,18 @@ export default function App() {
           </nav>
 
           <div className="spacer" />
-          {saveFailed && <span className="chip bad">⚠ No se pudo guardar</span>}
+          {saveFailed && (
+            <span
+              className="chip bad"
+              title={
+                respaldoSoltado
+                  ? 'El navegador se quedó sin lugar: se descartó el respaldo de «Gestionar partida» para hacer espacio y aun así no se pudo guardar. Bajá la partida a un archivo desde el menú.'
+                  : undefined
+              }
+            >
+              ⚠ No se pudo guardar{respaldoSoltado ? ' (y sin respaldo)' : ''}
+            </span>
+          )}
           {respaldoSoltado && !saveFailed && (
             <button
               className="chip warn"
