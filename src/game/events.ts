@@ -73,10 +73,16 @@ function figuras(s: GameState): Player[] {
  * haber llegado nunca en la historia). Su propia historia arranca en la semana
  * de hoy: la de `createRecruit` decía "Pretemporada" de uno que llegó en la 3.
  */
-function anotarLlegada(s: GameState, p: Player, textoDelClub: string): void {
+function anotarLlegada(s: GameState, p: Player, textoDelClub: string, textoDelJugador?: string): void {
   const week = Math.min(s.week, s.seasonLength);
   logClubEvent(s, 'llegada', textoDelClub);
-  p.timeline = p.timeline.map((e) => (e.kind === 'llegada' && e.week === 0 && e.season === s.seasonNumber ? { ...e, week } : e));
+  // Y su ficha dice cómo llegó (revisión del 20/12: cuatro reclutas de mitad
+  // de temporada quedaban con el "Se sumó al club." genérico de createRecruit).
+  p.timeline = p.timeline.map((e) =>
+    e.kind === 'llegada' && e.season === s.seasonNumber && (e.week === 0 || e.text === 'Se sumó al club.')
+      ? { ...e, week, ...(textoDelJugador ? { text: textoDelJugador } : {}) }
+      : e
+  );
 }
 
 function byId(s: GameState, id: string | undefined): Player {
@@ -539,7 +545,7 @@ export const EVENTS: EventDef[] = [
       if (opt === 0) {
         friend.joinedSeason = s.seasonNumber;
         s.players.push(friend);
-        anotarLlegada(s, friend, `Se sumó ${friend.name} (${friend.position}) tras probarse, invitado por ${tc.inviterName}.`);
+        anotarLlegada(s, friend, `Se sumó ${friend.name} (${friend.position}) tras probarse, invitado por ${tc.inviterName}.`, `Llegó a mitad de temporada: se probó una semana, invitado por su amigo ${tc.inviterName}, y quedó.`);
         if (inviter) inviter.motivation = clamp(inviter.motivation + 5);
         const protas = actives(s).filter((p) => p.personality === 'protagonista' && p.id !== friend.id);
         for (const p of protas) p.motivation = clamp(p.motivation - 2);
@@ -990,7 +996,7 @@ export const EVENTS: EventDef[] = [
         kid.description = 'El sobrino del vecino. Le falta juego, pero corre todo y no falta nunca.';
         kid.commitment = rng.int(75, 95);
         s.players.push(kid);
-        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el sobrino de un vecino del barrio.`);
+        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el sobrino de un vecino del barrio.`, 'Llegó a mitad de temporada: es el sobrino de un vecino del barrio, y el club le dio una oportunidad.');
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
         s.news.unshift({ week: s.week, text: `Se sumó ${kid.name}, el sobrino del vecino. Puro entusiasmo.`, tone: 'good' });
@@ -1996,7 +2002,7 @@ export const EVENTS: EventDef[] = [
         const tryout = createRecruit(rng, { minTechnique: 55, maxTechnique: 78, season: s.seasonNumber, taken: nombresEnUso(s) });
         tryout.description = 'A prueba en el club. Todavía se está ganando un lugar.';
         s.players.push(tryout);
-        anotarLlegada(s, tryout, `Llegó ${tryout.name} (${tryout.position}) a prueba por unas semanas.`);
+        anotarLlegada(s, tryout, `Llegó ${tryout.name} (${tryout.position}) a prueba por unas semanas.`, 'Llegó a mitad de temporada, a prueba por unas semanas.');
         s.news.unshift({ week: s.week, text: `${tryout.name} se suma a prueba por unas semanas.`, tone: 'neutral' });
         chain(s, 3, { defId: 'prueba_veredicto', playerId: tryout.id });
         return `${tryout.name} entrena a prueba. En unas semanas vas a tener que decidir si se queda.`;
@@ -2821,7 +2827,7 @@ export const EVENTS: EventDef[] = [
         kid.description = `El hijo del dueño ${deSponsor(sp.name)}. Juega más o menos, como dijo el padre, y nunca falta.`;
         kid.commitment = rng.int(70, 90);
         s.players.push(kid);
-        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el hijo del dueño ${deSponsor(sp.name)}.`);
+        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el hijo del dueño ${deSponsor(sp.name)}.`, `Llegó a mitad de temporada: es el hijo del dueño ${deSponsor(sp.name)}, y entrena con el grupo.`);
         const antes = sp.weekly;
         sp.weekly = Math.min(BALANCE.economy.sponsorMaxWeekly, sp.weekly + 15);
         for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== kid.id)) p.motivation = clamp(p.motivation - 2);

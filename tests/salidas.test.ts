@@ -10,7 +10,9 @@ import { PlayerProfile } from '../src/ui/PlayerProfile';
 import { createPreseasonNewGame } from '../src/game/preseason';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
-import { jugarFecha, paso } from './jugar';
+import { jugarFecha, partidaNueva, paso } from './jugar';
+import { getEvent } from '../src/game/events';
+import { Rng } from '../src/game/rng';
 
 /*
  * Las salidas se cuentan igual en todo el juego (dic 2026). El Plantel listaba
@@ -223,5 +225,41 @@ describe('las salidas en una partida guardada antes de la marca (dic 2026)', () 
     const t = renderToStaticMarkup(createElement(PlayerProfile, { state: s, playerId: ido.id, onClose: () => {} })).replace(/<[^>]+>/g, '');
     expect(t).toContain('Se fue del club');
     expect(t).toContain(`Llegó en la temporada ${ido.joinedSeason}`);
+  });
+});
+
+describe('los reclutas de mitad de temporada dicen cómo llegaron (revisión del 20/12)', () => {
+  /** Resuelve un evento a mano y devuelve al que se sumó. */
+  function llegado(s: GameState, defId: string, ev: Record<string, unknown>, opt: number): { s: GameState; nuevo: GameState['players'][number] } {
+    const antes = new Set(s.players.map((p) => p.id));
+    const t = structuredClone(s);
+    getEvent(defId).resolve(t, { defId, ...ev }, opt, new Rng(3));
+    return { s: t, nuevo: t.players.find((p) => !antes.has(p.id))! };
+  }
+
+  it('el sobrino, el que viene a prueba, el amigo que se probó y el hijo del sponsor', () => {
+    let base = jugarFecha(jugarFecha(partidaNueva(5)));
+    base = structuredClone(base);
+    const casos: { s: GameState; nuevo: GameState['players'][number] }[] = [];
+    casos.push(llegado(base, 'sobrino_socio', {}, 0));
+    casos.push(llegado(base, 'prueba_jugador', {}, 0));
+    // El amigo: primero se prueba, después se suma.
+    const invita = base.players.find((p) => !p.leftClub)!;
+    const conPrueba = structuredClone(base);
+    getEvent('amigo_talentoso').resolve(conPrueba, { defId: 'amigo_talentoso', playerId: invita.id }, 0, new Rng(3));
+    conPrueba.trialCandidate!.practiceRating = 70;
+    casos.push(llegado(conPrueba, 'prueba_amigo', {}, 0));
+    // El hijo del sponsor: hace falta un sponsor.
+    const conSponsor = structuredClone(base);
+    conSponsor.sponsor = { id: 'x', name: 'Panadería La Espiga', weekly: 40, weeksLeft: 6, condicion: 'ninguna' } as unknown as GameState['sponsor'];
+    casos.push(llegado(conSponsor, 'sponsor_hijo', {}, 0));
+    for (const { s, nuevo } of casos) {
+      expect(nuevo, 'se sumó alguien').toBeDefined();
+      const llegada = nuevo.timeline.filter((e) => e.kind === 'llegada');
+      expect(llegada).toHaveLength(1);
+      expect(llegada[0].week).toBe(s.week);
+      expect(llegada[0].text).not.toBe('Se sumó al club.');
+      expect(llegada[0].text).toMatch(/^Llegó a mitad de temporada/);
+    }
   });
 });
