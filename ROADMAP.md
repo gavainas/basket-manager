@@ -65,8 +65,10 @@ El domingo 27 es la revisión semanal (no es tarea nocturna).
 
 **Hecho el lunes 21 en el PR #66** (sin integrar todavía): las tareas del martes, el miércoles
 (P1-13 quedó en 803 kB, no llega a 500 sin partir el motor: medición en
-[`design/BUNDLE.md`](design/BUNDLE.md)) y el jueves (`npm run sim:eventos`). La tarea nocturna
-que siga apila sobre la rama del #66 y toma la del viernes.
+[`design/BUNDLE.md`](design/BUNDLE.md)), el jueves (`npm run sim:eventos`) y la segunda opción
+del viernes (la Carrera de la T1 a la T3 por la interfaz: dos contradicciones arregladas). La
+tarea nocturna que siga apila sobre la rama del #66; sin respuestas de Gabi, sigue con una pasada
+de coherencia de la Carrera desde la T3 (mercado de la T3, ascenso o descenso, otra liga).
 
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
