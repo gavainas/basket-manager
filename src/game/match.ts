@@ -2726,7 +2726,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     extraReasons.push({ weight: 9, text: 'La zona les regaló tiros abiertos a sus tiradores toda la noche.', sign: 'contra' });
   if (rival.style === 'corredores' && endFresh < 35)
     extraReasons.push({ weight: 9, text: 'Su ritmo de contraataque castigó nuestras piernas gastadas.', sign: 'contra' });
-  if (subsMade >= 3 && endFresh > 55)
+  // No si alguno jugó los 40: el mismo informe dice "jugó todo el partido:
+  // terminó fundido" (dic 2026, dos veces en una Partida directa por la interfaz).
+  const alguienJugoTodo = played.some((x) => x.mins >= totalMinutes);
+  if (subsMade >= 3 && endFresh > 55 && !alguienJugoTodo)
     extraReasons.push({ weight: 7, text: 'Los cambios mantuvieron piernas frescas hasta el final.', sign: 'pro' });
   if (subsMade === 0 && endFresh < 35)
     extraReasons.push({ weight: 8, text: 'Sin tocar el banco, el quinteto llegó fundido al cierre.', sign: 'contra' });

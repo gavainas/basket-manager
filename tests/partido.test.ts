@@ -380,6 +380,22 @@ describe('"de punta a punta" es de punta a punta (dic 2026)', () => {
   });
 });
 
+describe('las piernas frescas no conviven con el que jugó los 40 (dic 2026)', () => {
+  it('"Los cambios mantuvieron piernas frescas" no sale si el informe dice que alguno terminó fundido', () => {
+    let fundidos = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) {
+        const fundido = m.effects.some((e) => /jugó todo el partido|jugaron todo el partido/.test(e));
+        if (!fundido) continue;
+        fundidos++;
+        expect(m.reasons.join(' '), `semilla ${seed}`).not.toMatch(/piernas frescas hasta el final/);
+      }
+    }
+    expect(fundidos).toBeGreaterThan(0);
+  });
+});
+
 describe('la lesión del partido cuesta las fechas que dice (dic 2026)', () => {
   it('"1 semana de baja" en el partido es perderse la fecha que viene', () => {
     let s = hastaElPartido(4);
