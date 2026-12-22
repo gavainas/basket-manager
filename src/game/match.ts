@@ -368,9 +368,15 @@ function buildReasons(
         ? won
           ? 'Fue un partido parejo que se definió por detalles.'
           : 'Partido parejo que se escapó por detalles.'
-        : won
-          ? 'Sin una clave sola: el equipo fue más de punta a punta.'
-          : 'Sin una clave sola: el rival fue más de punta a punta.'
+        : // "De punta a punta" sólo si el que ganó no perdió ningún cuarto (dic
+          // 2026: salía en un 57-67 con el 1er cuarto ganado 17-15).
+          won
+          ? cuartos.some((q) => q.against > q.for)
+            ? 'Sin una clave sola: no todos los cuartos fueron nuestros, pero en el total fuimos más.'
+            : 'Sin una clave sola: el equipo fue más de punta a punta.'
+          : cuartos.some((q) => q.for > q.against)
+            ? 'Sin una clave sola: algún cuarto fue nuestro, pero en el total el rival fue más.'
+            : 'Sin una clave sola: el rival fue más de punta a punta.'
     );
   return top;
 }

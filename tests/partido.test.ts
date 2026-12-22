@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
-import { jugarFecha, jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 import { textoNota, tipoNota } from '../src/game/notas';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
@@ -313,6 +313,13 @@ describe('el informe dice lo que pasó (dic 2026)', () => {
       if (m.reasons.some((r) => /salió enchufado desde el arranque/.test(r))) {
         expect(q[0].for).toBeGreaterThanOrEqual(q[0].against);
       }
+      // "De punta a punta" sólo si el que ganó no perdió ningún cuarto (dic 2026).
+      if (m.reasons.some((r) => /de punta a punta/.test(r))) {
+        for (const c of q) {
+          if (m.won) expect(c.for).toBeGreaterThanOrEqual(c.against);
+          else expect(c.against).toBeGreaterThanOrEqual(c.for);
+        }
+      }
       const linea = m.effects.find((e) => e.startsWith('Motivación del plantel'));
       expect(linea).toMatch(/en promedio/);
       // Paliza: el resumen y la moral usan el mismo umbral.
@@ -348,6 +355,26 @@ describe('la remontada que no fue no es un momento clave (dic 2026)', () => {
           if (!ganoElDeAbajo) expect(enElInforme, `semilla ${seed}, cuarto ${i + 1} (${q.for}-${q.against}): ${n}`).toBe(false);
         }
       });
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
+
+describe('"de punta a punta" es de punta a punta (dic 2026)', () => {
+  it('la clave genérica no dice "de punta a punta" si el que perdió ganó algún cuarto', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) {
+        if (!m.reasons.some((r) => /^Sin una clave sola/.test(r))) continue;
+        vistas++;
+        if (m.reasons.some((r) => /de punta a punta/.test(r))) {
+          for (const c of m.quarters) {
+            if (m.won) expect(c.for, `semilla ${seed}`).toBeGreaterThanOrEqual(c.against);
+            else expect(c.against, `semilla ${seed}`).toBeGreaterThanOrEqual(c.for);
+          }
+        }
+      }
     }
     expect(vistas).toBeGreaterThan(0);
   });
