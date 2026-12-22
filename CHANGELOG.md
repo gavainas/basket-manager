@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Lo último del fiado no se cobra "por semana" (22/12/2026)**: con $23 pendientes del fiado de la inscripción, el Tablero decía "El club debe $23 del fiado de la inscripción: la liga descuenta $23 por semana mientras la caja llegue". Cuando lo que falta es menos que la cuota, ahora dice "Es lo último, y la liga lo descuenta esta semana si la caja llega". Sólo el texto del aviso. Visto en el navegador; test en `tests/economia.test.ts`.
+
 - **El asado cuenta a los invitados (22/12/2026)**: con "Reclutar un jugador" y "Organizar asado" la misma semana, la Convocatoria decía "Fueron 9 de 13" y "No fueron Silva, Viera y Lemos": 9 y 3 son 12. Las invitaciones salen antes de que llegue el recluta, pero el total contaba el plantel de después. Ahora el total son los invitados (los que fueron y los que no): "Fueron 9 de 12". No cambia el asado ni el objetivo de los asados. Visto en el navegador; test en `tests/economia.test.ts` (falla con el código anterior).
 
 - **Becar al que debe cuotas dice que se le perdonan (22/12/2026)**: "Becar a un jugador importante" proponía "Sería para \"Tato\" Fernández", que debía tres semanas, y el resultado decía "queda becado: no paga más cuota". El motor ya le borraba la deuda al becarlo, pero ninguna de las dos pantallas lo decía (y Finanzas dejaba de mostrarlo como deudor sin explicación). Ahora: "Sería para \"Tato\" Fernández (debe 3 semanas: se le perdonan)" y "…no paga más cuota y se le perdonan las 3 semanas que debía". Sin cambio de reglas. Visto en el navegador; test en `tests/economia.test.ts`.

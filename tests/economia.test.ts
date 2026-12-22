@@ -731,3 +731,17 @@ describe('el asado cuenta a los invitados, no al que se sumó esa semana (dic 20
     expect(vistas).toBeGreaterThan(0);
   });
 });
+
+describe('lo último del fiado no se cobra "por semana" (dic 2026)', () => {
+  it('con $23 pendientes el Tablero dice que es lo último; con $103, la cuota semanal', () => {
+    const s = partidaNueva(5);
+    const conDeuda = (remaining: number): GameState => ({
+      ...s,
+      inscriptionDebt: { total: 263, leagueName: 'Liga Universitaria', remaining, missedWeeks: 0, sanctioned: false, sanctionPending: false },
+    });
+    const aviso = (st: GameState) => watchItems(st).find((w) => /del fiado de la inscripción/.test(w.text))!.text;
+    expect(aviso(conDeuda(23))).toContain('es lo último');
+    expect(aviso(conDeuda(23))).not.toMatch(/por semana/);
+    expect(aviso(conDeuda(103))).toContain(`descuenta $${BALANCE.economy.debtInstallment} por semana`);
+  });
+});
