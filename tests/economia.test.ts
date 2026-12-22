@@ -580,6 +580,21 @@ describe('becar al que ya tiene media beca (dic 2026)', () => {
   });
 });
 
+describe('becar al que debe cuotas dice que se le perdonan (dic 2026)', () => {
+  it('"Sería para Tato (debe 3 semanas: se le perdonan)", y el resultado lo repite', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'pendiente';
+    star.weeksUnpaid = 3;
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name} (debe 3 semanas: se le perdonan)`);
+    const texto = accion.apply(s, new Rng(1));
+    expect(star.weeksUnpaid).toBe(0);
+    expect(texto).toContain('no paga más cuota y se le perdonan las 3 semanas que debía, y está');
+  });
+});
+
 /**
  * La asamblea de delegados decía "Desde la fecha que viene, planilla con seis
  * es multa" y nunca se cobraba nada (dic 2026).
