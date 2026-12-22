@@ -93,3 +93,29 @@ export function apellidoEnEquipo(
 export function pesos(n: number): string {
   return n < 0 ? `−$${(-n).toLocaleString('es-AR')}` : `$${n.toLocaleString('es-AR')}`;
 }
+
+/**
+ * El nombre de una cancha dentro de una frase, con su artículo (dic 2026):
+ * "Después del partido en Quincho techado de Los Cardales", "Jugar en La
+ * plaza de la Unión", "nos quedamos sin Cancha del fondo". Las que empiezan
+ * con una palabra común (cancha, quincho, galpón, plaza, salón, sede) la
+ * llevan en minúscula; las institucionales (Gimnasio Ferro, Complejo
+ * Halcones) conservan la mayúscula. Con `de`, la contracción: "del Gimnasio
+ * Ferro", "de la cancha del fondo".
+ */
+export function canchaEnFrase(nombre: string, prep: '' | 'de' = ''): string {
+  const m = nombre.match(/^(El|La|Los|Las) (.*)$/);
+  let articulo: string;
+  let resto: string;
+  if (m) {
+    articulo = m[1].toLowerCase();
+    resto = m[2];
+  } else {
+    const [primera] = nombre.split(' ');
+    const femenina = /^(Cancha|Plaza|Sede)$/.test(primera);
+    articulo = femenina ? 'la' : 'el';
+    resto = /^(Cancha|Quincho|Galpón|Plaza|Salón|Sede)$/.test(primera) ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre;
+  }
+  if (prep === 'de') return articulo === 'el' ? `del ${resto}` : `de ${articulo} ${resto}`;
+  return `${articulo} ${resto}`;
+}

@@ -11,7 +11,7 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { apodoOApellido, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
+import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -2342,7 +2342,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2403,7 +2403,7 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `En ${r.lore?.cancha ?? 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
+      return `En ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
     },
     options: () => [
       { label: 'Prestar la cancha y abrir la cantina', hint: 'Entra plata del barrio; el club anda a las corridas' },
@@ -2584,7 +2584,7 @@ export const EVENTS: EventDef[] = [
       const m = s.lastMatch!;
       const team = teamByLegacyRival(s.world, m.rivalId);
       const lore = loreOf(m.rivalName);
-      return `Después del partido en ${lore?.cancha ?? 'la cancha de ellos'}, ${team?.delegate ?? 'el delegado de ellos'} abrió la cantina: "Quédense, muchachos, que hay chorizos". Medio plantel ya está sentado y el otro medio mira el reloj.`;
+      return `Después del partido en ${lore?.cancha ? canchaEnFrase(lore.cancha) : 'la cancha de ellos'}, ${team?.delegate ?? 'el delegado de ellos'} abrió la cantina: "Quédense, muchachos, que hay chorizos". Medio plantel ya está sentado y el otro medio mira el reloj.`;
     },
     options: () => [
       { label: 'Quedarse: el club paga una ronda ($25)', hint: 'Junta al grupo, y en la cantina se escuchan cosas', cost: 25 },
@@ -2913,13 +2913,13 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${r.lore.cancha}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
+      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
       const brava = r.lore?.rasgos.includes('tribuna_brava');
       return [
-        { label: `Jugar en ${r.lore?.cancha ?? 'la cancha de ellos'}`, hint: brava ? `Tribuna brava: ${RASGOS.tribuna_brava.desc}` : 'De local en cancha ajena' },
+        { label: `Jugar en ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'la cancha de ellos'}`, hint: brava ? `Tribuna brava: ${RASGOS.tribuna_brava.desc}` : 'De local en cancha ajena' },
         { label: 'Alquilar otra cancha ($60)', hint: 'Se juega en terreno neutral', cost: 60 },
         { label: 'Jugar en la plaza de deportes del barrio', hint: 'Gratis y con vecinos; imagen de club chico' },
       ];
@@ -2936,7 +2936,7 @@ export const EVENTS: EventDef[] = [
           else if (brava) p.motivation = clamp(p.motivation - 2);
         }
         s.club.socialClimate = clamp(s.club.socialClimate - 2);
-        return `Se juega en ${r.lore?.cancha ?? 'la cancha de ellos'}${brava ? ', con su tribuna encima' : ''}. A los que les gusta el escenario les brillaron los ojos; al resto, no tanto.`;
+        return `Se juega en ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'la cancha de ellos'}${brava ? ', con su tribuna encima' : ''}. A los que les gusta el escenario les brillaron los ojos; al resto, no tanto.`;
       }
       if (opt === 1) {
         if (s.club.money < 60) {
