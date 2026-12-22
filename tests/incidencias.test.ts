@@ -267,3 +267,50 @@ describe('dos técnicas en el mismo partido son la expulsión (dic 2026)', () =>
     expect(s.live!.onCourt).not.toContain(id);
   });
 });
+
+describe('el panel de la incidencia dice quién dirige (dic 2026)', () => {
+  it('si las opciones nombran al juez, nombraAlJuez lo avisa; si no, no', async () => {
+    const { nombraAlJuez } = await import('../src/game/narrative');
+    const s = hastaElPartido(3);
+    const live = { ...s.live!, refName: 'Barreto' };
+    const con = {
+      ...live,
+      pendingIncident: {
+        kind: 'tecnica' as const,
+        text: 'Técnica para Viera por protestar.',
+        options: [
+          { label: 'Cambiarlo ya', hint: 'Seguro: se enfría en el banco.' },
+          { label: 'Usar la bronca', hint: 'Más intensidad este cuarto. Con Barreto es jugar con fuego.' },
+        ],
+      },
+    } as typeof live;
+    expect(nombraAlJuez(con)).toBe(true);
+    const sin = {
+      ...con,
+      pendingIncident: { ...con.pendingIncident!, options: [con.pendingIncident!.options[0]] },
+    } as typeof live;
+    expect(nombraAlJuez(sin)).toBe(false);
+    expect(nombraAlJuez({ ...live, pendingIncident: undefined } as typeof live)).toBe(false);
+  });
+
+  it('jugando, toda incidencia cuyas opciones nombran al juez prende el aviso', async () => {
+    const { nombraAlJuez } = await import('../src/game/narrative');
+    let vistas = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = hastaElPartido(seed);
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        const inc = s.live.pendingIncident;
+        if (inc) {
+          const juez = s.live.refName!;
+          if (inc.options.some((o) => o.hint.includes(juez))) {
+            vistas++;
+            expect(nombraAlJuez(s.live)).toBe(true);
+          }
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        } else s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});

@@ -45,6 +45,7 @@ import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
 import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
 import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
 import { claveNota, textoNota, tipoNota } from '../game/notas';
+import { nombraAlJuez } from '../game/narrative';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Cara } from './Busto';
@@ -1115,7 +1116,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
               quedaba debajo de la consola del DT (dic 2026). */}
           {live.pendingIncident && !reloj ? (
             <div key="incidencia" className="vivo-incidencia v1-planilla" role="alert" ref={incidenciaRef}>
-              <div className="v1-eyebrow vivo-incidencia-k"><Icon name="alerta" size={15} /> Incidencia en la cancha</div>
+              <div className="v1-eyebrow vivo-incidencia-k">
+                <Icon name="alerta" size={15} /> Incidencia en la cancha
+                {/* Si las opciones nombran al juez ("Con Barreto es jugar con
+                    fuego"), el panel dice quién es: la previa que lo presentó
+                    quedó tres cuartos atrás y se leía como un jugador (dic 2026). */}
+                {nombraAlJuez(live) && <> · Dirige {live.refName}</>}
+              </div>
               <p className="vivo-incidencia-txt">{live.pendingIncident.text}</p>
               <div className="vivo-opciones">
                 {live.pendingIncident.options.map((opt, i) => (
