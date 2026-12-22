@@ -1,7 +1,7 @@
 import type { GameState } from '../game/types';
 import { activePlayers } from '../game/match';
 import { cuotaAlDia, projectedWeekClose, weeklyEstimate } from '../game/economy';
-import { condicionTexto, sponsorEnFrase } from '../game/sponsors';
+import { condicionTexto, renovacionAlAlcance, sponsorEnFrase } from '../game/sponsors';
 import { comision } from '../game/comision';
 import { feeChipAlways, formatMoney, weekLabel, weekShort } from './helpers';
 import { PlayerLink } from './PlayerLink';
@@ -85,9 +85,16 @@ export function FinancesView({ state }: { state: GameState }) {
         </p>
         <p className="v1-frase fz-frase">
           {state.sponsor ? (
-            <span title={`${state.sponsor.name}: pide ${condicionTexto(state.sponsor)}. Si cumplís, renueva y sube el aporte.`}>
+            <span
+              title={
+                renovacionAlAlcance(state.sponsor)
+                  ? `${state.sponsor.name}: pide ${condicionTexto(state.sponsor)}. Si cumplís, renueva y sube el aporte.`
+                  : `${state.sponsor.name}: pedía ${condicionTexto(state.sponsor)}. Ya no se llega: cuando termine el contrato, se va.`
+              }
+            >
               El sponsor, <b>{sponsorEnFrase(state.sponsor.name)}</b>, pone <b className="good">{formatMoney(state.sponsor.weekly)}</b> por semana:
-              quedan {plural(state.sponsor.weeksLeft, 'semana', 'semanas')} y pide {condicionTexto(state.sponsor)}
+              quedan {plural(state.sponsor.weeksLeft, 'semana', 'semanas')} y{' '}
+              {renovacionAlAlcance(state.sponsor) ? `pide ${condicionTexto(state.sponsor)}` : `ya no llega a renovar: pedía ${condicionTexto(state.sponsor)}`}
               {state.sponsor.renovaciones > 0 ? ` (ya renovó ${state.sponsor.renovaciones === 1 ? 'una vez' : `${state.sponsor.renovaciones} veces`})` : ''}.
             </span>
           ) : state.sponsorWeeks > 0 ? (

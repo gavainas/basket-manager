@@ -1364,6 +1364,8 @@ export interface GameState {
    * no pasaba nada). Opcional: los saves viejos no la tienen.
    */
   multaConSeis?: number;
+  /** Desde qué fecha corre esa multa: la que sigue a la asamblea (sin él, desde el arranque). */
+  multaConSeisDesde?: number;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

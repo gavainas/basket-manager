@@ -282,6 +282,17 @@ export function resolveAsado(s: GameState, rng: Rng): AsadoReport {
 }
 
 /** Resumen corto para el log de acciones. */
+/**
+ * Cuántos estaban invitados: los que fueron más los que faltaron. Las
+ * invitaciones salen antes de las otras decisiones de la semana, así que el
+ * que se sumó con "Reclutar un jugador" esa misma semana no está: contar el
+ * plantel de después decía "Fueron 9 de 13" con 9 que fueron y 3 que no
+ * (dic 2026).
+ */
+export function invitadosDe(report: AsadoReport): number {
+  return report.attended.length + report.missed.length;
+}
+
 export function asadoSummary(report: AsadoReport, total: number): string {
   const n = report.attended.length;
   switch (report.tier) {

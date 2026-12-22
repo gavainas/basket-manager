@@ -103,8 +103,14 @@ const DEFS: ObjectiveDef[] = [
       // pedía explicaciones por la racha. Si hay que ganar más de la mitad de
       // las fechas que quedan de la fase regular, viene flojo (la copa puede
       // salvarlo, pero no está asegurada).
+      // El umbral es la mitad o el ritmo que la meta misma pide, lo que sea
+      // mayor (dic 2026): "Ganar al menos 5" en 9 fechas ya pide más de la
+      // mitad, y con la regla de la mitad sola nacía "en riesgo" con 0-0.
+      // Antes de jugar no puede venir flojo.
+      if (jugados === 0) return 'en_curso';
       const quedanDeLaFase = Math.max(0, s.seasonLength - jugados);
-      return t - ganados(s) > quedanDeLaFase / 2 ? 'en_riesgo' : 'en_curso';
+      const ritmo = Math.max(0.5, s.seasonLength > 0 ? t / s.seasonLength : 0.5);
+      return t - ganados(s) > quedanDeLaFase * ritmo ? 'en_riesgo' : 'en_curso';
     },
   },
   {

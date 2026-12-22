@@ -164,7 +164,12 @@ export function watchItems(state: GameState): WatchItem[] {
       items.push({
         kind: 'plata',
         cls: 'warn',
-        text: `El club debe $${debt.remaining} del fiado de la inscripción: la liga descuenta $${Math.min(BALANCE.economy.debtInstallment, debt.remaining)} por semana mientras la caja llegue.`,
+        // Con lo último que falta no es "por semana": decía "debe $23 … la liga
+        // descuenta $23 por semana" (dic 2026).
+        text:
+          debt.remaining <= BALANCE.economy.debtInstallment
+            ? `El club debe $${debt.remaining} del fiado de la inscripción: es lo último, y la liga lo descuenta esta semana si la caja llega.`
+            : `El club debe $${debt.remaining} del fiado de la inscripción: la liga descuenta $${BALANCE.economy.debtInstallment} por semana mientras la caja llegue.`,
         tile: 'gastos',
       });
     }

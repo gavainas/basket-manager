@@ -11,6 +11,7 @@ import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
 import { listaY } from './nombres';
+import { momentById } from './moments';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
@@ -64,6 +65,26 @@ export function matchAbsentIds(state: GameState): Set<string> {
 /** Disponible para el partido de la semana: sano, en el club y sin excusa. */
 export function availableForMatch(state: GameState, p: Player): boolean {
   return isSelectable(p) && !matchAbsentIds(state).has(p.id);
+}
+
+/** Los que figuran en la planilla de la fecha: sanos, en el club y sin excusa (llegar tarde cuenta). */
+export function presentesEnLaPlanilla(state: GameState): number {
+  const absent = matchAbsentIds(state);
+  return state.players.filter((p) => isSelectable(p) && !absent.has(p.id)).length;
+}
+
+/**
+ * La multa que votó la asamblea de delegados si la fecha se presenta con seis
+ * o cinco; 0 si no corre (dic 2026). Corre "desde la fecha que viene" a la
+ * asamblea, como dice el texto: antes se cobraba la misma semana en que se
+ * votaba. La usan el partido, la proyección de la caja y la Convocatoria,
+ * para que los tres cuenten igual (la Convocatoria contaba sólo confirmados).
+ */
+export function multaConSeisDeLaFecha(state: GameState): number {
+  if (state.multaConSeis !== state.seasonNumber) return 0;
+  if (state.week < (state.multaConSeisDesde ?? 0)) return 0;
+  const n = presentesEnLaPlanilla(state);
+  return n >= 5 && n <= 6 ? BALANCE.economy.multaConSeis : 0;
 }
 
 /** Ids que no pueden ARRANCAR el partido: los ausentes y los que avisaron que
@@ -169,6 +190,26 @@ export function fueraDelPartido(live: LiveMatchState, playerId: string): void {
  * silencio es mejor que el eco ("La pelota se mueve sola…" tres veces por
  * partido era la repetición más visible del juego).
  */
+/**
+ * Las notas de remontada: salen al arrancar el cuarto, cuando el que va abajo
+ * por diez o más sale a morder. Dicen la intención, no el resultado: el
+ * informe sólo las deja entre los momentos clave si ese cuarto lo ganó el que
+ * iba abajo (dic 2026: "Unión Vecinal achica el partido a pura garra" en un
+ * 4° cuarto que ganamos 20-17 y cerramos 15 arriba).
+ */
+const REMONTADA_NUESTRA = [
+  'Abajo en el marcador, el equipo salió con otra cara: a morder cada pelota.',
+  'La desventaja despertó al equipo: otra intensidad, otra defensa.',
+  'Nadie quiere irse con esta derrota: el equipo aprieta los dientes y va.',
+];
+function remontadaRival(rival: string): string[] {
+  return [
+    `${rival} no se entrega: salió a descontar con todo.`,
+    `${rival} achica el partido a pura garra: nada está sellado.`,
+    `Del otro banco piden una más: ${rival} sigue vivo.`,
+  ];
+}
+
 function freshLiveNote(live: LiveMatchState, pool: string[], rng: Rng): string | null {
   const used = (live.usedIncidents ??= []);
   const fresh = pool.filter((t) => !used.includes(t));
@@ -327,9 +368,15 @@ function buildReasons(
         ? won
           ? 'Fue un partido parejo que se definió por detalles.'
           : 'Partido parejo que se escapó por detalles.'
-        : won
-          ? 'Sin una clave sola: el equipo fue más de punta a punta.'
-          : 'Sin una clave sola: el rival fue más de punta a punta.'
+        : // "De punta a punta" sólo si el que ganó no perdió ningún cuarto (dic
+          // 2026: salía en un 57-67 con el 1er cuarto ganado 17-15).
+          won
+          ? cuartos.some((q) => q.against > q.for)
+            ? 'Sin una clave sola: no todos los cuartos fueron nuestros, pero en el total fuimos más.'
+            : 'Sin una clave sola: el equipo fue más de punta a punta.'
+          : cuartos.some((q) => q.for > q.against)
+            ? 'Sin una clave sola: algún cuarto fue nuestro, pero en el total el rival fue más.'
+            : 'Sin una clave sola: el rival fue más de punta a punta.'
     );
   return top;
 }
@@ -662,6 +709,11 @@ function simulateForfeit(s: GameState, rival: Rival, rng: Rng): GameState {
   return s;
 }
 
+/** Lo que la liga exige antes del partido cuando el fiado tiene la sanción encima. */
+function atrasadoDelFiado(debt: NonNullable<GameState['inscriptionDebt']>): number {
+  return Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
+}
+
 /**
  * La liga no habilitó al club por el fiado impago: los puntos se pierden en
  * la mesa. Es la consecuencia deportiva de la deuda — cae una sola vez por
@@ -689,7 +741,11 @@ function simulateDebtForfeit(
     mvpId: null,
     mvpName: null,
     summary: `La ${debt.leagueName} no habilitó al club por el fiado impago de la inscripción: los puntos se los llevó ${rival.name} sin jugar.`,
-    reasons: [`El club debía $${debt.remaining} del fiado y la liga cortó por lo sano.`],
+    // Con lo atrasado, que es lo que el Tablero pedía juntar ("juntá $240 antes
+    // del partido"); el total sólo decía "$280" y no cuadraba con el aviso (dic 2026).
+    reasons: [
+      `Había que juntar $${atrasadoDelFiado(debt)} de cuotas atrasadas del fiado ($${debt.remaining} en total) y la caja no llegaba: la liga cortó por lo sano.`,
+    ],
     lockerRoom: ['El plantel se enteró en la puerta del gimnasio: vinieron a jugar y los mandaron de vuelta. Nadie entendía nada.'],
     effects: ['Motivación general -7', 'Prestigio deportivo -4', 'Prestigio social -4'],
     box: [],
@@ -721,7 +777,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   // fecha), se paga sobre la hora; si no, los puntos se pierden en la mesa.
   const debt = s.inscriptionDebt;
   if (debt?.sanctionPending && s.week <= s.seasonLength) {
-    const overdue = Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
+    const overdue = atrasadoDelFiado(debt);
     if (s.club.money >= overdue) {
       s.club.money -= overdue;
       debt.remaining -= overdue;
@@ -748,8 +804,8 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   const starters = s.players.filter((p) => s.starters.includes(p.id) && isSelectable(p) && !noStart.has(p.id));
   if (starters.length === 0) return simulateForfeit(s, rival, rng);
   // La multa que votó la asamblea: planilla con seis o menos (dic 2026).
-  if (s.multaConSeis === s.seasonNumber && present.length <= 6) {
-    const multa = BALANCE.economy.multaConSeis;
+  const multa = multaConSeisDeLaFecha(s);
+  if (multa > 0) {
     const cuantos = present.length === 6 ? 'seis' : 'cinco';
     s.club.money -= multa;
     s.ledger.push({ week: s.week, concept: `Multa de la liga: planilla con ${cuantos}`, amount: -multa });
@@ -1722,11 +1778,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
       momentumPts = Math.min(M.comebackMaxPoints, -diff * M.comebackFactor);
       const n = freshLiveNote(
         live,
-        [
-          'Abajo en el marcador, el equipo salió con otra cara: a morder cada pelota.',
-          'La desventaja despertó al equipo: otra intensidad, otra defensa.',
-          'Nadie quiere irse con esta derrota: el equipo aprieta los dientes y va.',
-        ],
+        REMONTADA_NUESTRA,
         rng
       );
       if (n) notes.push(n);
@@ -1734,11 +1786,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
       momentumPts = -Math.min(M.comebackMaxPoints, diff * M.comebackFactor);
       const n = freshLiveNote(
         live,
-        [
-          `${rival.name} no se entrega: salió a descontar con todo.`,
-          `${rival.name} achica el partido a pura garra: nada está sellado.`,
-          `Del otro banco piden una más: ${rival.name} sigue vivo.`,
-        ],
+        remontadaRival(rival.name),
         rng
       );
       if (n) notes.push(n);
@@ -2687,7 +2735,10 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     extraReasons.push({ weight: 9, text: 'La zona les regaló tiros abiertos a sus tiradores toda la noche.', sign: 'contra' });
   if (rival.style === 'corredores' && endFresh < 35)
     extraReasons.push({ weight: 9, text: 'Su ritmo de contraataque castigó nuestras piernas gastadas.', sign: 'contra' });
-  if (subsMade >= 3 && endFresh > 55)
+  // No si alguno jugó los 40: el mismo informe dice "jugó todo el partido:
+  // terminó fundido" (dic 2026, dos veces en una Partida directa por la interfaz).
+  const alguienJugoTodo = played.some((x) => x.mins >= totalMinutes);
+  if (subsMade >= 3 && endFresh > 55 && !alguienJugoTodo)
     extraReasons.push({ weight: 7, text: 'Los cambios mantuvieron piernas frescas hasta el final.', sign: 'pro' });
   if (subsMade === 0 && endFresh < 35)
     extraReasons.push({ weight: 8, text: 'Sin tocar el banco, el quinteto llegó fundido al cierre.', sign: 'contra' });
@@ -2734,8 +2785,15 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const previa = new Set((live.previa ?? []).map(claveNota));
   const highlights = live.quarters.flatMap((q, i): Nota[] => {
     const etiqueta = q.overtime ? (i === 4 ? 'Suplementario' : `${i - 3}° suplementario`) : Q_NAMES[i];
+    // La remontada que no fue: el que iba abajo salió a morder, pero el cuarto
+    // no lo ganó. En el relato queda (fue lo que se vio al arrancar); entre los
+    // momentos clave, no.
+    const remontadaQueNoFue = (t: string) =>
+      (REMONTADA_NUESTRA.includes(t) && q.for <= q.against) ||
+      (remontadaRival(rival.name).includes(t) && q.against <= q.for);
     const notas = q.notes
       .filter((n) => !textoNota(n).startsWith('Dirige ') && !textoNota(n).startsWith('↺') && !sinPuesto(textoNota(n)))
+      .filter((n) => !remontadaQueNoFue(textoNota(n)))
       .filter((n) => !seenNotes.has(claveNota(n)) && (seenNotes.add(claveNota(n)), true))
       .map((n) => conTexto(n, `${i === 0 && previa.has(claveNota(n)) ? 'La previa' : etiqueta}: ${textoNota(n)}`));
     if (decisiva && decisiva.qIndex === i) {
@@ -2773,8 +2831,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   }
 
   // La chicana es para el que faltó por flojo ("se me complicó", el plan de la semana),
-  // no para el que estaba con gripe, de guardia o lesionado (nov 2026).
-  const absentOnes = s.callUp.filter((c) => c.status === 'ausente' && (c.reasonId === 'vago' || c.reasonId === 'momento'));
+  // no para el que estaba con gripe, de guardia o lesionado (nov 2026). Del
+  // momento de la semana, sólo si faltar fue elegir otra cosa: no el paro, el
+  // temporal ni el parcial (dic 2026).
+  const momentoPorGusto = !!momentById(s.weekMoment?.id)?.porGusto;
+  const absentOnes = s.callUp.filter(
+    (c) => c.status === 'ausente' && (c.reasonId === 'vago' || (c.reasonId === 'momento' && momentoPorGusto))
+  );
   const lockerRoom = lockerRoomNotes(
     s,
     {

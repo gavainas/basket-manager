@@ -409,6 +409,26 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     sana.club.money = 400;
     expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
   });
+
+  it('arrancando con $0, $31 al cierre no es "Salud financiera: Excelente" (Carrera T1, dic 2026)', () => {
+    // La T1 de la Carrera arranca con la caja en cero: $31 al cierre daba
+    // Excelente y "La caja está sana" al lado del aviso de que no llega a la ficha.
+    const cero: GameState = structuredClone(fin);
+    cero.playoffs = null;
+    cero.playersLeftCount = 0;
+    cero.memorableMoments = [];
+    cero.startingMoney = 0;
+    cero.club.money = 31;
+    const ev = computeSeasonEvaluation(cero);
+    const caja = ev.dimensions.find((d) => d.key === 'finance')!;
+    expect(caja.grade).not.toBe('Excelente');
+    expect(caja.grade).not.toBe('Buena');
+    expect(caja.detail).toMatch(/la inscripción del año que viene es de \$\d+/);
+    expect(ev.outcomeText).not.toMatch(/caja está sana|Caja sana/i);
+    // Con la ficha cubierta y más, sí está bien.
+    cero.club.money = 700;
+    expect(computeSeasonEvaluation(cero).dimensions.find((d) => d.key === 'finance')!.grade).toBe('Excelente');
+  });
 });
 
 /**
@@ -838,5 +858,28 @@ describe('el cierre de la lista avisa la caja justa (dic 2026)', () => {
     const uno = activePlayers(s.players).find((p) => p.feeStatus === 'pagada')!;
     uno.feeStatus = 'pendiente';
     expect(projectedWeekClose(s).close).toBeLessThan(0);
+  });
+});
+
+describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
+  it('"Hay 3 promesas que se juegan en la temporada" nombra a los tres, y no cuenta la media cuota', () => {
+    const base = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(3) });
+    for (const p of base.players) base.preseason!.continuity[p.id] = 'confirmado';
+    const [a, b, c, d] = base.players;
+    const prometer = (p: GameState['players'][number], type: GameState['promises'][number]['type']) => ({
+      playerId: p.id,
+      playerName: p.name,
+      type,
+      label: `${p.name}: algo`,
+      season: base.seasonNumber,
+    });
+    base.promises = [prometer(a, 'minutos'), prometer(b, 'titularidad'), prometer(c, 'minutos'), prometer(d, 'beca_parcial')];
+    const resumen = paso(base, { type: 'PS_CLOSE' }).preseason!.summary!;
+    const aviso = resumen.risks.find((r) => /promesas/.test(r))!;
+    expect(aviso).toMatch(/^Hay 3 promesas que se juegan en la temporada \(/);
+    const ap = (n: string) => n.replace(/"[^"]*"\s*/g, '').trim().split(/\s+/).pop()!;
+    for (const p of [a, b, c]) expect(aviso).toContain(ap(p.name));
+    expect(aviso).not.toContain(ap(d.name));
+    expect(resumen.promises).toHaveLength(4);
   });
 });

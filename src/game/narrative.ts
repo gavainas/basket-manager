@@ -161,6 +161,18 @@ function refNombre(live: LiveMatchState): string {
   return live.refName ?? 'el árbitro';
 }
 
+/**
+ * ¿La incidencia pendiente nombra al juez? Las opciones dicen "Con Barreto es
+ * jugar con fuego" y el panel del partido no decía quién era Barreto: la
+ * previa que lo presentó ("Dirige Barreto: …") quedaba cuartos atrás (dic 2026).
+ */
+export function nombraAlJuez(live: LiveMatchState): boolean {
+  const inc = live.pendingIncident;
+  const juez = live.refName;
+  if (!inc || !juez) return false;
+  return [inc.text, ...inc.options.map((o) => o.hint)].some((t) => t.toLowerCase().includes(juez.toLowerCase()));
+}
+
 /** El juez arrancando la frase: "El Flaco Medina", "La Colo Ramírez", "Suárez", "El árbitro". */
 function mayus(nombre: string): string {
   return nombre.charAt(0).toUpperCase() + nombre.slice(1);

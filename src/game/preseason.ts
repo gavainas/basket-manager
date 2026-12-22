@@ -35,7 +35,7 @@ import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
 import { marcarSalida } from './timeline';
-import { condicionTexto } from './sponsors';
+import { loQuePideParaRenovar } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
@@ -853,7 +853,7 @@ export function startPreseason(state: GameState): GameState {
   const sponsorNews = sponsor
     ? [{
         week: 0,
-        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. Para renovar pide ${condicionTexto(sponsor)}.`,
+        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. ${loQuePideParaRenovar(sponsor).replace(/^./, (c) => c.toUpperCase())}.`,
         tone: 'good' as NewsTone,
       }]
     : !state.sponsor && state.sponsorWeeks > 0
@@ -1503,8 +1503,14 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
 
   // Sólo las que se pueden romper (dic 2026: contaba también la beca o el
   // amigo fichado, que se cumplen al firmar).
-  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type)).length;
-  if (promisesCount >= 3) risks.push(`Hay ${promisesCount} promesas por cumplir: si fallás, se van a acordar.`);
+  // Y dice de quiénes: al lado, "Lo que prometimos" lista todas (también las
+  // que no se juegan en la cancha) y "Hay 3 promesas por cumplir" quedaba
+  // contra seis renglones sin saber cuáles eran (dic 2026).
+  const enJuego = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type));
+  if (enJuego.length >= 3)
+    risks.push(
+      `Hay ${enJuego.length} promesas que se juegan en la temporada (${listaY(enJuego.map((pr) => apellido(pr.playerName)))}): si fallás, se van a acordar.`
+    );
 
   if (s.club.money < 150) risks.push('La caja quedó al límite: una mala semana y estás en rojo.');
 

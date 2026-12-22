@@ -4,6 +4,9 @@ import { objectiveStatus } from './objectives';
 import { sinComision } from './comision';
 import { userSeasonFate } from './pyramid';
 import type { GameState } from './types';
+import { BALANCE } from './balance';
+import { userLeagueId } from './world';
+import { leagueEntryOf } from '../data/worldData';
 
 export type Grade = 'Excelente' | 'Buena' | 'Regular' | 'Mala';
 
@@ -75,7 +78,16 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
     : Math.min(100, Math.round(winPct * 65 + puestoRelativo * 35) + cupBonus);
   // El fondo de la tabla: los tres últimos de diez, en proporción en otras ligas.
   const enElFondo = position > equipos - Math.ceil(equipos * 0.3);
-  const moneyRatio = state.club.money / Math.max(state.startingMoney, 1);
+  // La caja se mide contra lo que se necesita para seguir: lo que había al
+  // arrancar o la inscripción del año que viene, lo que sea más (dic 2026: en
+  // la T1 de la Carrera se arranca con $0, y $31 al cierre daba "Salud
+  // financiera: Excelente" y "La caja está sana" al lado del aviso de que no
+  // llegaba a la ficha de $300).
+  const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
+  const cajaDeReferencia = Math.max(state.startingMoney, ficha, 1);
+  const cajaJusta = state.club.money < cajaDeReferencia;
+  const masFlaca = state.club.money < state.startingMoney;
+  const moneyRatio = state.club.money / cajaDeReferencia;
   const financeScore = state.club.money < 0 ? 0 : Math.round(Math.min(100, moneyRatio * 55 + (state.club.money > 0 ? 25 : 0)));
   const retentionScore = Math.max(0, 100 - state.playersLeftCount * 20);
   const memorableScore = Math.min(100, state.memorableMoments.length * 25);
@@ -101,7 +113,10 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
       label: 'Salud financiera',
       score: financeScore,
       grade: grade(financeScore),
-      detail: `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}).`,
+      detail:
+        ficha > state.startingMoney
+          ? `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}; la inscripción del año que viene es de ${pesos(ficha)}).`
+          : `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}).`,
     },
     {
       key: 'retention',
@@ -185,7 +200,7 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   } else if (desciende && financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Ordenados, pero un escalón más abajo';
     outcomeText =
-      state.club.money < state.startingMoney
+      cajaJusta
         ? 'La caja sigue en positivo y el plantel no se desarmó, pero la tabla no perdonó: el año que viene se juega una divisional más abajo. Hay base para volver.'
         : 'La caja está sana y el plantel no se desarmó, pero la tabla no perdonó: el año que viene se juega una divisional más abajo. Hay base para volver.';
   } else if (desciende) {
@@ -197,12 +212,14 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   } else if (retentionScore >= 80 && state.club.socialPrestige >= 60 && winPct < 0.45) {
     outcomeTitle = 'Gran grupo, poco roce deportivo';
     outcomeText = 'Deportivamente flojo, pero el grupo humano quedó fuerte y nadie se quiere ir. Hay base para crecer.';
-  } else if (financeScore >= 60 && retentionScore >= 70 && state.club.money < state.startingMoney) {
+  } else if (financeScore >= 60 && retentionScore >= 70 && cajaJusta) {
     // Con la caja más flaca que al arrancar no es "mejor que como lo
     // encontraste" (dic 2026: $213 → $137 leía "Caja sana", al lado del aviso
     // de que no llegaba a la inscripción).
     outcomeTitle = 'Club ordenado, con la caja justa';
-    outcomeText = 'El plantel quedó entero y la caja en positivo, aunque más flaca que al arrancar. No hubo gloria, pero el club sigue en pie.';
+    outcomeText = masFlaca
+      ? 'El plantel quedó entero y la caja en positivo, aunque más flaca que al arrancar. No hubo gloria, pero el club sigue en pie.'
+      : 'El plantel quedó entero y la caja en positivo, aunque todavía no alcanza para la inscripción del año que viene. No hubo gloria, pero el club sigue en pie.';
   } else if (financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Club ordenado y sostenible';
     outcomeText = 'Caja sana, plantel estable. No hubo gloria, pero el club está mejor que como lo encontraste.';

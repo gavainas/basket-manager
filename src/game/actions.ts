@@ -1,4 +1,4 @@
-import { addPairBonus, asadoSummary, resolveAsado } from './asado';
+import { addPairBonus, asadoSummary, invitadosDe, resolveAsado } from './asado';
 import { BALANCE, clamp } from './balance';
 import { coachBoostsTraining } from './coach';
 import { createRecruit } from '../data/recruits';
@@ -204,11 +204,11 @@ export const ACTIONS: ActionDef[] = [
       if (prize) {
         s.asadoBetPrize = null;
         const report = resolveAsado(s, rng);
-        return `Lo pagó ${prize.rivalName}: la apuesta es la apuesta. ${asadoSummary(report, actives(s).length)}`;
+        return `Lo pagó ${prize.rivalName}: la apuesta es la apuesta. ${asadoSummary(report, invitadosDe(report))}`;
       }
       spend(s, 'Asado del plantel', A.asado.cost);
       const report = resolveAsado(s, rng);
-      return asadoSummary(report, actives(s).length);
+      return asadoSummary(report, invitadosDe(report));
     },
   },
   {
@@ -468,11 +468,18 @@ export const ACTIONS: ActionDef[] = [
       const star = aBecar(s);
       // El que ya tiene media beca pasa a la total: dicho, para que no parezca
       // que se le ofrece algo que ya tiene (dic 2026).
-      return star ? `Sería para ${star.name}${star.feeStatus === 'beca_parcial' ? ': de media beca a beca total' : ''}` : undefined;
+      // Y si debe cuotas, que se le perdonan (el motor las borra): becar al que
+      // debía tres semanas no decía nada de la deuda (dic 2026).
+      if (!star) return undefined;
+      const debe = star.weeksUnpaid ?? 0;
+      return `Sería para ${star.name}${star.feeStatus === 'beca_parcial' ? ': de media beca a beca total' : ''}${
+        debe > 0 ? ` (debe ${debe === 1 ? 'una semana' : `${debe} semanas`}: se le perdonan)` : ''
+      }`;
     },
     apply: (s, rng) => {
       const star = aBecar(s)!;
       const teniaMedia = star.feeStatus === 'beca_parcial';
+      const debia = star.weeksUnpaid ?? 0;
       star.feeStatus = 'beca_total';
       star.weeksUnpaid = 0;
       star.motivation = clamp(star.motivation + A.scholarship.motivationBoost);
@@ -491,7 +498,8 @@ export const ACTIONS: ActionDef[] = [
       if (cumplidores.length > 0 && rng.chance(0.5)) {
         s.news.unshift({ week: s.week, text: `Murmullos en el grupo: "¿Así que ${apodoOApellido(star.name)} no paga y yo sí?"`, tone: 'bad' });
       }
-      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga más cuota y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
+      const perdon = debia > 0 ? ` y se le perdona${debia === 1 ? ' la semana que debía' : `n las ${debia} semanas que debía`}` : '';
+      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga más cuota${perdon ? `${perdon},` : ''} y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
     },
   },
   {
