@@ -326,6 +326,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
   useEffect(() => {
     const fila = ultimaFilaRef.current;
     const panel = fila?.closest('.vivo-relato-cuerpo');
+    // En pausa con algo decidido en la pelota muerta, manda el efecto de abajo,
+    // que baja hasta eso (si no, éste volvía a subir hasta la última jugada).
+    if (reloj?.pausa && (live?.pendingSubNotes.length ?? 0) > 0) return;
     if (!reloj || !fila || !(panel instanceof HTMLElement) || panel.scrollHeight <= panel.clientHeight) return;
     const r = fila.getBoundingClientRect();
     // Lo que se ve del panel termina donde empieza el pie fijo, si lo tapa.
@@ -360,8 +363,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // (dic 2026: entre cuartos o en la pelota muerta, tocabas ⇄ y el marcador
   // decía 12-13 pero lo último que se leía era el 9-13).
   const conCambio = !!(saleSel || entraSel);
+  // Con el reloj en pausa también: confirmabas "entra Núñez por Acosta" y el
+  // aviso quedaba cortado debajo del relato a 1280x720, con Acosta todavía en
+  // la planilla; parecía que el cambio no había pasado (dic 2026).
+  const enPausa = !!reloj?.pausa;
   useEffect(() => {
-    if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
+    if (conIncidencia || (!sinReloj && !enPausa) || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
     if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
@@ -377,7 +384,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const alinear = () => {
       const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
       const fondo = Math.min(panel.getBoundingClientRect().bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity);
-      panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - fondo;
+      // Lo decidido en la pelota muerta lleva notas del cuarto debajo, así
+      // que el panel no llega al final y el borde de abajo se funde (2.2rem):
+      // se deja ese margen para que la última línea no quede en el degradé.
+      const margen = ultima.classList.contains('vivo-pendientes') ? 40 : 6;
+      panel.scrollTop += ultima.getBoundingClientRect().bottom + margen - fondo;
     };
     alinear();
     const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
@@ -392,7 +403,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       ro?.disconnect();
       window.clearTimeout(fin);
     };
-  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes, conCambio]);
+  }, [cierres, sinReloj, enPausa, tramosEnCurso, conIncidencia, pendientes, conCambio]);
 
   const jugarCuarto = () => {
     if (!live) return;
