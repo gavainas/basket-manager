@@ -1,4 +1,4 @@
-import { addPairBonus, asadoSummary, resolveAsado } from './asado';
+import { addPairBonus, asadoSummary, invitadosDe, resolveAsado } from './asado';
 import { BALANCE, clamp } from './balance';
 import { coachBoostsTraining } from './coach';
 import { createRecruit } from '../data/recruits';
@@ -204,11 +204,11 @@ export const ACTIONS: ActionDef[] = [
       if (prize) {
         s.asadoBetPrize = null;
         const report = resolveAsado(s, rng);
-        return `Lo pagó ${prize.rivalName}: la apuesta es la apuesta. ${asadoSummary(report, actives(s).length)}`;
+        return `Lo pagó ${prize.rivalName}: la apuesta es la apuesta. ${asadoSummary(report, invitadosDe(report))}`;
       }
       spend(s, 'Asado del plantel', A.asado.cost);
       const report = resolveAsado(s, rng);
-      return asadoSummary(report, actives(s).length);
+      return asadoSummary(report, invitadosDe(report));
     },
   },
   {

@@ -15,6 +15,7 @@ import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../../game/match';
 import { getAction, lesionDeEntrenamiento } from '../../game/actions';
+import { invitadosDe } from '../../game/asado';
 import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
@@ -43,7 +44,8 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
   const info = ASADO_TIER_INFO[report.tier];
   const byId = (id: string) => state.players.find((p) => p.id === id);
   const attended = report.attended.map(byId).filter((p): p is Player => !!p);
-  const total = state.players.filter((p) => !p.leftClub).length;
+  // Los invitados, no el plantel de hoy: el recluta de la misma semana no estaba en la lista.
+  const total = invitadosDe(report);
   const faltaron = report.missed.map((m) => ({ m, p: byId(m.playerId) })).filter((x): x is { m: (typeof report.missed)[number]; p: Player } => !!x.p);
   // Con mesa llena las caras van solas (el nombre, al pasar el mouse): lo que
   // cuenta es quién faltó, y con los nombres la crónica ocupaba dos renglones

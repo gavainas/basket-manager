@@ -707,3 +707,27 @@ describe('el forfeit por el fiado dice lo que el Tablero pedía juntar (dic 2026
     expect(m.reasons[0]).toContain('$280 en total');
   });
 });
+
+describe('el asado cuenta a los invitados, no al que se sumó esa semana (dic 2026)', () => {
+  it('con "Reclutar" y "Organizar asado" juntos, "Fueron N de M" suma a los que fueron y a los que no', () => {
+    let vistas = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const base = resolverEventos(partidaNueva(seed));
+      let s = paso({ ...base, club: { ...base.club, money: 1000 } }, { type: 'TOGGLE_ACTION', id: 'recruit' });
+      s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+      if (!s.actionsChosen.includes('recruit') || !s.actionsChosen.includes('asado')) continue;
+      const antes = s.players.filter((p) => !p.leftClub).length;
+      const lista = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const despues = lista.players.filter((p) => !p.leftClub).length;
+      if (despues <= antes) continue;
+      const linea = lista.actionsLog.find((l) => l.startsWith('Organizar asado: '))!;
+      const m = linea.match(/Fueron (\d+) de (\d+)/)!;
+      const r = lista.lastAsado!;
+      expect(Number(m[1])).toBe(r.attended.length);
+      expect(Number(m[2])).toBe(r.attended.length + r.missed.length);
+      expect(Number(m[2])).toBeLessThan(despues);
+      vistas++;
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
