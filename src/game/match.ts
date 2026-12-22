@@ -190,6 +190,26 @@ export function fueraDelPartido(live: LiveMatchState, playerId: string): void {
  * silencio es mejor que el eco ("La pelota se mueve sola…" tres veces por
  * partido era la repetición más visible del juego).
  */
+/**
+ * Las notas de remontada: salen al arrancar el cuarto, cuando el que va abajo
+ * por diez o más sale a morder. Dicen la intención, no el resultado: el
+ * informe sólo las deja entre los momentos clave si ese cuarto lo ganó el que
+ * iba abajo (dic 2026: "Unión Vecinal achica el partido a pura garra" en un
+ * 4° cuarto que ganamos 20-17 y cerramos 15 arriba).
+ */
+const REMONTADA_NUESTRA = [
+  'Abajo en el marcador, el equipo salió con otra cara: a morder cada pelota.',
+  'La desventaja despertó al equipo: otra intensidad, otra defensa.',
+  'Nadie quiere irse con esta derrota: el equipo aprieta los dientes y va.',
+];
+function remontadaRival(rival: string): string[] {
+  return [
+    `${rival} no se entrega: salió a descontar con todo.`,
+    `${rival} achica el partido a pura garra: nada está sellado.`,
+    `Del otro banco piden una más: ${rival} sigue vivo.`,
+  ];
+}
+
 function freshLiveNote(live: LiveMatchState, pool: string[], rng: Rng): string | null {
   const used = (live.usedIncidents ??= []);
   const fresh = pool.filter((t) => !used.includes(t));
@@ -1743,11 +1763,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
       momentumPts = Math.min(M.comebackMaxPoints, -diff * M.comebackFactor);
       const n = freshLiveNote(
         live,
-        [
-          'Abajo en el marcador, el equipo salió con otra cara: a morder cada pelota.',
-          'La desventaja despertó al equipo: otra intensidad, otra defensa.',
-          'Nadie quiere irse con esta derrota: el equipo aprieta los dientes y va.',
-        ],
+        REMONTADA_NUESTRA,
         rng
       );
       if (n) notes.push(n);
@@ -1755,11 +1771,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
       momentumPts = -Math.min(M.comebackMaxPoints, diff * M.comebackFactor);
       const n = freshLiveNote(
         live,
-        [
-          `${rival.name} no se entrega: salió a descontar con todo.`,
-          `${rival.name} achica el partido a pura garra: nada está sellado.`,
-          `Del otro banco piden una más: ${rival.name} sigue vivo.`,
-        ],
+        remontadaRival(rival.name),
         rng
       );
       if (n) notes.push(n);
@@ -2755,8 +2767,15 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const previa = new Set((live.previa ?? []).map(claveNota));
   const highlights = live.quarters.flatMap((q, i): Nota[] => {
     const etiqueta = q.overtime ? (i === 4 ? 'Suplementario' : `${i - 3}° suplementario`) : Q_NAMES[i];
+    // La remontada que no fue: el que iba abajo salió a morder, pero el cuarto
+    // no lo ganó. En el relato queda (fue lo que se vio al arrancar); entre los
+    // momentos clave, no.
+    const remontadaQueNoFue = (t: string) =>
+      (REMONTADA_NUESTRA.includes(t) && q.for <= q.against) ||
+      (remontadaRival(rival.name).includes(t) && q.against <= q.for);
     const notas = q.notes
       .filter((n) => !textoNota(n).startsWith('Dirige ') && !textoNota(n).startsWith('↺') && !sinPuesto(textoNota(n)))
+      .filter((n) => !remontadaQueNoFue(textoNota(n)))
       .filter((n) => !seenNotes.has(claveNota(n)) && (seenNotes.add(claveNota(n)), true))
       .map((n) => conTexto(n, `${i === 0 && previa.has(claveNota(n)) ? 'La previa' : etiqueta}: ${textoNota(n)}`));
     if (decisiva && decisiva.qIndex === i) {
