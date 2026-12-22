@@ -709,6 +709,11 @@ function simulateForfeit(s: GameState, rival: Rival, rng: Rng): GameState {
   return s;
 }
 
+/** Lo que la liga exige antes del partido cuando el fiado tiene la sanción encima. */
+function atrasadoDelFiado(debt: NonNullable<GameState['inscriptionDebt']>): number {
+  return Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
+}
+
 /**
  * La liga no habilitó al club por el fiado impago: los puntos se pierden en
  * la mesa. Es la consecuencia deportiva de la deuda — cae una sola vez por
@@ -736,7 +741,11 @@ function simulateDebtForfeit(
     mvpId: null,
     mvpName: null,
     summary: `La ${debt.leagueName} no habilitó al club por el fiado impago de la inscripción: los puntos se los llevó ${rival.name} sin jugar.`,
-    reasons: [`El club debía $${debt.remaining} del fiado y la liga cortó por lo sano.`],
+    // Con lo atrasado, que es lo que el Tablero pedía juntar ("juntá $240 antes
+    // del partido"); el total sólo decía "$280" y no cuadraba con el aviso (dic 2026).
+    reasons: [
+      `Había que juntar $${atrasadoDelFiado(debt)} de cuotas atrasadas del fiado ($${debt.remaining} en total) y la caja no llegaba: la liga cortó por lo sano.`,
+    ],
     lockerRoom: ['El plantel se enteró en la puerta del gimnasio: vinieron a jugar y los mandaron de vuelta. Nadie entendía nada.'],
     effects: ['Motivación general -7', 'Prestigio deportivo -4', 'Prestigio social -4'],
     box: [],
@@ -768,7 +777,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   // fecha), se paga sobre la hora; si no, los puntos se pierden en la mesa.
   const debt = s.inscriptionDebt;
   if (debt?.sanctionPending && s.week <= s.seasonLength) {
-    const overdue = Math.min(debt.remaining, BALANCE.economy.debtInstallment * Math.max(1, debt.missedWeeks));
+    const overdue = atrasadoDelFiado(debt);
     if (s.club.money >= overdue) {
       s.club.money -= overdue;
       debt.remaining -= overdue;

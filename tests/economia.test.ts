@@ -671,3 +671,24 @@ describe('el sponsor que ya no llega a renovar lo dice (dic 2026, Carrera T2 por
     expect(n.text).not.toMatch(/Para renovar pide/);
   });
 });
+
+describe('el forfeit por el fiado dice lo que el Tablero pedía juntar (dic 2026)', () => {
+  it('el aviso pide lo atrasado; el informe nombra lo atrasado y el total', () => {
+    const base = resolverEventos(partidaNueva(5));
+    const s: GameState = {
+      ...base,
+      club: { ...base.club, money: 30 },
+      inscriptionDebt: { total: 360, leagueName: 'Liga Universitaria', remaining: 280, missedWeeks: 3, sanctioned: false, sanctionPending: true },
+    };
+    const aviso = watchItems(s).find((w) => /no te habilita la fecha por el fiado/.test(w.text))!;
+    expect(aviso.text).toContain('juntá $240');
+    let t = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    t = paso(t, { type: 'PROCEED_TO_LINEUP' });
+    t = paso(t, { type: 'AUTO_LINEUP' });
+    t = paso(t, { type: 'START_MATCH' });
+    const m = t.lastMatch!;
+    expect(m.forfeit).toBe(true);
+    expect(m.reasons[0]).toContain('$240 de cuotas atrasadas');
+    expect(m.reasons[0]).toContain('$280 en total');
+  });
+});
