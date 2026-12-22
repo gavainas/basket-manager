@@ -1503,8 +1503,14 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
 
   // Sólo las que se pueden romper (dic 2026: contaba también la beca o el
   // amigo fichado, que se cumplen al firmar).
-  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type)).length;
-  if (promisesCount >= 3) risks.push(`Hay ${promisesCount} promesas por cumplir: si fallás, se van a acordar.`);
+  // Y dice de quiénes: al lado, "Lo que prometimos" lista todas (también las
+  // que no se juegan en la cancha) y "Hay 3 promesas por cumplir" quedaba
+  // contra seis renglones sin saber cuáles eran (dic 2026).
+  const enJuego = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type));
+  if (enJuego.length >= 3)
+    risks.push(
+      `Hay ${enJuego.length} promesas que se juegan en la temporada (${listaY(enJuego.map((pr) => apellido(pr.playerName)))}): si fallás, se van a acordar.`
+    );
 
   if (s.club.money < 150) risks.push('La caja quedó al límite: una mala semana y estás en rojo.');
 

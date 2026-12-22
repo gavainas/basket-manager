@@ -860,3 +860,26 @@ describe('el cierre de la lista avisa la caja justa (dic 2026)', () => {
     expect(projectedWeekClose(s).close).toBeLessThan(0);
   });
 });
+
+describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
+  it('"Hay 3 promesas que se juegan en la temporada" nombra a los tres, y no cuenta la media cuota', () => {
+    const base = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(3) });
+    for (const p of base.players) base.preseason!.continuity[p.id] = 'confirmado';
+    const [a, b, c, d] = base.players;
+    const prometer = (p: GameState['players'][number], type: GameState['promises'][number]['type']) => ({
+      playerId: p.id,
+      playerName: p.name,
+      type,
+      label: `${p.name}: algo`,
+      season: base.seasonNumber,
+    });
+    base.promises = [prometer(a, 'minutos'), prometer(b, 'titularidad'), prometer(c, 'minutos'), prometer(d, 'beca_parcial')];
+    const resumen = paso(base, { type: 'PS_CLOSE' }).preseason!.summary!;
+    const aviso = resumen.risks.find((r) => /promesas/.test(r))!;
+    expect(aviso).toMatch(/^Hay 3 promesas que se juegan en la temporada \(/);
+    const ap = (n: string) => n.replace(/"[^"]*"\s*/g, '').trim().split(/\s+/).pop()!;
+    for (const p of [a, b, c]) expect(aviso).toContain(ap(p.name));
+    expect(aviso).not.toContain(ap(d.name));
+    expect(resumen.promises).toHaveLength(4);
+  });
+});
