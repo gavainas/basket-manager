@@ -129,6 +129,10 @@ describe('fundar el club (modo Carrera)', () => {
           expect(['Ala-Pívot', 'Pívot']).toContain(c.position);
           // "Tiene veinte años" (dic 2026: la ficha podía decir 19 o 22).
           expect(c.age).toBe(20);
+          // El texto no da una medida exacta que la ficha contradiga (dic 2026:
+          // "mide uno noventa y cinco" al lado de "194 cm").
+          if (/uno noventa y cinco/.test(c.porQue)) expect(c.height).toBe(195);
+          if (/pasa el metro noventa/.test(c.porQue)) expect(c.height).toBeGreaterThan(190);
         }
       }
     }
