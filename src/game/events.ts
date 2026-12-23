@@ -91,6 +91,38 @@ function byId(s: GameState, id: string | undefined): Player {
   return p;
 }
 
+/** Los partidos que jugó a prueba (llegó esta temporada) y su nota media. */
+function partidosDePrueba(s: GameState, p: Player): { jugados: number; media: number } {
+  const jugados = p.matchLog.filter((m) => m.season === s.seasonNumber && m.minutes > 0);
+  const media = jugados.length ? jugados.reduce((t, m) => t + m.rating, 0) / jugados.length : 0;
+  return { jugados: jugados.length, media };
+}
+
+/**
+ * Lo que dejó la prueba, en una frase: cuánto jugó y cómo, si vino a las
+ * convocatorias y cómo anda con la cuota. Es lo que el grupo ya vio.
+ */
+export function balanceDePrueba(s: GameState, p: Player): string {
+  const { jugados, media } = partidosDePrueba(s, p);
+  const partes: string[] = [];
+  partes.push(
+    jugados === 0
+      ? 'No llegó a jugar ningún partido'
+      : `Jugó ${jugados === 1 ? 'un partido' : `${jugados} partidos`} (nota ${jugados === 1 ? '' : 'media '}${media.toFixed(1).replace('.', ',').replace(',0', '')})`
+  );
+  const r = p.record;
+  if (r && r.convocado > 0) {
+    partes.push(r.presente === r.convocado ? `vino a ${r.convocado === 1 ? 'la convocatoria' : `las ${r.convocado} convocatorias`}` : `vino a ${r.presente} de ${r.convocado} convocatorias`);
+  }
+  const cuota =
+    p.feeStatus === 'pendiente' && p.weeksUnpaid > 0
+      ? `la cuota la debe hace ${p.weeksUnpaid === 1 ? 'una semana' : `${p.weeksUnpaid} semanas`}`
+      : p.feeStatus === 'pagada'
+        ? 'la cuota, al día'
+        : 'está becado';
+  return `${listaY(partes)}; ${cuota}.`;
+}
+
 /**
  * El que falta seguido y el que lo dice (`falta_seguido`): faltó sin avisar a
  * la fecha de la semana pasada y a otra de las tres últimas (la ficha de
@@ -2016,12 +2048,20 @@ export const EVENTS: EventDef[] = [
     weight: 0,
     chained: true,
     canFire: () => false,
-    text: (s, ev) => `Se cumplió el período de prueba de ${byId(s, ev.playerId).name}. En el grupo ya te preguntan: ¿se queda o no?`,
+    // Dic 2026, jugando la T4: el modal preguntaba "¿se queda o no?" sin decir
+    // nada de la prueba, y la pista miraba sólo el último partido.
+    text: (s, ev) => {
+      const p = byId(s, ev.playerId);
+      return `Se cumplió el período de prueba de ${p.name}. ${balanceDePrueba(s, p)} En el grupo ya te preguntan: ¿se queda o no?`;
+    },
     options: (s, ev) => {
       const p = byId(s, ev.playerId);
-      const rindio = p.lastRating !== null && p.lastRating >= 6;
+      const { jugados, media } = partidosDePrueba(s, p);
       return [
-        { label: 'Confirmarlo como uno más', hint: rindio ? 'Rindió: buena incorporación' : 'Apostás a que levante' },
+        {
+          label: 'Confirmarlo como uno más',
+          hint: jugados === 0 ? 'Casi no lo viste jugar: es una apuesta' : media >= 6 ? 'Rindió: buena incorporación' : 'Apostás a que levante',
+        },
         { label: 'Agradecerle y soltarlo', hint: 'No sigue en el plantel' },
       ];
     },

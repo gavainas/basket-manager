@@ -1106,6 +1106,44 @@ describe('el que llega con la temporada empezada queda en la historia del club (
     expect(s.players.find((p) => p.id === nuevo.id)!.leftClub).toBe(true);
     expect(s.clubTimeline.some((e) => e.kind === 'salida' && e.text.includes(nuevo.name))).toBe(true);
   });
+
+  it('el veredicto dice cómo fue la prueba y la pista mira la nota media (dic 2026)', () => {
+    // Jugando la T4: "Se cumplió el período de prueba de Joaco Píriz. ¿se
+    // queda o no?" sin un dato, con dos fechas jugadas y la cuota sin pagar.
+    let s = enLaFecha3();
+    const antes = s;
+    s = paso({ ...s, pendingEvent: { defId: 'prueba_jugador' } }, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    const [nuevo] = nuevos(antes, s);
+    const veredicto = getEvent('prueba_veredicto');
+    const ev = { defId: 'prueba_veredicto', playerId: nuevo.id };
+    const conPrueba = (cambios: Partial<GameState['players'][number]>): GameState => ({
+      ...s,
+      players: s.players.map((p) => (p.id === nuevo.id ? { ...p, ...cambios } : p)),
+    });
+    const partido = (rating: number) => ({ season: s.seasonNumber, week: s.week, rivalName: 'X', minutes: 20, rating, mvp: false, won: true, points: 4, rebounds: 2, assists: 1 });
+
+    const sinJugar = conPrueba({ matchLog: [] });
+    expect(veredicto.text(sinJugar, ev)).toContain('No llegó a jugar ningún partido');
+    expect(veredicto.options(sinJugar, ev)[0].hint).toBe('Casi no lo viste jugar: es una apuesta');
+
+    // Rindió en general aunque el último partido haya sido flojo.
+    const jugo = conPrueba({
+      matchLog: [partido(8), partido(5)],
+      lastRating: 5,
+      feeStatus: 'pendiente',
+      weeksUnpaid: 2,
+      record: { ...(nuevo.record ?? ({} as NonNullable<typeof nuevo.record>)), convocado: 3, presente: 2 },
+    });
+    const texto = veredicto.text(jugo, ev);
+    expect(texto).toContain('Jugó 2 partidos (nota media 6,5)');
+    expect(texto).toContain('vino a 2 de 3 convocatorias');
+    expect(texto).toContain('la cuota la debe hace 2 semanas');
+    expect(veredicto.options(jugo, ev)[0].hint).toBe('Rindió: buena incorporación');
+
+    const flojo = conPrueba({ matchLog: [partido(5)], lastRating: 5, feeStatus: 'pagada', weeksUnpaid: 0 });
+    expect(veredicto.text(flojo, ev)).toContain('Jugó un partido (nota 5); la cuota, al día.');
+    expect(veredicto.options(flojo, ev)[0].hint).toBe('Apostás a que levante');
+  });
 });
 
 /**
