@@ -151,9 +151,51 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
       expect(m.filter((t) => /ganamos siendo \d/.test(t)).length).toBeLessThanOrEqual(1);
       // Desde la tercera se cuenta ("la tercera ganada con lo justo"): un solo "otra vez".
       expect(m.filter((t) => /otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      // La historia del club y la crónica, tampoco (dic 2026: la Historia de
+      // una T4 tenía tres "Gesta: victoria ante X con solo 7 jugadores.").
+      const historia = fin.clubTimeline.filter((e) => e.kind === 'partido' && /gesta/i.test(e.text)).map((e) => e.text);
+      expect(historia.filter((t) => /^Gesta: /.test(t)).length).toBeLessThanOrEqual(1);
+      expect(historia.filter((t) => /^Otra gesta/.test(t)).length).toBeLessThanOrEqual(1);
+      const cronica = fin.news.map((n) => n.text);
+      expect(cronica.filter((t) => /^Gesta con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      expect(cronica.filter((t) => /^Otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      if (historia.length >= 3) expect(historia[2]).toMatch(/^La tercera gesta del año/);
+      // Y el vestuario del informe: "Gesta para contar en el asado por años", una vez.
+      const vestuario = fin.history.flatMap((h) => h.lockerRoom ?? []);
+      expect(vestuario.filter((t) => /asado por años/.test(t)).length).toBeLessThanOrEqual(1);
+      if (historia.length >= 2) expect(vestuario.some((t) => /^Otra vez \d y otra vez ganada/.test(t))).toBe(true);
+      // Y la ficha de cada uno: dos gestas ante el mismo rival no dejan el mismo renglón.
+      for (const p of fin.players) {
+        const fichas = p.timeline.filter((e) => /gesta/.test(e.text)).map((e) => e.text);
+        expect(new Set(fichas).size, `${p.name}: ${fichas.join(' | ')}`).toBe(fichas.length);
+      }
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);
+  });
+});
+
+describe('el vestuario de la derrota con lo justo y de la paliza no se repite igual (dic 2026)', () => {
+  it('en una temporada, ninguna variante sale de más mientras queden otras', () => {
+    // Medido en 24 temporadas: "Con 7 no se podía más…" salía 31 veces de
+    // más y "El vestuario quedó en silencio después de la paliza." 14.
+    const CORTO = /no se podía más|piernas a la miseria|se miraron y nadie|Si somos \d/;
+    const PALIZA = /silencio después de la paliza|Nadie habló en el vestuario|fue un velorio|canillas y nada más/;
+    let vistos = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = partidaNueva(seed);
+      for (const p of s.players.slice(7)) p.leftClub = true;
+      const fin = jugarTemporada(s);
+      const vestuario = fin.history.flatMap((h) => h.lockerRoom ?? []);
+      for (const familia of [CORTO, PALIZA]) {
+        const de = vestuario.filter((t) => familia.test(t));
+        vistos += de.length;
+        const veces = new Map<string, number>();
+        for (const t of de) veces.set(t, (veces.get(t) ?? 0) + 1);
+        expect(Math.max(0, ...veces.values()), de.join(' | ')).toBeLessThanOrEqual(Math.ceil(de.length / 4));
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
   });
 });
 
@@ -189,6 +231,18 @@ describe('"Ganar al menos N partidos" también viene flojo (dic 2026)', () => {
     expect(objectiveStatus(con(s, 3, 2), tres, false)).toBe('cumplido');
   });
 
+  it('una meta de 5 o más en 9 fechas no nace en riesgo con 0-0 (revisión del 20/12)', () => {
+    const s = partidaNueva(3);
+    for (const target of [5, 6, 7, 8]) {
+      const meta = { id: 'wins', label: `Ganar al menos ${target} partidos`, target };
+      expect(objectiveStatus(con(s, 0, 0), meta, false)).toBe('en_curso');
+    }
+    const cinco = { id: 'wins', label: 'Ganar al menos 5 partidos', target: 5 };
+    // Al ritmo de la meta (2-1: faltan 3 en 6) sigue en curso; atrasado, no.
+    expect(objectiveStatus(con(s, 2, 1), cinco, false)).toBe('en_curso');
+    expect(objectiveStatus(con(s, 1, 4), cinco, false)).toBe('en_riesgo');
+  });
+
   it('la visita de la fecha 5 lo nombra entre los que vienen flojos', () => {
     const s = con(partidaNueva(3), 0, 5);
     s.objectives = [tres];
@@ -214,4 +268,18 @@ describe('empezar de cero desde el cierre (P0-01)', () => {
     const carrera = gameReducer(null, { type: 'NEW_GAME_CAREER', difficulty: 'dificil', clubName: 'Club Prueba', colors: ['#123456', '#ffffff'] });
     for (const s of [directa, pretemporada, carrera]) expect(s?.absenceDifficulty).toBe('dificil');
   });
+});
+
+describe('el Día de la Madre pasa una vez por año (dic 2026)', () => {
+  it('ni el Día de la Madre ni la final del Mundialito salen dos veces en la misma temporada', () => {
+    let momentos = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const fin = jugarTemporada({ ...partidaNueva(seed), club: { ...partidaNueva(seed).club, money: 5000 } });
+      const barrio = fin.news.filter((n) => n.tipo === 'barrio').map((n) => n.text);
+      momentos += barrio.length;
+      expect(barrio.filter((t) => t.startsWith('Día de la Madre:')).length, `semilla ${seed}`).toBeLessThanOrEqual(1);
+      expect(barrio.filter((t) => t.startsWith('Final del Mundialito del barrio:')).length, `semilla ${seed}`).toBeLessThanOrEqual(1);
+    }
+    expect(momentos).toBeGreaterThan(0);
+  }, 60000);
 });

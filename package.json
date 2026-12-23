@@ -15,6 +15,7 @@
     "sim:carrera": "node scripts/sim-carrera.cjs",
     "sim:carreralarga": "node scripts/sim-carreralarga.cjs",
     "sim:notas": "node scripts/sim-notas.cjs",
+    "sim:eventos": "node scripts/sim-eventos.cjs",
     "fuzz": "node scripts/fuzz.cjs"
   },
   "dependencies": {

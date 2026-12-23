@@ -90,7 +90,14 @@ export function CalendarView({ state }: Props) {
               <EscudoEquipo state={state} teamId={userFx.homeTeamId} size={64} />
               <span className="lg-cal-nom"><TeamLabel state={state} teamId={userFx.homeTeamId} /></span>
             </div>
-            {userFx.status === 'jugado' && userFx.scoreHome !== undefined ? (
+            {/* El forfeit no se jugó: el marcador grande decía 20 – 60 como
+                si hubiera habido partido (revisión del 20/12), igual que la
+                lista de abajo, que ya decía "Forfeit". */}
+            {userFx.status === 'jugado' && state.history.some((m) => m.week === week && m.forfeit) ? (
+              <div className="lg-cal-forfeit" title="No se jugó: se perdió en la mesa">
+                Forfeit<small>no se jugó</small>
+              </div>
+            ) : userFx.status === 'jugado' && userFx.scoreHome !== undefined ? (
               <div className="lg-cal-marcador">{userFx.scoreHome} – {userFx.scoreAway}</div>
             ) : (
               <div className="lg-cal-vs">VS</div>

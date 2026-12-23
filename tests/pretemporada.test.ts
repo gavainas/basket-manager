@@ -5,10 +5,10 @@ import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
-import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
+import { closePreseason, confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer, startSeasonFromPreseason } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
+import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -409,6 +409,26 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     sana.club.money = 400;
     expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
   });
+
+  it('arrancando con $0, $31 al cierre no es "Salud financiera: Excelente" (Carrera T1, dic 2026)', () => {
+    // La T1 de la Carrera arranca con la caja en cero: $31 al cierre daba
+    // Excelente y "La caja está sana" al lado del aviso de que no llega a la ficha.
+    const cero: GameState = structuredClone(fin);
+    cero.playoffs = null;
+    cero.playersLeftCount = 0;
+    cero.memorableMoments = [];
+    cero.startingMoney = 0;
+    cero.club.money = 31;
+    const ev = computeSeasonEvaluation(cero);
+    const caja = ev.dimensions.find((d) => d.key === 'finance')!;
+    expect(caja.grade).not.toBe('Excelente');
+    expect(caja.grade).not.toBe('Buena');
+    expect(caja.detail).toMatch(/la inscripción del año que viene es de \$\d+/);
+    expect(ev.outcomeText).not.toMatch(/caja está sana|Caja sana/i);
+    // Con la ficha cubierta y más, sí está bien.
+    cero.club.money = 700;
+    expect(computeSeasonEvaluation(cero).dimensions.find((d) => d.key === 'finance')!.grade).toBe('Excelente');
+  });
 });
 
 /**
@@ -558,6 +578,16 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
         expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
         expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
       }
+    }
+  });
+
+  it('ni dos del pool con el mismo origen sin club (dic 2026)', () => {
+    // En el mercado de una T4 salían dos "Viene del torneo de los comercios,
+    // el de los domingos de mañana." y dos "Este año se quedó sin club…".
+    for (const seed of [4, 7, 9, 11, 21, 30]) {
+      const ps = paso(jugarTemporada(partidaNueva(seed)), { type: 'NEW_SEASON' });
+      const situaciones = ps.preseason!.market.map((m) => m.previousTeam).filter((t) => t in ORIGIN_SITUATIONS);
+      expect(situaciones.filter((t, i) => situaciones.indexOf(t) !== i), `semilla ${seed}`).toEqual([]);
     }
   });
 });
@@ -763,6 +793,11 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
         expect(np.visibleRating).toBe(esperado);
         const delta = np.visibleRating - antes.visibleRating;
         const linea = np.timeline.find((e) => e.week === 0 && /Volvió del verano/.test(e.text));
+        // El que se retira no "vuelve": se despide (ver el test de abajo).
+        if (verano.preseason!.continuity[np.id] === 'retirado') {
+          expect(linea).toBeUndefined();
+          continue;
+        }
         if (Math.abs(delta) >= 2) {
           contados++;
           expect(linea?.text).toContain(`≈${antes.visibleRating} → ≈${np.visibleRating}`);
@@ -774,6 +809,55 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
       }
     }
     expect(contados).toBeGreaterThan(0);
+  });
+
+  it('el que cuelga las zapatillas no "vuelve con un paso menos": se despide (dic 2026)', () => {
+    // Jugando la T4: "Los años pesan: … y \"Flaco\" Morales (≈46 → ≈43)
+    // volvieron con un paso menos" y, en la pestaña Plantel, Morales "Se retiró".
+    let vistos = 0;
+    for (const seed of [41, 42, 43, 44, 45, 46]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      // Todos veteranos de 40: la mitad se retira en el verano.
+      const viejos = { ...fin, players: fin.players.map((p) => ({ ...p, age: 40 })) };
+      const verano = paso(viejos, { type: 'NEW_SEASON' });
+      const log = verano.preseason!.log.join(' ');
+      const noticias = verano.news.map((n) => n.text).join(' ');
+      for (const np of verano.players) {
+        if (verano.preseason!.continuity[np.id] !== 'retirado') continue;
+        vistos++;
+        expect(np.timeline.some((e) => /Volvió del verano/.test(e.text))).toBe(false);
+        expect(log).toMatch(/Colg(ó|aron) las zapatillas/);
+        expect(log).toContain(np.name);
+        expect(noticias).toContain(np.name);
+        for (const linea of verano.preseason!.log.filter((l) => /Los años pesan|les sentó bien/.test(l))) {
+          expect(linea).not.toContain(np.name);
+        }
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+
+  it('la historia del club dice quién se retiró, no que "no siguió" (dic 2026)', () => {
+    let vistos = 0;
+    for (const seed of [41, 42, 43, 44, 45, 46]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const viejos = { ...fin, players: fin.players.map((p) => ({ ...p, age: 40 })) };
+      const verano = paso(viejos, { type: 'NEW_SEASON' });
+      const retirados = verano.players.filter((p) => verano.preseason!.continuity[p.id] === 'retirado').map((p) => p.name);
+      if (retirados.length === 0) continue;
+      const arranque = startSeasonFromPreseason(closePreseason(verano));
+      const linea = arranque.clubTimeline.find((e) => e.season === arranque.seasonNumber && /^Arranca la temporada/.test(e.text))!;
+      expect(linea.text).toMatch(/colg(ó|aron) las zapatillas/);
+      for (const n of retirados) {
+        vistos++;
+        expect(linea.text).toContain(n);
+        const noSiguio = linea.text.split(';').find((t) => /^ no sigui/.test(t)) ?? '';
+        expect(noSiguio).not.toContain(n);
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
   });
 });
 
@@ -838,5 +922,28 @@ describe('el cierre de la lista avisa la caja justa (dic 2026)', () => {
     const uno = activePlayers(s.players).find((p) => p.feeStatus === 'pagada')!;
     uno.feeStatus = 'pendiente';
     expect(projectedWeekClose(s).close).toBeLessThan(0);
+  });
+});
+
+describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
+  it('"Hay 3 promesas que se juegan en la temporada" nombra a los tres, y no cuenta la media cuota', () => {
+    const base = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(3) });
+    for (const p of base.players) base.preseason!.continuity[p.id] = 'confirmado';
+    const [a, b, c, d] = base.players;
+    const prometer = (p: GameState['players'][number], type: GameState['promises'][number]['type']) => ({
+      playerId: p.id,
+      playerName: p.name,
+      type,
+      label: `${p.name}: algo`,
+      season: base.seasonNumber,
+    });
+    base.promises = [prometer(a, 'minutos'), prometer(b, 'titularidad'), prometer(c, 'minutos'), prometer(d, 'beca_parcial')];
+    const resumen = paso(base, { type: 'PS_CLOSE' }).preseason!.summary!;
+    const aviso = resumen.risks.find((r) => /promesas/.test(r))!;
+    expect(aviso).toMatch(/^Hay 3 promesas que se juegan en la temporada \(/);
+    const ap = (n: string) => n.replace(/"[^"]*"\s*/g, '').trim().split(/\s+/).pop()!;
+    for (const p of [a, b, c]) expect(aviso).toContain(ap(p.name));
+    expect(aviso).not.toContain(ap(d.name));
+    expect(resumen.promises).toHaveLength(4);
   });
 });

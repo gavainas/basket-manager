@@ -35,11 +35,19 @@ export interface WeekMomentDef {
   rivalNote: (count: number) => string;
   /** El momento le suma gente al asado de la semana (se juntan igual). */
   asadoBoost?: number;
+  /**
+   * Faltar por esto es elegir otra cosa (la Selección, un recital, el clásico):
+   * el vestuario se lo puede chicanear con "para el picado nunca falta". El
+   * paro, el temporal, el corte de luz, los parciales o el Día de la Madre, no
+   * (dic 2026: le decían eso al que faltó por rendir un parcial).
+   */
+  porGusto?: boolean;
 }
 
 export const WEEK_MOMENTS: WeekMomentDef[] = [
   {
     id: 'seleccion',
+    porGusto: true,
     title: 'Juega la Selección',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
@@ -80,6 +88,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'finde_largo',
+    porGusto: true,
     title: 'Finde largo',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
@@ -99,6 +108,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'recital',
+    porGusto: true,
     title: 'Recital en el parque',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
@@ -117,6 +127,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'mundialito',
+    porGusto: true,
     title: 'Final del Mundialito del barrio',
     day: (gameDay) => daysBefore(gameDay, 1),
     announce: () =>
@@ -172,6 +183,7 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
   {
     id: 'clasico_futbol',
+    porGusto: true,
     title: 'Clásico del fútbol',
     day: (gameDay) => gameDay,
     announce: (gameDay) =>
@@ -246,12 +258,20 @@ export function userGameDay(s: GameState): WeekDay {
  * repite el de la semana pasada, y lo anuncia en noticias: el chiste es verlo
  * venir y planificar, no enterarse al pasar lista.
  */
+/** Los momentos que en una temporada pasan una sola vez. */
+const UNA_VEZ_POR_AÑO = new Set(['dia_de_la_madre', 'mundialito']);
+
 export function rollWeekMoment(s: GameState, rng: Rng): void {
   const previous = s.weekMoment?.id ?? null;
   s.weekMoment = null;
   if (s.week > s.seasonLength) return;
   if (!rng.chance(BALANCE.moments.chance)) return;
-  const pool = WEEK_MOMENTS.filter((m) => m.id !== previous);
+  // Hay momentos que pasan una vez por año (dic 2026: el Día de la Madre
+  // salía dos veces en la misma temporada): si ya salieron, no vuelven.
+  const yaPasaron = new Set(
+    WEEK_MOMENTS.filter((m) => UNA_VEZ_POR_AÑO.has(m.id) && s.news.some((n) => n.tipo === 'barrio' && n.text.startsWith(`${m.title}:`))).map((m) => m.id)
+  );
+  const pool = WEEK_MOMENTS.filter((m) => m.id !== previous && !yaPasaron.has(m.id));
   const def = rng.pick(pool);
   const gameDay = userGameDay(s);
   const day = def.day(gameDay);

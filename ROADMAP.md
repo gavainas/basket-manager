@@ -63,6 +63,13 @@ arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista
 
 El domingo 27 es la revisión semanal (no es tarea nocturna).
 
+**Hecho el lunes 21 en el PR #66** (sin integrar todavía): las tareas del martes, el miércoles
+(P1-13 quedó en 803 kB, no llega a 500 sin partir el motor: medición en
+[`design/BUNDLE.md`](design/BUNDLE.md)), el jueves (`npm run sim:eventos`) y la segunda opción
+del viernes (la Carrera de la T1 a la T3 por la interfaz: dos contradicciones arregladas). La
+tarea nocturna que siga apila sobre la rama del #66; sin respuestas de Gabi, sigue con una pasada
+de coherencia de la Carrera desde la T3 (mercado de la T3, ascenso o descenso, otra liga).
+
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
 **Backlog P0 de la V1 (comprobado el 20/12, ya en `main`): 20 hechas de 27.**
@@ -126,6 +133,10 @@ commit y nada más:
   sale en cada pretemporada: becando a todos, un tercio de las carreras largas quebraba entre
   la T5 y la T10. ¿La beca dura una temporada y se renegocia en el verano, o es para siempre
   (y conviene que la ficha lo diga)?
+- **P1-13, segunda parte** (del 21/12): el chunk del juego quedó en 803 kB partiendo las
+  pantallas. Bajar de 500 obliga a partir el motor (por ejemplo, cargar los eventos aparte, con
+  el reducer esperando un `import()` al pasar de semana). ¿Se hace, se baja P1-13 a P2 (el
+  juego de Steam se instala), o alcanza con esto?
 - **D-02 → P0-09**: ¿Playwright como dependencia de desarrollo para el recorrido e2e en el
   CI? (Es una dependencia nueva: no entra sin tu visto bueno.)
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?

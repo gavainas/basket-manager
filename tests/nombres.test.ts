@@ -99,3 +99,52 @@ describe('los reclutas no repiten nombre aunque se gaste la lista (P0-10, dic 20
     }
   });
 });
+
+describe('el que llega no se llama como uno que ya pasó por el club (dic 2026)', () => {
+  // Jugando la T4: "Joaco Píriz dejó el club. Se mudó por trabajo" (T3) y
+  // "Llegó Joaco Píriz (Base) a prueba por unas semanas" (T4), otra persona,
+  // los dos en la Historia. Cada verano los que se fueron salen de `players`
+  // y su nombre quedaba libre para el próximo recluta.
+  it('el verano guarda el nombre de los que se fueron y el recluta no lo repite', async () => {
+    const { partidaNueva, jugarTemporada } = await import('./jugar');
+    const { startPreseason } = await import('../src/game/preseason');
+    const { nombresEnUso } = await import('../src/game/nombres');
+    let s = jugarTemporada(partidaNueva(4321));
+    const ido = s.players.find((p) => !p.leftClub)!;
+    s = { ...s, players: s.players.map((p) => (p.id === ido.id ? { ...p, leftClub: true } : p)) };
+    const verano = startPreseason(s);
+    expect(verano.players.some((p) => p.name === ido.name)).toBe(false);
+    expect(verano.exNombres).toContain(ido.name);
+    expect(nombresEnUso(verano)).toContain(ido.name);
+    // Con todos los de la lista ya pasados por el club, el que llega es otro.
+    const rng = new Rng(5);
+    for (let i = 0; i < 20; i++) {
+      const r = createRecruit(rng, { taken: nombresEnUso({ ...verano, exNombres: [...RECRUIT_NAMES] }) });
+      expect(RECRUIT_NAMES).not.toContain(r.name);
+    }
+  });
+
+  it('el mercado del verano no ofrece como desconocido a uno del pool que ya jugó con nosotros', async () => {
+    const { buildMarket } = await import('../src/data/market');
+    const base = buildMarket(new Rng(9), {});
+    const ex = base.map((m) => m.name);
+    for (let seed = 1; seed <= 20; seed++) {
+      const market = buildMarket(new Rng(seed), { exNombres: ex.slice(0, 4) });
+      for (const n of ex.slice(0, 4)) expect(market.map((m) => m.name)).not.toContain(n);
+    }
+  });
+});
+
+describe('la ficha no llama "club" a lo que no es un club (dic 2026)', () => {
+  it('"El torneo de la oficina" va como "Antes de llegar"; "Deportivo La Curva", como club', async () => {
+    const { esUnClub, PREVIOUS_TEAMS } = await import('../src/data/backgrounds');
+    const { ORIGIN_SITUATIONS } = await import('../src/data/market');
+    for (const t of ['El torneo de la oficina', 'Sin club conocido', 'Los picados del parque', 'Liga federada regional', 'Sin club', 'Histórico del club: vuelve del retiro', 'Canchas del parque']) {
+      expect(esUnClub(t, ORIGIN_SITUATIONS), t).toBe(false);
+    }
+    for (const t of ['Deportivo La Curva', 'Unión Vecinal', 'Ferro del Norte', 'Juveniles de Ferro del Norte']) {
+      expect(esUnClub(t, ORIGIN_SITUATIONS), t).toBe(true);
+    }
+    expect(PREVIOUS_TEAMS.filter((t) => !esUnClub(t, ORIGIN_SITUATIONS)).length).toBeGreaterThan(0);
+  });
+});

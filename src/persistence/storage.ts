@@ -32,7 +32,7 @@ const BACKUP_KEY = `${KEY}-backup`;
  * lugar (el jugador tiene que enterarse: ya no puede volver atrás); o no se
  * pudo (storage bloqueado o lleno).
  */
-export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo';
+export type SaveOutcome = 'ok' | 'sinRespaldo' | 'fallo' | 'falloSinRespaldo';
 
 export function saveGame(state: GameState): SaveOutcome {
   const texto = JSON.stringify(state);
@@ -43,16 +43,20 @@ export function saveGame(state: GameState): SaveOutcome {
     // Sin espacio: la partida en curso vale más que el respaldo. Si había uno,
     // se suelta y se prueba otra vez.
   }
+  let soltado = false;
   try {
     if (localStorage.getItem(BACKUP_KEY) === null) return 'fallo';
     localStorage.removeItem(BACKUP_KEY);
+    soltado = true;
     localStorage.setItem(KEY, texto);
     // Dic 2026: antes se soltaba en silencio, y "Gestionar partida" dejaba de
     // ofrecer el respaldo sin que nadie supiera por qué.
     return 'sinRespaldo';
   } catch {
-    // Storage bloqueado o lleno igual: el juego sigue sin guardar.
-    return 'fallo';
+    // Storage bloqueado o lleno igual: el juego sigue sin guardar. Si el
+    // respaldo ya se soltó, también hay que decirlo (revisión del 20/12:
+    // devolvía 'fallo' y el aviso de "Sin respaldo" no salía).
+    return soltado ? 'falloSinRespaldo' : 'fallo';
   }
 }
 
@@ -351,8 +355,61 @@ function migrate(parsed: GameState): void {
     migrarNotas(parsed.lastMatch);
     parsed.saveVersion = 26;
   }
+  // v26 → v27: las salidas sin marca (revisión del 20/12). Los guardados de
+  // antes del 19/12 no tienen `salida` en los que dejaron el club, y El club e
+  // Historia los contaban a todos —también a los que no siguieron en alguna
+  // pretemporada, de esta o de otra temporada— como idos con la temporada en
+  // juego. Se reconstruye con lo que quedó escrito.
+  if (parsed.saveVersion === 26) {
+    marcarSalidasViejas(parsed);
+    parsed.saveVersion = 27;
+  }
   // scheduledEvents (eventos encadenados) es opcional y se accede con ?? []:
   // los saves viejos cargan sin migración.
+}
+
+/**
+ * Marca cómo se fue cada jugador que dejó el club sin la marca `salida`
+ * (saves de antes del 19/12). Con temporada en juego si lo dicen las noticias
+ * o la historia del club de esta temporada, o si jugó alguna fecha de esta
+ * temporada; si no, no siguió en una pretemporada: la que sigue a la última
+ * temporada en la que figura. Exportada para el test.
+ */
+export function marcarSalidasViejas(s: GameState): void {
+  const temporada = s.seasonNumber;
+  for (const p of s.players ?? []) {
+    if (!p.leftClub || p.salida) continue;
+    const nombre = p.name;
+    const noticia = (s.news ?? []).find((n) => typeof n.text === 'string' && n.text.startsWith(nombre));
+    const prueba = noticia && /^.+ no siguió tras el período de prueba/.test(noticia.text);
+    // Las noticias son de la temporada en curso (la crónica arranca de cero en cada una).
+    if (prueba && noticia) {
+      p.salida = { season: temporada, week: Math.max(1, noticia.week), como: 'prueba' };
+      continue;
+    }
+    if (noticia && /^.+ (dejó|abandonó) el club/.test(noticia.text)) {
+      p.salida = { season: temporada, week: Math.max(1, noticia.week), como: 'se_fue' };
+      continue;
+    }
+    // La historia del club guarda la temporada de cada salida, también de las viejas.
+    const enLaHistoria = (s.clubTimeline ?? []).filter((e) => e.kind === 'salida' && e.week >= 1 && e.text.includes(nombre)).pop();
+    if (enLaHistoria) {
+      p.salida = { season: enLaHistoria.season, week: enLaHistoria.week, como: 'se_fue' };
+      continue;
+    }
+    // Jugó o le pasó algo esta temporada con la pelota en juego: se fue en la temporada.
+    const semanas = [
+      ...(p.matchLog ?? []).filter((m) => m.season === temporada).map((m) => m.week),
+      ...(p.timeline ?? []).filter((e) => e.season === temporada && e.week >= 1).map((e) => e.week),
+    ];
+    if (semanas.length > 0) {
+      p.salida = { season: temporada, week: Math.max(...semanas), como: 'se_fue' };
+      continue;
+    }
+    const temporadas = [...(p.matchLog ?? []).map((m) => m.season), ...(p.timeline ?? []).map((e) => e.season)];
+    const ultima = temporadas.length ? Math.max(...temporadas) : temporada - 1;
+    p.salida = { season: Math.min(temporada, ultima + 1), week: 0, como: 'no_siguio' };
+  }
 }
 
 const TIPO_POR_EMOJI: Record<string, TipoNoticia | undefined> = { '📰': 'liga', '💬': 'grupos', '📅': 'barrio', '🤝': undefined, '🍖': undefined };

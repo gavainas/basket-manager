@@ -11,7 +11,7 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { apodoOApellido, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
+import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -73,16 +73,54 @@ function figuras(s: GameState): Player[] {
  * haber llegado nunca en la historia). Su propia historia arranca en la semana
  * de hoy: la de `createRecruit` decía "Pretemporada" de uno que llegó en la 3.
  */
-function anotarLlegada(s: GameState, p: Player, textoDelClub: string): void {
+function anotarLlegada(s: GameState, p: Player, textoDelClub: string, textoDelJugador?: string): void {
   const week = Math.min(s.week, s.seasonLength);
   logClubEvent(s, 'llegada', textoDelClub);
-  p.timeline = p.timeline.map((e) => (e.kind === 'llegada' && e.week === 0 && e.season === s.seasonNumber ? { ...e, week } : e));
+  // Y su ficha dice cómo llegó (revisión del 20/12: cuatro reclutas de mitad
+  // de temporada quedaban con el "Se sumó al club." genérico de createRecruit).
+  p.timeline = p.timeline.map((e) =>
+    e.kind === 'llegada' && e.season === s.seasonNumber && (e.week === 0 || e.text === 'Se sumó al club.')
+      ? { ...e, week, ...(textoDelJugador ? { text: textoDelJugador } : {}) }
+      : e
+  );
 }
 
 function byId(s: GameState, id: string | undefined): Player {
   const p = s.players.find((x) => x.id === id);
   if (!p) throw new Error(`Jugador no encontrado en evento: ${id}`);
   return p;
+}
+
+/** Los partidos que jugó a prueba (llegó esta temporada) y su nota media. */
+function partidosDePrueba(s: GameState, p: Player): { jugados: number; media: number } {
+  const jugados = p.matchLog.filter((m) => m.season === s.seasonNumber && m.minutes > 0);
+  const media = jugados.length ? jugados.reduce((t, m) => t + m.rating, 0) / jugados.length : 0;
+  return { jugados: jugados.length, media };
+}
+
+/**
+ * Lo que dejó la prueba, en una frase: cuánto jugó y cómo, si vino a las
+ * convocatorias y cómo anda con la cuota. Es lo que el grupo ya vio.
+ */
+export function balanceDePrueba(s: GameState, p: Player): string {
+  const { jugados, media } = partidosDePrueba(s, p);
+  const partes: string[] = [];
+  partes.push(
+    jugados === 0
+      ? 'No llegó a jugar ningún partido'
+      : `Jugó ${jugados === 1 ? 'un partido' : `${jugados} partidos`} (nota ${jugados === 1 ? '' : 'media '}${media.toFixed(1).replace('.', ',').replace(',0', '')})`
+  );
+  const r = p.record;
+  if (r && r.convocado > 0) {
+    partes.push(r.presente === r.convocado ? `vino a ${r.convocado === 1 ? 'la convocatoria' : `las ${r.convocado} convocatorias`}` : `vino a ${r.presente} de ${r.convocado} convocatorias`);
+  }
+  const cuota =
+    p.feeStatus === 'pendiente' && p.weeksUnpaid > 0
+      ? `la cuota la debe hace ${p.weeksUnpaid === 1 ? 'una semana' : `${p.weeksUnpaid} semanas`}`
+      : p.feeStatus === 'pagada'
+        ? 'la cuota, al día'
+        : 'está becado';
+  return `${listaY(partes)}; ${cuota}.`;
 }
 
 /**
@@ -539,7 +577,7 @@ export const EVENTS: EventDef[] = [
       if (opt === 0) {
         friend.joinedSeason = s.seasonNumber;
         s.players.push(friend);
-        anotarLlegada(s, friend, `Se sumó ${friend.name} (${friend.position}) tras probarse, invitado por ${tc.inviterName}.`);
+        anotarLlegada(s, friend, `Se sumó ${friend.name} (${friend.position}) tras probarse, invitado por ${tc.inviterName}.`, `Llegó a mitad de temporada: se probó una semana, invitado por su amigo ${tc.inviterName}, y quedó.`);
         if (inviter) inviter.motivation = clamp(inviter.motivation + 5);
         const protas = actives(s).filter((p) => p.personality === 'protagonista' && p.id !== friend.id);
         for (const p of protas) p.motivation = clamp(p.motivation - 2);
@@ -990,7 +1028,7 @@ export const EVENTS: EventDef[] = [
         kid.description = 'El sobrino del vecino. Le falta juego, pero corre todo y no falta nunca.';
         kid.commitment = rng.int(75, 95);
         s.players.push(kid);
-        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el sobrino de un vecino del barrio.`);
+        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el sobrino de un vecino del barrio.`, 'Llegó a mitad de temporada: es el sobrino de un vecino del barrio, y el club le dio una oportunidad.');
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
         s.news.unshift({ week: s.week, text: `Se sumó ${kid.name}, el sobrino del vecino. Puro entusiasmo.`, tone: 'good' });
@@ -1830,8 +1868,8 @@ export const EVENTS: EventDef[] = [
     text: (s) =>
       `${PERSONAJES.tesoreraLarga}, trae la idea a la sede con el cuaderno abierto: una cena show en el club, la parrilla de la cantina, el hijo de Don Aldo cantando tangos y la tarjeta a $${CENA.precio}. "Se junta plata y se junta gente", dice, y mira la caja: ${pesos(s.club.money)}. Alguien tiene que llevarla.`,
     options: (s, ev) => [
-      { label: 'Llevarla vos: la parrilla, las tarjetas, el sonido', hint: `$${CENA.gasto} de la caja ahora; el club te ve en todo y se ordena` },
-      { label: `Que la organice ${byId(s, ev.playerId).name}`, hint: `$${CENA.gasto} de la caja ahora; el grupo se prende, y si la noche sale mal es su papelón` },
+      { label: 'Llevarla vos: la parrilla, las tarjetas, el sonido', hint: `$${CENA.gasto} de la caja ahora; el club te ve en todo y se ordena`, cost: CENA.gasto },
+      { label: `Que la organice ${byId(s, ev.playerId).name}`, hint: `$${CENA.gasto} de la caja ahora; el grupo se prende, y si la noche sale mal es su papelón`, cost: CENA.gasto },
       { label: 'Ahora no: el club no está para fiestas', hint: `Sin gasto y sin cena; ${PERSONAJES.tesorera} guarda el cuaderno` },
     ],
     resolve: (s, ev, opt) => {
@@ -1840,8 +1878,12 @@ export const EVENTS: EventDef[] = [
         logClubEvent(s, 'hito', `${PERSONAJES.tesoreraLarga}, propuso una cena show y el club la dejó pasar.`);
         return `${PERSONAJES.tesorera} cerró el cuaderno sin decir nada. "Cuando quieran", dijo, y en el barrio alguno comentó que el club anda con la persiana medio baja.`;
       }
-      s.club.money -= CENA.gasto;
-      s.ledger.push({ week: s.week, concept: 'Cena show: parrilla, sonido y tarjetas', amount: -CENA.gasto });
+      // Sin los $50 de la parrilla no hay cena (revisión del 20/12: los
+      // restaba igual y la caja podía quedar en rojo por una fiesta).
+      if (!pagar(s, CENA.gasto, 'Cena show: parrilla, sonido y tarjetas')) {
+        logClubEvent(s, 'hito', `${PERSONAJES.tesoreraLarga}, propuso una cena show y no hubo plata para arrancarla.`);
+        return `Para arrancar hacían falta $${CENA.gasto} y ${conLaCaja(s)} no hubo parrilla ni tarjetas. ${PERSONAJES.tesorera} guardó el cuaderno: "La hacemos cuando haya con qué empezar".`;
+      }
       const org = byId(s, ev.playerId);
       if (opt === 0) {
         s.club.organization = clamp(s.club.organization + 3);
@@ -1992,7 +2034,7 @@ export const EVENTS: EventDef[] = [
         const tryout = createRecruit(rng, { minTechnique: 55, maxTechnique: 78, season: s.seasonNumber, taken: nombresEnUso(s) });
         tryout.description = 'A prueba en el club. Todavía se está ganando un lugar.';
         s.players.push(tryout);
-        anotarLlegada(s, tryout, `Llegó ${tryout.name} (${tryout.position}) a prueba por unas semanas.`);
+        anotarLlegada(s, tryout, `Llegó ${tryout.name} (${tryout.position}) a prueba por unas semanas.`, 'Llegó a mitad de temporada, a prueba por unas semanas.');
         s.news.unshift({ week: s.week, text: `${tryout.name} se suma a prueba por unas semanas.`, tone: 'neutral' });
         chain(s, 3, { defId: 'prueba_veredicto', playerId: tryout.id });
         return `${tryout.name} entrena a prueba. En unas semanas vas a tener que decidir si se queda.`;
@@ -2006,12 +2048,20 @@ export const EVENTS: EventDef[] = [
     weight: 0,
     chained: true,
     canFire: () => false,
-    text: (s, ev) => `Se cumplió el período de prueba de ${byId(s, ev.playerId).name}. En el grupo ya te preguntan: ¿se queda o no?`,
+    // Dic 2026, jugando la T4: el modal preguntaba "¿se queda o no?" sin decir
+    // nada de la prueba, y la pista miraba sólo el último partido.
+    text: (s, ev) => {
+      const p = byId(s, ev.playerId);
+      return `Se cumplió el período de prueba de ${p.name}. ${balanceDePrueba(s, p)} En el grupo ya te preguntan: ¿se queda o no?`;
+    },
     options: (s, ev) => {
       const p = byId(s, ev.playerId);
-      const rindio = p.lastRating !== null && p.lastRating >= 6;
+      const { jugados, media } = partidosDePrueba(s, p);
       return [
-        { label: 'Confirmarlo como uno más', hint: rindio ? 'Rindió: buena incorporación' : 'Apostás a que levante' },
+        {
+          label: 'Confirmarlo como uno más',
+          hint: jugados === 0 ? 'Casi no lo viste jugar: es una apuesta' : media >= 6 ? 'Rindió: buena incorporación' : 'Apostás a que levante',
+        },
         { label: 'Agradecerle y soltarlo', hint: 'No sigue en el plantel' },
       ];
     },
@@ -2332,7 +2382,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ?? 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2393,7 +2443,7 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `En ${r.lore?.cancha ?? 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
+      return `En ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'el gimnasio de ellos'} hay un balde en la línea de tres y el piso levantado. ${mayus(r.team.delegate)} (${r.rival.name}) pide jugar la fecha en nuestra cancha, de local en casa ajena. "Ustedes cobran la cantina, nosotros ponemos la planilla".`;
     },
     options: () => [
       { label: 'Prestar la cancha y abrir la cantina', hint: 'Entra plata del barrio; el club anda a las corridas' },
@@ -2550,6 +2600,7 @@ export const EVENTS: EventDef[] = [
         } else {
           s.club.organization = clamp(s.club.organization + 2);
           s.multaConSeis = s.seasonNumber;
+          s.multaConSeisDesde = s.week + 1;
           partes.push(`Desde la fecha que viene, planilla con seis es multa ($${BALANCE.economy.multaConSeis}).${res.clubes.length ? ` Alguien aplaudió; era de ${res.clubes[0]}.` : ''}`);
         }
       }
@@ -2573,7 +2624,7 @@ export const EVENTS: EventDef[] = [
       const m = s.lastMatch!;
       const team = teamByLegacyRival(s.world, m.rivalId);
       const lore = loreOf(m.rivalName);
-      return `Después del partido en ${lore?.cancha ?? 'la cancha de ellos'}, ${team?.delegate ?? 'el delegado de ellos'} abrió la cantina: "Quédense, muchachos, que hay chorizos". Medio plantel ya está sentado y el otro medio mira el reloj.`;
+      return `Después del partido en ${lore?.cancha ? canchaEnFrase(lore.cancha) : 'la cancha de ellos'}, ${team?.delegate ?? 'el delegado de ellos'} abrió la cantina: "Quédense, muchachos, que hay chorizos". Medio plantel ya está sentado y el otro medio mira el reloj.`;
     },
     options: () => [
       { label: 'Quedarse: el club paga una ronda ($25)', hint: 'Junta al grupo, y en la cantina se escuchan cosas', cost: 25 },
@@ -2816,7 +2867,7 @@ export const EVENTS: EventDef[] = [
         kid.description = `El hijo del dueño ${deSponsor(sp.name)}. Juega más o menos, como dijo el padre, y nunca falta.`;
         kid.commitment = rng.int(70, 90);
         s.players.push(kid);
-        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el hijo del dueño ${deSponsor(sp.name)}.`);
+        anotarLlegada(s, kid, `Se sumó ${kid.name} (${kid.position}), el hijo del dueño ${deSponsor(sp.name)}.`, `Llegó a mitad de temporada: es el hijo del dueño ${deSponsor(sp.name)}, y entrena con el grupo.`);
         const antes = sp.weekly;
         sp.weekly = Math.min(BALANCE.economy.sponsorMaxWeekly, sp.weekly + 15);
         for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== kid.id)) p.motivation = clamp(p.motivation - 2);
@@ -2902,13 +2953,13 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${r.lore.cancha}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
+      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
       const brava = r.lore?.rasgos.includes('tribuna_brava');
       return [
-        { label: `Jugar en ${r.lore?.cancha ?? 'la cancha de ellos'}`, hint: brava ? `Tribuna brava: ${RASGOS.tribuna_brava.desc}` : 'De local en cancha ajena' },
+        { label: `Jugar en ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'la cancha de ellos'}`, hint: brava ? `Tribuna brava: ${RASGOS.tribuna_brava.desc}` : 'De local en cancha ajena' },
         { label: 'Alquilar otra cancha ($60)', hint: 'Se juega en terreno neutral', cost: 60 },
         { label: 'Jugar en la plaza de deportes del barrio', hint: 'Gratis y con vecinos; imagen de club chico' },
       ];
@@ -2925,7 +2976,7 @@ export const EVENTS: EventDef[] = [
           else if (brava) p.motivation = clamp(p.motivation - 2);
         }
         s.club.socialClimate = clamp(s.club.socialClimate - 2);
-        return `Se juega en ${r.lore?.cancha ?? 'la cancha de ellos'}${brava ? ', con su tribuna encima' : ''}. A los que les gusta el escenario les brillaron los ojos; al resto, no tanto.`;
+        return `Se juega en ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'la cancha de ellos'}${brava ? ', con su tribuna encima' : ''}. A los que les gusta el escenario les brillaron los ojos; al resto, no tanto.`;
       }
       if (opt === 1) {
         if (s.club.money < 60) {
@@ -2976,9 +3027,12 @@ export const EVENTS: EventDef[] = [
           s.club.organization = clamp(s.club.organization + 2);
           return `Mandaste una carta de dos carillas con el horario del árbitro como prueba. ${SECRETARIO_LIGA} dejó la multa sin efecto "por esta vez".`;
         }
-        s.club.money -= 20;
-        s.ledger.push({ week: s.week, concept: 'Multa de la liga: planilla fuera de hora', amount: -20 });
         s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+        if (!pagar(s, 20, 'Multa de la liga: planilla fuera de hora')) {
+          // Rechazada y sin caja: queda impaga, como la del que no paga.
+          chain(s, 2, { defId: 'multa_duplicada' });
+          return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. ${mayus(conLaCaja(s))} no llegaste a los $20: ${SECRETARIO_LIGA} la dejó anotada y va a volver a escribir.`;
+        }
         return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. Pagaste los $20 y un poco de cartel.`;
       }
       s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
@@ -2995,17 +3049,24 @@ export const EVENTS: EventDef[] = [
     text: () => `Segundo mail de ${SECRETARIO_LIGA}, en mayúsculas en el asunto: la multa impaga se duplicó a $40. "Sin más avisos", y abajo el número de cuenta de la liga.`,
     options: () => [
       { label: 'Pagar los $40 ahora', hint: 'Se termina acá', cost: 40 },
-      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan, con recargo, y la liga se acuerda' },
+      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan con $20 de recargo ($60), y la liga se acuerda', cost: 60 },
     ],
     resolve: (s, _ev, opt) => {
+      // Sin caja no se cobra a medias (revisión del 20/12: las dos opciones
+      // restaban aunque hubiera $0): la liga anota al club entre los
+      // deudores y el cartel lo paga.
+      const sinCaja = (monto: number): string => {
+        s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
+        s.club.organization = clamp(s.club.organization - 1);
+        logClubEvent(s, 'hito', 'La liga anotó al club entre los deudores de multas.');
+        return `${mayus(conLaCaja(s))} no llegaban los $${monto}. ${SECRETARIO_LIGA} anotó al club en la lista de deudores que lee en cada reunión de delegados, con el nombre primero.`;
+      };
       if (opt === 0) {
-        s.club.money -= 40;
-        s.ledger.push({ week: s.week, concept: 'Multa duplicada de la liga', amount: -40 });
+        if (!pagar(s, 40, 'Multa duplicada de la liga')) return sinCaja(40);
         s.club.organization = clamp(s.club.organization + 1);
         return `Pagaste los $40 con la cara que se paga una multa duplicada. ${SECRETARIO_LIGA} contestó "recibido", esta vez con punto.`;
       }
-      s.club.money -= 60;
-      s.ledger.push({ week: s.week, concept: 'Multa de la liga descontada con recargo', amount: -60 });
+      if (!pagar(s, 60, 'Multa de la liga descontada con recargo')) return sinCaja(60);
       s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
       return `La liga lo descontó de la ficha con $20 de recargo: $60. ${SECRETARIO_LIGA} lo anunció en el grupo de delegados, con nombre del club.`;
     },

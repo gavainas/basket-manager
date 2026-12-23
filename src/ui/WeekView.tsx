@@ -12,7 +12,7 @@
 // Lo que comparten (los pasos, la tira de días, los helpers chicos) está en
 // `semana/comun.tsx`.
 
-import { PartidoVivo } from './PartidoVivo';
+import { Diferida, PartidoVivo } from './diferidas';
 import { Steps, type Props } from './semana/comun';
 import { PlanningPanel } from './semana/LaSemana';
 import { CallUpPanel } from './semana/Convocatoria';
@@ -39,7 +39,11 @@ export function WeekView({ state, dispatch }: Props) {
       {state.phase === 'planning' && <PlanningPanel state={state} dispatch={dispatch} />}
       {state.phase === 'callUp' && <CallUpPanel state={state} dispatch={dispatch} />}
       {state.phase === 'lineup' && <LineupPanel state={state} dispatch={dispatch} />}
-      {state.phase === 'match' && <PartidoVivo state={state} dispatch={dispatch} />}
+      {state.phase === 'match' && (
+        <Diferida>
+          <PartidoVivo state={state} dispatch={dispatch} />
+        </Diferida>
+      )}
       {state.phase === 'matchResult' && <MatchResultPanel state={state} dispatch={dispatch} />}
     </div>
   );

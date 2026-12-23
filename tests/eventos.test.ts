@@ -465,11 +465,9 @@ describe('las opciones que cuestan plata lo dicen antes de elegir (nov 2026)', (
     // Con un partido jugado, para los eventos que miran el último resultado.
     const base = jugarFecha(partidaNueva(4));
     let probadas = 0;
-    // La multa duplicada es una deuda: la liga la cobra igual (la otra opción
-    // también descuenta, con recargo), así que puede dejar la caja en rojo.
-    const deudas = new Set(['multa_duplicada']);
+    // Desde la revisión del 20/12 también la multa duplicada y la cena show:
+    // sin caja, la liga anota al club entre los deudores y la cena no arranca.
     for (const def of EVENTS) {
-      if (deudas.has(def.id)) continue;
       let targets: ReturnType<NonNullable<typeof def.pickTargets>> = {};
       try {
         targets = def.pickTargets ? def.pickTargets(base, new Rng(1)) : {};
@@ -603,6 +601,26 @@ describe('firmarle el cambio de día al delegado mueve el partido (dic 2026)', (
   });
 });
 
+describe('la apelación rechazada sin caja (revisión del 20/12)', () => {
+  it('no deja la caja en rojo: la multa queda impaga y vuelve el segundo mail', () => {
+    const def = getEvent('multa_liga');
+    const base = jugarFecha(partidaNueva(4));
+    let probadas = 0;
+    for (let seed = 1; seed <= 20 && probadas < 2; seed++) {
+      const s: GameState = structuredClone(base);
+      s.club.money = 5;
+      s.scheduledEvents = [];
+      const texto = def.resolve(s, { defId: 'multa_liga' }, 1, new Rng(seed));
+      if (!/rechazada/.test(texto)) continue;
+      expect(s.club.money, texto).toBe(5);
+      expect(texto).toMatch(/no llegaste a los \$20/);
+      expect((s.scheduledEvents ?? []).some((e) => e.defId === 'multa_duplicada')).toBe(true);
+      probadas++;
+    }
+    expect(probadas).toBeGreaterThan(0);
+  });
+});
+
 describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)', () => {
   const ev = getEvent('asamblea_liga');
   it('si sale la moción del horario, lo que queda de la temporada se juega una hora antes; lo jugado no se toca', () => {
@@ -642,6 +660,10 @@ describe('la asamblea que adelanta el horario lo adelanta de verdad (dic 2026)',
       const m = texto.match(/aplaudió; era de ([^.]+)\./);
       if (!m) continue;
       expect(s.rivals.map((r) => r.name)).toContain(m[1]);
+      // "Desde la fecha que viene": la de esta semana no se multa (revisión del 20/12).
+      const votado = structuredClone(s);
+      ev.resolve(votado, { defId: 'asamblea_liga' }, 2, new Rng(1));
+      expect(votado.multaConSeisDesde).toBe(s.week + 1);
       vistos++;
     }
     expect(vistos).toBeGreaterThan(0);
@@ -1083,6 +1105,44 @@ describe('el que llega con la temporada empezada queda en la historia del club (
     s = paso({ ...s, pendingEvent: { defId: 'prueba_veredicto', playerId: nuevo.id } }, { type: 'RESOLVE_EVENT', optionIndex: 1 });
     expect(s.players.find((p) => p.id === nuevo.id)!.leftClub).toBe(true);
     expect(s.clubTimeline.some((e) => e.kind === 'salida' && e.text.includes(nuevo.name))).toBe(true);
+  });
+
+  it('el veredicto dice cómo fue la prueba y la pista mira la nota media (dic 2026)', () => {
+    // Jugando la T4: "Se cumplió el período de prueba de Joaco Píriz. ¿se
+    // queda o no?" sin un dato, con dos fechas jugadas y la cuota sin pagar.
+    let s = enLaFecha3();
+    const antes = s;
+    s = paso({ ...s, pendingEvent: { defId: 'prueba_jugador' } }, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    const [nuevo] = nuevos(antes, s);
+    const veredicto = getEvent('prueba_veredicto');
+    const ev = { defId: 'prueba_veredicto', playerId: nuevo.id };
+    const conPrueba = (cambios: Partial<GameState['players'][number]>): GameState => ({
+      ...s,
+      players: s.players.map((p) => (p.id === nuevo.id ? { ...p, ...cambios } : p)),
+    });
+    const partido = (rating: number) => ({ season: s.seasonNumber, week: s.week, rivalName: 'X', minutes: 20, rating, mvp: false, won: true, points: 4, rebounds: 2, assists: 1 });
+
+    const sinJugar = conPrueba({ matchLog: [] });
+    expect(veredicto.text(sinJugar, ev)).toContain('No llegó a jugar ningún partido');
+    expect(veredicto.options(sinJugar, ev)[0].hint).toBe('Casi no lo viste jugar: es una apuesta');
+
+    // Rindió en general aunque el último partido haya sido flojo.
+    const jugo = conPrueba({
+      matchLog: [partido(8), partido(5)],
+      lastRating: 5,
+      feeStatus: 'pendiente',
+      weeksUnpaid: 2,
+      record: { ...(nuevo.record ?? ({} as NonNullable<typeof nuevo.record>)), convocado: 3, presente: 2 },
+    });
+    const texto = veredicto.text(jugo, ev);
+    expect(texto).toContain('Jugó 2 partidos (nota media 6,5)');
+    expect(texto).toContain('vino a 2 de 3 convocatorias');
+    expect(texto).toContain('la cuota la debe hace 2 semanas');
+    expect(veredicto.options(jugo, ev)[0].hint).toBe('Rindió: buena incorporación');
+
+    const flojo = conPrueba({ matchLog: [partido(5)], lastRating: 5, feeStatus: 'pagada', weeksUnpaid: 0 });
+    expect(veredicto.text(flojo, ev)).toContain('Jugó un partido (nota 5); la cuota, al día.');
+    expect(veredicto.options(flojo, ev)[0].hint).toBe('Apostás a que levante');
   });
 });
 

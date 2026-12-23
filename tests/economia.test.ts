@@ -4,12 +4,13 @@ import { BALANCE } from '../src/game/balance';
 import { applyWeeklyEconomy, projectedWeekClose, weeklyEstimate } from '../src/game/economy';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
+import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
 import { Rng } from '../src/game/rng';
-import { condicionCumplida, SPONSORS } from '../src/game/sponsors';
+import { condicionCumplida, loQuePideParaRenovar, renovacionAlAlcance, SPONSORS } from '../src/game/sponsors';
 import { createNewGame } from '../src/game/week';
 import type { GameState, SponsorContract } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Busca sponsor hasta conseguirlo (el azar dice que sí en alguna semana). */
 function conSponsor(seed: number): GameState {
@@ -579,6 +580,21 @@ describe('becar al que ya tiene media beca (dic 2026)', () => {
   });
 });
 
+describe('becar al que debe cuotas dice que se le perdonan (dic 2026)', () => {
+  it('"Sería para Tato (debe 3 semanas: se le perdonan)", y el resultado lo repite', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'pendiente';
+    star.weeksUnpaid = 3;
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name} (debe 3 semanas: se le perdonan)`);
+    const texto = accion.apply(s, new Rng(1));
+    expect(star.weeksUnpaid).toBe(0);
+    expect(texto).toContain('no paga más cuota y se le perdonan las 3 semanas que debía, y está');
+  });
+});
+
 /**
  * La asamblea de delegados decía "Desde la fecha que viene, planilla con seis
  * es multa" y nunca se cobraba nada (dic 2026).
@@ -606,5 +622,126 @@ describe('la multa por la planilla con seis (dic 2026)', () => {
     expect(multa[0].amount).toBe(-BALANCE.economy.multaConSeis);
     expect(sin.ledger.some((l) => l.concept.startsWith('Multa de la liga: planilla con'))).toBe(false);
     expect(con.club.money).toBe(sin.club.money - BALANCE.economy.multaConSeis);
+  });
+
+  // Revisión del 20/12: se cobraba la misma fecha en que se votaba ("desde la
+  // fecha que viene", decía el texto), y ni la proyección de la caja ni el
+  // aviso de caja justa la veían venir.
+  function conSeisEnPlanificacion(desde?: number): GameState {
+    const s = structuredClone(resolverEventos(partidaNueva(4)));
+    s.multaConSeis = s.seasonNumber;
+    if (desde !== undefined) s.multaConSeisDesde = desde;
+    for (const p of s.players.filter((x) => !x.leftClub).slice(6)) {
+      p.status = 'lesionado';
+      p.injuryWeeks = 3;
+    }
+    return s;
+  }
+
+  it('votada esta semana, no corre hasta la fecha que viene', () => {
+    const s = conSeisEnPlanificacion();
+    expect(multaConSeisDeLaFecha(s)).toBe(BALANCE.economy.multaConSeis);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week + 1 })).toBe(0);
+    expect(multaConSeisDeLaFecha({ ...s, multaConSeisDesde: s.week })).toBe(BALANCE.economy.multaConSeis);
+  });
+
+  it('la proyección de la caja la descuenta antes del partido', () => {
+    const con = conSeisEnPlanificacion();
+    const sin = conSeisEnPlanificacion(con.week + 1);
+    expect(con.phase).toBe('planning');
+    expect(weeklyEstimate(con).expenses.some((e) => /planilla con seis/.test(e.concept))).toBe(true);
+    expect(projectedWeekClose(con).close).toBe(projectedWeekClose(sin).close - BALANCE.economy.multaConSeis);
+  });
+
+  it('cuenta los que figuran en la planilla, como el partido: con siete no hay multa', () => {
+    const s = conSeisEnPlanificacion();
+    const sano = s.players.find((p) => !p.leftClub && p.status === 'lesionado')!;
+    sano.status = 'disponible';
+    sano.injuryWeeks = 0;
+    expect(presentesEnLaPlanilla(s)).toBe(7);
+    expect(multaConSeisDeLaFecha(s)).toBe(0);
+  });
+});
+
+describe('el sponsor que ya no llega a renovar lo dice (dic 2026, Carrera T2 por la interfaz)', () => {
+  const gimnasio: SponsorContract = { id: 'gimnasio', name: 'El gimnasio de la avenida', weekly: 60, weeksLeft: 1, weeksTotal: 6, condicion: 'ganar', meta: 3, progreso: 0, renovaciones: 0 };
+
+  it('con 1 semana y 0 de 3 ganados ya no llega; con 3 semanas y 0, todavía sí', () => {
+    expect(renovacionAlAlcance(gimnasio)).toBe(false);
+    expect(loQuePideParaRenovar(gimnasio)).toMatch(/^ya no llega a renovar: pedía ganar 3 de los 6/);
+    expect(renovacionAlAlcance({ ...gimnasio, weeksLeft: 3 })).toBe(true);
+    expect(loQuePideParaRenovar({ ...gimnasio, weeksLeft: 3 })).toMatch(/^para renovar pide ganar 3 de los 6/);
+    // Las otras condiciones se miran al final: siempre están al alcance.
+    expect(renovacionAlAlcance({ ...gimnasio, condicion: 'publico', meta: 55 })).toBe(true);
+  });
+
+  it('la noticia del verano no le pide al que sigue lo que ya no puede cumplir', () => {
+    const fin = structuredClone(jugarTemporada(partidaNueva(21)));
+    expect(fin.phase).toBe('seasonEnd');
+    fin.sponsor = gimnasio;
+    fin.sponsorWeeks = 1;
+    const verano = paso(fin, { type: 'NEW_SEASON' });
+    const n = verano.news.find((x) => x.text.startsWith('El gimnasio de la avenida sigue con el club'))!;
+    expect(n.text).toMatch(/Ya no llega a renovar: pedía ganar 3 de los 6 partidos del contrato \(van 0\)\./);
+    expect(n.text).not.toMatch(/Para renovar pide/);
+  });
+});
+
+describe('el forfeit por el fiado dice lo que el Tablero pedía juntar (dic 2026)', () => {
+  it('el aviso pide lo atrasado; el informe nombra lo atrasado y el total', () => {
+    const base = resolverEventos(partidaNueva(5));
+    const s: GameState = {
+      ...base,
+      club: { ...base.club, money: 30 },
+      inscriptionDebt: { total: 360, leagueName: 'Liga Universitaria', remaining: 280, missedWeeks: 3, sanctioned: false, sanctionPending: true },
+    };
+    const aviso = watchItems(s).find((w) => /no te habilita la fecha por el fiado/.test(w.text))!;
+    expect(aviso.text).toContain('juntá $240');
+    let t = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    t = paso(t, { type: 'PROCEED_TO_LINEUP' });
+    t = paso(t, { type: 'AUTO_LINEUP' });
+    t = paso(t, { type: 'START_MATCH' });
+    const m = t.lastMatch!;
+    expect(m.forfeit).toBe(true);
+    expect(m.reasons[0]).toContain('$240 de cuotas atrasadas');
+    expect(m.reasons[0]).toContain('$280 en total');
+  });
+});
+
+describe('el asado cuenta a los invitados, no al que se sumó esa semana (dic 2026)', () => {
+  it('con "Reclutar" y "Organizar asado" juntos, "Fueron N de M" suma a los que fueron y a los que no', () => {
+    let vistas = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const base = resolverEventos(partidaNueva(seed));
+      let s = paso({ ...base, club: { ...base.club, money: 1000 } }, { type: 'TOGGLE_ACTION', id: 'recruit' });
+      s = paso(s, { type: 'TOGGLE_ACTION', id: 'asado' });
+      if (!s.actionsChosen.includes('recruit') || !s.actionsChosen.includes('asado')) continue;
+      const antes = s.players.filter((p) => !p.leftClub).length;
+      const lista = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      const despues = lista.players.filter((p) => !p.leftClub).length;
+      if (despues <= antes) continue;
+      const linea = lista.actionsLog.find((l) => l.startsWith('Organizar asado: '))!;
+      const m = linea.match(/Fueron (\d+) de (\d+)/)!;
+      const r = lista.lastAsado!;
+      expect(Number(m[1])).toBe(r.attended.length);
+      expect(Number(m[2])).toBe(r.attended.length + r.missed.length);
+      expect(Number(m[2])).toBeLessThan(despues);
+      vistas++;
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
+
+describe('lo último del fiado no se cobra "por semana" (dic 2026)', () => {
+  it('con $23 pendientes el Tablero dice que es lo último; con $103, la cuota semanal', () => {
+    const s = partidaNueva(5);
+    const conDeuda = (remaining: number): GameState => ({
+      ...s,
+      inscriptionDebt: { total: 263, leagueName: 'Liga Universitaria', remaining, missedWeeks: 0, sanctioned: false, sanctionPending: false },
+    });
+    const aviso = (st: GameState) => watchItems(st).find((w) => /del fiado de la inscripción/.test(w.text))!.text;
+    expect(aviso(conDeuda(23))).toContain('es lo último');
+    expect(aviso(conDeuda(23))).not.toMatch(/por semana/);
+    expect(aviso(conDeuda(103))).toContain(`descuenta $${BALANCE.economy.debtInstallment} por semana`);
   });
 });
