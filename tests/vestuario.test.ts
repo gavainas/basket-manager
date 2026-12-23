@@ -437,3 +437,32 @@ describe('el vestuario del informe no repite su festejo (dic 2026)', () => {
     expect(vistas).toBeGreaterThan(10);
   });
 });
+
+describe('la ronda la paga uno solo (dic 2026)', () => {
+  it('en el mismo vestuario, una sola frase de pagar la ronda', async () => {
+    // Informe de la fecha 8 de una T4: la figura "me van a hacer pagar la
+    // ronda", Núñez "¡La ronda la pago yo!, no acepto discusión" y Viera "la
+    // próxima ronda la pago yo".
+    const { buildMoods } = await import('../src/game/emotions');
+    const base = partidaNueva(7).players;
+    let conRonda = 0;
+    for (let salt = 0; salt < 60; salt++) {
+      const plantel = base.slice(0, 8).map((p, i) => ({ ...p, id: `${p.id}-${salt}-${i}`, personality: 'social' as const, expectedRole: 'suplente' as const }));
+      const moods = buildMoods(plantel, (p) => ({
+        won: true,
+        margin: 8,
+        minutes: 30,
+        rating: 9,
+        mvp: p.id === plantel[0].id,
+        inSquad: true,
+        promisedMinutes: false,
+        bigGame: false,
+      }), salt);
+      const ronda = moods.filter((m) => /\bronda\b/i.test(m.text));
+      expect(ronda.length, ronda.map((m) => m.text).join(' / ')).toBeLessThanOrEqual(1);
+      if (ronda.length) conRonda++;
+    }
+    // La frase sigue existiendo: sólo no se repite el tema.
+    expect(conRonda).toBeGreaterThan(0);
+  });
+});

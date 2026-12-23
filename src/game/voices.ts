@@ -24,13 +24,27 @@ import type { Rng } from './rng';
 /** Frases propias de cada arquetipo para una situación. Todas opcionales. */
 export type VoicePools = Partial<Record<Personality, string[]>>;
 
+/**
+ * Temas que en una misma pantalla se dicen una sola vez, aunque con palabras
+ * distintas (dic 2026, informe de la T4: la figura "me van a hacer pagar la
+ * ronda", Núñez "¡La ronda la pago yo!, no acepto discusión" y Viera "la
+ * próxima ronda la pago yo", los tres en el mismo vestuario).
+ */
+const TEMAS_DE_UNA_VEZ: RegExp[] = [/\bronda\b/i];
+
+/** ¿Esta frase toca un tema que ya salió en la pantalla? */
+export function temaYaDicho(opt: string, used?: Set<string>): boolean {
+  if (!used || used.size === 0) return false;
+  return TEMAS_DE_UNA_VEZ.some((t) => t.test(opt) && [...used].some((u) => t.test(u)));
+}
+
 /** Recorre un pool desde `seed` y devuelve la primera frase no dicha (o null). */
 function firstUnused(options: string[], seed: number, used?: Set<string>): string | null {
   if (options.length === 0) return null;
   const start = seed % options.length;
   for (let i = 0; i < options.length; i++) {
     const opt = options[(start + i) % options.length];
-    if (!used?.has(opt)) {
+    if (!used?.has(opt) && !temaYaDicho(opt, used)) {
       used?.add(opt);
       return opt;
     }
