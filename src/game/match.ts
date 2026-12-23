@@ -2616,8 +2616,31 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
               ? `${fechaLabel(s)}: otra vez con lo justo, ${n} contra ${rival.name}, y otra vez se ganó.`
               : `${fechaLabel(s)}: la ${ORDINALES[antes - 2] ?? `número ${antes + 1}`} ganada con lo justo (${n} contra ${rival.name}). En el barrio ya es costumbre.`,
       });
-      s.news.unshift({ week: s.week, text: `Gesta con lo justo: le ganamos a ${rival.name} siendo ${n}. El barrio todavía lo comenta.`, tone: 'good' });
-      logClubEvent(s, 'partido', `Gesta: victoria ante ${rival.name} con solo ${n} jugadores.`, Math.min(s.week, s.seasonLength));
+      // La crónica y la historia del club también se cuentan distinto desde la
+      // segunda (dic 2026: la Historia de una T4 tenía tres "Gesta: victoria
+      // ante X con solo 7 jugadores." seguidos, y la del año anterior cinco).
+      const gestasDelAño = s.clubTimeline.filter((e) => e.season === s.seasonNumber && e.kind === 'partido' && /^(Gesta|Otra gesta|La \S+ gesta)/.test(e.text)).length;
+      const ordinal = ORDINALES[gestasDelAño - 2] ?? `número ${gestasDelAño + 1}`;
+      s.news.unshift({
+        week: s.week,
+        text:
+          gestasDelAño === 0
+            ? `Gesta con lo justo: le ganamos a ${rival.name} siendo ${n}. El barrio todavía lo comenta.`
+            : gestasDelAño === 1
+              ? `Otra vez con lo justo: le ganamos a ${rival.name} siendo ${n}. Ya van dos.`
+              : `Ya es costumbre: le ganamos a ${rival.name} siendo ${n}, la ${ordinal} del año con lo justo.`,
+        tone: 'good',
+      });
+      logClubEvent(
+        s,
+        'partido',
+        gestasDelAño === 0
+          ? `Gesta: victoria ante ${rival.name} con solo ${n} jugadores.`
+          : gestasDelAño === 1
+            ? `Otra gesta: ${n} contra ${rival.name}, y otra vez se ganó.`
+            : `La ${ordinal} gesta del año: ${n} contra ${rival.name}.`,
+        Math.min(s.week, s.seasonLength)
+      );
       for (const x of played) {
         const p = byIdNow(x.p.id);
         if (p) logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'hito', `Estuvo el día de la gesta: ganarle a ${rival.name} siendo ${n}.`);

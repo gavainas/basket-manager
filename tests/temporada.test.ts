@@ -151,6 +151,15 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
       expect(m.filter((t) => /ganamos siendo \d/.test(t)).length).toBeLessThanOrEqual(1);
       // Desde la tercera se cuenta ("la tercera ganada con lo justo"): un solo "otra vez".
       expect(m.filter((t) => /otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      // La historia del club y la crónica, tampoco (dic 2026: la Historia de
+      // una T4 tenía tres "Gesta: victoria ante X con solo 7 jugadores.").
+      const historia = fin.clubTimeline.filter((e) => e.kind === 'partido' && /gesta/i.test(e.text)).map((e) => e.text);
+      expect(historia.filter((t) => /^Gesta: /.test(t)).length).toBeLessThanOrEqual(1);
+      expect(historia.filter((t) => /^Otra gesta/.test(t)).length).toBeLessThanOrEqual(1);
+      const cronica = fin.news.map((n) => n.text);
+      expect(cronica.filter((t) => /^Gesta con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      expect(cronica.filter((t) => /^Otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
+      if (historia.length >= 3) expect(historia[2]).toMatch(/^La tercera gesta del año/);
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);
