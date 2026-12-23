@@ -564,14 +564,26 @@ function lockerRoomNotes(
     const socials = state.players.filter((p) => isSelectable(p) && !matchAbsent.has(p.id) && p.personality === 'social');
     if (socials.length > 0) {
       const host = rng.pick(socials);
-      notes.push(
-        rotar(state, [
-          `${host.name} organizó unas pizzas post partido. Sumó al ambiente.`,
-          `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
-          `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
-        ], host.name)
+      const festejos = [
+        `${host.name} organizó unas pizzas post partido. Sumó al ambiente.`,
+        `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
+        `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
+      ];
+      const festejo = rotar(state, festejos, host.name);
+      notes.push(festejo);
+      // La ficha dice cuál fue (dic 2026: "Armó el festejo post victoria para
+      // todo el grupo." salía igual varias veces por temporada).
+      logPlayerEvent(
+        host,
+        state.seasonNumber,
+        state.week,
+        'social',
+        [
+          'Organizó las pizzas post partido para todo el grupo.',
+          'Armó la juntada en la cantina después de la victoria.',
+          'Propuso las birras en el bar de la esquina después de ganar, y fueron casi todos.',
+        ][Math.max(0, festejos.indexOf(festejo))]
       );
-      logPlayerEvent(host, state.seasonNumber, state.week, 'social', 'Armó el festejo post victoria para todo el grupo.');
     }
   }
   // Un partido sin historia también deja un vestuario (dic 2026): una derrota

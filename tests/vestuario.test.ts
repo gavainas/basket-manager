@@ -477,3 +477,32 @@ describe('el que no entra en el grupo no sale igual dos veces (dic 2026)', () =>
     expect(new Set(grupo).size).toBe(grupo.length);
   });
 });
+
+describe('la ficha no repite el mismo renglón en la temporada (dic 2026)', () => {
+  it('ni "se le pasó la bronca… fueron hechos" ni el festejo post victoria salen iguales mientras queden otros', async () => {
+    // Auditoría de seis partidas × cuatro temporadas: "Se le pasó la bronca
+    // por los minutos: esta vez fueron hechos, no charla." y "Armó el
+    // festejo post victoria para todo el grupo." se repetían en la ficha.
+    const { closePreseason, startPreseason, startSeasonFromPreseason } = await import('../src/game/preseason');
+    const FAMILIAS = [/fueron hechos, no charla|Con hechos y no con charla|lo que vio en la cancha le alcanzó/, /pizzas post partido para todo|juntada en la cantina después de la victoria|birras en el bar de la esquina después de ganar/];
+    let vistos = 0;
+    for (const seed of [11, 15]) {
+      let s = partidaNueva(seed);
+      for (let t = 0; t < 3; t++) {
+        s = jugarTemporada({ ...s, club: { ...s.club, money: 5000 } });
+        if (s.phase !== 'seasonEnd') break;
+        for (const p of s.players) {
+          for (const f of FAMILIAS) {
+            const de = p.timeline.filter((e) => e.season === s.seasonNumber && f.test(e.text)).map((e) => e.text);
+            vistos += de.length;
+            const veces = new Map<string, number>();
+            for (const x of de) veces.set(x, (veces.get(x) ?? 0) + 1);
+            expect(Math.max(0, ...veces.values()), `${p.name}: ${de.join(' | ')}`).toBeLessThanOrEqual(Math.ceil(de.length / 3));
+          }
+        }
+        if (t < 2) s = startSeasonFromPreseason(closePreseason(startPreseason(s)));
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  }, 60000);
+});

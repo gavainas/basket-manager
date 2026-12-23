@@ -162,7 +162,13 @@ export function sootheGrievance(s: GameState, p: Player, how: 'charla' | 'hechos
       week,
       'animo',
       how === 'hechos'
-        ? `Se le pasó la bronca por ${CAUSE_SHORT[g.cause]}: esta vez fueron hechos, no charla.`
+        ? // Variantes (dic 2026): en una temporada el mismo jugador sumaba dos o
+          // tres renglones iguales en su ficha. Va la que sigue a las que ya tiene.
+          siguienteEnLaFicha(p, s.seasonNumber, [
+            `Se le pasó la bronca por ${CAUSE_SHORT[g.cause]}: esta vez fueron hechos, no charla.`,
+            `Con hechos y no con charla, ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'dejaron' : 'dejó'} de ser bronca.`,
+            `Otra vez se le pasó lo de ${CAUSE_SHORT[g.cause]}: lo que vio en la cancha le alcanzó.`,
+          ])
         : `Quedó a mano con el club: ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'dejaron' : 'dejó'} de ser tema.`
     );
     return;
@@ -289,4 +295,13 @@ export function upsetPlayers(s: GameState): Player[] {
   const urgency = (p: Player) =>
     (p.status === 'al_borde' ? 100 : 0) + (p.grievance?.level ?? 0) * 10 + (p.grievance?.hits ?? 0);
   return candidates.sort((a, b) => urgency(b) - urgency(a) || a.motivation - b.motivation);
+}
+
+/**
+ * El renglón que toca en la ficha cuando lo mismo le puede pasar varias
+ * veces en la temporada: el siguiente a los que ya tiene (sin azar).
+ */
+export function siguienteEnLaFicha(p: Player, season: number, variantes: string[]): string {
+  const ya = p.timeline.filter((e) => e.season === season && variantes.includes(e.text)).length;
+  return variantes[ya % variantes.length];
 }
