@@ -5,7 +5,7 @@ import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
-import { confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer } from '../src/game/preseason';
+import { closePreseason, confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer, startSeasonFromPreseason } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
 import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
@@ -783,6 +783,11 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
         expect(np.visibleRating).toBe(esperado);
         const delta = np.visibleRating - antes.visibleRating;
         const linea = np.timeline.find((e) => e.week === 0 && /Volvió del verano/.test(e.text));
+        // El que se retira no "vuelve": se despide (ver el test de abajo).
+        if (verano.preseason!.continuity[np.id] === 'retirado') {
+          expect(linea).toBeUndefined();
+          continue;
+        }
         if (Math.abs(delta) >= 2) {
           contados++;
           expect(linea?.text).toContain(`≈${antes.visibleRating} → ≈${np.visibleRating}`);
@@ -794,6 +799,55 @@ describe('la progresión del verano se ve (P0-16, dic 2026)', () => {
       }
     }
     expect(contados).toBeGreaterThan(0);
+  });
+
+  it('el que cuelga las zapatillas no "vuelve con un paso menos": se despide (dic 2026)', () => {
+    // Jugando la T4: "Los años pesan: … y \"Flaco\" Morales (≈46 → ≈43)
+    // volvieron con un paso menos" y, en la pestaña Plantel, Morales "Se retiró".
+    let vistos = 0;
+    for (const seed of [41, 42, 43, 44, 45, 46]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      // Todos veteranos de 40: la mitad se retira en el verano.
+      const viejos = { ...fin, players: fin.players.map((p) => ({ ...p, age: 40 })) };
+      const verano = paso(viejos, { type: 'NEW_SEASON' });
+      const log = verano.preseason!.log.join(' ');
+      const noticias = verano.news.map((n) => n.text).join(' ');
+      for (const np of verano.players) {
+        if (verano.preseason!.continuity[np.id] !== 'retirado') continue;
+        vistos++;
+        expect(np.timeline.some((e) => /Volvió del verano/.test(e.text))).toBe(false);
+        expect(log).toMatch(/Colg(ó|aron) las zapatillas/);
+        expect(log).toContain(np.name);
+        expect(noticias).toContain(np.name);
+        for (const linea of verano.preseason!.log.filter((l) => /Los años pesan|les sentó bien/.test(l))) {
+          expect(linea).not.toContain(np.name);
+        }
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+
+  it('la historia del club dice quién se retiró, no que "no siguió" (dic 2026)', () => {
+    let vistos = 0;
+    for (const seed of [41, 42, 43, 44, 45, 46]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const viejos = { ...fin, players: fin.players.map((p) => ({ ...p, age: 40 })) };
+      const verano = paso(viejos, { type: 'NEW_SEASON' });
+      const retirados = verano.players.filter((p) => verano.preseason!.continuity[p.id] === 'retirado').map((p) => p.name);
+      if (retirados.length === 0) continue;
+      const arranque = startSeasonFromPreseason(closePreseason(verano));
+      const linea = arranque.clubTimeline.find((e) => e.season === arranque.seasonNumber && /^Arranca la temporada/.test(e.text))!;
+      expect(linea.text).toMatch(/colg(ó|aron) las zapatillas/);
+      for (const n of retirados) {
+        vistos++;
+        expect(linea.text).toContain(n);
+        const noSiguio = linea.text.split(';').find((t) => /^ no sigui/.test(t)) ?? '';
+        expect(noSiguio).not.toContain(n);
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
   });
 });
 
