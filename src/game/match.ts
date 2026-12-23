@@ -1305,9 +1305,15 @@ function rivalPuntosRepartidos(state: GameState, live: LiveMatchState, pts: numb
   const { court } = rivalLineup(state, live);
   if (court.length === 0) return {};
   const rng = new Rng(seedFromString(`${live.rivalId}:${state.week}:${clave}:${pts}`));
+  // El peso es el nivel, como del lado nuestro pesa el rendimiento (30 a 90):
+  // el mejor mete más, pero no todo. Con "nivel − 30" (hasta dic 2026) uno de
+  // 80 pesaba 50 contra 1 de un compañero de 30, y desde la T4 salían
+  // planillas como "51, 0, 0, 0, 0" o un goleador con 48 de 76 en la final:
+  // la mediana del goleador rival era el 45% de los puntos de su equipo y
+  // uno de cada ocho titulares terminaba los 40 minutos en cero.
   return distributeBaskets(
     pts,
-    court.map((p) => ({ id: p.id, w: Math.max(1, p.level - 30) })),
+    court.map((p) => ({ id: p.id, w: Math.max(20, p.level) })),
     rng
   );
 }

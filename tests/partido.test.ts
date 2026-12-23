@@ -484,6 +484,30 @@ describe('el goleador rival según el resultado (dic 2026)', () => {
   });
 });
 
+describe('la planilla del rival reparte como la nuestra (dic 2026)', () => {
+  it('con una figura de 85 y cuatro de 30, la figura no se lleva todo ni quedan titulares en cero', async () => {
+    // Desde la T4 salían planillas rivales como "51, 0, 0, 0, 0" y un
+    // goleador con 48 de 76 en la final: el peso era "nivel − 30".
+    const { buildRivalBox, rivalLineup } = await import('../src/game/match');
+    let partidos = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarPartidoEntero(hastaElPartido(seed));
+      const live = s.live!;
+      const { court } = rivalLineup(s, live);
+      if (court.length < 5) continue;
+      const niveles = new Map(court.map((p, i) => [p.id, i === 0 ? 85 : 30]));
+      const desparejo = { ...s, world: { ...s.world, players: s.world.players.map((p) => (niveles.has(p.id) ? { ...p, level: niveles.get(p.id)! } : p)) } };
+      const box = buildRivalBox(desparejo, live).filter((b) => b.starter);
+      const total = box.reduce((t, b) => t + b.points, 0);
+      if (total < 40) continue;
+      partidos++;
+      expect(box[0].points / total, JSON.stringify(box.map((b) => b.points))).toBeLessThan(0.6);
+      expect(box.filter((b) => b.points === 0).length, JSON.stringify(box.map((b) => b.points))).toBeLessThanOrEqual(1);
+    }
+    expect(partidos).toBeGreaterThan(0);
+  });
+});
+
 describe('el titular contento no habla como suplente (dic 2026)', () => {
   it('con 25 minutos o más nadie dice "Entré, defendí" ni "los minutos que me dieron"', () => {
     let titulares = 0;
