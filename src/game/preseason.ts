@@ -271,7 +271,8 @@ function buildPreseasonState(
   seasonNumber = 1,
   marketFromWorld: MarketPlayer[] = [],
   inPlaza = false,
-  titulo: Titulo = false
+  titulo: Titulo = false,
+  exNombres: readonly string[] = []
 ): PreseasonState {
   const continuity: Record<string, ContinuityStatus> = {};
   const playerDemands: Record<string, DemandType> = {};
@@ -329,7 +330,7 @@ function buildPreseasonState(
     chosenDivisionId: null,
     continuity,
     playerDemands,
-    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), sinHistoriaPrevia: !firstSeason }),
+    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), exNombres, sinHistoriaPrevia: !firstSeason }),
     negotiation: null,
     counterUsed: {},
     actionOutcome: null,
@@ -892,6 +893,9 @@ export function startPreseason(state: GameState): GameState {
       socialPrestige: clamp(state.club.socialPrestige - 2),
     },
     players,
+    // Los que se fueron salen de `players` acá; su nombre queda en la memoria
+    // del club para que nadie nuevo llegue llamándose igual.
+    exNombres: [...new Set([...(state.exNombres ?? []), ...state.players.filter((p) => p.leftClub).map((p) => p.name)])],
     rivals,
     schedule: scheduleFor(rivals),
     standings: [
@@ -1001,7 +1005,8 @@ export function startPreseason(state: GameState): GameState {
     next.seasonNumber,
     summer.freeAgents.map((fa) => worldToMarket(fa.player, fa.fromClub, rng)),
     next.divisionId === PLAZA_DIVISION_ID,
-    titulo
+    titulo,
+    next.exNombres
   );
   if (promo.userMoved) next.preseason.movido = { kind: promo.userMoved, fromDivisionId: state.divisionId };
   // El sponsor que sigue y cómo volvió el plantel se cuentan donde se mira en el verano.
@@ -1172,9 +1177,9 @@ export function signMarketPlayer(
   }
   // La bola de nieve de la libreta: el que firmó abre su agenda.
   if (p.libreta && (mp.abre ?? 0) > 0) {
-    // Ni el nombre de uno de los nuestros, ni el de alguien que ya juega en
-    // otro club del mundo (en la temporada 2 el mundo ya existe).
-    const taken = [...s.players.map((x) => x.name), ...p.market.map((m) => m.name), ...(s.world.players ?? []).map(worldPlayerName)];
+    // Ni el nombre de uno de los nuestros (de ahora o de antes), ni el de
+    // alguien que ya juega en otro club del mundo (en la temporada 2 el mundo ya existe).
+    const taken = [...s.players.map((x) => x.name), ...(s.exNombres ?? []), ...p.market.map((m) => m.name), ...(s.world.players ?? []).map(worldPlayerName)];
     // Los propios (plantel y libreta) además no repiten nombre de pila ni apellido.
     const propios = [...s.players.filter((x) => !x.leftClub).map((x) => x.name), ...p.market.map((m) => m.name)];
     const nuevos = abrirAgenda(mp, rng, taken, propios);

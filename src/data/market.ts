@@ -302,16 +302,20 @@ function flexibilityFor(personality: Personality, rng: Rng): number {
  * Sortea el mercado de una pretemporada. Primero los agentes libres reales del
  * mundo (si los hay), después el pool clásico para completar. `takenNames`
  * evita que el mercado ofrezca a alguien que ya está en tu plantel: el mundo
- * no duplica personas.
+ * no duplica personas. `exNombres` (los que ya pasaron por el club) sólo
+ * filtra el pool clásico: uno del pool que firmó y se fue no vuelve como un
+ * desconocido con otra historia; un agente libre del mundo que jugó con
+ * nosotros sí puede volver, porque es la misma persona.
  */
 export function buildMarket(
   rng: Rng,
-  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; sinHistoriaPrevia?: boolean } = {}
+  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; exNombres?: readonly string[]; sinHistoriaPrevia?: boolean } = {}
 ): MarketPlayer[] {
   const taken = new Set(opts.takenNames ?? []);
   const fromWorld = (opts.fromWorld ?? []).filter((m) => !taken.has(m.name));
   const seedCount = Math.max(0, BALANCE.preseason.marketSize - fromWorld.length);
-  const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name))).slice(0, seedCount);
+  const exNombres = new Set(opts.exNombres ?? []);
+  const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name) && !exNombres.has(s.name))).slice(0, seedCount);
   const usadas = new Set<string>();
   const delMundo = sinFrasesRepetidas(fromWorld, usadas);
   return [...delMundo, ...buildFromSeeds(opts.sinHistoriaPrevia ? chosen.map((s) => seedSinHistoria(s, usadas)) : chosen, rng)];

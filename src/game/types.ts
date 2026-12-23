@@ -1221,6 +1221,15 @@ export interface GameState {
   phase: Phase;
   club: Club;
   players: Player[];
+  /**
+   * Los nombres de los que pasaron por el club y ya no están en `players`
+   * (cada verano se borran los que se fueron). Sirve para que un recluta o un
+   * jugador del mercado no llegue con el nombre de uno que la Historia ya
+   * cuenta (dic 2026: "Joaco Píriz dejó el club. Se mudó por trabajo" en la
+   * T3 y "Llegó Joaco Píriz a prueba" en la T4, otra persona). Opcional: los
+   * guardados de antes arrancan sin memoria.
+   */
+  exNombres?: string[];
   rivals: Rival[];
   /** rivalId que enfrenta el club cada semana (índice = semana - 1). */
   schedule: string[];

@@ -12,7 +12,12 @@ import type { GameState } from './types';
  * plantel tenía dos "Colo" Ferreira).
  */
 export function nombresEnUso(s: GameState): string[] {
-  return [...s.players.map((p) => p.name), ...(s.trialCandidate ? [s.trialCandidate.player.name] : [])];
+  return [
+    ...s.players.map((p) => p.name),
+    ...(s.trialCandidate ? [s.trialCandidate.player.name] : []),
+    // Y los que ya pasaron por el club: la Historia los sigue nombrando.
+    ...(s.exNombres ?? []),
+  ];
 }
 
 /** Partículas que van con el apellido: "Da Silva", "De León", "Del Río". */
