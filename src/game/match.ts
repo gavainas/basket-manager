@@ -455,10 +455,31 @@ function lockerRoomNotes(
         ? `Los ${n} que estuvieron se abrazaron como campeones. Gesta para contar en el asado por años.`
         : gestas === 2
           ? `Otra vez ${n} y otra vez ganada: abrazos, y alguien ya pide la foto para la cantina.`
-          : `Con ${n}, otra vez. En el vestuario ya es costumbre, pero el abrazo no se negocia.`
+          : rotar(
+              state,
+              [
+                `Con ${n}, otra vez. En el vestuario ya es costumbre, pero el abrazo no se negocia.`,
+                `Otra más con ${n}. Ya nadie lleva la cuenta de cuántas van, y está bien así.`,
+                `Con ${n} y ganada: el vestuario lo festejó como si fuera la primera.`,
+              ],
+              String(n)
+            )
     );
   } else if (result.shortHanded && !result.won) {
-    notes.push(`"Con ${n} no se podía más", dijo alguien. Adentro del vestuario nadie reprochó nada; afuera, en el barrio, ya se verá.`);
+    // Con variantes y memoria (dic 2026): en 24 temporadas medidas, la misma
+    // frase salía 31 veces de más.
+    notes.push(
+      rotar(
+        state,
+        [
+          `"Con ${n} no se podía más", dijo alguien. Adentro del vestuario nadie reprochó nada; afuera, en el barrio, ya se verá.`,
+          `Los ${n} que fueron se miraron y nadie tuvo que decir nada: se dejó todo con lo que había.`,
+          `Con ${n} y las piernas a la miseria, la derrota se aceptó sin reproches: más no se podía pedir.`,
+          `"Si somos ${n}, somos ${n}", dijo uno, y nadie le discutió. Se perdió, pero se perdió poniendo la cara.`,
+        ],
+        String(n)
+      )
+    );
   } else if (result.comeback) {
     notes.push('El vestuario tardó en creerlo: la remontada se festejó dos veces.');
   } else if (result.clutch && result.won) {
@@ -510,7 +531,17 @@ function lockerRoomNotes(
   if (!result.won && result.margin > 15) {
     const vets = starters.filter((p) => p.personality === 'veterano');
     if (vets.length > 0) notes.push(`${rng.pick(vets).name} pidió la palabra: "Esto se levanta entrenando, no señalando culpables".`);
-    else notes.push('El vestuario quedó en silencio después de la paliza.');
+    // Variantes con memoria (dic 2026): en 24 temporadas medidas salía igual
+    // 14 veces de más.
+    else
+      notes.push(
+        rotar(state, [
+          'El vestuario quedó en silencio después de la paliza.',
+          'Nadie habló en el vestuario: bolsos, duchas cortas y cada uno a su casa.',
+          'Después de la paliza, el vestuario fue un velorio: ni la música se animó.',
+          'Se escuchaban las canillas y nada más. Hay derrotas que no admiten charla.',
+        ])
+      );
   }
   if (!result.won) {
     const comps = starters.filter((p) => p.personality === 'competitivo');

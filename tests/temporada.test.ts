@@ -170,6 +170,30 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
   });
 });
 
+describe('el vestuario de la derrota con lo justo y de la paliza no se repite igual (dic 2026)', () => {
+  it('en una temporada, ninguna variante sale de más mientras queden otras', () => {
+    // Medido en 24 temporadas: "Con 7 no se podía más…" salía 31 veces de
+    // más y "El vestuario quedó en silencio después de la paliza." 14.
+    const CORTO = /no se podía más|piernas a la miseria|se miraron y nadie|Si somos \d/;
+    const PALIZA = /silencio después de la paliza|Nadie habló en el vestuario|fue un velorio|canillas y nada más/;
+    let vistos = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = partidaNueva(seed);
+      for (const p of s.players.slice(7)) p.leftClub = true;
+      const fin = jugarTemporada(s);
+      const vestuario = fin.history.flatMap((h) => h.lockerRoom ?? []);
+      for (const familia of [CORTO, PALIZA]) {
+        const de = vestuario.filter((t) => familia.test(t));
+        vistos += de.length;
+        const veces = new Map<string, number>();
+        for (const t of de) veces.set(t, (veces.get(t) ?? 0) + 1);
+        expect(Math.max(0, ...veces.values()), de.join(' | ')).toBeLessThanOrEqual(Math.ceil(de.length / 4));
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  });
+});
+
 describe('"Salir campeones" es ganar la copa (dic 2026)', () => {
   const campeones = { id: 'position', label: 'Salir campeones', target: 1 };
   it('campeón de Oro desde el 3° puesto: cumplido; 1° que no ganó la copa: fallado', () => {
