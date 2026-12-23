@@ -264,3 +264,17 @@ describe('empezar de cero desde el cierre (P0-01)', () => {
     for (const s of [directa, pretemporada, carrera]) expect(s?.absenceDifficulty).toBe('dificil');
   });
 });
+
+describe('el Día de la Madre pasa una vez por año (dic 2026)', () => {
+  it('ni el Día de la Madre ni la final del Mundialito salen dos veces en la misma temporada', () => {
+    let momentos = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const fin = jugarTemporada({ ...partidaNueva(seed), club: { ...partidaNueva(seed).club, money: 5000 } });
+      const barrio = fin.news.filter((n) => n.tipo === 'barrio').map((n) => n.text);
+      momentos += barrio.length;
+      expect(barrio.filter((t) => t.startsWith('Día de la Madre:')).length, `semilla ${seed}`).toBeLessThanOrEqual(1);
+      expect(barrio.filter((t) => t.startsWith('Final del Mundialito del barrio:')).length, `semilla ${seed}`).toBeLessThanOrEqual(1);
+    }
+    expect(momentos).toBeGreaterThan(0);
+  }, 60000);
+});

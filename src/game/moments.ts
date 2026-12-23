@@ -258,12 +258,20 @@ export function userGameDay(s: GameState): WeekDay {
  * repite el de la semana pasada, y lo anuncia en noticias: el chiste es verlo
  * venir y planificar, no enterarse al pasar lista.
  */
+/** Los momentos que en una temporada pasan una sola vez. */
+const UNA_VEZ_POR_AÑO = new Set(['dia_de_la_madre', 'mundialito']);
+
 export function rollWeekMoment(s: GameState, rng: Rng): void {
   const previous = s.weekMoment?.id ?? null;
   s.weekMoment = null;
   if (s.week > s.seasonLength) return;
   if (!rng.chance(BALANCE.moments.chance)) return;
-  const pool = WEEK_MOMENTS.filter((m) => m.id !== previous);
+  // Hay momentos que pasan una vez por año (dic 2026: el Día de la Madre
+  // salía dos veces en la misma temporada): si ya salieron, no vuelven.
+  const yaPasaron = new Set(
+    WEEK_MOMENTS.filter((m) => UNA_VEZ_POR_AÑO.has(m.id) && s.news.some((n) => n.tipo === 'barrio' && n.text.startsWith(`${m.title}:`))).map((m) => m.id)
+  );
+  const pool = WEEK_MOMENTS.filter((m) => m.id !== previous && !yaPasaron.has(m.id));
   const def = rng.pick(pool);
   const gameDay = userGameDay(s);
   const day = def.day(gameDay);
