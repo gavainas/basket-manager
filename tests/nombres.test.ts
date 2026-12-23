@@ -134,3 +134,17 @@ describe('el que llega no se llama como uno que ya pasó por el club (dic 2026)'
     }
   });
 });
+
+describe('la ficha no llama "club" a lo que no es un club (dic 2026)', () => {
+  it('"El torneo de la oficina" va como "Antes de llegar"; "Deportivo La Curva", como club', async () => {
+    const { esUnClub, PREVIOUS_TEAMS } = await import('../src/data/backgrounds');
+    const { ORIGIN_SITUATIONS } = await import('../src/data/market');
+    for (const t of ['El torneo de la oficina', 'Sin club conocido', 'Los picados del parque', 'Liga federada regional', 'Sin club', 'Histórico del club: vuelve del retiro', 'Canchas del parque']) {
+      expect(esUnClub(t, ORIGIN_SITUATIONS), t).toBe(false);
+    }
+    for (const t of ['Deportivo La Curva', 'Unión Vecinal', 'Ferro del Norte', 'Juveniles de Ferro del Norte']) {
+      expect(esUnClub(t, ORIGIN_SITUATIONS), t).toBe(true);
+    }
+    expect(PREVIOUS_TEAMS.filter((t) => !esUnClub(t, ORIGIN_SITUATIONS)).length).toBeGreaterThan(0);
+  });
+});
