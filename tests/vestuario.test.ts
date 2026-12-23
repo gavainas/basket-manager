@@ -6,7 +6,7 @@ import { Rng } from '../src/game/rng';
 import { buildSocialMap, worstPair } from '../src/game/socialMap';
 import { affinity, FRIEND_THRESHOLD, pairKey, RIVALRY_THRESHOLD } from '../src/game/relations';
 import type { GameState } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso } from './jugar';
 
 /**
  * Ids de los que el mapa nombra en las mesas, entre los sueltos, entre los
@@ -464,5 +464,16 @@ describe('la ronda la paga uno solo (dic 2026)', () => {
     }
     // La frase sigue existiendo: sólo no se repite el tema.
     expect(conRonda).toBeGreaterThan(0);
+  });
+});
+
+describe('el que no entra en el grupo no sale igual dos veces (dic 2026)', () => {
+  it('con el mismo jugador, la noticia cambia de una vez a la otra', () => {
+    // Medido en 24 temporadas: "Nico Sanguinetti no termina de entrar en el
+    // grupo: llega, entrena y se va…" salía tres veces igual en una temporada.
+    const fin = jugarTemporada({ ...partidaNueva(15), club: { ...partidaNueva(15).club, money: 5000 } });
+    const grupo = fin.news.map((n) => n.text).filter((t) => /no termina de entrar en el grupo|sigue afuera del grupo|solo en un rincón del vestuario/.test(t));
+    expect(grupo.length).toBeGreaterThan(1);
+    expect(new Set(grupo).size).toBe(grupo.length);
   });
 });

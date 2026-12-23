@@ -257,7 +257,17 @@ export function weeklyGrievanceTriggers(s: GameState, rng: Rng): void {
         p,
         cause: 'grupo',
         note: 'Termina el entrenamiento y se va solo. En el grupo no le contestan los chistes.',
-        news: `${p.name} no termina de entrar en el grupo: llega, entrena y se va sin que nadie lo frene.`,
+        // Salía igual hasta tres veces por temporada con el mismo jugador (dic
+        // 2026). La variante va por cuántas veces ya se contó (sin azar: no
+        // mueve el resto de la semana).
+        news: deAUna(
+          s,
+          [
+            `${p.name} no termina de entrar en el grupo: llega, entrena y se va sin que nadie lo frene.`,
+            `${p.name} sigue afuera del grupo: en la ronda después del entrenamiento nadie le guarda lugar.`,
+            `Otra semana de ${p.name} solo en un rincón del vestuario: el grupo todavía no lo adoptó.`,
+          ]
+        ),
       });
     } else if (p.personality === 'social' && s.club.socialClimate < B.grupoClimaPiso && rng.chance(B.grupoClimaChance)) {
       candidates.push({
@@ -609,4 +619,13 @@ export function advanceWeek(state: GameState): GameState {
 
   s.seed = rng.nextSeed();
   return s;
+}
+
+/**
+ * La variante que toca de una noticia que se puede repetir con el mismo
+ * jugador en la temporada: la siguiente a las que ya salieron (sin azar).
+ */
+function deAUna(s: GameState, variantes: string[]): string {
+  const yaSalieron = s.news.filter((n) => variantes.includes(n.text)).length;
+  return variantes[yaSalieron % variantes.length];
 }
