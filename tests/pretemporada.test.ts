@@ -8,7 +8,7 @@ import { rivalryWith } from '../src/game/leagueLife';
 import { closePreseason, confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer, startSeasonFromPreseason } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
-import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, worldToMarket } from '../src/data/market';
+import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../src/data/market';
 import { Rng } from '../src/game/rng';
 import { fechaCorta, semanaDeCierre } from '../src/game/timeline';
 import { largoDeTemporada } from '../src/ui/Timeline';
@@ -578,6 +578,16 @@ describe('el mercado de la T2 no inventa un pasado con el mundo (nov 2026)', () 
         expect(clubesDelMundo.has(m.previousTeam)).toBe(false);
         expect(m.knowledgeSource ?? '').not.toMatch(/tu club|tu capitán|tu banco|Chino|el año pasado|esta liga|campeón|enfrentaste|cruces|marcándote/i);
       }
+    }
+  });
+
+  it('ni dos del pool con el mismo origen sin club (dic 2026)', () => {
+    // En el mercado de una T4 salían dos "Viene del torneo de los comercios,
+    // el de los domingos de mañana." y dos "Este año se quedó sin club…".
+    for (const seed of [4, 7, 9, 11, 21, 30]) {
+      const ps = paso(jugarTemporada(partidaNueva(seed)), { type: 'NEW_SEASON' });
+      const situaciones = ps.preseason!.market.map((m) => m.previousTeam).filter((t) => t in ORIGIN_SITUATIONS);
+      expect(situaciones.filter((t, i) => situaciones.indexOf(t) !== i), `semilla ${seed}`).toEqual([]);
     }
   });
 });
