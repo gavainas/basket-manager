@@ -160,6 +160,10 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
       expect(cronica.filter((t) => /^Gesta con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
       expect(cronica.filter((t) => /^Otra vez con lo justo/.test(t)).length).toBeLessThanOrEqual(1);
       if (historia.length >= 3) expect(historia[2]).toMatch(/^La tercera gesta del año/);
+      // Y el vestuario del informe: "Gesta para contar en el asado por años", una vez.
+      const vestuario = fin.history.flatMap((h) => h.lockerRoom ?? []);
+      expect(vestuario.filter((t) => /asado por años/.test(t)).length).toBeLessThanOrEqual(1);
+      if (historia.length >= 2) expect(vestuario.some((t) => /^Otra vez \d y otra vez ganada/.test(t))).toBe(true);
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);

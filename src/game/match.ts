@@ -444,7 +444,19 @@ function lockerRoomNotes(
   // La épica manda: si el partido tuvo historia, el vestuario habla de eso.
   const n = result.squadCount ?? 0;
   if (result.shortHanded && result.won) {
-    notes.push(`Los ${n} que estuvieron se abrazaron como campeones. Gesta para contar en el asado por años.`);
+    // Desde la segunda del año, el vestuario tampoco la cuenta como la
+    // primera (dic 2026: "Gesta para contar en el asado por años" tres
+    // semanas seguidas). La historia del club ya anotó la de hoy.
+    const gestas = state.clubTimeline.filter(
+      (e) => e.season === state.seasonNumber && e.kind === 'partido' && /^(Gesta|Otra gesta|La \S+ gesta)/.test(e.text)
+    ).length;
+    notes.push(
+      gestas <= 1
+        ? `Los ${n} que estuvieron se abrazaron como campeones. Gesta para contar en el asado por años.`
+        : gestas === 2
+          ? `Otra vez ${n} y otra vez ganada: abrazos, y alguien ya pide la foto para la cantina.`
+          : `Con ${n}, otra vez. En el vestuario ya es costumbre, pero el abrazo no se negocia.`
+    );
   } else if (result.shortHanded && !result.won) {
     notes.push(`"Con ${n} no se podía más", dijo alguien. Adentro del vestuario nadie reprochó nada; afuera, en el barrio, ya se verá.`);
   } else if (result.comeback) {
