@@ -4,6 +4,7 @@ import { lesionDeEntrenamiento } from '../game/actions';
 import { CUANDO_QUIERE, conductLabel, recordOf } from '../game/conduct';
 import { projectedWeekClose } from '../game/economy';
 import { refereeOfWeek } from '../game/leagueLife';
+import { cruceDelClub } from '../game/playoffs';
 import { activePlayers } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
@@ -308,9 +309,23 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
-  const hotheads = active.filter((x) => (x.seasonTechs ?? 0) === 2 && (x.suspendedWeeks ?? 0) === 0);
   // Después del partido, el Tablero ya mira la fecha que viene: su juez.
-  const weekRef = refereeOfWeek(state.phase === 'matchResult' ? { ...state, week: state.week + 1 } : state);
+  const semanaQueViene = state.phase === 'matchResult' ? state.week + 1 : state.week;
+  const weekRef = refereeOfWeek(state.phase === 'matchResult' ? { ...state, week: semanaQueViene } : state);
+  // La tercera técnica sólo cuesta si hay fecha después y si él juega esta
+  // (dic 2026, Tablero de la final de una T4: "\"Colo\" Ferreira acumula 2
+  // técnicas… Una protesta y se pierde la fecha siguiente", con Ferreira
+  // lesionado y sin fecha siguiente: en el verano se borran las técnicas).
+  const esLaFinal = cruceDelClub(state, semanaQueViene)?.round === 'final';
+  const hotheads = esLaFinal
+    ? []
+    : active.filter(
+        (x) =>
+          (x.seasonTechs ?? 0) === 2 &&
+          (x.suspendedWeeks ?? 0) === 0 &&
+          // Con el partido jugado, la lesión de hoy puede curarse para la que viene.
+          !(state.phase !== 'matchResult' && (x.injuryWeeks ?? 0) > 0)
+      );
   for (const p of hotheads) {
     const strictRef = weekRef.style === 'estricto' || weekRef.style === 'protagonista';
     items.push({

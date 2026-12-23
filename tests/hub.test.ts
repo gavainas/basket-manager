@@ -206,3 +206,41 @@ describe('el Tablero dice la regla que corre (dic 2026)', () => {
     expect(sugerenciaTranquila(s)).not.toMatch(/sponsor/);
   });
 });
+
+describe('el aviso de las dos técnicas mira si hay fecha después y si él juega (dic 2026)', () => {
+  // Tablero de la final de una T4: "\"Colo\" Ferreira acumula 2 técnicas y
+  // dirige Suárez… Una protesta y se pierde la fecha siguiente", con Ferreira
+  // lesionado y sin fecha siguiente (en el verano se borran las técnicas).
+  const avisoDeTecnicas = (s: GameState) => watchItems(s).filter((i) => /acumula 2 técnicas/.test(i.text));
+  const conDos = (s: GameState, id: string, extra: Partial<GameState['players'][number]> = {}): GameState => ({
+    ...s,
+    players: s.players.map((p) => (p.id === id ? { ...p, seasonTechs: 2, suspendedWeeks: 0, ...extra } : p)),
+  });
+
+  it('en fase regular avisa al sano y no al lesionado', () => {
+    const s = resolverEventos(partidaNueva(3));
+    const [uno, otro] = s.players.filter((p) => !p.leftClub && (p.injuryWeeks ?? 0) === 0);
+    expect(avisoDeTecnicas(conDos(s, uno.id))).toHaveLength(1);
+    expect(avisoDeTecnicas(conDos(s, otro.id, { injuryWeeks: 1, status: 'lesionado' }))).toHaveLength(0);
+  });
+
+  it('antes de la final no avisa: no hay fecha siguiente', async () => {
+    const { cruceDelClub } = await import('../src/game/playoffs');
+    let vistas = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      let s = partidaNueva(seed);
+      s = { ...s, club: { ...s.club, money: 5000 } };
+      let guard = 0;
+      while (s.phase === 'planning' && ++guard < 20) {
+        s = resolverEventos(s);
+        if (cruceDelClub(s, s.week)?.round === 'final') break;
+        s = jugarFecha(s);
+      }
+      if (s.phase !== 'planning' || cruceDelClub(s, s.week)?.round !== 'final') continue;
+      vistas++;
+      const sano = s.players.find((p) => !p.leftClub && (p.injuryWeeks ?? 0) === 0)!;
+      expect(avisoDeTecnicas(conDos(s, sano.id))).toHaveLength(0);
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
