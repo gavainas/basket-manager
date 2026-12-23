@@ -164,6 +164,11 @@ describe('la gesta con lo justo no se repite igual (nov 2026)', () => {
       const vestuario = fin.history.flatMap((h) => h.lockerRoom ?? []);
       expect(vestuario.filter((t) => /asado por años/.test(t)).length).toBeLessThanOrEqual(1);
       if (historia.length >= 2) expect(vestuario.some((t) => /^Otra vez \d y otra vez ganada/.test(t))).toBe(true);
+      // Y la ficha de cada uno: dos gestas ante el mismo rival no dejan el mismo renglón.
+      for (const p of fin.players) {
+        const fichas = p.timeline.filter((e) => /gesta/.test(e.text)).map((e) => e.text);
+        expect(new Set(fichas).size, `${p.name}: ${fichas.join(' | ')}`).toBe(fichas.length);
+      }
     }
     expect(gestas).toBeGreaterThan(0);
     expect(repetidas).toBe(0);

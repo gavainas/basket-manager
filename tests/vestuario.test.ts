@@ -506,3 +506,18 @@ describe('la ficha no repite el mismo renglón en la temporada (dic 2026)', () =
     expect(vistos).toBeGreaterThan(0);
   }, 60000);
 });
+
+describe('siguienteEnLaFicha (dic 2026)', () => {
+  it('da el renglón que sigue a los que el jugador ya tiene esa temporada', async () => {
+    const { siguienteEnLaFicha } = await import('../src/game/mood');
+    const p = partidaNueva(3).players[0];
+    const v = ['Uno.', 'Dos.', 'Tres.'];
+    const con = (textos: string[], season = 1) => ({ ...p, timeline: textos.map((text) => ({ season, week: 1, kind: 'hito' as const, text })) });
+    expect(siguienteEnLaFicha(con([]), 1, v)).toBe('Uno.');
+    expect(siguienteEnLaFicha(con(['Uno.']), 1, v)).toBe('Dos.');
+    expect(siguienteEnLaFicha(con(['Uno.', 'Dos.']), 1, v)).toBe('Tres.');
+    expect(siguienteEnLaFicha(con(['Uno.', 'Dos.', 'Tres.']), 1, v)).toBe('Uno.');
+    // Lo de otra temporada no cuenta.
+    expect(siguienteEnLaFicha(con(['Uno.'], 1), 2, v)).toBe('Uno.');
+  });
+});

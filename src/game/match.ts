@@ -5,7 +5,7 @@ import { recordCallUpConduct } from './conduct';
 import { buildMoods, hasMinutesPromise, moodCauseFor, type EmotionContext } from './emotions';
 import { fragilityOf, MATCH_INJURY_NOTES, rollInjuryWeeks } from './injuries';
 import { leagueNewsForWeek, refereeOfWeek, rivalryWith, settleRivalryAfterMatch, type OtherResult } from './leagueLife';
-import { bumpGrievance, sootheGrievance } from './mood';
+import { bumpGrievance, siguienteEnLaFicha, sootheGrievance } from './mood';
 import { fallbackNote, quarterFlavor, rollRefIncident } from './narrative';
 import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
@@ -2704,7 +2704,19 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
       );
       for (const x of played) {
         const p = byIdNow(x.p.id);
-        if (p) logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'hito', `Estuvo el día de la gesta: ganarle a ${rival.name} siendo ${n}.`);
+        // Dos gestas ante el mismo rival (la fase regular y la copa) dejaban
+        // el mismo renglón dos veces en la ficha (dic 2026).
+        if (p)
+          logPlayerEvent(
+            p,
+            s.seasonNumber,
+            Math.min(s.week, s.seasonLength),
+            'hito',
+            siguienteEnLaFicha(p, s.seasonNumber, [
+              `Estuvo el día de la gesta: ganarle a ${rival.name} siendo ${n}.`,
+              `Otra gesta ante ${rival.name}, y otra vez estuvo: ganarle siendo ${n}.`,
+            ])
+          );
       }
     } else {
       // Con lo justo nadie reprocha el resultado… el tema es quiénes faltaron.
