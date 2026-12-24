@@ -244,3 +244,25 @@ describe('el aviso de las dos técnicas mira si hay fecha después y si él jueg
     expect(vistas).toBeGreaterThan(0);
   });
 });
+
+describe('el que se fue la semana pasada sale en el Tablero (dic 2026)', () => {
+  it('lo dice la semana siguiente, con cuántos quedan, y a la otra ya no', () => {
+    // Jugando por la interfaz, el becado de la pretemporada abandonó el club en
+    // el cierre de la fecha 7 y la noticia quedó sólo en El club y la Historia:
+    // el Tablero de la fecha 8 no decía nada.
+    let s = resolverEventos(partidaNueva(11));
+    s = resolverEventos(jugarFecha(s));
+    const p = s.players.find((x) => !x.leftClub && x.status !== 'lesionado')!;
+    p.status = 'al_borde';
+    p.motivation = 0;
+    s = resolverEventos(jugarFecha(s));
+    const ido = s.players.find((x) => x.id === p.id)!;
+    expect(ido.leftClub).toBe(true);
+    const quedan = s.players.filter((x) => !x.leftClub).length;
+    const aviso = watchItems(s).find((i) => i.who?.includes(p.id));
+    expect(aviso?.text).toBe(`${p.name} dejó el club: se fue con la temporada en juego. Quedan ${quedan} en el plantel.`);
+    expect(aviso?.tile).toBe('plantilla');
+    s = resolverEventos(jugarFecha(s));
+    expect(watchItems(s).some((i) => i.who?.includes(p.id))).toBe(false);
+  });
+});

@@ -83,6 +83,24 @@ export function watchItems(state: GameState): WatchItem[] {
       who: [p.id],
     });
   }
+  // El que se fue en el cierre de la semana pasada (dic 2026): la noticia
+  // quedaba sólo en El club y en la Historia, y el Tablero de la semana
+  // siguiente no decía nada de un jugador menos (en una partida se fue el
+  // becado de la pretemporada y lo único que cambiaba era el número del
+  // plantel). Una semana, como la noticia fresca.
+  const recienIdos = state.players.filter(
+    (p) => p.leftClub && p.salida?.como === 'se_fue' && p.salida.season === state.seasonNumber && p.salida.week >= 1 && p.salida.week === state.week - 1
+  );
+  if (recienIdos.length > 0) {
+    const uno = recienIdos.length === 1;
+    items.push({
+      kind: 'alerta',
+      cls: 'bad',
+      text: `${listaY(recienIdos.map((p) => p.name))} ${uno ? 'dejó' : 'dejaron'} el club: ${uno ? 'se fue' : 'se fueron'} con la temporada en juego. Quedan ${active.length} en el plantel.`,
+      tile: 'plantilla',
+      who: recienIdos.map((p) => p.id),
+    });
+  }
   // La caja: lo que importa no es si hoy cubre los gastos fijos, sino cómo
   // cierra la semana. Las cuotas entran antes de pagar la cancha
   // (economy.ts): con $200 en caja, $255 de cuotas y $245 de gastos no hay
