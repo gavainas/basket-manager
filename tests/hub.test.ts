@@ -266,3 +266,21 @@ describe('el que se fue la semana pasada sale en el Tablero (dic 2026)', () => {
     expect(watchItems(s).some((i) => i.who?.includes(p.id))).toBe(false);
   });
 });
+
+describe('la fecha del segundo equipo sale en el Tablero (dic 2026)', () => {
+  it('la semana siguiente dice cómo le fue y cómo va, y sin segundo equipo no dice nada', () => {
+    // Jugando por la interfaz, el "B" jugó cinco fechas y ninguna pantalla del
+    // recorrido de la semana lo nombró: sólo las noticias de El club.
+    let s = resolverEventos(partidaNueva(11));
+    expect(watchItems(s).some((i) => i.text.includes('"B"'))).toBe(false);
+    s = paso(s, { type: 'REGISTER_SECOND_TEAM', leagueId: 'lg_montevideo', playerIds: s.players.map((p) => p.id) });
+    s = resolverEventos(jugarFecha(s));
+    const st = s.secondTeam!;
+    const aviso = watchItems(s).find((i) => i.text.startsWith(st.name));
+    expect(aviso).toBeDefined();
+    const fila = st.table.find((r) => r.teamId === 'tm_user2')!;
+    expect(aviso!.text).toContain(`Va ${fila.wins}-${fila.losses},`);
+    expect(aviso!.cls).toBe(fila.wins > 0 ? 'good' : 'warn');
+    expect(aviso!.tile).toBe('tabla');
+  });
+});

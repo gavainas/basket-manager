@@ -13,6 +13,7 @@ import { listaY, pesos } from '../game/nombres';
 import { objectiveProgress, objectiveStatus } from '../game/objectives';
 import { comision, encargos } from '../game/comision';
 import { buildSocialMap } from '../game/socialMap';
+import { SECOND_TEAM_ID, secondTeamPosition } from '../game/secondTeam';
 
 /**
  * Qué mirar hoy, repartido por tile del inicio.
@@ -516,6 +517,25 @@ export function watchItems(state: GameState): WatchItem[] {
       text: `La multa de la liga sigue impaga ($20): ${cuando} llega el segundo mail, con el doble.`,
       tile: 'gastos',
     });
+  }
+  // La fecha del segundo equipo de la semana pasada (dic 2026): jugaba los
+  // viernes y el resultado quedaba sólo en las noticias de El club; en cinco
+  // semanas ninguna pantalla del recorrido de la semana lo nombraba. Si el
+  // torneo cerró esa semana, la noticia del cierre manda.
+  if (state.secondTeam) {
+    const st = state.secondTeam;
+    const deLaSemana = state.news.filter((n) => n.week === state.week - 1 && n.text.startsWith(st.name));
+    const fecha = deLaSemana.find((n) => /terminó|campeón/.test(n.text)) ?? deLaSemana[0];
+    if (fecha) {
+      const fila = st.table.find((r) => r.teamId === SECOND_TEAM_ID);
+      const va = !st.finished && fila ? ` Va ${fila.wins}-${fila.losses}, ${secondTeamPosition(st)}° de ${st.table.length}.` : '';
+      items.push({
+        kind: 'cancha',
+        cls: fecha.tone === 'bad' ? 'warn' : 'good',
+        text: `${fecha.text}${va}`,
+        tile: 'tabla',
+      });
+    }
   }
   if (state.secondTeam && !state.secondTeam.finished) {
     const fit = state.players.filter(
