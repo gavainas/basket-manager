@@ -91,7 +91,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
       'La mujer le recordó que "el básquet no paga las cuentas". La sentencia llegó anoche.',
       'La mujer no lo deja venir: ayer ya jugó un partido con los del trabajo y hoy "tocaba familia".',
       'Le cargaron horas extra a último momento y no se pudo negar: está juntando para las vacaciones.',
-      'Cierre de mes en la oficina. "Salgo a las nueve, no llego ni loco", avisó resignado.',
+      'Cierre de mes en la oficina. "Salgo tardísimo, no llego ni loco", avisó resignado.',
     ],
     voices: {
       mercenario: ['Le salió una changa que se cobra esa misma noche. La eligió sin dudar ni un segundo.'],
@@ -110,7 +110,8 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
     ],
     voices: {
       talentoso_informal: [
-        '"Uh, me colgué", escribió a las 19:05. El partido era a las 19:00.',
+        // Sin hora (dic 2026): decía "El partido era a las 19:00" con el partido a las 22:00.
+        '"Uh, me colgué", escribió cinco minutos después de la hora del partido.',
         'Estaba en la playa "hasta recién". Recién eran las siete de la tarde.',
       ],
       mercenario: ['"Hoy no me sirve ir", puso, y no agregó nada más.'],

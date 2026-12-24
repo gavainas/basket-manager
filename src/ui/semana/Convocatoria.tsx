@@ -9,18 +9,20 @@
 // los que vienen adelante, los que no, en gris después del corte.
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
+import { apellidoEnPlantel, conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player } from '../../game/types';
 import { ABSENCE_ACTIONS, reasonById } from '../../game/absences';
 import { BALANCE } from '../../game/balance';
+import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../../game/match';
 import { getAction, lesionDeEntrenamiento } from '../../game/actions';
+import { invitadosDe } from '../../game/asado';
 import { Icon, TextoConIcono, type IconName } from '../Icon';
 import { OpenProfileContext, PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { FilaDePie, type PersonaDePie } from '../Busto';
 import { POS_CORTA, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
-import { POSITION_ORDER, SemanaStrip, shortName, type Props } from './comun';
+import { POSITION_ORDER, SemanaStrip, type Props } from './comun';
 import { Cara } from '../Busto';
 
 const ASADO_TIER_INFO: Record<string, { icon: IconName; title: string; cls: string }> = {
@@ -42,13 +44,18 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
   const info = ASADO_TIER_INFO[report.tier];
   const byId = (id: string) => state.players.find((p) => p.id === id);
   const attended = report.attended.map(byId).filter((p): p is Player => !!p);
-  const total = state.players.filter((p) => !p.leftClub).length;
+  // Los invitados, no el plantel de hoy: el recluta de la misma semana no estaba en la lista.
+  const total = invitadosDe(report);
   const faltaron = report.missed.map((m) => ({ m, p: byId(m.playerId) })).filter((x): x is { m: (typeof report.missed)[number]; p: Player } => !!x.p);
   // Con mesa llena las caras van solas (el nombre, al pasar el mouse): lo que
   // cuenta es quién faltó, y con los nombres la crónica ocupaba dos renglones
   // de caras más uno o dos por cada ausente, todo debajo de la fila de pie en
   // la notebook (dic 2026). Con poca gente, cada cara con su nombre.
   const conNombre = attended.length <= 5;
+  // Con dos del mismo apellido, la inicial (dic 2026: "No fueron Ferreira,
+  // Romero, Ledesma y Morales" con Iván y Maxi Romero en el plantel).
+  const plantel = state.players.filter((p) => !p.leftClub).map((p) => p.name);
+  const corto = (p: Player) => apellidoEnPlantel(p.name, plantel);
   return (
     <section className={enLista ? 'sem-cronica-asado en-lista' : 'sem-cronica sem-cronica-asado'} aria-label="El asado">
       {!enLista && (
@@ -62,7 +69,7 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
           {attended.map((p) => (
             <span key={p.id} className="sem-cara-nom" title={p.name}>
               <Cara clase="sem-cara" persona={p} size={conNombre ? 30 : 28} />
-              {conNombre && <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>}
+              {conNombre && <PlayerLink id={p.id}>{corto(p)}</PlayerLink>}
             </span>
           ))}
         </div>
@@ -72,8 +79,8 @@ function AsadoCronica({ state, enLista = false }: { state: GameState; enLista?: 
           {faltaron.length === 1 ? 'No fue ' : 'No fueron '}
           {faltaron.map(({ p }, i) => (
             <span key={p.id}>
-              {i > 0 && (i === faltaron.length - 1 ? ` ${conjuncionY(shortName(p.name))} ` : ', ')}
-              <PlayerLink id={p.id}>{shortName(p.name)}</PlayerLink>
+              {i > 0 && (i === faltaron.length - 1 ? ` ${conjuncionY(corto(p))} ` : ', ')}
+              <PlayerLink id={p.id}>{corto(p)}</PlayerLink>
             </span>
           ))}
           .{' '}
@@ -318,10 +325,12 @@ export function CallUpPanel({ state, dispatch }: Props) {
               <b className="bad">Sólo {availableCount} disponibles: no llega a 5.</b> Si se juega así, se pierde por forfeit.
             </p>
           )}
-          {/* La multa que votó la asamblea de delegados (dic 2026). */}
-          {availableCount >= 5 && availableCount <= 6 && state.multaConSeis === state.seasonNumber && (
+          {/* La multa que votó la asamblea de delegados (dic 2026). Cuenta lo
+              mismo que el partido —los que figuran en la planilla, también los
+              que llegan tarde—, no sólo los confirmados de esta lista. */}
+          {multaConSeisDeLaFecha(state) > 0 && (
             <p className="v1-frase sem-alerta">
-              <b className="bad">Planilla con {availableCount === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${BALANCE.economy.multaConSeis}).
+              <b className="bad">Planilla con {presentesEnLaPlanilla(state) === 6 ? 'seis' : 'cinco'}:</b> la liga cobra la multa que votó la asamblea (${multaConSeisDeLaFecha(state)}).
             </p>
           )}
           {/* Lo que dejaron tus decisiones va antes que la tira de días (dic

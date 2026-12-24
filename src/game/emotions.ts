@@ -8,7 +8,7 @@
 // a dos problemas distintos. Las que no tienen pool caen en el genérico.
 
 import type { ClubPromise, GrievanceCause, Personality, Player, PlayerMood, PlayerEmotion } from './types';
-import { pickVoiced, type VoicePools } from './voices';
+import { pickVoiced, temaYaDicho, type VoicePools } from './voices';
 
 export interface EmotionContext {
   won: boolean;
@@ -171,7 +171,7 @@ function moodText(
     const start = seed % options.length;
     for (let i = 0; i < options.length; i++) {
       const opt = options[(start + i) % options.length];
-      if (!used?.has(opt)) {
+      if (!used?.has(opt) && !temaYaDicho(opt, used)) {
         used?.add(opt);
         return opt;
       }

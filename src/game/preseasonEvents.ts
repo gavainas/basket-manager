@@ -1,5 +1,5 @@
 import { BALANCE, clamp } from './balance';
-import { listaY, pesos } from './nombres';
+import { apellido, listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
 import { inscriptionOffer } from './preseason';
@@ -45,8 +45,14 @@ function marketById(s: GameState, id: string): MarketPlayer {
  * con el club recién fundado y cero confirmados, "tu capitán te manda un
  * audio"). Devuelve el nombre o null.
  */
-function quienAvisa(s: GameState): string | null {
-  const [p] = [...confirmed(s)].sort((a, b) => b.social - a.social || a.name.localeCompare(b.name));
+/**
+ * El del plantel que más se mueve: él trae el dato. Si se habla de alguien
+ * (`sobre`), no avisa uno con su mismo apellido: "Diego Núñez te manda un
+ * audio sobre Rolando Núñez: Ojo con ese" se leía como un pariente (dic 2026).
+ */
+function quienAvisa(s: GameState, sobre?: string): string | null {
+  const otroApellido = (p: Player) => !sobre || apellido(p.name) !== apellido(sobre);
+  const [p] = [...confirmed(s)].filter(otroApellido).sort((a, b) => b.social - a.social || a.name.localeCompare(b.name));
   return p ? p.name : null;
 }
 
@@ -230,7 +236,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     },
     text: (s, ids) => {
       const mp = marketById(s, ids[0]);
-      const quien = quienAvisa(s);
+      const quien = quienAvisa(s, mp.name);
       return `${quien ?? 'Un conocido del barrio'} te manda un audio sobre ${mp.name}: "Ojo con ese. Como jugador no te digo nada, pero ${dondeJugo(mp)} terminaron todos peleados con él".`;
     },
     options: () => [
@@ -241,7 +247,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const mp = marketById(s, ids[0]);
       if (opt === 0) {
         mp.status = 'rechazo';
-        const quien = quienAvisa(s);
+        const quien = quienAvisa(s, mp.name);
         return `Listo: ${mp.name} queda descartado. ${quien ? `${quien} te manda` : 'Te mandan'} un pulgar arriba.`;
       }
       mp.estTechnique = Math.round(clamp(mp.technique + rng.range(-5, 5), 20, 95));

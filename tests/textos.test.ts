@@ -252,3 +252,32 @@ describe('la bronca por los minutos concuerda (dic 2026)', () => {
     expect(textos).not.toMatch(/\b1 semanas\b/);
   });
 });
+
+describe('la cancha se nombra con su artículo en la frase (dic 2026)', () => {
+  it('"en el quincho techado de Los Cardales", "del Gimnasio Ferro", nunca "en Quincho…" ni "de el…"', async () => {
+    const { canchaEnFrase } = await import('../src/game/nombres');
+    const { CLUB_LORE } = await import('../src/data/clubLore');
+    expect(canchaEnFrase('Quincho techado de Los Cardales')).toBe('el quincho techado de Los Cardales');
+    expect(canchaEnFrase('La plaza de la Unión')).toBe('la plaza de la Unión');
+    expect(canchaEnFrase('Cancha del fondo', 'de')).toBe('de la cancha del fondo');
+    expect(canchaEnFrase('Gimnasio Ferro', 'de')).toBe('del Gimnasio Ferro');
+    expect(canchaEnFrase('El Galpón')).toBe('el Galpón');
+    for (const lore of Object.values(CLUB_LORE)) {
+      const en = canchaEnFrase(lore.cancha);
+      expect(en, lore.cancha).toMatch(/^(el|la|los|las) /);
+      expect(en, lore.cancha).not.toMatch(/^(el|la) (Cancha|Quincho|Galpón|Plaza|Salón|Sede) /);
+      expect(canchaEnFrase(lore.cancha, 'de'), lore.cancha).not.toMatch(/^de el /);
+    }
+  });
+});
+
+describe('las excusas de las bajas no dan la hora del partido (dic 2026)', () => {
+  it('ninguna dice a qué hora "era el partido" ni a qué hora sale del trabajo', async () => {
+    // "El partido era a las 19:00" salía con el partido a las 22:00 (Carrera,
+    // Divisional B), y "Salgo a las nueve, no llego" con uno a las 22:00 sí llega.
+    const { ABSENCE_REASONS } = await import('../src/game/absences');
+    const textos = ABSENCE_REASONS.flatMap((r) => [...r.excuses, ...Object.values(r.voices ?? {}).flat()]);
+    expect(textos.length).toBeGreaterThan(30);
+    expect(textos.filter((t) => /partido era a las|salgo a las/i.test(t))).toEqual([]);
+  });
+});

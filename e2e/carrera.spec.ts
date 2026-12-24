@@ -10,9 +10,13 @@ test('carrera: fundar el club, armar el plantel, jugar y retomar la partida', as
   const errores = await prepararPagina(page);
   await nuevaPartida(page, 'Fundar tu club', 'Medio');
 
-  // La historia de la fundación: se recorre entera una vez.
+  // La historia de la fundación: se recorre entera una vez. La pantalla baja
+  // en su propio chunk (src/ui/diferidas.tsx): antes de contar botones se
+  // espera a que esté la historia o el acta, si no el bucle a veces contaba
+  // cero con la pantalla todavía cargando y se quedaba esperando el acta.
   for (let i = 0; i < 6; i++) {
     const seguir = page.getByRole('button', { name: /^(Seguir|Fundar el club) →/ });
+    await expect(seguir.or(page.getByRole('textbox')).first()).toBeVisible();
     if (!(await seguir.count())) break;
     await captura(page, `carrera-historia-${i + 1}`);
     await seguir.click();

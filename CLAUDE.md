@@ -17,6 +17,7 @@ Juego de gestión de un club de básquet amateur (React + TypeScript + Vite, sin
 - `npm test` — tests del motor (Vitest, en `tests/`): recorren temporadas enteras por el reducer
 - `npm run sim` — harness de balance: simula temporadas y reporta métricas (ver `design/BALANCE.md`)
 - `npm run sim:carreralarga` — diez temporadas seguidas con el plantel propio (envejece, se renueva, se ficha): victorias, técnica, caja y divisional por temporada, con un manager mínimo y otro quieto
+- `npm run sim:eventos` — una temporada de Partida directa con y sin eventos, con el manager mínimo y el quieto: cuánto mueven la caja, las victorias y los retiros (sólo mide)
 - `npm run e2e` — el recorrido en el navegador (Playwright, en `e2e/`): juega la Partida directa una temporada entera hasta la T2, la Carrera (fundar, libreta, inscripción, primera fecha, recargar y retomar) y las siete secciones con sus pestañas y fichas a 1440×900 y 1366×768. Falla con cualquier error o aviso de consola o scroll horizontal; las capturas quedan en `e2e/.resultados/capturas`. Arma la build y levanta `vite preview` solo. En el contenedor de Claude Code, con el Chromium que ya está: `PW_CHROMIUM=/opt/pw-browsers/chromium npm run e2e`
 - `npm run fuzz` — juega partidas por el reducer eligiendo al azar (eventos, incidencias, DT, mercado…) y revisa que nada explote, que el guardado no lleve NaN ni undefined y que los textos no tengan errores de armado ("1 jugadores", "de el DT")
 

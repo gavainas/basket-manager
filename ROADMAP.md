@@ -63,6 +63,13 @@ arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista
 
 El domingo 27 es la revisión semanal (no es tarea nocturna).
 
+**Hecho el lunes 21 en el PR #66** (sin integrar todavía): las tareas del martes, el miércoles
+(P1-13 quedó en 803 kB, no llega a 500 sin partir el motor: medición en
+[`design/BUNDLE.md`](design/BUNDLE.md)), el jueves (`npm run sim:eventos`) y la segunda opción
+del viernes (la Carrera de la T1 a la T3 por la interfaz: dos contradicciones arregladas). La
+tarea nocturna que siga apila sobre la rama del #66; sin respuestas de Gabi, sigue con una pasada
+de coherencia de la Carrera desde la T3 (mercado de la T3, ascenso o descenso, otra liga).
+
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
 **Backlog P0 de la V1 (comprobado el 20/12): 21 hechas de 27.**
@@ -125,12 +132,20 @@ commit y nada más:
   0 de 40 carreras quiebran y la caja crece ~$500 por temporada; sin gestión, el club en
   marcha sigue quebrando en la T2–T3 (`design/BALANCE.md`). Puede que la pregunta ya no sea
   cómo no quebrar sino en qué se gasta la plata que sobra.
+- **¿Al moroso que paga solo se le perdona el resto?** (del 24/12, PR #69): paga una sola
+  semana (`morosoPagaMaxSemanas: 1`) y el resto de la deuda se borra. Desde el #69 el libro
+  lo dice ("pagó una de las 5 cuotas que debía; el resto se le perdonó"). ¿Así, o debería
+  seguir debiendo lo que falta? (Mueve la caja: habría que medir con `npm run sim`.)
 - **Las becas son para siempre** (del 20/12): una beca dada en cualquier pretemporada sigue
   todas las temporadas que siguen (el verano sólo limpia la cuota pendiente), aunque la
   promesa anotada ("No pagar cuota (beca total)") lleva la temporada. "La figura pide beca"
   sale en cada pretemporada: becando a todos, un tercio de las carreras largas quebraba entre
   la T5 y la T10. ¿La beca dura una temporada y se renegocia en el verano, o es para siempre
   (y conviene que la ficha lo diga)?
+- **P1-13, segunda parte** (del 21/12): el chunk del juego quedó en 803 kB partiendo las
+  pantallas. Bajar de 500 obliga a partir el motor (por ejemplo, cargar los eventos aparte, con
+  el reducer esperando un `import()` al pasar de semana). ¿Se hace, se baja P1-13 a P2 (el
+  juego de Steam se instala), o alcanza con esto?
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
   (El respaldo y el aviso de "save viejo" ya están.)
 - **Confirmar o revertir lo integrado el 20/12 con salida elegida** (la lista de arriba:

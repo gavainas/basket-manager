@@ -35,7 +35,7 @@ import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
 import { marcarSalida } from './timeline';
-import { condicionTexto } from './sponsors';
+import { loQuePideParaRenovar } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
@@ -271,7 +271,8 @@ function buildPreseasonState(
   seasonNumber = 1,
   marketFromWorld: MarketPlayer[] = [],
   inPlaza = false,
-  titulo: Titulo = false
+  titulo: Titulo = false,
+  exNombres: readonly string[] = []
 ): PreseasonState {
   const continuity: Record<string, ContinuityStatus> = {};
   const playerDemands: Record<string, DemandType> = {};
@@ -329,7 +330,7 @@ function buildPreseasonState(
     chosenDivisionId: null,
     continuity,
     playerDemands,
-    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), sinHistoriaPrevia: !firstSeason }),
+    market: buildMarket(rng, { fromWorld: marketFromWorld, takenNames: active.map((x) => x.name), exNombres, sinHistoriaPrevia: !firstSeason }),
     negotiation: null,
     counterUsed: {},
     actionOutcome: null,
@@ -802,34 +803,47 @@ export function startPreseason(state: GameState): GameState {
   // El verano se cuenta (P0-16): quién llegó mejor y quién perdió un paso, con
   // la valoración que se ve en el plantel. En la ficha de cada uno y en lo que
   // pasó en la pretemporada.
+  // (Se cuenta recién cuando se sabe quién sigue: dic 2026, en la T4 el diario
+  // decía que "Flaco" Morales "volvió con un paso menos" y el plantel lo
+  // marcaba "Se retiró". El que cuelga las zapatillas no vuelve: se despide.)
   const cambioDeVerano = players
     .map((np) => {
       const antes = survivors.find((x) => x.id === np.id)!;
       return { np, antes: antes.visibleRating, ahora: np.visibleRating };
     })
     .filter((c) => Math.abs(c.ahora - c.antes) >= 2);
-  for (const c of cambioDeVerano) {
-    logPlayerEvent(
-      c.np,
-      seasonNumberNuevo(state),
-      0,
-      'hito',
-      c.ahora > c.antes
-        ? `Volvió del verano mejor que se fue (≈${c.antes} → ≈${c.ahora}).`
-        : `Volvió del verano con un paso menos (≈${c.antes} → ≈${c.ahora}).`
-    );
-  }
-  const mejoraron = cambioDeVerano.filter((c) => c.ahora > c.antes).sort((a, b) => b.ahora - b.antes - (a.ahora - a.antes));
-  const bajaron = cambioDeVerano.filter((c) => c.ahora < c.antes).sort((a, b) => a.ahora - a.antes - (b.ahora - b.antes));
-  const enLista = (cs: typeof cambioDeVerano) => listaY(cs.map((c) => `${c.np.name} (≈${c.antes} → ≈${c.ahora})`));
-  const veranoNews = [
-    ...(mejoraron.length > 0
-      ? [`El verano les sentó bien: ${enLista(mejoraron)} ${mejoraron.length === 1 ? 'vuelve' : 'vuelven'} mejor que se ${mejoraron.length === 1 ? 'fue' : 'fueron'}.`]
-      : []),
-    ...(bajaron.length > 0
-      ? [`Los años pesan: ${enLista(bajaron)} ${bajaron.length === 1 ? 'volvió' : 'volvieron'} con un paso menos.`]
-      : []),
-  ];
+  const contarVerano = (retirados: ReadonlySet<string>): { despedida: string[]; cambios: string[] } => {
+    const vuelven = cambioDeVerano.filter((c) => !retirados.has(c.np.id));
+    for (const c of vuelven) {
+      logPlayerEvent(
+        c.np,
+        seasonNumberNuevo(state),
+        0,
+        'hito',
+        c.ahora > c.antes
+          ? `Volvió del verano mejor que se fue (≈${c.antes} → ≈${c.ahora}).`
+          : `Volvió del verano con un paso menos (≈${c.antes} → ≈${c.ahora}).`
+      );
+    }
+    const mejoraron = vuelven.filter((c) => c.ahora > c.antes).sort((a, b) => b.ahora - b.antes - (a.ahora - a.antes));
+    const bajaron = vuelven.filter((c) => c.ahora < c.antes).sort((a, b) => a.ahora - a.antes - (b.ahora - b.antes));
+    const enLista = (cs: typeof cambioDeVerano) => listaY(cs.map((c) => `${c.np.name} (≈${c.antes} → ≈${c.ahora})`));
+    // (Su ficha lo dice al cerrar la lista: "Colgó las zapatillas antes de la temporada N".)
+    const colgaron = players.filter((p) => retirados.has(p.id));
+    return {
+      despedida: colgaron.length > 0
+        ? [`${colgaron.length === 1 ? 'Colgó' : 'Colgaron'} las zapatillas: ${listaY(colgaron.map((p) => `${p.name} (${p.age} años)`))}.`]
+        : [],
+      cambios: [
+        ...(mejoraron.length > 0
+          ? [`El verano les sentó bien: ${enLista(mejoraron)} ${mejoraron.length === 1 ? 'vuelve' : 'vuelven'} mejor que se ${mejoraron.length === 1 ? 'fue' : 'fueron'}.`]
+          : []),
+        ...(bajaron.length > 0
+          ? [`Los años pesan: ${enLista(bajaron)} ${bajaron.length === 1 ? 'volvió' : 'volvieron'} con un paso menos.`]
+          : []),
+      ],
+    };
+  };
 
   // Ascensos y descensos: mueve toda la pirámide (divisional por divisional,
   // la juegue el club o no) y, si toca, cambia de categoría al club.
@@ -853,7 +867,7 @@ export function startPreseason(state: GameState): GameState {
   const sponsorNews = sponsor
     ? [{
         week: 0,
-        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. Para renovar pide ${condicionTexto(sponsor)}.`,
+        text: `${sponsor.name} sigue con el club: pone $${sponsor.weekly} por semana y le ${sponsor.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${sponsor.weeksLeft} semanas`} de contrato desde la fecha 1. ${loQuePideParaRenovar(sponsor).replace(/^./, (c) => c.toUpperCase())}.`,
         tone: 'good' as NewsTone,
       }]
     : !state.sponsor && state.sponsorWeeks > 0
@@ -892,6 +906,9 @@ export function startPreseason(state: GameState): GameState {
       socialPrestige: clamp(state.club.socialPrestige - 2),
     },
     players,
+    // Los que se fueron salen de `players` acá; su nombre queda en la memoria
+    // del club para que nadie nuevo llegue llamándose igual.
+    exNombres: [...new Set([...(state.exNombres ?? []), ...state.players.filter((p) => p.leftClub).map((p) => p.name)])],
     rivals,
     schedule: scheduleFor(rivals),
     standings: [
@@ -927,7 +944,6 @@ export function startPreseason(state: GameState): GameState {
             tone: 'neutral' as NewsTone,
           }]
         : []),
-      ...veranoNews.map((text) => ({ week: 0, text, tone: 'neutral' as NewsTone })),
       ...sponsorNews,
       ...pendientes.map((d) => ({ week: 0, text: d.text, tone: d.tone })),
       { week: 0, text: `Termina la temporada ${state.seasonNumber}. Arranca la pretemporada: hay que rearmar el plantel.`, tone: 'neutral' as NewsTone },
@@ -1001,11 +1017,24 @@ export function startPreseason(state: GameState): GameState {
     next.seasonNumber,
     summer.freeAgents.map((fa) => worldToMarket(fa.player, fa.fromClub, rng)),
     next.divisionId === PLAZA_DIVISION_ID,
-    titulo
+    titulo,
+    next.exNombres
   );
   if (promo.userMoved) next.preseason.movido = { kind: promo.userMoved, fromDivisionId: state.divisionId };
+  const continuidad = next.preseason.continuity;
+  const verano = contarVerano(new Set(players.filter((p) => continuidad[p.id] === 'retirado').map((p) => p.id)));
+  // La despedida arriba de todo: en las noticias va primera y el diario de la
+  // pretemporada se lee del último renglón al primero.
+  const veranoNews = [...verano.despedida, ...verano.cambios];
+  // Van en las noticias donde iban antes: justo antes de las del sponsor.
+  const antesDelSponsor = sponsorNews.length > 0 ? next.news.indexOf(sponsorNews[0]) : -1;
+  next.news.splice(
+    antesDelSponsor >= 0 ? antesDelSponsor : next.news.length - 1 - pendientes.length,
+    0,
+    ...veranoNews.map((text) => ({ week: 0, text, tone: 'neutral' as NewsTone }))
+  );
   // El sponsor que sigue y cómo volvió el plantel se cuentan donde se mira en el verano.
-  for (const t of veranoNews) psLog(next, t);
+  for (const t of [...verano.cambios, ...verano.despedida]) psLog(next, t);
   for (const n of sponsorNews) psLog(next, n.text);
   next.seed = rng.nextSeed();
   return next;
@@ -1172,9 +1201,9 @@ export function signMarketPlayer(
   }
   // La bola de nieve de la libreta: el que firmó abre su agenda.
   if (p.libreta && (mp.abre ?? 0) > 0) {
-    // Ni el nombre de uno de los nuestros, ni el de alguien que ya juega en
-    // otro club del mundo (en la temporada 2 el mundo ya existe).
-    const taken = [...s.players.map((x) => x.name), ...p.market.map((m) => m.name), ...(s.world.players ?? []).map(worldPlayerName)];
+    // Ni el nombre de uno de los nuestros (de ahora o de antes), ni el de
+    // alguien que ya juega en otro club del mundo (en la temporada 2 el mundo ya existe).
+    const taken = [...s.players.map((x) => x.name), ...(s.exNombres ?? []), ...p.market.map((m) => m.name), ...(s.world.players ?? []).map(worldPlayerName)];
     // Los propios (plantel y libreta) además no repiten nombre de pila ni apellido.
     const propios = [...s.players.filter((x) => !x.leftClub).map((x) => x.name), ...p.market.map((m) => m.name)];
     const nuevos = abrirAgenda(mp, rng, taken, propios);
@@ -1503,8 +1532,14 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
 
   // Sólo las que se pueden romper (dic 2026: contaba también la beca o el
   // amigo fichado, que se cumplen al firmar).
-  const promisesCount = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type)).length;
-  if (promisesCount >= 3) risks.push(`Hay ${promisesCount} promesas por cumplir: si fallás, se van a acordar.`);
+  // Y dice de quiénes: al lado, "Lo que prometimos" lista todas (también las
+  // que no se juegan en la cancha) y "Hay 3 promesas por cumplir" quedaba
+  // contra seis renglones sin saber cuáles eran (dic 2026).
+  const enJuego = s.promises.filter((pr) => pr.season === s.seasonNumber && promesaQueSeEvalua(pr.type));
+  if (enJuego.length >= 3)
+    risks.push(
+      `Hay ${enJuego.length} promesas que se juegan en la temporada (${listaY(enJuego.map((pr) => apellido(pr.playerName)))}): si fallás, se van a acordar.`
+    );
 
   if (s.club.money < 150) risks.push('La caja quedó al límite: una mala semana y estás en rojo.');
 
@@ -1742,15 +1777,16 @@ export function startSeasonFromPreseason(state: GameState): GameState {
   });
   // Con quiénes no (dic 2026): la historia del club decía cuántos arrancaban y
   // no quiénes se habían quedado afuera en el cierre de la lista.
-  const noSiguieron = s.players
-    .filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber)
-    .map((p) => p.name);
+  // El que se retiró no "no siguió": colgó las zapatillas (dic 2026, T4).
+  const fueraDeLista = s.players.filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber);
+  const seRetiraron = fueraDeLista.filter((p) => s.preseason?.continuity[p.id] === 'retirado').map((p) => p.name);
+  const noSiguieron = fueraDeLista.filter((p) => s.preseason?.continuity[p.id] !== 'retirado').map((p) => p.name);
   logClubEvent(
     s,
     'hito',
     `Arranca la temporada ${s.seasonNumber} con ${s.players.filter((p) => !p.leftClub).length} jugadores en el plantel${
       noSiguieron.length ? `; no ${noSiguieron.length === 1 ? 'siguió' : 'siguieron'} ${listaY(noSiguieron)}` : ''
-    }.`,
+    }${seRetiraron.length ? `; ${seRetiraron.length === 1 ? 'colgó' : 'colgaron'} las zapatillas ${listaY(seRetiraron)}` : ''}.`,
     0
   );
   // La libreta sigue viva: los que no firmaron pueden volver a aparecer en la

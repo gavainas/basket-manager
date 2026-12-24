@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { GameState, Player, Position } from '../game/types';
 import { BALANCE } from '../game/balance';
 import { activePlayers } from '../game/match';
@@ -185,6 +185,16 @@ export function Hub({ state }: { state: GameState }) {
   const open = useContext(OpenProfileContext);
   const { reloj } = useContext(MatchClockContext);
   const [todos, setTodos] = useState(false);
+  // "+ 2 avisos más" despliega dentro del panel, que tiene su propio scroll: a
+  // 1280x720 los avisos nuevos y "Ver menos" quedaban debajo, sin señal de que
+  // habían aparecido (dic 2026). Al desplegar se baja hasta el final; al
+  // plegar, vuelve arriba.
+  const semanaRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = semanaRef.current;
+    if (!panel || panel.scrollHeight <= panel.clientHeight) return;
+    panel.scrollTop = todos ? panel.scrollHeight : 0;
+  }, [todos]);
   // Espacio hace lo del botón naranja, como en el resto del camino de la semana
   // (dic 2026): del informe al Tablero y del Tablero a la semana sin ir al
   // mouse. Es sólo ir a la semana: lo que se decide ahí sigue pidiendo click.
@@ -353,7 +363,7 @@ export function Hub({ state }: { state: GameState }) {
         </p>
       </section>
 
-      <aside className="tablero-semana v1-planilla" aria-label="Esta semana">
+      <aside className="tablero-semana v1-planilla" aria-label="Esta semana" ref={semanaRef}>
         <i className="v1-cinta a" /><i className="v1-cinta b" />
         <h3 className="v1-mano">Esta semana <span>{state.phase === 'matchResult' ? 'lo que dejó el partido' : terminado ? 'hoy se jugó' : dias === 0 ? 'hoy se juega' : 'antes del partido'}</span></h3>
         {warnings.length === 0 ? (

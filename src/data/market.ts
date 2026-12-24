@@ -262,6 +262,12 @@ export const ORIGIN_SITUATIONS: Record<string, string> = {
   'Liga del Centro': 'Viene de la nocturna del Centro: jugaba a las once de la noche entre oficinistas.',
   'Liga del Comercio': 'Viene del torneo de los comercios, el de los domingos de mañana.',
   'El equipo de la facultad': 'Viene del equipo de la facultad: torneos entre facultades y poco más.',
+  // Más orígenes sin club para los del pool desde la T2 (ver ORIGENES_NEUTROS).
+  'Liga de empresas': 'Jugaba en la liga de empresas, la de los jueves después del laburo.',
+  'Torneo de un club social': 'Viene del torneo interno de un club social: mucha camiseta y poca exigencia.',
+  'Canchas del parque': 'Se hizo en las canchas del parque, donde se arma partido todas las tardes.',
+  'Torneos de verano': 'Viene de los torneos nocturnos de verano, los de la rambla.',
+  'Torneo de la parroquia': 'Viene del torneo de la parroquia: cancha chica y mucha garra.',
 };
 
 /** La frase de origen completa: "Viene de X." si X es un club, o la situación bien contada. */
@@ -302,19 +308,35 @@ function flexibilityFor(personality: Personality, rng: Rng): number {
  * Sortea el mercado de una pretemporada. Primero los agentes libres reales del
  * mundo (si los hay), después el pool clásico para completar. `takenNames`
  * evita que el mercado ofrezca a alguien que ya está en tu plantel: el mundo
- * no duplica personas.
+ * no duplica personas. `exNombres` (los que ya pasaron por el club) sólo
+ * filtra el pool clásico: uno del pool que firmó y se fue no vuelve como un
+ * desconocido con otra historia; un agente libre del mundo que jugó con
+ * nosotros sí puede volver, porque es la misma persona.
  */
 export function buildMarket(
   rng: Rng,
-  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; sinHistoriaPrevia?: boolean } = {}
+  opts: { fromWorld?: MarketPlayer[]; takenNames?: string[]; exNombres?: readonly string[]; sinHistoriaPrevia?: boolean } = {}
 ): MarketPlayer[] {
   const taken = new Set(opts.takenNames ?? []);
   const fromWorld = (opts.fromWorld ?? []).filter((m) => !taken.has(m.name));
   const seedCount = Math.max(0, BALANCE.preseason.marketSize - fromWorld.length);
-  const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name))).slice(0, seedCount);
+  const exNombres = new Set(opts.exNombres ?? []);
+  const chosen = rng.shuffle(MARKET_SEEDS.filter((s) => !taken.has(s.name) && !exNombres.has(s.name))).slice(0, seedCount);
   const usadas = new Set<string>();
   const delMundo = sinFrasesRepetidas(fromWorld, usadas);
-  return [...delMundo, ...buildFromSeeds(opts.sinHistoriaPrevia ? chosen.map((s) => seedSinHistoria(s, usadas)) : chosen, rng)];
+  if (!opts.sinHistoriaPrevia) return [...delMundo, ...buildFromSeeds(chosen, rng)];
+  // Desde la T2, los orígenes no se repiten en la lista (dic 2026). Los del
+  // pool que ya traen su situación ("Sin club este año") la reservan antes de
+  // repartir orígenes a los que venían de un club; si dos traen la misma de
+  // las neutras (hay tres de la Liga Montevideo), el segundo recibe otra.
+  const neutros: readonly string[] = ORIGENES_NEUTROS;
+  const propios = chosen.map((seed) => {
+    if (!(seed.previousTeam in ORIGIN_SITUATIONS)) return seed;
+    if (usadas.has(`origen:${seed.previousTeam}`) && neutros.includes(seed.previousTeam)) return { ...seed, previousTeam: OTRO_CLUB };
+    usadas.add(`origen:${seed.previousTeam}`);
+    return seed;
+  });
+  return [...delMundo, ...buildFromSeeds(propios.map((s) => seedSinHistoria(s, usadas)), rng)];
 }
 
 /**
@@ -328,7 +350,23 @@ export function buildMarket(
  * estuvo en su plantel) sino de otra liga, y lo que se sabe de él no inventa
  * un cruce con el tuyo (nov 2026, jugando la T2 de una Carrera).
  */
-const ORIGENES_NEUTROS = ['Liga Montevideo', 'Liga del Centro', 'Liga del Comercio', 'Sin club este año'] as const;
+/** Marca de "viene de un club": `seedSinHistoria` le asigna un origen neutro. */
+const OTRO_CLUB = 'Otro club';
+const ORIGENES_NEUTROS = [
+  'Liga Montevideo',
+  'Liga del Centro',
+  'Liga del Comercio',
+  'Sin club este año',
+  // Dic 2026: con cuatro, un mercado de la T4 traía dos "Viene del torneo de
+  // los comercios…" y dos "Este año se quedó sin club…" en la misma lista.
+  'Club de su barrio',
+  'El equipo de la facultad',
+  'Liga de empresas',
+  'Torneo de un club social',
+  'Canchas del parque',
+  'Torneos de verano',
+  'Torneo de la parroquia',
+] as const;
 // Varias por nivel: en un mercado de 16 salían tres "Lo viste jugar un montón
 // de veces…" iguales. La frase de origen ya dice de dónde viene; ésta, cuánto
 // lo conocés.
@@ -377,9 +415,14 @@ const CON_HISTORIA = /tu club|tu capitán|tu banco|Chino|el año pasado|esta lig
 function seedSinHistoria(seed: MarketSeed, usadas: Set<string>): MarketSeed {
   const deUnClub = !(seed.previousTeam in ORIGIN_SITUATIONS) && !seed.previousTeam.startsWith('Juveniles');
   if (!deUnClub && !CON_HISTORIA.test(seed.source)) return seed;
+  // El origen también: arranca en uno por nombre y saltea los que ya tiene
+  // otro de este mercado (si se agotan, se repite el primero).
+  const base = seedFromString(seed.name) % ORIGENES_NEUTROS.length;
+  const origenes = [...ORIGENES_NEUTROS.slice(base), ...ORIGENES_NEUTROS.slice(0, base)];
   const previousTeam = deUnClub
-    ? ORIGENES_NEUTROS[seedFromString(seed.name) % ORIGENES_NEUTROS.length]
+    ? origenes.find((o) => !usadas.has(`origen:${o}`)) ?? origenes[0]
     : seed.previousTeam;
+  usadas.add(`origen:${previousTeam}`);
   // Arranca en una por nombre y, si ya salió en este mercado, pasa a la siguiente.
   const fuentes = FUENTE_NEUTRA[seed.knowledge];
   const desde = seedFromString(`${seed.name}·fuente`) % fuentes.length;

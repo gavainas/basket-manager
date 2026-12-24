@@ -3,6 +3,7 @@
 // solo se le pone nombre, memoria y voz.
 
 import { clamp } from './balance';
+import { canchaEnFrase } from './nombres';
 import { loreOf } from '../data/clubLore';
 import { fechaLabel, logClubEvent } from './timeline';
 import { teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -257,7 +258,7 @@ function noticiasDelMundo(s: GameState, results: OtherResult[], rng: Rng): strin
       cands.push(`En ${r.winnerName} festejaron el ${r.winScore}-${r.loseScore} a ${r.loserName} con asado en la cancha. ${mayus(delegadoDe(s, r.winnerName))} invitó a los rivales; fueron dos.`);
     }
     if (wr.includes('tribuna_brava') && diff >= 10) {
-      cands.push(`${r.winnerName} pasó por arriba a ${r.loserName} (${r.winScore}-${r.loseScore}) con la tribuna encima: el bombo de ${winnerLore?.cancha ?? 'su cancha'} se escuchó desde la avenida.`);
+      cands.push(`${r.winnerName} pasó por arriba a ${r.loserName} (${r.winScore}-${r.loseScore}) con la tribuna encima: el bombo ${winnerLore?.cancha ? canchaEnFrase(winnerLore.cancha, 'de') : 'de su cancha'} se escuchó desde la avenida.`);
     }
     if (wr.includes('de_traje') && rng.chance(0.5)) {
       cands.push(`${r.winnerName} estrenó camisetas en la victoria contra ${r.loserName}. Las viejas tenían doce años, según ${delegadoDe(s, r.winnerName)}, "y ganaban más".`);

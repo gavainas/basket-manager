@@ -3,6 +3,7 @@ import { DIVISION_SEEDS, WORLD_DIVISION_IDS } from '../src/data/worldData';
 import type { GameState } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 import { createNewGame, SAVE_VERSION } from '../src/game/week';
+import { salidasDeLaTemporada } from '../src/game/timeline';
 import {
   backupInfo,
   backupSave,
@@ -263,6 +264,35 @@ describe('guardar y cargar', () => {
     }
   });
 
+  it('si suelta el respaldo y aun así no entra, lo dice (revisión del 20/12)', () => {
+    const a = createNewGame(1);
+    saveGame(a);
+    backupSave('nueva');
+    expect(backupInfo()).not.toBeNull();
+    const original = fakeStorage.setItem;
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      expect(saveGame(createNewGame(2))).toBe('falloSinRespaldo');
+      expect(backupInfo()).toBeNull();
+      expect(loadGame()).toEqual(a);
+    } finally {
+      fakeStorage.setItem = original;
+    }
+    // Sin respaldo de entrada, el fallo es un fallo a secas.
+    fakeStorage.setItem = (k: string, v: string) => {
+      if (k === KEY) throw new Error('QuotaExceededError');
+      original(k, v);
+    };
+    try {
+      expect(saveGame(createNewGame(3))).toBe('fallo');
+    } finally {
+      fakeStorage.setItem = original;
+    }
+  });
+
   it('importar con el storage lleno no suelta el respaldo: falla y deja todo como estaba', () => {
     const a = createNewGame(1);
     saveGame(a);
@@ -470,5 +500,44 @@ describe('v25 → v26: las notas del partido con su tipo como dato (P1-12, dic 2
     expect(live.quarters[0].tramos[0].notes).toEqual([{ texto: 'Unión pasa a marcar hombre.', tipo: 'defensa' }]);
     expect(live.pendingSubNotes).toEqual([{ texto: 'Llegó Tato para el segundo tiempo: ya está para entrar.', tipo: 'llegada' }]);
     expect(live.previa).toEqual(['Dirige Cacho Ferreira: casero.']);
+  });
+});
+
+describe('v26 → v27: las salidas sin marca de los saves viejos (revisión del 20/12)', () => {
+  it('el que no siguió en la pretemporada no cuenta como ido con la temporada en juego', () => {
+    let s = partidaNueva(33);
+    for (let i = 0; i < 3 && s.phase === 'planning'; i++) s = jugarFecha(s);
+    const viejo = JSON.parse(JSON.stringify(s)) as GameState;
+    viejo.saveVersion = 26;
+    const N = viejo.seasonNumber;
+    const [a, b, c, d] = viejo.players.filter((p) => !p.leftClub);
+    for (const p of [a, b, c, d]) {
+      p.leftClub = true;
+      delete p.salida;
+    }
+    // A: jugó la temporada pasada y no siguió en esta pretemporada.
+    a.matchLog = a.matchLog.map((m) => ({ ...m, season: N - 1 }));
+    a.timeline = [];
+    // B: se fue hace dos temporadas.
+    b.matchLog = b.matchLog.map((m) => ({ ...m, season: N - 2 }));
+    b.timeline = [];
+    // C: abandonó en la fecha 2 (lo dice la crónica), sin partidos esta temporada.
+    c.matchLog = [];
+    c.timeline = [];
+    viejo.news.unshift({ week: 2, text: `${c.name} abandonó el club. "Esto ya no es para mí", dejó dicho.`, tone: 'bad' });
+    // D: jugó esta temporada y no hay noticia: se fue con la temporada en juego.
+    const r = readSave(JSON.stringify(viejo));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.saveVersion).toBe(SAVE_VERSION);
+    const por = (id: string) => r.state.players.find((p) => p.id === id)!.salida;
+    expect(por(a.id)).toEqual({ season: N, week: 0, como: 'no_siguio' });
+    expect(por(b.id)).toEqual({ season: N - 1, week: 0, como: 'no_siguio' });
+    expect(por(c.id)).toEqual({ season: N, week: 2, como: 'se_fue' });
+    expect(por(d.id)?.como).toBe('se_fue');
+    expect(por(d.id)?.season).toBe(N);
+    const sal = salidasDeLaTemporada(r.state);
+    expect(sal.noSiguieron.map((p) => p.id)).toEqual([a.id]);
+    expect(sal.seFueron.map((p) => p.id).sort()).toEqual([c.id, d.id].sort());
   });
 });
