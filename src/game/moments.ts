@@ -23,8 +23,12 @@ export interface WeekMomentDef {
   title: string;
   /** Día del momento, relativo al día de partido. */
   day: (gameDay: WeekDay) => WeekDay;
-  /** Anuncio de la previa (sale en noticias y en el calendario). */
-  announce: (gameDay: WeekDay) => string;
+  /**
+   * Anuncio de la previa (sale en noticias y en el calendario). `deMañana`:
+   * el partido es antes del mediodía (la Liga del Comercio, domingos 10:00), y
+   * lo que choca con él no puede ser "a la noche" (ver `partidoDeMañana`).
+   */
+  announce: (gameDay: WeekDay, deMañana?: boolean) => string;
   /** Prob. de que un jugador TUYO falte por esto. No mira el compromiso. */
   userChance: (p: Player) => number;
   /** Excusas propias del momento (se sortean sin repetir en la lista). */
@@ -50,8 +54,8 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     porGusto: true,
     title: 'Juega la Selección',
     day: (gameDay) => gameDay,
-    announce: (gameDay) =>
-      `Hay repechaje el ${gameDay} a la noche — el mismo día de la fecha. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
+    announce: (gameDay, deMañana) =>
+      `Hay repechaje el ${gameDay} ${deMañana ? 'a la mañana, a la misma hora que el partido' : 'a la noche — el mismo día de la fecha'}. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
     // A la cancha van todos: el compromiso con el club no compite con la
     // camiseta del país. Los sociales arman banda y arrastran.
     userChance: (p) => 0.14 + (p.social >= 70 ? 0.08 : 0),
@@ -186,8 +190,8 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     porGusto: true,
     title: 'Clásico del fútbol',
     day: (gameDay) => gameDay,
-    announce: (gameDay) =>
-      `Se juega el ${gameDay} a la tardecita y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
+    announce: (gameDay, deMañana) =>
+      `Se juega el ${gameDay} ${deMañana ? 'al mediodía' : 'a la tardecita'} y la ciudad se parte en dos. En todos los planteles hay alguno que no se lo pierde ni por una final.`,
     userChance: (p) => (p.social >= 60 ? 0.16 : 0.05),
     excuses: [
       'Va al clásico con el padre, como todos los años. "Esto no se negocia", avisó, y nadie discutió.',
@@ -205,11 +209,11 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     id: 'corte_luz',
     title: 'Corte de luz en la zona',
     day: (gameDay) => gameDay,
-    announce: (gameDay) =>
-      `La UTE anunció un corte programado para el ${gameDay} a la tarde en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
+    announce: (gameDay, deMañana) =>
+      `La UTE anunció un corte programado para el ${gameDay} ${deMañana ? 'a la mañana' : 'a la tarde'} en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
     userChance: (p) => 0.06 + (p.agenda && p.agenda.distanceKm > 30 ? 0.1 : 0),
     excuses: [
-      'Se quedó sin luz desde las tres y el portón eléctrico no abre. "Estoy encerrado con el auto adentro", mandó.',
+      'Se quedó sin luz y el portón eléctrico no abre. "Estoy encerrado con el auto adentro", mandó.',
       'Con el corte se le cortó el ascensor y vive en un noveno. Bajó, pero para la farmacia.',
       'Se le fue la luz justo cuando iba a planchar la camiseta. Dijo eso, textual.',
     ],
@@ -254,6 +258,19 @@ export function userGameDay(s: GameState): WeekDay {
 }
 
 /**
+ * El partido de esta fecha es antes del mediodía (dic 2026): en la Liga del
+ * Comercio (domingos 10:00 y 11:30) el anuncio decía "el clásico se juega el
+ * domingo a la tardecita" o "repechaje el domingo a la noche — el mismo día de
+ * la fecha", y la gente faltaba igual a un partido de la mañana. El momento
+ * sigue siendo el mismo y pega igual; el anuncio dice la franja en que choca.
+ */
+export function partidoDeMañana(s: GameState): boolean {
+  const fx = s.world ? userFixtureOfWeek(s.world, s.week) : undefined;
+  const horas = fx?.time ? [fx.time] : (DIVISIONS.find((d) => d.id === s.divisionId)?.gameTimes ?? []);
+  return horas.length > 0 && horas.every((h) => h < '13:00');
+}
+
+/**
  * Sortea el momento del mundo de la semana que arranca. Solo fase regular, no
  * repite el de la semana pasada, y lo anuncia en noticias: el chiste es verlo
  * venir y planificar, no enterarse al pasar lista.
@@ -275,7 +292,7 @@ export function rollWeekMoment(s: GameState, rng: Rng): void {
   const def = rng.pick(pool);
   const gameDay = userGameDay(s);
   const day = def.day(gameDay);
-  const text = def.announce(gameDay);
+  const text = def.announce(gameDay, partidoDeMañana(s));
   s.weekMoment = { id: def.id, title: def.title, text, day };
   s.news.unshift({ week: s.week, text: `${def.title}: ${text}`, tone: 'neutral', tipo: 'barrio' });
 }

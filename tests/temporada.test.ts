@@ -283,3 +283,30 @@ describe('el Día de la Madre pasa una vez por año (dic 2026)', () => {
     expect(momentos).toBeGreaterThan(0);
   }, 60000);
 });
+
+describe('el momento de la semana dice la franja del partido (dic 2026)', () => {
+  it('con partido a la mañana, el clásico no es "a la tardecita" ni la Selección "a la noche"', async () => {
+    // En la Liga del Comercio (domingos 10:00) el anuncio decía "Se juega el
+    // domingo a la tardecita" y la gente faltaba igual a un partido de la mañana.
+    const { momentById, partidoDeMañana, rollWeekMoment } = await import('../src/game/moments');
+    const { userFixtureOfWeek } = await import('../src/game/world');
+    const s = partidaNueva(5);
+    expect(partidoDeMañana(s)).toBe(false);
+    userFixtureOfWeek(s.world!, s.week)!.time = '10:00';
+    expect(partidoDeMañana(s)).toBe(true);
+    const vistos = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const t: GameState = structuredClone(s);
+      t.weekMoment = null;
+      rollWeekMoment(t, new Rng(seed));
+      const m = t.weekMoment;
+      if (!m) continue;
+      vistos.add(m.id);
+      expect(m.text).not.toMatch(/a la noche|tardecita|a la tarde\b/);
+    }
+    expect(vistos.has('clasico_futbol') && vistos.has('seleccion') && vistos.has('corte_luz')).toBe(true);
+    // A la noche, como siempre.
+    expect(momentById('clasico_futbol')!.announce('lunes')).toMatch(/lunes a la tardecita/);
+    expect(momentById('seleccion')!.announce('domingo', true)).toMatch(/domingo a la mañana/);
+  });
+});
