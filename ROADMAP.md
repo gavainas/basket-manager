@@ -59,7 +59,7 @@ arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista
 | Mié 23 | **P1-13, primera parte**: partir el chunk del juego (894 kB) separando lo que no hace falta en la portada (pretemporada, cierre, partido en vivo) con `import()` y, si alcanza, sin tocar el reducer. Meta: chunk inicial bajo 500 kB, capturas iguales antes y después, sin dependencias nuevas. Si no se llega sin partir el reducer, dejar medido cuánto pesa cada parte y parar ahí |
 | Jue 24 | **Medición para D-04 (P0-03)**: `npm run sim` no juega eventos ni acciones. Con el manager mínimo de la carrera larga (ya sin becas), medir una temporada de Partida directa con eventos y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. Sólo harness y documento: no se toca el juego |
 | Vie 25 | **P1-13, segunda parte** si quedó abierta. Si no, la Carrera de la T2 en adelante jugada por la interfaz a 1280×720 (mercado de la T2, verano, T3), arreglando lo que se contradiga sin cambiar reglas |
-| Sáb 26 | **Lo que Gabi haya contestado**: si hay respuesta a alguna pregunta de abajo, hacer la que más destrabe (D-03 primero: son tres P0), con su test. Si no hay ninguna, la segunda opción del viernes |
+| Sáb 26 | **Lo que Gabi haya contestado**: si hay respuesta a alguna pregunta de abajo, hacer la que más destrabe, con su test (D-03 no: está en pausa hasta que Gabi la confirme). Si no hay ninguna, la segunda opción del viernes |
 
 El domingo 27 es la revisión semanal (no es tarea nocturna).
 
@@ -72,14 +72,18 @@ de coherencia de la Carrera desde la T3 (mercado de la T3, ascenso o descenso, o
 
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
-**Backlog P0 de la V1 (comprobado el 20/12, ya en `main`): 20 hechas de 27.**
+**Backlog P0 de la V1 (comprobado el 20/12): 21 hechas de 27.**
 
-- Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-10, P0-12, P0-14, P0-16, P0-17, P0-18,
-  P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-19 y P0-20 entraron
-  esta semana; P0-20 sin arte nuevo, con una capa de prueba hecha en código).
+- Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-09, P0-10, P0-12, P0-14, P0-16, P0-17,
+  P0-18, P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-19 y P0-20
+  entraron esta semana; P0-20 sin arte nuevo, con una capa de prueba hecha en código).
+  P0-09 (el recorrido en el navegador, `npm run e2e`) entró el 20/12 con el visto bueno de
+  Gabi a D-02, en la rama `claude/nice-archimedes-pbfs6i`.
 - Sin bloqueo: ninguna.
-- Bloqueadas por una decisión de Gabi (las siete que faltan): P0-03 (D-04), P0-04 (D-05),
-  P0-07 (D-06), P0-09 (D-02), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15.
+- Bloqueadas por una decisión de Gabi (las seis que faltan): P0-03 (D-04), P0-04 (D-05),
+  P0-07 (D-06), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15. **D-03 está en pausa a
+  pedido de Gabi (20/12)**: prefiere la opción A (que el día cuente en la fuerza), pero no
+  es para decidir a la ligera. No se implementa hasta que lo confirme.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
   P1-19 y P1-20 (12 de 20). Sin bloqueo queda sólo P1-13 (miércoles; el #54 proponía
   bajarlo a P2 por ser un juego de PC que se instala: si Gabi lo baja, se saca del plan).
@@ -118,7 +122,8 @@ commit y nada más:
   gestión se retiraron entre la fecha 2 y la 6. Desde el #65 el cierre de la lista al menos
   avisa cuando la caja arranca justa.
 - **D-03 → P0-11, P0-13 y P0-15**: ¿el "día" del jugador entra en la fuerza o sale de la UI?
-  Es la que más backlog destraba (tres P0).
+  Es la que más backlog destraba (tres P0). *En pausa (20/12): Gabi se inclina por la A
+  ("si el día no cuenta no tiene sentido la decisión") pero lo quiere pensar.*
 - **D-05 → P0-04** (liberar jugador): ¿tope de plantel 14, 15 (el de "Reclutar") o sin tope?
   ¿Y liberar a uno cuesta clima, prestigio social o nada?
 - **D-04 → P0-03** (quiebra en el cierre): ¿un aporte de la comisión por temporada, y el
@@ -137,8 +142,6 @@ commit y nada más:
   pantallas. Bajar de 500 obliga a partir el motor (por ejemplo, cargar los eventos aparte, con
   el reducer esperando un `import()` al pasar de semana). ¿Se hace, se baja P1-13 a P2 (el
   juego de Steam se instala), o alcanza con esto?
-- **D-02 → P0-09**: ¿Playwright como dependencia de desarrollo para el recorrido e2e en el
-  CI? (Es una dependencia nueva: no entra sin tu visto bueno.)
 - **D-06 → P0-07**: ¿soporte de saves desde v20 y los anteriores sólo con respaldo y aviso?
   (El respaldo y el aviso de "save viejo" ya están.)
 - **Confirmar o revertir lo integrado el 20/12 con salida elegida** (la lista de arriba:
@@ -654,17 +657,16 @@ el changelog.
   comparables de arriba abajo. La placa le sumaría materia pero no columnas. Si igual la
   querés uniforme, es una sesión corta.
 - **ESLint con `react-hooks`** (lo que queda del punto 3, ahora que `WeekView.tsx` está partido):
-  suma una dependencia de desarrollo, igual que el Playwright de acá abajo. Hoy hay una
+  suma una dependencia de desarrollo (como Playwright, que ya entró el 20/12). Hoy hay una
   red parcial —`npm run build` corre `tsc` y los 115 tests pasan por el reducer—, pero
   nadie chequea las dependencias de los efectos. *(De paso: el 15/9 apareció uno de esos
   bugs de hooks —dos `return` condicionales antes de la mitad de los hooks de `App`— y se
   corrigió con el code-splitting.)*
-- **`npm run check:pantallas`**: el Playwright que recorre las 22 pantallas en tres
-  resoluciones existe pero no está en el repo porque suma una dependencia de desarrollo
-  (ver [`design/PLAN_MARCO_FIJO.md`](design/PLAN_MARCO_FIJO.md)). Con la regla nueva lo
-  que tiene que chequear cambió: que ningún panel scrollee por dentro (salvo el relato) y
-  que el pie de acción esté a la vista en toda pantalla. Con el visto bueno entra al CI
-  en cinco minutos.
+- **`npm run check:pantallas`**: Playwright ya está en el repo (`npm run e2e`, 20/12), que
+  chequea errores de consola y scroll horizontal. Lo que falta de esta idea (ver
+  [`design/PLAN_MARCO_FIJO.md`](design/PLAN_MARCO_FIJO.md)) son los chequeos de la regla del
+  marco fijo: que ningún panel scrollee por dentro (salvo el relato) y que el pie de
+  acción esté a la vista en toda pantalla. Se suman a `e2e/` sin dependencias nuevas.
 - **Registrar la maqueta del tablero como aprobación** en `ART_PIPELINE.md`, con fecha,
   alcance y qué queda fuera.
 - **El banco que cubre los puestos y el profe** (sep 2026, ver
