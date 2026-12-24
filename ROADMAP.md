@@ -132,6 +132,10 @@ commit y nada más:
   0 de 40 carreras quiebran y la caja crece ~$500 por temporada; sin gestión, el club en
   marcha sigue quebrando en la T2–T3 (`design/BALANCE.md`). Puede que la pregunta ya no sea
   cómo no quebrar sino en qué se gasta la plata que sobra.
+- **¿Al moroso que paga solo se le perdona el resto?** (del 24/12, PR #69): paga una sola
+  semana (`morosoPagaMaxSemanas: 1`) y el resto de la deuda se borra. Desde el #69 el libro
+  lo dice ("pagó una de las 5 cuotas que debía; el resto se le perdonó"). ¿Así, o debería
+  seguir debiendo lo que falta? (Mueve la caja: habría que medir con `npm run sim`.)
 - **Las becas son para siempre** (del 20/12): una beca dada en cualquier pretemporada sigue
   todas las temporadas que siguen (el verano sólo limpia la cuota pendiente), aunque la
   promesa anotada ("No pagar cuota (beca total)") lleva la temporada. "La figura pide beca"
