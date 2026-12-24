@@ -148,3 +148,16 @@ describe('la ficha no llama "club" a lo que no es un club (dic 2026)', () => {
     expect(PREVIOUS_TEAMS.filter((t) => !esUnClub(t, ORIGIN_SITUATIONS)).length).toBeGreaterThan(0);
   });
 });
+
+describe('el apellido con la inicial cuando dos lo comparten (dic 2026)', () => {
+  it('"No fueron Ferreira, Romero…" con dos Romero en el plantel', async () => {
+    const { apellidoEnPlantel } = await import('../src/game/nombres');
+    const plantel = ['Iván Romero', 'Maxi Romero', 'Santiago Ferreira', '"Pela" Domínguez', 'Gabriel Da Silva'];
+    expect(apellidoEnPlantel('Iván Romero', plantel)).toBe('I. Romero');
+    expect(apellidoEnPlantel('Maxi Romero', plantel)).toBe('M. Romero');
+    expect(apellidoEnPlantel('Santiago Ferreira', plantel)).toBe('Ferreira');
+    expect(apellidoEnPlantel('"Pela" Domínguez', plantel)).toBe('Domínguez');
+    // El DT, que no es del plantel, también se distingue si choca.
+    expect(apellidoEnPlantel('Agustín Da Silva', plantel)).toBe('A. Da Silva');
+  });
+});

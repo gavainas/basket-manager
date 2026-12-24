@@ -53,6 +53,19 @@ export function cortoEnPlantel(nombre: string, plantel: string[]): string {
   return inicial ? `${inicial}. ${corto}` : corto;
 }
 
+/**
+ * El apellido de alguien del plantel, con la inicial del nombre si otro del
+ * plantel tiene el mismo (dic 2026: el asado decía "No fueron Ferreira,
+ * Romero, Ledesma y Morales" con Iván y Maxi Romero). Sin choque, el apellido
+ * como siempre.
+ */
+export function apellidoEnPlantel(nombre: string, plantel: string[]): string {
+  const ap = apellido(nombre);
+  if (!plantel.some((otro) => otro !== nombre && apellido(otro) === ap)) return ap;
+  const inicial = nombre.replace(/"[^"]*"\s*/g, '').trim().charAt(0);
+  return inicial ? `${inicial}. ${ap}` : ap;
+}
+
 /** "Silva", "Silva y Pereyra", "Silva, Fernández y Viera". */
 export function listaY(nombres: string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
