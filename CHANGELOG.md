@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El moroso que paga solo no "se pone al día" con una sola cuota (24/12/2026)**: jugando "Armar el plantel en la pretemporada" por la interfaz, "Tato" Fernández debía cinco semanas y el libro de caja anotó "\"Tato\" Fernández se puso al día con la cuota" por $30: el motor cobra como mucho una semana (`morosoPagaMaxSemanas`) y borra el resto de la deuda sin decirlo. Ahora el renglón dice "pagó una de las 5 cuotas que debía; el resto se le perdonó" (si debía una sola, sigue diciendo que se puso al día). No cambia la regla: si el resto de la deuda debería quedar, es una decisión de economía para Gabi. Test en `tests/economia.test.ts` (falla con el código anterior).
+
 - **Dos gestas ante el mismo rival no dejan el mismo renglón en la ficha (23/12/2026)**: con la fase regular y la copa ante el mismo rival, la ficha tenía dos veces "Estuvo el día de la gesta: ganarle a Sportivo Aguada Chico siendo 7.". La segunda dice "Otra gesta ante X, y otra vez estuvo…". Sólo textos.
 
 - **El Día de la Madre y la final del Mundialito pasan una vez por año (23/12/2026)**: el sorteo del momento de la semana sólo evitaba repetir el de la semana anterior, y en una misma temporada salía dos veces "Día de la Madre: Toca el almuerzo con la vieja…". Esos dos momentos ya no vuelven si salieron; los demás (temporal, paro, parciales, recital…) pueden repetirse como antes. **Declarado:** cambia qué momento sale en algunas semanas; en `npm run sim -- 20` las victorias de las ocho estrategias se mueven entre −3,4 y +1,1 puntos (ruido de 20 temporadas). Test en `tests/temporada.test.ts` (falla con el código anterior).

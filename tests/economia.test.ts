@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getAction } from '../src/game/actions';
 import { BALANCE } from '../src/game/balance';
-import { applyWeeklyEconomy, projectedWeekClose, weeklyEstimate } from '../src/game/economy';
+import { applyWeeklyEconomy, projectedWeekClose, textoMorosoAlDia, weeklyEstimate } from '../src/game/economy';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
@@ -165,15 +165,20 @@ describe('la economía con arco (sep 2026)', () => {
       p.feeStatus = 'pendiente';
       p.weeksUnpaid = 3;
       applyWeeklyEconomy(s, new Rng(seed));
-      const pagoEl = s.ledger.find((e) => e.concept === `${p.name} se puso al día con la cuota`);
+      const pagoEl = s.ledger.find((e) => e.concept.startsWith(p.name) && e.amount > 0);
       if (pagoEl) {
         pago += 1;
         expect(pagoEl.amount).toBe(BALANCE.economy.feeWeekly * BALANCE.economy.morosoPagaMaxSemanas);
+        // Debía 3 y pagó menos: el libro no dice "se puso al día" como si hubiera pagado todo.
+        expect(pagoEl.concept).toBe(`${p.name} pagó una de las 3 cuotas que debía; el resto se le perdonó`);
         expect(s.players.find((x) => x.id === moroso.id)!.feeStatus).toBe('pagada');
       }
     }
     expect(pago).toBeGreaterThan(0);
     expect(pago).toBeLessThan(60);
+    // El que debía una sola semana sí se pone al día de verdad.
+    expect(textoMorosoAlDia('Juan', 1, 1)).toBe('Juan se puso al día con la cuota');
+    expect(textoMorosoAlDia('Juan', 2, 5)).toBe('Juan pagó 2 de las 5 cuotas que debía; el resto se le perdonó');
 
     // Sin caja, el imprevisto no quiebra al club: cuesta organización.
     let alambres = 0;
