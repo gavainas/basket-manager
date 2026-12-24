@@ -222,7 +222,9 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
       : 'El plantel quedó entero y la caja en positivo, aunque todavía no alcanza para la inscripción del año que viene. No hubo gloria, pero el club sigue en pie.';
   } else if (financeScore >= 60 && retentionScore >= 70) {
     outcomeTitle = 'Club ordenado y sostenible';
-    outcomeText = 'Caja sana, plantel estable. No hubo gloria, pero el club está mejor que como lo encontraste.';
+    // "Que al arrancar la temporada" (dic 2026): decía "mejor que como lo
+    // encontraste" también en la T4 de una Carrera, con el club fundado por vos.
+    outcomeText = 'Caja sana, plantel estable. No hubo gloria, pero el club está mejor que al arrancar la temporada.';
   } else if (enElFondo) {
     outcomeTitle = 'Mala campaña';
     outcomeText = 'Terminaron en el fondo de la tabla y quedaron cosas por resolver. A rearmar en el verano.';

@@ -9,6 +9,8 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Club ordenado y sostenible" se compara con el arranque de la temporada (24/12/2026)**: en el cierre de la T4 de una Carrera decía "el club está mejor que como lo encontraste", con un club fundado por vos. La nota compara con la caja al arrancar la temporada, y ahora lo dice: "mejor que al arrancar la temporada". Sólo texto. Test en `tests/pretemporada.test.ts`.
+
 - **Los nombres de la Convocatoria y el Quinteto distinguen a los que comparten apellido, y "entran" en plural (24/12/2026)**: jugando la T4 de una Carrera por la interfaz, el asado decía "No fueron Ferreira, Romero, Ledesma y Morales" con Iván y Maxi Romero en el plantel, y el Quinteto "Chueco Barrios y Maxi Romero llegan para el segundo tiempo. Con el plan Rota solo entra en el 3er cuarto…". El asado y los textos del Quinteto ("mira desde afuera", "descansar a…") usan `apellidoEnPlantel` (`nombres.ts`): el apellido, con la inicial si otro lo comparte; con dos o más que llegan tarde, "entran en el 3er cuarto, cada uno por el titular de su puesto". Sólo interfaz. Test en `tests/nombres.test.ts`; visto en el navegador a 1280×720.
 
 - **Las excusas de las bajas no dan la hora del partido (24/12/2026)**: en la misma Carrera, la Convocatoria de un partido de las 22:00 decía "\"Uh, me colgué\", escribió a las 19:05. El partido era a las 19:00.". Ahora "escribió cinco minutos después de la hora del partido"; y "Salgo a las nueve, no llego ni loco" (que con un partido a las 22:00 sí llega) pasa a "Salgo tardísimo". Mismo azar. Test en `tests/textos.test.ts`.

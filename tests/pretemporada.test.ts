@@ -391,7 +391,7 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     expect(userSeasonFate(ultimo)?.kind).toBe('descenso');
     const ev = computeSeasonEvaluation(ultimo);
     expect(ev.outcomeTitle).toMatch(/descenso|más abajo/);
-    expect(ev.outcomeText).not.toMatch(/mejor que como lo encontraste/);
+    expect(ev.outcomeText).not.toMatch(/mejor que al arrancar la temporada/);
   });
 
   it('con la caja más flaca que al arrancar no dice "caja sana" (dic 2026)', () => {
@@ -404,10 +404,17 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     flaca.startingMoney = 213;
     flaca.club.money = 137;
     const ev = computeSeasonEvaluation(flaca);
-    expect(ev.outcomeText).not.toMatch(/Caja sana|mejor que como lo encontraste/);
+    expect(ev.outcomeText).not.toMatch(/Caja sana|mejor que al arrancar la temporada/);
     const sana: GameState = structuredClone(flaca);
     sana.club.money = 400;
     expect(computeSeasonEvaluation(sana).outcomeTitle).not.toBe('Club ordenado, con la caja justa');
+    // Ordenado y sostenible se compara con el arranque de la temporada, no con
+    // "como lo encontraste" (en una Carrera el club lo fundaste vos).
+    const ordenado = computeSeasonEvaluation(sana);
+    if (ordenado.outcomeTitle === 'Club ordenado y sostenible') {
+      expect(ordenado.outcomeText).toMatch(/mejor que al arrancar la temporada/);
+    }
+    expect(ordenado.outcomeText).not.toMatch(/lo encontraste/);
   });
 
   it('arrancando con $0, $31 al cierre no es "Salud financiera: Excelente" (Carrera T1, dic 2026)', () => {
