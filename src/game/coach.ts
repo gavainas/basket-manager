@@ -3,7 +3,7 @@
 // prestigio, motivación y conflictos distintos.
 
 import { clamp } from './balance';
-import { logClubEvent, logPlayerEvent } from './timeline';
+import { logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { Rng, seedFromString } from './rng';
 import type { Coach, CoachProfile, GameState } from './types';
@@ -123,7 +123,7 @@ export function appointPlayerCoach(state: GameState, playerId: string): GameStat
     directive: 'ganar',
   };
   p.motivation = clamp(p.motivation + 5);
-  logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'hito', 'Se puso el buzo de DT sin dejar de jugar.');
+  logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'hito', 'Se puso el buzo de DT sin dejar de jugar.');
   logClubEvent(s, 'hito', `${p.name} dirige y juega: jugador-DT del club.`);
   s.news.unshift({ week: s.week, text: `${p.name} se hace cargo del equipo como jugador-DT.`, tone: 'neutral' });
   return s;

@@ -96,12 +96,13 @@ const LIBRETA: ContactSeed[] = [
   },
   {
     relacion: 'El pibe del edificio',
-    porQue: 'Tiene veinte años y mide uno noventa y cinco. No sabe nada, pero corre todo el día.',
+    porQue: 'Tiene veinte años y pasa el metro noventa. No sabe nada, pero corre todo el día.',
     personality: 'cumplidor',
     tech: [34, 50],
     // "Tiene veinte años": la ficha decía 19 o 22 al lado (dic 2026).
     age: [20, 20],
-    // La ficha decía "21 · 183 cm" debajo de "mide uno noventa y cinco".
+    // La ficha decía "21 · 183 cm" debajo de "mide uno noventa y cinco"; y con
+    // 194 cm, "uno noventa y cinco" seguía sin ser lo que decía la ficha (dic 2026).
     positions: ['Ala-Pívot', 'Pívot'],
     height: [194, 197],
     commitment: [60, 85],

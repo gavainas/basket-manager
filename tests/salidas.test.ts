@@ -7,10 +7,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { HistoryView } from '../src/ui/HistoryView';
 import { ClubView } from '../src/ui/ClubView';
 import { PlayerProfile } from '../src/ui/PlayerProfile';
+import { PreseasonEndScreen } from '../src/ui/PreseasonEndScreen';
 import { createPreseasonNewGame } from '../src/game/preseason';
-import { salidasDeLaTemporada } from '../src/game/timeline';
+import { salidasDeLaTemporada, semanaDeLaHistoria } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
-import { jugarFecha, paso } from './jugar';
+import { jugarFecha, partidaNueva, paso } from './jugar';
+import { getEvent } from '../src/game/events';
+import { Rng } from '../src/game/rng';
 
 /*
  * Las salidas se cuentan igual en todo el juego (dic 2026). El Plantel listaba
@@ -223,5 +226,143 @@ describe('las salidas en una partida guardada antes de la marca (dic 2026)', () 
     const t = renderToStaticMarkup(createElement(PlayerProfile, { state: s, playerId: ido.id, onClose: () => {} })).replace(/<[^>]+>/g, '');
     expect(t).toContain('Se fue del club');
     expect(t).toContain(`Llegó en la temporada ${ido.joinedSeason}`);
+  });
+});
+
+describe('los reclutas de mitad de temporada dicen cómo llegaron (revisión del 20/12)', () => {
+  /** Resuelve un evento a mano y devuelve al que se sumó. */
+  function llegado(s: GameState, defId: string, ev: Record<string, unknown>, opt: number): { s: GameState; nuevo: GameState['players'][number] } {
+    const antes = new Set(s.players.map((p) => p.id));
+    const t = structuredClone(s);
+    getEvent(defId).resolve(t, { defId, ...ev }, opt, new Rng(3));
+    return { s: t, nuevo: t.players.find((p) => !antes.has(p.id))! };
+  }
+
+  it('el sobrino, el que viene a prueba, el amigo que se probó y el hijo del sponsor', () => {
+    let base = jugarFecha(jugarFecha(partidaNueva(5)));
+    base = structuredClone(base);
+    const casos: { s: GameState; nuevo: GameState['players'][number] }[] = [];
+    casos.push(llegado(base, 'sobrino_socio', {}, 0));
+    casos.push(llegado(base, 'prueba_jugador', {}, 0));
+    // El amigo: primero se prueba, después se suma.
+    const invita = base.players.find((p) => !p.leftClub)!;
+    const conPrueba = structuredClone(base);
+    getEvent('amigo_talentoso').resolve(conPrueba, { defId: 'amigo_talentoso', playerId: invita.id }, 0, new Rng(3));
+    conPrueba.trialCandidate!.practiceRating = 70;
+    casos.push(llegado(conPrueba, 'prueba_amigo', {}, 0));
+    // El hijo del sponsor: hace falta un sponsor.
+    const conSponsor = structuredClone(base);
+    conSponsor.sponsor = { id: 'x', name: 'Panadería La Espiga', weekly: 40, weeksLeft: 6, condicion: 'ninguna' } as unknown as GameState['sponsor'];
+    casos.push(llegado(conSponsor, 'sponsor_hijo', {}, 0));
+    for (const { s, nuevo } of casos) {
+      expect(nuevo, 'se sumó alguien').toBeDefined();
+      const llegada = nuevo.timeline.filter((e) => e.kind === 'llegada');
+      expect(llegada).toHaveLength(1);
+      expect(llegada[0].week).toBe(s.week);
+      expect(llegada[0].text).not.toBe('Se sumó al club.');
+      expect(llegada[0].text).toMatch(/^Llegó a mitad de temporada/);
+    }
+  });
+});
+
+describe('el que colgó las zapatillas no "no siguió" (dic 2026)', () => {
+  /** Una pretemporada donde uno se retira, otro no confirma y el resto sigue. */
+  function conRetiro(): { s: GameState; retirado: string; noSiguio: string } {
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(7) });
+    s = structuredClone(s);
+    const [a, b] = s.players.filter((p) => !p.leftClub);
+    for (const p of s.players) s.preseason!.continuity[p.id] = 'confirmado';
+    s.preseason!.continuity[a.id] = 'retirado';
+    s.preseason!.continuity[b.id] = 'no_respondio';
+    return { s: cerrarSinGestionar(s), retirado: a.id, noSiguio: b.id };
+  }
+  const { s, retirado, noSiguio } = conRetiro();
+  const texto = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
+
+  it('queda marcado como retiro y se cuenta aparte', () => {
+    expect(s.players.find((p) => p.id === retirado)!.salida?.como).toBe('retiro');
+    expect(s.players.find((p) => p.id === noSiguio)!.salida?.como).toBe('no_siguio');
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.seRetiraron.map((p) => p.id)).toEqual([retirado]);
+    expect(sal.noSiguieron.map((p) => p.id)).toEqual([noSiguio]);
+    const arranque = s.clubTimeline.find((t) => t.text.startsWith(`Arranca la temporada ${s.seasonNumber} con`))!;
+    expect(arranque.text).toContain('; colgó las zapatillas ');
+    expect(arranque.text).toContain('; no siguió ');
+  });
+
+  it('Historia, El club y la ficha dicen que colgó las zapatillas', () => {
+    for (const vista of [HistoryView, ClubView]) {
+      const t = texto(createElement(vista as (p: { state: GameState }) => JSX.Element, { state: s }));
+      expect(t).toContain('1 no siguió después de la pretemporada y 1 colgó las zapatillas');
+    }
+    const ficha = texto(createElement(PlayerProfile, { state: s, playerId: retirado, onClose: () => {} }));
+    expect(ficha).toContain('Colgó las zapatillas');
+    expect(ficha).not.toContain('No siguió en el club');
+  });
+
+  it('el cierre de la lista lo dice: "Uno no siguió y uno colgó las zapatillas", y la fila "Se retiró"', () => {
+    let c = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(7) });
+    c = structuredClone(c);
+    const [a, b] = c.players.filter((p) => !p.leftClub);
+    for (const p of c.players) c.preseason!.continuity[p.id] = 'confirmado';
+    c.preseason!.continuity[a.id] = 'retirado';
+    c.preseason!.continuity[b.id] = 'no_respondio';
+    let guard = 0;
+    while (c.phase === 'preseason' && ++guard < 12) {
+      const ps = c.preseason!;
+      if (ps.pendingEvent) {
+        c = paso(c, { type: 'PS_RESOLVE_EVENT', optionIndex: 0 });
+        c = paso(c, { type: 'PS_DISMISS_EVENT_OUTCOME' });
+        continue;
+      }
+      c = ps.week >= ps.totalWeeks ? paso(c, { type: 'PS_CLOSE' }) : paso(c, { type: 'PS_ADVANCE' });
+    }
+    expect(c.phase).toBe('preseasonEnd');
+    const t = texto(createElement(PreseasonEndScreen, { state: c, dispatch: () => {} }));
+    expect(t).toContain('Uno no siguió y uno colgó las zapatillas.');
+    expect(t).toContain('Se retiró');
+    expect(t.match(/No siguió/g)?.length).toBe(1);
+  });
+
+  it('en un guardado de antes (marcado no_siguio) se lo reconoce por su historia', () => {
+    const viejo = structuredClone(s);
+    viejo.players.find((p) => p.id === retirado)!.salida!.como = 'no_siguio';
+    const sal = salidasDeLaTemporada(viejo);
+    expect(sal.seRetiraron.map((p) => p.id)).toEqual([retirado]);
+    expect(sal.noSiguieron.map((p) => p.id)).toEqual([noSiguio]);
+  });
+});
+
+describe('en los playoffs, la historia anota la semana real (dic 2026)', () => {
+  it('lo que pasa en la semana de las semis queda como "Semis", no como la última fecha de la liga', () => {
+    const inicio = temporadaConBajas();
+    const s0 = structuredClone(inicio);
+    s0.week = s0.seasonLength + 1;
+    const p = s0.players.find((x) => !x.leftClub)!;
+    const s = resolver(s0, 'quiere_abandonar', p.id, 0);
+    const ultimo = s.players.find((x) => x.id === p.id)!.timeline.at(-1)!;
+    expect(ultimo.kind).toBe('social');
+    expect(ultimo.week).toBe(s.seasonLength + 1);
+    expect(semanaDeLaHistoria({ week: s.seasonLength + 2, seasonLength: s.seasonLength, preseason: null })).toBe(s.seasonLength + 2);
+    expect(semanaDeLaHistoria({ week: s.seasonLength + 5, seasonLength: s.seasonLength, preseason: null })).toBe(s.seasonLength + 2);
+  });
+});
+
+describe('los de emergencia cubren el puesto vacío (dic 2026)', () => {
+  it('si se fueron todos los bases, uno de los que se salen a buscar es base', () => {
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(11) });
+    s = structuredClone(s);
+    const sinBases = s.players.filter((p) => !p.leftClub && p.position !== 'Base');
+    for (const p of s.players) s.preseason!.continuity[p.id] = 'no_respondio';
+    for (const p of sinBases.slice(0, 5)) s.preseason!.continuity[p.id] = 'confirmado';
+    s = cerrarSinGestionar(s);
+    const plantel = s.players.filter((p) => !p.leftClub);
+    expect(plantel.length).toBe(8);
+    const nuevos = plantel.filter((p) => !sinBases.some((x) => x.id === p.id));
+    expect(nuevos.length).toBe(3);
+    expect(nuevos.some((p) => p.position === 'Base')).toBe(true);
+    for (const pos of ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot']) {
+      if (!sinBases.slice(0, 5).some((p) => p.position === pos)) expect(plantel.some((p) => p.position === pos)).toBe(true);
+    }
   });
 });

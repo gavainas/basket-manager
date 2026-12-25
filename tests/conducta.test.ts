@@ -7,7 +7,7 @@ import { pairKey } from '../src/game/relations';
 import { Rng } from '../src/game/rng';
 import type { CallUpEntry, ConductRecord, GameState, Player } from '../src/game/types';
 import { watchItems } from '../src/ui/watch';
-import { jugarFecha, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /** Un jugador de mentira con la ficha que se le pase. */
 function conFicha(record: Partial<ConductRecord> | undefined): Player {
@@ -405,4 +405,28 @@ describe('la charla cierra con lo suyo (dic 2026)', () => {
     expect(vistos.plata).toBeGreaterThan(0);
     expect(vistos.minutos).toBeGreaterThan(0);
   });
+});
+
+describe('la baja de último momento no repite la excusa del mismo jugador (dic 2026)', () => {
+  it('en tres temporadas, nadie pone dos veces el mismo mensaje mientras le queden otros', async () => {
+    const { closePreseason, startPreseason, startSeasonFromPreseason } = await import('../src/game/preseason');
+    let bajas = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      let s = partidaNueva(seed);
+      for (let t = 0; t < 3; t++) {
+        s = { ...s, club: { ...s.club, money: 5000 } };
+        s = jugarTemporada(s);
+        if (s.phase !== 'seasonEnd') break;
+        if (t < 2) s = startSeasonFromPreseason(closePreseason(startPreseason(s)));
+      }
+      for (const p of s.players) {
+        const notas = p.timeline.filter((e) => e.text.startsWith('Se bajó a último momento.')).map((e) => e.text);
+        bajas += notas.length;
+        // Son cinco mensajes: hasta el quinto, ninguno repetido.
+        const primeros = notas.slice(-5);
+        expect(new Set(primeros).size, `${p.name}: ${primeros.join(' | ')}`).toBe(primeros.length);
+      }
+    }
+    expect(bajas).toBeGreaterThan(0);
+  }, 60000);
 });

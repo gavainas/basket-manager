@@ -41,7 +41,13 @@ export interface SalidaDelClub {
   season: number;
   /** Semana de la temporada (0 = pretemporada). */
   week: number;
-  como: 'no_siguio' | 'se_fue' | 'prueba';
+  /**
+   * 'retiro' (dic 2026): colgó las zapatillas en la pretemporada. Antes iba
+   * como 'no_siguio' y El club, Historia y el Plantel lo contaban entre los
+   * que "no siguieron" mientras la crónica decía "colgó las zapatillas". Los
+   * saves de antes se reconocen por su historia (ver `comoSalio`).
+   */
+  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro';
 }
 
 /** Un momento en la historia de un jugador (o del club). */
@@ -1221,6 +1227,15 @@ export interface GameState {
   phase: Phase;
   club: Club;
   players: Player[];
+  /**
+   * Los nombres de los que pasaron por el club y ya no están en `players`
+   * (cada verano se borran los que se fueron). Sirve para que un recluta o un
+   * jugador del mercado no llegue con el nombre de uno que la Historia ya
+   * cuenta (dic 2026: "Joaco Píriz dejó el club. Se mudó por trabajo" en la
+   * T3 y "Llegó Joaco Píriz a prueba" en la T4, otra persona). Opcional: los
+   * guardados de antes arrancan sin memoria.
+   */
+  exNombres?: string[];
   rivals: Rival[];
   /** rivalId que enfrenta el club cada semana (índice = semana - 1). */
   schedule: string[];
@@ -1364,6 +1379,8 @@ export interface GameState {
    * no pasaba nada). Opcional: los saves viejos no la tienen.
    */
   multaConSeis?: number;
+  /** Desde qué fecha corre esa multa: la que sigue a la asamblea (sin él, desde el arranque). */
+  multaConSeisDesde?: number;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

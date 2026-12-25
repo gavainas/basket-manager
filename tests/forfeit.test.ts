@@ -47,6 +47,14 @@ describe('el forfeit se dice como forfeit', () => {
     expect(t).toContain('Forfeit');
   });
 
+  it('en el marcador grande del Calendario, mientras es la fecha del forfeit (revisión del 20/12)', () => {
+    // Con el informe abierto la semana todavía no avanzó: el héroe muestra la fecha 1.
+    const html = renderToStaticMarkup(createElement(CalendarView, { state: { ...s, week: 1 } }));
+    const heroe = texto(html.slice(0, html.indexOf('</section>')));
+    expect(heroe).toContain('Forfeit');
+    expect(heroe).not.toMatch(/20 – 60|60 – 20/);
+  });
+
   it('en el Tablero de la semana siguiente', () => {
     expect(s.phase).toBe('planning');
     const t = texto(renderToStaticMarkup(createElement(Hub, { state: s })));

@@ -177,6 +177,7 @@ export function rollCallUp(s: GameState, rng: Rng): void {
   }
 }
 
+const BAJA_TARDE = 'Se bajó a último momento. ';
 const LAST_MINUTE_NOTES = [
   'Mensaje 40 minutos antes: "no llego, perdón, después te explico".',
   'Se cayó a última hora: el nene con fiebre y la guardia llena.',
@@ -217,14 +218,19 @@ export function rollLateDrops(s: GameState, rng: Rng): void {
     if (!player) continue;
     if (!rng.chance(T.lateDropChance * D.life * lateDropFactor(player))) continue;
     const entry = s.callUp.find((c) => c.playerId === e.playerId)!;
-    const fresh = LAST_MINUTE_NOTES.filter((n) => !usedTexts.has(n));
-    const note = rng.pick(fresh.length > 0 ? fresh : LAST_MINUTE_NOTES);
+    // Ni la de un compañero de esta fecha ni una que ya puso él (dic 2026: la
+    // ficha de Viera tenía dos veces "Mensaje 40 minutos antes: no llego,
+    // perdón…" en la misma temporada). Si se agotan, vuelve a la lista.
+    const suyas = new Set(player.timeline.filter((t) => t.text.startsWith(BAJA_TARDE)).map((t) => t.text.slice(BAJA_TARDE.length)));
+    const sinUsar = LAST_MINUTE_NOTES.filter((n) => !usedTexts.has(n));
+    const fresh = sinUsar.filter((n) => !suyas.has(n));
+    const note = rng.pick(fresh.length > 0 ? fresh : sinUsar.length > 0 ? sinUsar : LAST_MINUTE_NOTES);
     usedTexts.add(note);
     entry.status = 'ausente';
     entry.note = note;
     entry.lastMinute = true;
     entry.reasonId = undefined; // ya no hay tiempo de gestionar nada
-    logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `Se bajó a último momento. ${note}`);
+    logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `${BAJA_TARDE}${note}`);
     s.news.unshift({
       week: s.week,
       // Variantes por fecha: salía igual dos o tres veces por temporada (dic 2026).
