@@ -473,7 +473,7 @@ export const ACTIONS: ActionDef[] = [
       if (!star) return undefined;
       const debe = star.weeksUnpaid ?? 0;
       return `Sería para ${star.name}${star.feeStatus === 'beca_parcial' ? ': de media beca a beca total' : ''}${
-        debe > 0 ? ` (debe ${debe === 1 ? 'una semana' : `${debe} semanas`}: se le perdonan)` : ''
+        debe > 0 ? ` (debe ${debe === 1 ? 'una semana: se le perdona' : `${debe} semanas: se le perdonan`})` : ''
       }`;
     },
     apply: (s, rng) => {

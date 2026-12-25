@@ -598,6 +598,16 @@ describe('becar al que debe cuotas dice que se le perdonan (dic 2026)', () => {
     expect(star.weeksUnpaid).toBe(0);
     expect(texto).toContain('no paga más cuota y se le perdonan las 3 semanas que debía, y está');
   });
+
+  it('con una sola semana, en singular: "debe una semana: se le perdona"', () => {
+    const s = partidaNueva(7);
+    const accion = getAction('scholarship');
+    const elegido = accion.objetivo!(s)!;
+    const star = s.players.find((p) => !p.leftClub && elegido.includes(p.name))!;
+    star.feeStatus = 'pendiente';
+    star.weeksUnpaid = 1;
+    expect(accion.objetivo!(s)).toBe(`Sería para ${star.name} (debe una semana: se le perdona)`);
+  });
 });
 
 /**
