@@ -347,3 +347,22 @@ describe('en los playoffs, la historia anota la semana real (dic 2026)', () => {
     expect(semanaDeLaHistoria({ week: s.seasonLength + 5, seasonLength: s.seasonLength, preseason: null })).toBe(s.seasonLength + 2);
   });
 });
+
+describe('los de emergencia cubren el puesto vacío (dic 2026)', () => {
+  it('si se fueron todos los bases, uno de los que se salen a buscar es base', () => {
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(11) });
+    s = structuredClone(s);
+    const sinBases = s.players.filter((p) => !p.leftClub && p.position !== 'Base');
+    for (const p of s.players) s.preseason!.continuity[p.id] = 'no_respondio';
+    for (const p of sinBases.slice(0, 5)) s.preseason!.continuity[p.id] = 'confirmado';
+    s = cerrarSinGestionar(s);
+    const plantel = s.players.filter((p) => !p.leftClub);
+    expect(plantel.length).toBe(8);
+    const nuevos = plantel.filter((p) => !sinBases.some((x) => x.id === p.id));
+    expect(nuevos.length).toBe(3);
+    expect(nuevos.some((p) => p.position === 'Base')).toBe(true);
+    for (const pos of ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot']) {
+      if (!sinBases.slice(0, 5).some((p) => p.position === pos)) expect(plantel.some((p) => p.position === pos)).toBe(true);
+    }
+  });
+});

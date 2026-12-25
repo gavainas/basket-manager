@@ -1611,10 +1611,17 @@ export function closePreseason(state: GameState): GameState {
   // Plantel corto: jugadores de emergencia para poder inscribirse.
   if (roster.length < BALANCE.preseason.minPlayers) {
     const needed = BALANCE.preseason.minPlayers - roster.length;
+    // Los que se salen a buscar cubren primero el puesto que quedó vacío (dic
+    // 2026: se fueron los tres bases, llegaron un alero y dos pívots y el
+    // cierre avisaba "Sin Base natural en el plantel").
+    const vacios = (['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'] as const).filter(
+      (pos) => !roster.some((x) => x.position === pos)
+    );
     for (let i = 0; i < needed; i++) {
       const emergency = createRecruit(rng, {
         minTechnique: 32, maxTechnique: 48, season: s.seasonNumber, taken: s.players.map((p) => p.name),
         llegada: { week: 0, text: 'Llegó a último momento para que el club pudiera inscribirse.' },
+        position: vacios[i],
       });
       emergency.description = 'Vino a dar una mano a último momento para que el club pudiera inscribirse.';
       s.players.push(emergency);
