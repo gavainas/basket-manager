@@ -9,7 +9,7 @@ import { bumpGrievance, siguienteEnLaFicha, sootheGrievance } from './mood';
 import { fallbackNote, quarterFlavor, rollRefIncident } from './narrative';
 import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
-import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
+import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { listaY } from './nombres';
 import { momentById } from './moments';
 import { cruceDelClub } from './playoffs';
@@ -2700,7 +2700,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
           : gestasDelAño === 1
             ? `Otra gesta: ${n} contra ${rival.name}, y otra vez se ganó.`
             : `La ${ordinal} gesta del año: ${n} contra ${rival.name}.`,
-        Math.min(s.week, s.seasonLength)
+        semanaDeLaHistoria(s)
       );
       for (const x of played) {
         const p = byIdNow(x.p.id);
@@ -2710,7 +2710,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
           logPlayerEvent(
             p,
             s.seasonNumber,
-            Math.min(s.week, s.seasonLength),
+            semanaDeLaHistoria(s),
             'hito',
             siguienteEnLaFicha(p, s.seasonNumber, [
               `Estuvo el día de la gesta: ganarle a ${rival.name} siendo ${n}.`,
@@ -2728,7 +2728,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
           const faltador = byIdNow(c.playerId);
           if (!faltador) continue;
           for (const x of played) addPairBonus(s, x.p.id, faltador.id, -1);
-          logPlayerEvent(faltador, s.seasonNumber, Math.min(s.week, s.seasonLength), 'ausencia', `Faltó con excusa floja el día que el equipo jugó con ${n}. El grupo tomó nota.`);
+          logPlayerEvent(faltador, s.seasonNumber, semanaDeLaHistoria(s), 'ausencia', `Faltó con excusa floja el día que el equipo jugó con ${n}. El grupo tomó nota.`);
         }
         const names = listaY(weakAbsent.map((c) => c.playerName));
         s.news.unshift({ week: s.week, text: `Quedó picando en el grupo: ${names} ${weakAbsent.length === 1 ? 'faltó' : 'faltaron'} justo cuando el equipo fue con ${n}.`, tone: 'bad' });

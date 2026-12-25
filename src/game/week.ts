@@ -19,7 +19,7 @@ import { advancePlayoffs } from './playoffs';
 import { checkPromises } from './promises';
 import { affinity } from './relations';
 import { secondTeamWeeklyTick } from './secondTeam';
-import { logClubEvent, logPlayerEvent } from './timeline';
+import { logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { comision, sinComision } from './comision';
 import { marcarSalida } from './timeline';
 import { initialWorldDivisions } from './pyramid';
@@ -162,7 +162,7 @@ export function resolveEvent(state: GameState, optionIndex: number): GameState {
   s.eventOutcomePeople = [ev.playerId, ev.playerId2].filter((id): id is string => !!id);
   for (const id of s.eventOutcomePeople) {
     const p = s.players.find((x) => x.id === id);
-    if (p) logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', `${def.title}. ${outcome}`);
+    if (p) logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'social', `${def.title}. ${outcome}`);
   }
   s.pendingEvent = null;
   s.starters = suggestStartersFor(s);
@@ -537,8 +537,8 @@ export function advanceWeek(state: GameState): GameState {
     if (d.playerId && (!target || target.leftClub)) continue; // ya no está: la historia murió ahí
     if (target && d.motivation) target.motivation = clamp(target.motivation + d.motivation);
     if (d.climate) s.club.socialClimate = clamp(s.club.socialClimate + d.climate);
-    s.news.unshift({ week: Math.min(s.week, s.seasonLength), text: d.text, tone: d.tone });
-    if (target) logPlayerEvent(target, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', d.text);
+    s.news.unshift({ week: semanaDeLaHistoria(s), text: d.text, tone: d.tone });
+    if (target) logPlayerEvent(target, s.seasonNumber, semanaDeLaHistoria(s), 'social', d.text);
   }
 
   const active = activePlayers(s.players);

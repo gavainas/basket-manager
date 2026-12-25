@@ -3,7 +3,7 @@ import { BALANCE, clamp } from './balance';
 import { contactoQueVuelve, LO_QUE_PIDE, shortName, vueltaDeLaLibreta } from './carrera';
 import { affinity } from './relations';
 import { worstPair } from './socialMap';
-import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
+import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { marcarSalida } from './timeline';
 import { marketToPlayer, worldToMarket } from '../data/market';
 import { createRecruit } from '../data/recruits';
@@ -304,7 +304,7 @@ export function soltarCadenas(s: GameState, p: Player): void {
     } else if (e.defId === 'prestamo_saldado' || e.defId === 'prestamo_tarde') {
       s.scheduledEvents = (s.scheduledEvents ?? []).filter((x) => x !== e);
       s.news.unshift({ week: s.week, text: `${p.name} se fue del club sin devolver los $70 del préstamo de la moto.`, tone: 'bad' });
-      logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'Se fue debiéndole al club los $70 del préstamo de la moto.');
+      logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'social', 'Se fue debiéndole al club los $70 del préstamo de la moto.');
     }
   }
 }
@@ -1463,7 +1463,7 @@ export const EVENTS: EventDef[] = [
       figura.confidence = clamp(figura.confidence + 10);
       figura.motivation = clamp(figura.motivation + 4);
       const celoso = grupo.find((p) => p.id !== figura.id && p.personality === 'protagonista');
-      logPlayerEvent(figura, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'El manager lo eligió para tirar la última de cada partido cerrado.');
+      logPlayerEvent(figura, s.seasonNumber, semanaDeLaHistoria(s), 'social', 'El manager lo eligió para tirar la última de cada partido cerrado.');
       if (celoso) {
         celoso.motivation = clamp(celoso.motivation - 6);
         upset(celoso);
@@ -1897,7 +1897,7 @@ export const EVENTS: EventDef[] = [
       chain(s, 2, { defId: 'cena_tarjetas', playerId: org.id, fromWeek: s.week, payload: { manager: 0 } });
       s.news.unshift({ week: s.week, text: `Se anunció la cena show del club para dentro de cuatro semanas. La organiza ${org.name}, tarjeta a $${CENA.precio}.`, tone: 'good' });
       logClubEvent(s, 'social', `El club anunció una cena show, con ${org.name} al frente.`);
-      logPlayerEvent(org, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', 'Le encargaron la cena show del club. Se lo tomó en serio: el grupo del club no habló de otra cosa esa semana.');
+      logPlayerEvent(org, s.seasonNumber, semanaDeLaHistoria(s), 'social', 'Le encargaron la cena show del club. Se lo tomó en serio: el grupo del club no habló de otra cosa esa semana.');
       return `${org.name} agarró el cuaderno como si fuera la pelota en la última: al rato ya había armado un grupo aparte con tres más. En dos semanas se ve cómo viene la venta.`;
     },
   },

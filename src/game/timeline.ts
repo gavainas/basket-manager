@@ -17,9 +17,19 @@ export function semanaDeCierre(s: Pick<GameState, 'seasonLength'>): number {
   return s.seasonLength + 3;
 }
 
+/**
+ * La semana con que se anota algo en una historia (del club o de un jugador):
+ * en los playoffs, su semana real, que la historia lee "Semis" o "Final".
+ * Varias llamadas la recortaban a la última fecha de la liga y la ficha decía
+ * "T8 · Sem 9 · Estuvo el día de la gesta" de algo que pasó en la semifinal.
+ */
+export function semanaDeLaHistoria(s: Pick<GameState, 'week' | 'seasonLength' | 'preseason'>): number {
+  return s.preseason ? 0 : Math.min(s.week, s.seasonLength + 2);
+}
+
 /** Registra un momento en la historia del club (semana 0 = pretemporada; en los playoffs, su semana real). */
 export function logClubEvent(s: GameState, kind: TimelineKind, text: string, week?: number): void {
-  const w = week ?? (s.preseason ? 0 : Math.min(s.week, s.seasonLength + 2));
+  const w = week ?? semanaDeLaHistoria(s);
   s.clubTimeline.push({ season: s.seasonNumber, week: w, kind, text });
 }
 

@@ -9,7 +9,7 @@ import { ClubView } from '../src/ui/ClubView';
 import { PlayerProfile } from '../src/ui/PlayerProfile';
 import { PreseasonEndScreen } from '../src/ui/PreseasonEndScreen';
 import { createPreseasonNewGame } from '../src/game/preseason';
-import { salidasDeLaTemporada } from '../src/game/timeline';
+import { salidasDeLaTemporada, semanaDeLaHistoria } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
 import { jugarFecha, partidaNueva, paso } from './jugar';
 import { getEvent } from '../src/game/events';
@@ -330,5 +330,20 @@ describe('el que colgó las zapatillas no "no siguió" (dic 2026)', () => {
     const sal = salidasDeLaTemporada(viejo);
     expect(sal.seRetiraron.map((p) => p.id)).toEqual([retirado]);
     expect(sal.noSiguieron.map((p) => p.id)).toEqual([noSiguio]);
+  });
+});
+
+describe('en los playoffs, la historia anota la semana real (dic 2026)', () => {
+  it('lo que pasa en la semana de las semis queda como "Semis", no como la última fecha de la liga', () => {
+    const inicio = temporadaConBajas();
+    const s0 = structuredClone(inicio);
+    s0.week = s0.seasonLength + 1;
+    const p = s0.players.find((x) => !x.leftClub)!;
+    const s = resolver(s0, 'quiere_abandonar', p.id, 0);
+    const ultimo = s.players.find((x) => x.id === p.id)!.timeline.at(-1)!;
+    expect(ultimo.kind).toBe('social');
+    expect(ultimo.week).toBe(s.seasonLength + 1);
+    expect(semanaDeLaHistoria({ week: s.seasonLength + 2, seasonLength: s.seasonLength, preseason: null })).toBe(s.seasonLength + 2);
+    expect(semanaDeLaHistoria({ week: s.seasonLength + 5, seasonLength: s.seasonLength, preseason: null })).toBe(s.seasonLength + 2);
   });
 });
