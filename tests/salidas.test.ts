@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { HistoryView } from '../src/ui/HistoryView';
 import { ClubView } from '../src/ui/ClubView';
 import { PlayerProfile } from '../src/ui/PlayerProfile';
+import { PreseasonEndScreen } from '../src/ui/PreseasonEndScreen';
 import { createPreseasonNewGame } from '../src/game/preseason';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import type { GameState } from '../src/game/types';
@@ -297,6 +298,30 @@ describe('el que colgó las zapatillas no "no siguió" (dic 2026)', () => {
     const ficha = texto(createElement(PlayerProfile, { state: s, playerId: retirado, onClose: () => {} }));
     expect(ficha).toContain('Colgó las zapatillas');
     expect(ficha).not.toContain('No siguió en el club');
+  });
+
+  it('el cierre de la lista lo dice: "Uno no siguió y uno colgó las zapatillas", y la fila "Se retiró"', () => {
+    let c = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(7) });
+    c = structuredClone(c);
+    const [a, b] = c.players.filter((p) => !p.leftClub);
+    for (const p of c.players) c.preseason!.continuity[p.id] = 'confirmado';
+    c.preseason!.continuity[a.id] = 'retirado';
+    c.preseason!.continuity[b.id] = 'no_respondio';
+    let guard = 0;
+    while (c.phase === 'preseason' && ++guard < 12) {
+      const ps = c.preseason!;
+      if (ps.pendingEvent) {
+        c = paso(c, { type: 'PS_RESOLVE_EVENT', optionIndex: 0 });
+        c = paso(c, { type: 'PS_DISMISS_EVENT_OUTCOME' });
+        continue;
+      }
+      c = ps.week >= ps.totalWeeks ? paso(c, { type: 'PS_CLOSE' }) : paso(c, { type: 'PS_ADVANCE' });
+    }
+    expect(c.phase).toBe('preseasonEnd');
+    const t = texto(createElement(PreseasonEndScreen, { state: c, dispatch: () => {} }));
+    expect(t).toContain('Uno no siguió y uno colgó las zapatillas.');
+    expect(t).toContain('Se retiró');
+    expect(t.match(/No siguió/g)?.length).toBe(1);
   });
 
   it('en un guardado de antes (marcado no_siguio) se lo reconoce por su historia', () => {

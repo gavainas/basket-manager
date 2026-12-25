@@ -1,5 +1,6 @@
 import { useContext } from 'react';
-import type { GameState, Position, PreseasonSummaryEntry } from '../game/types';
+import type { GameState, Player, Position, PreseasonSummaryEntry } from '../game/types';
+import { comoSalio } from '../game/timeline';
 import { apodoOApellido, cortoEnPlantel } from '../game/nombres';
 import type { GameAction } from '../state/gameReducer';
 import { POS_CORTA } from './helpers';
@@ -17,6 +18,25 @@ interface Props {
 }
 
 /** Nombre de la lista de cierre: abre la ficha si tenemos el id del jugador. */
+/**
+ * "Uno no siguió." / "2 no siguieron y uno colgó las zapatillas." (dic 2026:
+ * el que se retiraba iba entre los que "no siguieron", y la fila lo marcaba
+ * "No siguió" al lado del diario que decía "Colgó las zapatillas").
+ */
+function fraseDeLosQueNoEstan(lost: PreseasonSummaryEntry[], byId: Map<string, Player>): string {
+  if (lost.length === 0) return 'Nadie se fue: el grupo entero sigue.';
+  const retirados = lost.filter((e) => {
+    const p = byId.get(e.id);
+    return !!p && comoSalio(p) === 'retiro';
+  }).length;
+  const noSiguieron = lost.length - retirados;
+  const partes: string[] = [];
+  if (noSiguieron > 0) partes.push(noSiguieron === 1 ? 'uno no siguió' : `${noSiguieron} no siguieron`);
+  if (retirados > 0) partes.push(retirados === 1 ? 'uno colgó las zapatillas' : `${retirados} colgaron las zapatillas`);
+  const frase = partes.join(' y ');
+  return `${frase.charAt(0).toUpperCase()}${frase.slice(1)}.`;
+}
+
 function NameLink({ entry }: { entry: PreseasonSummaryEntry }) {
   return entry.id ? <PlayerLink id={entry.id}>{entry.label}</PlayerLink> : <>{entry.label}</>;
 }
@@ -61,7 +81,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
       personality: p?.personality,
       sub: p ? POS_CORTA[p.position] : undefined,
       estado: fuera
-        ? { cls: 'bad', label: 'No siguió' }
+        ? { cls: 'bad', label: p && comoSalio(p) === 'retiro' ? 'Se retiró' : 'No siguió' }
         : emergency.has(e.id)
           ? { cls: 'warn', label: 'De emergencia' }
           : signed.has(e.id)
@@ -131,9 +151,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
                   </>
                 )}
                 .{' '}
-                {summary.lost.length === 0
-                  ? 'Nadie se fue: el grupo entero sigue.'
-                  : `${summary.lost.length === 1 ? 'Uno no siguió' : `${summary.lost.length} no siguieron`}.`}
+                {fraseDeLosQueNoEstan(summary.lost, byId)}
                 {summary.emergency.length > 0 && (
                   <>
                     {' '}
