@@ -176,7 +176,7 @@ export const ABSENCE_REASONS: AbsenceReasonDef[] = [
     id: 'guardia',
     excuses: [
       'Lo llamaron del trabajo por una urgencia: le tocó cubrir la guardia.',
-      'Se cayó el sistema en la oficina y lo llamaron un domingo. "Salgo cuando pueda", prometió.',
+      'Se cayó el sistema en la oficina y lo llamaron justo hoy. "Salgo cuando pueda", prometió.',
       'Le pidieron que cubriera a un compañero que faltó. Dijo que sí antes de mirar el calendario.',
       'Quedó de urgencia en el trabajo: alguien tenía que quedarse y le tocó a él.',
     ],
