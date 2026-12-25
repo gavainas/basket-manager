@@ -263,3 +263,47 @@ describe('los reclutas de mitad de temporada dicen cómo llegaron (revisión del
     }
   });
 });
+
+describe('el que colgó las zapatillas no "no siguió" (dic 2026)', () => {
+  /** Una pretemporada donde uno se retira, otro no confirma y el resto sigue. */
+  function conRetiro(): { s: GameState; retirado: string; noSiguio: string } {
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(7) });
+    s = structuredClone(s);
+    const [a, b] = s.players.filter((p) => !p.leftClub);
+    for (const p of s.players) s.preseason!.continuity[p.id] = 'confirmado';
+    s.preseason!.continuity[a.id] = 'retirado';
+    s.preseason!.continuity[b.id] = 'no_respondio';
+    return { s: cerrarSinGestionar(s), retirado: a.id, noSiguio: b.id };
+  }
+  const { s, retirado, noSiguio } = conRetiro();
+  const texto = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
+
+  it('queda marcado como retiro y se cuenta aparte', () => {
+    expect(s.players.find((p) => p.id === retirado)!.salida?.como).toBe('retiro');
+    expect(s.players.find((p) => p.id === noSiguio)!.salida?.como).toBe('no_siguio');
+    const sal = salidasDeLaTemporada(s);
+    expect(sal.seRetiraron.map((p) => p.id)).toEqual([retirado]);
+    expect(sal.noSiguieron.map((p) => p.id)).toEqual([noSiguio]);
+    const arranque = s.clubTimeline.find((t) => t.text.startsWith(`Arranca la temporada ${s.seasonNumber} con`))!;
+    expect(arranque.text).toContain('; colgó las zapatillas ');
+    expect(arranque.text).toContain('; no siguió ');
+  });
+
+  it('Historia, El club y la ficha dicen que colgó las zapatillas', () => {
+    for (const vista of [HistoryView, ClubView]) {
+      const t = texto(createElement(vista as (p: { state: GameState }) => JSX.Element, { state: s }));
+      expect(t).toContain('1 no siguió después de la pretemporada y 1 colgó las zapatillas');
+    }
+    const ficha = texto(createElement(PlayerProfile, { state: s, playerId: retirado, onClose: () => {} }));
+    expect(ficha).toContain('Colgó las zapatillas');
+    expect(ficha).not.toContain('No siguió en el club');
+  });
+
+  it('en un guardado de antes (marcado no_siguio) se lo reconoce por su historia', () => {
+    const viejo = structuredClone(s);
+    viejo.players.find((p) => p.id === retirado)!.salida!.como = 'no_siguio';
+    const sal = salidasDeLaTemporada(viejo);
+    expect(sal.seRetiraron.map((p) => p.id)).toEqual([retirado]);
+    expect(sal.noSiguieron.map((p) => p.id)).toEqual([noSiguio]);
+  });
+});

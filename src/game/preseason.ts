@@ -34,7 +34,7 @@ import { buildCoachMarket } from './coach';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from './evaluation';
 import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
-import { marcarSalida } from './timeline';
+import { marcarSalida, salidasDeLaTemporada, TEXTO_RETIRO } from './timeline';
 import { loQuePideParaRenovar } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
 import { SAVE_VERSION } from './week';
@@ -1562,9 +1562,9 @@ export function closePreseason(state: GameState): GameState {
       marcarSalida(
         player,
         s,
-        'no_siguio',
+        st === 'retirado' ? 'retiro' : 'no_siguio',
         st === 'retirado'
-          ? `Colgó las zapatillas antes de la temporada ${s.seasonNumber}.`
+          ? `${TEXTO_RETIRO} antes de la temporada ${s.seasonNumber}.`
           : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`
       );
       lostEntries.push({ id: player.id, label: `${player.name} (${CONTINUITY_LABELS[st].label.toLowerCase()})` });
@@ -1778,9 +1778,9 @@ export function startSeasonFromPreseason(state: GameState): GameState {
   // Con quiénes no (dic 2026): la historia del club decía cuántos arrancaban y
   // no quiénes se habían quedado afuera en el cierre de la lista.
   // El que se retiró no "no siguió": colgó las zapatillas (dic 2026, T4).
-  const fueraDeLista = s.players.filter((p) => p.leftClub && p.salida?.como === 'no_siguio' && p.salida.season === s.seasonNumber);
-  const seRetiraron = fueraDeLista.filter((p) => s.preseason?.continuity[p.id] === 'retirado').map((p) => p.name);
-  const noSiguieron = fueraDeLista.filter((p) => s.preseason?.continuity[p.id] !== 'retirado').map((p) => p.name);
+  const salidas = salidasDeLaTemporada(s);
+  const seRetiraron = salidas.seRetiraron.map((p) => p.name);
+  const noSiguieron = salidas.noSiguieron.map((p) => p.name);
   logClubEvent(
     s,
     'hito',

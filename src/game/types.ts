@@ -41,7 +41,13 @@ export interface SalidaDelClub {
   season: number;
   /** Semana de la temporada (0 = pretemporada). */
   week: number;
-  como: 'no_siguio' | 'se_fue' | 'prueba';
+  /**
+   * 'retiro' (dic 2026): colgó las zapatillas en la pretemporada. Antes iba
+   * como 'no_siguio' y El club, Historia y el Plantel lo contaban entre los
+   * que "no siguieron" mientras la crónica decía "colgó las zapatillas". Los
+   * saves de antes se reconocen por su historia (ver `comoSalio`).
+   */
+  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro';
 }
 
 /** Un momento en la historia de un jugador (o del club). */
