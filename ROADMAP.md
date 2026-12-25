@@ -136,6 +136,11 @@ commit y nada más:
   semana (`morosoPagaMaxSemanas: 1`) y el resto de la deuda se borra. Desde el #69 el libro
   lo dice ("pagó una de las 5 cuotas que debía; el resto se le perdonó"). ¿Así, o debería
   seguir debiendo lo que falta? (Mueve la caja: habría que medir con `npm run sim`.)
+- **¿Los de emergencia cubren el puesto vacío?** (del 25/12, PR #70, regla declarada en su
+  commit): cuando la comisión sale a buscar jugadores para llegar a 8, ahora cada uno toma un
+  puesto que no tenga nadie (antes, puesto al azar: se fueron los tres bases y llegaron un
+  alero y dos pívots). Medido: con gestión, nada cambia; sin gestión, ruido. Si no va, se
+  revierte ese commit solo.
 - **Las becas son para siempre** (del 20/12): una beca dada en cualquier pretemporada sigue
   todas las temporadas que siguen (el verano sólo limpia la cuota pendiente), aunque la
   promesa anotada ("No pagar cuota (beca total)") lleva la temporada. "La figura pide beca"
