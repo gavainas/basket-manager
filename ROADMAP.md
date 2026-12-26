@@ -211,6 +211,12 @@ commit y nada más:
   riesgo queda pendiente hasta que vuelva a la cancha, o (C) se deja y la pista lo dice
   ("igual sale al 2° por el plan")? (A) cambia a quién le toca y mueve el azar; (C) es
   sólo texto.
+- **"Menos movimiento" deja sin minuto pedido** (del 26/12): con esa opción, "Jugar el
+  cuarto" lo juega entero de una (sin reloj), así que nunca hay pelota muerta a mitad de
+  cuarto: no aparece "Pedir minuto" (P0-14) ni se puede cambiar en el medio. ¿Se deja así
+  (es una opción de accesibilidad y el cuarto entero es lo que promete), o con menos
+  movimiento "Jugar" avanza de a un tramo (dos minutos, sin animación) con "Pedir minuto"
+  en cada pelota muerta?
 - **"La comisión pide explicaciones" en la Carrera T1** (del 20/12): el resto de los textos
   ya dicen "los que pusieron plata" en la primera temporada de la Carrera, pero este evento
   nombra a los tres de la comisión y la sede, y sale con tres derrotas al hilo también ahí.
