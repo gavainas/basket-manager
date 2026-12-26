@@ -38,6 +38,25 @@ export const PREVIOUS_TEAMS = [
   'Sin club conocido',
 ] as const;
 
+/**
+ * De esos, los que no son un club: la ficha no los puede rotular "Club
+ * anterior" (dic 2026: "Club anterior: El torneo de la oficina", "Club
+ * anterior: Sin club conocido").
+ */
+const PREVIOUS_SIN_CLUB: ReadonlySet<string> = new Set([
+  'Inferiores del club',
+  'Los picados del parque',
+  'El torneo de la oficina',
+  'Liga federada regional',
+  'Sin club conocido',
+]);
+
+/** ¿`previousTeam` nombra un club ("Club anterior") o una situación ("Antes de llegar")? */
+export function esUnClub(previousTeam: string, situaciones: Readonly<Record<string, string>>): boolean {
+  if (previousTeam in situaciones || PREVIOUS_SIN_CLUB.has(previousTeam)) return false;
+  return !/^(Sin club|Liga |Histórico del club)/.test(previousTeam);
+}
+
 const HEIGHT_RANGES: Record<Position, [number, number]> = {
   Base: [172, 186],
   Escolta: [178, 192],

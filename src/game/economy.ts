@@ -1,6 +1,7 @@
 import { ACTIONS, costoDeLaAccion } from './actions';
 import { BALANCE, clamp } from './balance';
 import { recordFee } from './conduct';
+import { multaConSeisDeLaFecha } from './match';
 import { condicionTexto, semanaDelSponsor } from './sponsors';
 import type { GameState, Player } from './types';
 import type { Rng } from './rng';
@@ -92,6 +93,13 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
       if (a && cost) expenses.push({ concept: `${a.name} (elegida esta semana)`, amount: -cost });
     }
   }
+  // La multa por planilla con seis se cobra al arrancar el partido (match.ts):
+  // hasta entonces es un gasto de esta semana que la caja tiene que ver venir
+  // (dic 2026: el radar y el aviso de caja justa no la contaban).
+  if (state.phase === 'planning' || state.phase === 'callUp' || state.phase === 'lineup') {
+    const multa = multaConSeisDeLaFecha(state);
+    if (multa > 0) expenses.push({ concept: 'Multa de la liga: planilla con seis o menos (si se juega así)', amount: -multa });
+  }
   const debt = state.inscriptionDebt;
   if (debt && debt.remaining > 0) {
     expenses.push({
@@ -136,6 +144,17 @@ export function projectedWeekClose(state: GameState): { close: number; income: n
 }
 
 /**
+ * El renglón del libro cuando un moroso paga solo. Paga como mucho
+ * `morosoPagaMaxSemanas` y queda al día: decía "se puso al día con la cuota"
+ * con $30 en la caja y cinco semanas de deuda borradas (dic 2026). Ahora dice
+ * cuánto pagó de lo que debía y que el resto se le perdonó.
+ */
+export function textoMorosoAlDia(nombre: string, pagadas: number, debia: number): string {
+  if (pagadas >= debia) return `${nombre} se puso al día con la cuota`;
+  return `${nombre} pagó ${pagadas === 1 ? 'una' : pagadas} de las ${debia} cuotas que debía; el resto se le perdonó`;
+}
+
+/**
  * Aplica la economía de la semana que termina: cobra cuotas, paga gastos fijos,
  * procesa sponsor y morosidad. Muta el estado recibido (ya clonado).
  */
@@ -145,7 +164,8 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
   const D = BALANCE.absenceDifficulty[s.absenceDifficulty ?? 'medio'];
 
   // Algunos jugadores dejan de pagar según compromiso. Y algunos morosos se
-  // ponen al día solos (cobraron, les dio vergüenza): pagan hasta dos semanas.
+  // ponen al día solos (cobraron, les dio vergüenza): pagan hasta
+  // `morosoPagaMaxSemanas` semanas y el resto de la deuda se da por perdido.
   for (const p of active) {
     if (p.feeStatus === 'pagada') {
       const skipChance = p.commitment < 45 ? 0.3 : p.commitment < 65 ? 0.12 : 0.03;
@@ -154,9 +174,10 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
         p.weeksUnpaid = 0;
       }
     } else if (p.feeStatus === 'pendiente' && p.weeksUnpaid >= 1 && rng.chance(E.morosoPagaSolo)) {
-      const owed = E.feeWeekly * Math.min(p.weeksUnpaid, E.morosoPagaMaxSemanas);
+      const semanas = Math.min(p.weeksUnpaid, E.morosoPagaMaxSemanas);
+      const owed = E.feeWeekly * semanas;
       s.club.money += owed;
-      s.ledger.push({ week: s.week, concept: `${p.name} se puso al día con la cuota`, amount: owed });
+      s.ledger.push({ week: s.week, concept: textoMorosoAlDia(p.name, semanas, p.weeksUnpaid), amount: owed });
       p.feeStatus = 'pagada';
       p.weeksUnpaid = 0;
     }

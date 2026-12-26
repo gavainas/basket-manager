@@ -90,11 +90,18 @@ export function createRecruit(
      * pretemporada o del que se sumaba por "Reclutar" en la fecha 6.
      */
     llegada?: { week: number; text: string };
+    /**
+     * El puesto, si se busca uno en particular (dic 2026: los de emergencia
+     * cubren primero el puesto vacío). El sorteo del puesto se hace igual,
+     * así el resto del recluta y lo que sigue salen con el mismo azar.
+     */
+    position?: Position;
   }
 ): Player {
   const technique = Math.round(rng.range(opts?.minTechnique ?? 45, opts?.maxTechnique ?? 70));
   const personality = rng.pick(RECRUIT_PERSONALITIES);
-  const position = rng.pick(POSITIONS);
+  const sorteado = rng.pick(POSITIONS);
+  const position = opts?.position ?? sorteado;
   const bg = rollBackground(position, rng);
   const season = opts?.season ?? 1;
   // Un nombre que no esté ya en el club; si se agotaron, se repite alguno.

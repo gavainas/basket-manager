@@ -8,7 +8,7 @@
 // a dos problemas distintos. Las que no tienen pool caen en el genérico.
 
 import type { ClubPromise, GrievanceCause, Personality, Player, PlayerMood, PlayerEmotion } from './types';
-import { pickVoiced, type VoicePools } from './voices';
+import { pickVoiced, temaYaDicho, type VoicePools } from './voices';
 
 export interface EmotionContext {
   won: boolean;
@@ -171,7 +171,7 @@ function moodText(
     const start = seed % options.length;
     for (let i = 0; i < options.length; i++) {
       const opt = options[(start + i) % options.length];
-      if (!used?.has(opt)) {
+      if (!used?.has(opt) && !temaYaDicho(opt, used)) {
         used?.add(opt);
         return opt;
       }
@@ -230,20 +230,20 @@ function moodText(
               ]),
         ...(ctx.won
           ? ['"Ganamos, que es lo que importa. Yo ahora me voy con la bolsa de hielo."', '"Me voy rengueando pero contento: la sacamos igual."']
-          : ['"Encima de perder, esto. Qué noche, por favor."', '"Perder ya duele. Perder y salir rengueando, el doble."']),
+          : ['"Encima de perder, esto. Qué día, por favor."', '"Perder ya duele. Perder y salir rengueando, el doble."']),
       ]);
     }
     case 'euforico':
       return ctx.bigGame
         ? voiced(EUFORICO_GRANDE, [
             '"Estos partidos son los que uno juega toda la semana en la cabeza. ¡Vamos!"',
-            '"Para esto uno banca todo el año: qué noche, por favor."',
+            '"Para esto uno banca todo el año: qué partido, por favor."',
             '"Que alguien guarde la planilla de hoy, la quiero enmarcar."',
             '"Llamé a mi vieja desde el vestuario. Lloramos los dos, no lo voy a negar."',
             '"Esta la contamos en el asado por diez años, mínimo."',
           ])
         : voiced(EUFORICO, [
-            '"Noche redonda: ganamos y me salió todo. A festejarlo con una birra."',
+            '"Día redondo: ganamos y me salió todo. A festejarlo con una birra."',
             '"Hoy entraba todo. Hasta la de tres que tiré cayendo casi de espaldas."',
             '"Avisen en el grupo que la próxima ronda la pago yo."',
             '"¿Vieron el aro? Estaba gigante. Hoy no fallaba ni queriendo."',
@@ -409,7 +409,7 @@ function moodText(
     case 'decepcionado':
       return voiced(DECEPCIONADO, [
         '"Hoy no estuve. El equipo merecía más de mí."',
-        '"Noche para el olvido. La próxima la pago con creces."',
+        '"Partido para el olvido. La próxima la pago con creces."',
         '"No me salió una. Prefiero ni ver el video del partido."',
         '"Pido disculpas al grupo. Esta semana entreno doble."',
         '"Esa pelota que regalé me va a dar vueltas en la cabeza toda la semana."',
@@ -580,7 +580,7 @@ const EUFORICO_GRANDE: VoicePools = {
   competitivo: ['"Para esto entreno. Que venga el que sigue."'],
   social: ['"Esto se festeja hasta el domingo. Organizo yo, ¿alguien discute?"'],
   protagonista: ['"Los partidos grandes son míos. Alguien tenía que agarrarla."'],
-  leal: ['"Toda una vida en el club para una noche así. Toda una vida."'],
+  leal: ['"Toda una vida en el club para un partido así. Toda una vida."'],
   mercenario: ['"Hasta yo me emocioné, mirá lo que te digo."'],
   cumplidor: ['"Tantos martes de entrenamiento con frío. Hoy me los cobré."'],
   veterano: ['"Ya no me quedan muchas de estas. Me la voy a guardar."'],
@@ -638,7 +638,7 @@ const DECEPCIONADO: VoicePools = {
   ],
   protagonista: [
     '"Si yo no aparezco, el equipo se cae. Hoy no aparecí."',
-    '"Me equivoqué de noche. Me pasa una vez cada mucho, eh."',
+    '"Me equivoqué de día. Me pasa una vez cada mucho, eh."',
   ],
   leal: [
     '"Al club no le fallo nunca. Hoy le fallé."',
@@ -653,7 +653,7 @@ const DECEPCIONADO: VoicePools = {
     '"El martes voy a estar primero en el gimnasio. Es lo único que sé hacer."',
   ],
   veterano: [
-    '"Estas noches le avisan cosas a uno. Mejor no escuchar todavía."',
+    '"Estos días le avisan cosas a uno. Mejor no escuchar todavía."',
     '"Ya me pasó mil veces. No se hace más fácil, te aviso."',
   ],
   talentoso_informal: [

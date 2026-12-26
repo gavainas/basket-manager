@@ -6,7 +6,7 @@ import type { Player } from '../../game/types';
 import { BALANCE } from '../../game/balance';
 import { lineupPromiseWarnings } from '../../game/promises';
 import { evaluateTeam, isSelectable, PLAN_MIN_BENCH, titularesSinRecambio } from '../../game/match';
-import { listaY } from '../../game/nombres';
+import { apellidoEnPlantel, listaY } from '../../game/nombres';
 import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
@@ -16,7 +16,7 @@ import { decimal, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers'
 import { useEspacio } from '../teclas';
 import { Crest } from '../Crest';
 import { clubByLegacyId, userFixtureOfWeek } from '../../game/world';
-import { absentIds, POS_ABBR, POSITION_ORDER, shortName, type Props } from './comun';
+import { absentIds, POS_ABBR, POSITION_ORDER, type Props } from './comun';
 import { Cara } from '../Busto';
 
 /** Asigna los titulares a los 5 puestos de la pizarra (primero por posición natural). */
@@ -81,6 +81,9 @@ export function LineupPanel({ state, dispatch }: Props) {
   const rival = state.rivals.find((r) => r.id === state.schedule[state.week - 1])!;
   const absent = absentIds(state);
   const roster = state.players.filter((p) => !p.leftClub);
+  // El apellido con la inicial si otro del plantel lo comparte (dic 2026:
+  // "Romero mira desde afuera" con Iván y Maxi Romero en el plantel).
+  const shortName = (nombre: string) => apellidoEnPlantel(nombre, roster.map((p) => p.name));
   const available = roster.filter((p) => isSelectable(p) && !absent.has(p.id));
   const sorted = [...roster].sort((a, b) => {
     const availA = isSelectable(a) && !absent.has(a.id) ? 0 : 1;
@@ -442,7 +445,9 @@ export function LineupPanel({ state, dispatch }: Props) {
                   llega{available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).length > 1 ? 'n' : ''} para
                   el segundo tiempo.
                 </b>{' '}
-                Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos.
+                {available.filter((p) => lateIds.has(p.id) && state.rotation.includes(p.id)).length > 1
+                  ? 'Con el plan "Rota solo" entran en el 3er cuarto, cada uno por el titular de su puesto con menos piernas; a mano, los ponés vos.'
+                  : 'Con el plan "Rota solo" entra en el 3er cuarto por el titular de su puesto con menos piernas; a mano, lo ponés vos.'}
               </p>
             )}
             {count === 5 && missing.length > 0 && (

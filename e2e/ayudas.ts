@@ -47,7 +47,9 @@ export async function sinDesbordeHorizontal(page: Page, donde: string) {
 export async function captura(page: Page, nombre: string) {
   const v = page.viewportSize();
   await sinDesbordeHorizontal(page, nombre);
-  await page.screenshot({ path: `e2e/.resultados/capturas/${v?.width}x${v?.height}-${nombre}.png` });
+  // Con las animaciones terminadas: el Tablero de la T2 salía a medio fundido
+  // (lavado, con la pestaña de la pantalla anterior todavía marcada).
+  await page.screenshot({ path: `e2e/.resultados/capturas/${v?.width}x${v?.height}-${nombre}.png`, animations: 'disabled' });
 }
 
 export type Modalidad = 'Fundar tu club' | 'Armar el plantel en la pretemporada' | 'Partida directa';

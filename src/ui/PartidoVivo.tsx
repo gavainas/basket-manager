@@ -45,6 +45,7 @@ import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
 import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
 import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
 import { claveNota, textoNota, tipoNota } from '../game/notas';
+import { nombraAlJuez } from '../game/narrative';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
 import { Cara } from './Busto';
@@ -325,6 +326,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
   useEffect(() => {
     const fila = ultimaFilaRef.current;
     const panel = fila?.closest('.vivo-relato-cuerpo');
+    // En pausa con algo decidido en la pelota muerta, manda el efecto de abajo,
+    // que baja hasta eso (si no, éste volvía a subir hasta la última jugada).
+    if (reloj?.pausa && (live?.pendingSubNotes.length ?? 0) > 0) return;
     if (!reloj || !fila || !(panel instanceof HTMLElement) || panel.scrollHeight <= panel.clientHeight) return;
     const r = fila.getBoundingClientRect();
     // Lo que se ve del panel termina donde empieza el pie fijo, si lo tapa.
@@ -359,8 +363,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
   // (dic 2026: entre cuartos o en la pelota muerta, tocabas ⇄ y el marcador
   // decía 12-13 pero lo último que se leía era el 9-13).
   const conCambio = !!(saleSel || entraSel);
+  // Con el reloj en pausa también: confirmabas "entra Núñez por Acosta" y el
+  // aviso quedaba cortado debajo del relato a 1280x720, con Acosta todavía en
+  // la planilla; parecía que el cambio no había pasado (dic 2026).
+  const enPausa = !!reloj?.pausa;
   useEffect(() => {
-    if (conIncidencia || !sinReloj || (cierres === 0 && tramosEnCurso === 0)) return;
+    if (conIncidencia || (!sinReloj && !enPausa) || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
     const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
     if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
@@ -376,7 +384,11 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const alinear = () => {
       const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
       const fondo = Math.min(panel.getBoundingClientRect().bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity);
-      panel.scrollTop += ultima.getBoundingClientRect().bottom + 6 - fondo;
+      // Lo decidido en la pelota muerta lleva notas del cuarto debajo, así
+      // que el panel no llega al final y el borde de abajo se funde (2.2rem):
+      // se deja ese margen para que la última línea no quede en el degradé.
+      const margen = ultima.classList.contains('vivo-pendientes') ? 40 : 6;
+      panel.scrollTop += ultima.getBoundingClientRect().bottom + margen - fondo;
     };
     alinear();
     const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
@@ -391,7 +403,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       ro?.disconnect();
       window.clearTimeout(fin);
     };
-  }, [cierres, sinReloj, tramosEnCurso, conIncidencia, pendientes, conCambio]);
+  }, [cierres, sinReloj, enPausa, tramosEnCurso, conIncidencia, pendientes, conCambio]);
 
   const jugarCuarto = () => {
     if (!live) return;
@@ -508,6 +520,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const vitals = visibleVitals(live, reloj);
   const onCourt = vitals.onCourt.map(byId);
   const bench = live.squad.filter((id) => !vitals.onCourt.includes(id)).map(byId);
+  const refQueEntra = !vitals.onCourt.includes(live.starId) && live.onCourt.includes(live.starId) ? byId(live.starId) : null;
   const freshOf = (id: string) => Math.round(vitals.playerFresh[id] ?? 70);
   const minsOf = (id: string) => Math.floor((vitals.minutes[id] ?? 0) + 1e-6);
   const ptsOf = (id: string) => (live.stats[id]?.pts ?? 0) - ptsOcultos(id);
@@ -593,6 +606,17 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
   const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
   const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && isSelectable(p) && canEnterCourt(live, p.id));
+  // Los que reservaste vos (cuatro faltas "para el final", el de la técnica, el
+  // del roce): el plan y el DT no los ponen. En el último descanso, si siguen en
+  // el banco, se recuerda (dic 2026: "Sacarlo y guardarlo para el final" y nadie
+  // lo volvía a poner; terminaba quejándose en el vestuario).
+  const guardados =
+    enDescanso && !live.finished && live.quarters.length >= 3
+      ? (live.heldOut ?? [])
+          .filter((id) => !live.onCourt.includes(id) && live.squad.includes(id) && canEnterCourt(live, id))
+          .map(byId)
+          .filter((p) => isSelectable(p))
+      : [];
   const sinPuestoTxt =
     sinPuesto.length <= 1
       ? (sinPuesto[0] ?? '').toLowerCase()
@@ -858,6 +882,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
           {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
         </>
       )}
+      {guardados.length > 0 && (
+        <>
+          <b className="warn">
+            {listaY(guardados.map((p) => cortoNuestro(p.id)))} {guardados.length > 1 ? 'siguen reservados' : 'sigue reservado'}
+          </b>
+          : nadie más {guardados.length > 1 ? 'los' : 'lo'} pone; para el cierre, {guardados.length > 1 ? 'metelos' : 'metelo'} vos con el ⇄.{' '}
+        </>
+      )}
       {planProx?.frenado ? (
         <>
           <b>Plan en pausa:</b> hiciste cambios en este descanso, así que {elPeriodo} lo juegan estos cinco
@@ -1056,13 +1088,25 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 value={live.starId}
                 disabled={live.finished}
                 title="A quién se la dan cuando el ataque es a la referencia. Si no elegís, es el mejor de los que están en cancha."
-                onChange={(e) => dispatch({ type: 'SET_STAR', playerId: e.target.value })}
+                onChange={(e) => {
+                  dispatch({ type: 'SET_STAR', playerId: e.target.value });
+                  // Elegida la referencia, el teclado vuelve al partido: con el
+                  // foco en el desplegable, Espacio lo abría en vez de jugar o pausar.
+                  e.target.blur();
+                }}
               >
                 {onCourt.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}{live.starLocked && p.id === live.starId ? ' (elegido)' : ''}
                   </option>
                 ))}
+                {/* Con un cambio confirmado que todavía no entró (reloj en pausa,
+                    espera la pelota muerta), el motor ya eligió la referencia entre
+                    los que van a estar en cancha. Sin esta opción el select caía en
+                    la primera de la lista y mostraba como referencia al que sale. */}
+                {refQueEntra && (
+                  <option value={refQueEntra.id}>{refQueEntra.name} (entra)</option>
+                )}
               </select>
             </div>
           </div>
@@ -1115,7 +1159,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
               quedaba debajo de la consola del DT (dic 2026). */}
           {live.pendingIncident && !reloj ? (
             <div key="incidencia" className="vivo-incidencia v1-planilla" role="alert" ref={incidenciaRef}>
-              <div className="v1-eyebrow vivo-incidencia-k"><Icon name="alerta" size={15} /> Incidencia en la cancha</div>
+              <div className="v1-eyebrow vivo-incidencia-k">
+                <Icon name="alerta" size={15} /> Incidencia en la cancha
+                {/* Si las opciones nombran al juez ("Con Barreto es jugar con
+                    fuego"), el panel dice quién es: la previa que lo presentó
+                    quedó tres cuartos atrás y se leía como un jugador (dic 2026). */}
+                {nombraAlJuez(live) && <> · Dirige {live.refName}</>}
+              </div>
               <p className="vivo-incidencia-txt">{live.pendingIncident.text}</p>
               <div className="vivo-opciones">
                 {live.pendingIncident.options.map((opt, i) => (

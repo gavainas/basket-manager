@@ -244,7 +244,7 @@ export function CareerSetup({ difficulty, onStart, onBack }: Props) {
           </div>
 
           <p className="cv1-dificultad cv1-ayuda">
-            Faltas y lesiones: <b>{dificultad}</b> (se elige en el menú).
+            Dificultad (faltas, lesiones y caja): <b>{dificultad}</b> (se elige en el menú).
           </p>
 
           <div className="cv1-acta-pie">

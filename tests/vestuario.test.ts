@@ -6,7 +6,7 @@ import { Rng } from '../src/game/rng';
 import { buildSocialMap, worstPair } from '../src/game/socialMap';
 import { affinity, FRIEND_THRESHOLD, pairKey, RIVALRY_THRESHOLD } from '../src/game/relations';
 import type { GameState } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso } from './jugar';
 
 /**
  * Ids de los que el mapa nombra en las mesas, entre los sueltos, entre los
@@ -435,5 +435,89 @@ describe('el vestuario del informe no repite su festejo (dic 2026)', () => {
       }
     }
     expect(vistas).toBeGreaterThan(10);
+  });
+});
+
+describe('la ronda la paga uno solo (dic 2026)', () => {
+  it('en el mismo vestuario, una sola frase de pagar la ronda', async () => {
+    // Informe de la fecha 8 de una T4: la figura "me van a hacer pagar la
+    // ronda", Núñez "¡La ronda la pago yo!, no acepto discusión" y Viera "la
+    // próxima ronda la pago yo".
+    const { buildMoods } = await import('../src/game/emotions');
+    const base = partidaNueva(7).players;
+    let conRonda = 0;
+    for (let salt = 0; salt < 60; salt++) {
+      const plantel = base.slice(0, 8).map((p, i) => ({ ...p, id: `${p.id}-${salt}-${i}`, personality: 'social' as const, expectedRole: 'suplente' as const }));
+      const moods = buildMoods(plantel, (p) => ({
+        won: true,
+        margin: 8,
+        minutes: 30,
+        rating: 9,
+        mvp: p.id === plantel[0].id,
+        inSquad: true,
+        promisedMinutes: false,
+        bigGame: false,
+      }), salt);
+      const ronda = moods.filter((m) => /\bronda\b/i.test(m.text));
+      expect(ronda.length, ronda.map((m) => m.text).join(' / ')).toBeLessThanOrEqual(1);
+      if (ronda.length) conRonda++;
+    }
+    // La frase sigue existiendo: sólo no se repite el tema.
+    expect(conRonda).toBeGreaterThan(0);
+  });
+});
+
+describe('el que no entra en el grupo no sale igual dos veces (dic 2026)', () => {
+  it('con el mismo jugador, la noticia cambia de una vez a la otra', () => {
+    // Medido en 24 temporadas: "Nico Sanguinetti no termina de entrar en el
+    // grupo: llega, entrena y se va…" salía tres veces igual en una temporada.
+    const fin = jugarTemporada({ ...partidaNueva(15), club: { ...partidaNueva(15).club, money: 5000 } });
+    const grupo = fin.news.map((n) => n.text).filter((t) => /no termina de entrar en el grupo|sigue afuera del grupo|solo en un rincón del vestuario/.test(t));
+    expect(grupo.length).toBeGreaterThan(1);
+    expect(new Set(grupo).size).toBe(grupo.length);
+  });
+});
+
+describe('la ficha no repite el mismo renglón en la temporada (dic 2026)', () => {
+  it('ni "se le pasó la bronca… fueron hechos" ni el festejo post victoria salen iguales mientras queden otros', async () => {
+    // Auditoría de seis partidas × cuatro temporadas: "Se le pasó la bronca
+    // por los minutos: esta vez fueron hechos, no charla." y "Armó el
+    // festejo post victoria para todo el grupo." se repetían en la ficha.
+    const { closePreseason, startPreseason, startSeasonFromPreseason } = await import('../src/game/preseason');
+    const FAMILIAS = [/fueron hechos, no charla|Con hechos y no con charla|lo que vio en la cancha le alcanzó/, /pizzas post partido para todo|juntada en la cantina después de la victoria|birras en el bar de la esquina después de ganar/];
+    let vistos = 0;
+    for (const seed of [11, 15]) {
+      let s = partidaNueva(seed);
+      for (let t = 0; t < 3; t++) {
+        s = jugarTemporada({ ...s, club: { ...s.club, money: 5000 } });
+        if (s.phase !== 'seasonEnd') break;
+        for (const p of s.players) {
+          for (const f of FAMILIAS) {
+            const de = p.timeline.filter((e) => e.season === s.seasonNumber && f.test(e.text)).map((e) => e.text);
+            vistos += de.length;
+            const veces = new Map<string, number>();
+            for (const x of de) veces.set(x, (veces.get(x) ?? 0) + 1);
+            expect(Math.max(0, ...veces.values()), `${p.name}: ${de.join(' | ')}`).toBeLessThanOrEqual(Math.ceil(de.length / 3));
+          }
+        }
+        if (t < 2) s = startSeasonFromPreseason(closePreseason(startPreseason(s)));
+      }
+    }
+    expect(vistos).toBeGreaterThan(0);
+  }, 60000);
+});
+
+describe('siguienteEnLaFicha (dic 2026)', () => {
+  it('da el renglón que sigue a los que el jugador ya tiene esa temporada', async () => {
+    const { siguienteEnLaFicha } = await import('../src/game/mood');
+    const p = partidaNueva(3).players[0];
+    const v = ['Uno.', 'Dos.', 'Tres.'];
+    const con = (textos: string[], season = 1) => ({ ...p, timeline: textos.map((text) => ({ season, week: 1, kind: 'hito' as const, text })) });
+    expect(siguienteEnLaFicha(con([]), 1, v)).toBe('Uno.');
+    expect(siguienteEnLaFicha(con(['Uno.']), 1, v)).toBe('Dos.');
+    expect(siguienteEnLaFicha(con(['Uno.', 'Dos.']), 1, v)).toBe('Tres.');
+    expect(siguienteEnLaFicha(con(['Uno.', 'Dos.', 'Tres.']), 1, v)).toBe('Uno.');
+    // Lo de otra temporada no cuenta.
+    expect(siguienteEnLaFicha(con(['Uno.'], 1), 2, v)).toBe('Uno.');
   });
 });

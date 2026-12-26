@@ -47,3 +47,19 @@ describe('las juveniles se dicen como juveniles (dic 2026)', () => {
     expect(evento.text(s, [id])).toContain('en las juveniles de Ferro del Norte terminaron');
   });
 });
+
+describe('las malas referencias no las pasa un tocayo (dic 2026)', () => {
+  it('si el que más se mueve se apellida como el apuntado, avisa otro del plantel', () => {
+    const { s, id } = conFichable('Unión Vecinal', true);
+    const mp = s.preseason!.market.find((m) => m.id === id)!;
+    // El más social del plantel, con el apellido del apuntado.
+    const [primero] = [...s.players].sort((a, b) => b.social - a.social || a.name.localeCompare(b.name));
+    const apellidoDelPrimero = primero.name.replace(/"[^"]*"\s*/g, '').trim().split(/\s+/).pop()!;
+    mp.name = `Rolando ${apellidoDelPrimero}`;
+    const texto = evento.text(s, [id]);
+    expect(texto.startsWith(`${primero.name} te manda`)).toBe(false);
+    expect(s.players.some((p) => p.id !== primero.id && texto.startsWith(`${p.name} te manda un audio sobre ${mp.name}`))).toBe(true);
+    const desenlace = evento.resolve(structuredClone(s), [id], 0, new Rng(1));
+    expect(desenlace).not.toContain(`${primero.name} te manda`);
+  });
+});

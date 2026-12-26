@@ -242,3 +242,22 @@ describe('ningún rival se viste como el club (P1-16, dic 2026)', () => {
     expect(coloresSinChoque(CLUB_COLORS[0], CLUB_COLORS[0])).not.toEqual(CLUB_COLORS[0]);
   });
 });
+
+describe('la agenda dice que el turno es entre semana (dic 2026)', () => {
+  it('el que sólo llega a las 22:00 no queda "sin poder" un domingo a la mañana', async () => {
+    // Con la Liga del Comercio (domingos 10:00) el mercado decía "Puede los
+    // domingos, nuestro día de partido" al lado de "Por el trabajo solo llega
+    // a los partidos de 22:00": el motor sólo mira el horario entre semana.
+    const { genAvailability, horariosQueLePisan } = await import('../src/game/world');
+    let conTurno = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const a = genAvailability(60, 60, new Rng(seed));
+      if (a.onlyTimes.length === 0) continue;
+      conTurno += 1;
+      expect(a.notes).toContain('Por el trabajo, entre semana solo llega a los partidos de 22:00.');
+      expect(horariosQueLePisan(a.onlyTimes, 'domingo', ['10:00', '11:30'])).toEqual([]);
+      expect(horariosQueLePisan(a.onlyTimes, 'lunes', ['20:00', '22:00'])).toEqual(['20:00']);
+    }
+    expect(conTurno).toBeGreaterThan(0);
+  });
+});

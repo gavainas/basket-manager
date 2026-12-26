@@ -37,7 +37,7 @@ import {
 import type { GameState } from '../game/types';
 import { Icon, type IconName } from './Icon';
 import { urlArte } from '../arte/manifiesto';
-import { CareerSetup } from './CareerSetup';
+import { CareerSetup, Diferida } from './diferidas';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { weekLabel } from './helpers';
 import './portada.css';
@@ -190,12 +190,14 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
 
   if (carrera) {
     return (
-      <CareerSetup
-        difficulty={difficulty}
-        portada={portada}
-        onStart={(n, c, e) => onNewCareer(difficulty, n, c, e)}
-        onBack={() => setCarrera(false)}
-      />
+      <Diferida>
+        <CareerSetup
+          difficulty={difficulty}
+          portada={portada}
+          onStart={(n, c, e) => onNewCareer(difficulty, n, c, e)}
+          onBack={() => setCarrera(false)}
+        />
+      </Diferida>
     );
   }
 
@@ -276,7 +278,7 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
             <div className="np-ajustes">
               <fieldset className="np-dificultad" aria-describedby="np-dif-desc">
                 <legend>Dificultad</legend>
-                <span className="np-dificultad-nota">Faltas y lesiones</span>
+                <span className="np-dificultad-nota">Faltas, lesiones y caja</span>
                 <div className="np-dif-opciones">
                   {(Object.keys(DIFFICULTY_INFO) as AbsenceDifficulty[]).map((d) => (
                     <label key={d} className={difficulty === d ? 'on' : ''}>

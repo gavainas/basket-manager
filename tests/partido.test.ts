@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
-import { jugarFecha, jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 import { textoNota, tipoNota } from '../src/game/notas';
+import { Rng } from '../src/game/rng';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
 function hastaElPartido(seed = 11) {
@@ -254,6 +255,28 @@ describe('la chicana del vestuario es para el que faltó por flojo (nov 2026)', 
       else expect(dicho).toBe(0);
     }
   });
+
+  it('del momento de la semana, sólo si faltar fue elegir otra cosa: el recital sí, el parcial no (dic 2026)', () => {
+    for (const [momento, puede] of [['parciales', false], ['paro', false], ['recital', true]] as const) {
+      let dicho = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = resolverEventos(partidaNueva(seed));
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        const p = s.players.find((x) => !x.leftClub && !s.starters.includes(x.id) && x.status !== 'lesionado')!;
+        s = {
+          ...s,
+          weekMoment: { id: momento, title: momento, text: 'x', day: 'lunes' },
+          callUp: s.callUp.map((c) => (c.playerId === p.id ? { ...c, status: 'ausente' as const, note: 'x', reasonId: 'momento' } : c)),
+        };
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        const m = paso(jugarPartidoEntero(paso(s, { type: 'START_MATCH' })), { type: 'FINISH_MATCH' }).lastMatch!;
+        if (m.lockerRoom.some((n) => n.includes(`la ausencia de ${p.name}`))) dicho++;
+      }
+      if (puede) expect(dicho, momento).toBeGreaterThan(0);
+      else expect(dicho, momento).toBe(0);
+    }
+  });
 });
 
 describe('lo de la previa no es del 1er cuarto (nov 2026)', () => {
@@ -291,12 +314,86 @@ describe('el informe dice lo que pasó (dic 2026)', () => {
       if (m.reasons.some((r) => /salió enchufado desde el arranque/.test(r))) {
         expect(q[0].for).toBeGreaterThanOrEqual(q[0].against);
       }
+      // "De punta a punta" sólo si el que ganó no perdió ningún cuarto (dic 2026).
+      if (m.reasons.some((r) => /de punta a punta/.test(r))) {
+        for (const c of q) {
+          if (m.won) expect(c.for).toBeGreaterThanOrEqual(c.against);
+          else expect(c.against).toBeGreaterThanOrEqual(c.for);
+        }
+      }
       const linea = m.effects.find((e) => e.startsWith('Motivación del plantel'));
       expect(linea).toMatch(/en promedio/);
       // Paliza: el resumen y la moral usan el mismo umbral.
       if (/paliza/.test(linea ?? '')) expect(m.summary).toMatch(/amplia/);
       if (/amplia/.test(m.summary)) expect(linea).toMatch(/paliza/);
     }
+  });
+});
+
+describe('la remontada que no fue no es un momento clave (dic 2026)', () => {
+  it('"achica el partido a pura garra" sólo queda en el informe si el que iba abajo ganó ese cuarto', () => {
+    const remontada = (rival: string) => [
+      'Abajo en el marcador, el equipo salió con otra cara',
+      'La desventaja despertó al equipo',
+      'Nadie quiere irse con esta derrota',
+      `${rival} no se entrega`,
+      `${rival} achica el partido a pura garra`,
+      `Del otro banco piden una más: ${rival}`,
+    ];
+    let vistas = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const jugado = jugarPartidoEntero(hastaElPartido(seed));
+      const s = paso(jugado, { type: 'FINISH_MATCH' });
+      const m = s.lastMatch ?? s.history[s.history.length - 1];
+      const frases = remontada(m.rivalName);
+      jugado.live!.quarters.forEach((q, i) => {
+        for (const n of q.notes.map(textoNota)) {
+          const k = frases.findIndex((f) => n.startsWith(f));
+          if (k < 0) continue;
+          vistas++;
+          const ganoElDeAbajo = k < 3 ? q.for > q.against : q.against > q.for;
+          const enElInforme = m.highlights.some((h) => textoNota(h).includes(n));
+          if (!ganoElDeAbajo) expect(enElInforme, `semilla ${seed}, cuarto ${i + 1} (${q.for}-${q.against}): ${n}`).toBe(false);
+        }
+      });
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
+
+describe('"de punta a punta" es de punta a punta (dic 2026)', () => {
+  it('la clave genérica no dice "de punta a punta" si el que perdió ganó algún cuarto', () => {
+    let vistas = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) {
+        if (!m.reasons.some((r) => /^Sin una clave sola/.test(r))) continue;
+        vistas++;
+        if (m.reasons.some((r) => /de punta a punta/.test(r))) {
+          for (const c of m.quarters) {
+            if (m.won) expect(c.for, `semilla ${seed}`).toBeGreaterThanOrEqual(c.against);
+            else expect(c.against, `semilla ${seed}`).toBeGreaterThanOrEqual(c.for);
+          }
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
+
+describe('las piernas frescas no conviven con el que jugó los 40 (dic 2026)', () => {
+  it('"Los cambios mantuvieron piernas frescas" no sale si el informe dice que alguno terminó fundido', () => {
+    let fundidos = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarTemporada(partidaNueva(seed));
+      for (const m of s.history) {
+        const fundido = m.effects.some((e) => /jugó todo el partido|jugaron todo el partido/.test(e));
+        if (!fundido) continue;
+        fundidos++;
+        expect(m.reasons.join(' '), `semilla ${seed}`).not.toMatch(/piernas frescas hasta el final/);
+      }
+    }
+    expect(fundidos).toBeGreaterThan(0);
   });
 });
 
@@ -388,6 +485,30 @@ describe('el goleador rival según el resultado (dic 2026)', () => {
   });
 });
 
+describe('la planilla del rival reparte como la nuestra (dic 2026)', () => {
+  it('con una figura de 85 y cuatro de 30, la figura no se lleva todo ni quedan titulares en cero', async () => {
+    // Desde la T4 salían planillas rivales como "51, 0, 0, 0, 0" y un
+    // goleador con 48 de 76 en la final: el peso era "nivel − 30".
+    const { buildRivalBox, rivalLineup } = await import('../src/game/match');
+    let partidos = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = jugarPartidoEntero(hastaElPartido(seed));
+      const live = s.live!;
+      const { court } = rivalLineup(s, live);
+      if (court.length < 5) continue;
+      const niveles = new Map(court.map((p, i) => [p.id, i === 0 ? 85 : 30]));
+      const desparejo = { ...s, world: { ...s.world, players: s.world.players.map((p) => (niveles.has(p.id) ? { ...p, level: niveles.get(p.id)! } : p)) } };
+      const box = buildRivalBox(desparejo, live).filter((b) => b.starter);
+      const total = box.reduce((t, b) => t + b.points, 0);
+      if (total < 40) continue;
+      partidos++;
+      expect(box[0].points / total, JSON.stringify(box.map((b) => b.points))).toBeLessThan(0.6);
+      expect(box.filter((b) => b.points === 0).length, JSON.stringify(box.map((b) => b.points))).toBeLessThanOrEqual(1);
+    }
+    expect(partidos).toBeGreaterThan(0);
+  });
+});
+
 describe('el titular contento no habla como suplente (dic 2026)', () => {
   it('con 25 minutos o más nadie dice "Entré, defendí" ni "los minutos que me dieron"', () => {
     let titulares = 0;
@@ -401,5 +522,46 @@ describe('el titular contento no habla como suplente (dic 2026)', () => {
       }
     }
     expect(titulares).toBeGreaterThan(0);
+  });
+});
+
+describe('la lesión de la última jugada no inventa un cambio (dic 2026)', () => {
+  it('"Entra X en su lugar" sólo si X llega a jugar; sobre la chicharra se dice así', () => {
+    // El recorrido del barrido que lo encontró: incidencias y modo de cambios al azar,
+    // tramos y cuartos mezclados. Semillas 12 y 16: las dos lesiones en el último tramo.
+    const malos: string[] = [];
+    let chicharra = 0;
+    for (const seed of [12, 16]) {
+      const r = new Rng(seed * 7);
+      let s = partidaNueva(seed);
+      for (let fecha = 0; fecha < 9 && s.phase === 'planning'; fecha++) {
+        s = resolverEventos(s);
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        s = paso(s, { type: 'START_MATCH' });
+        if (s.phase !== 'match') { s = paso(s, { type: 'NEXT_WEEK' }); continue; }
+        const modo = r.int(0, 2);
+        if (modo === 1) s = paso(s, { type: 'SET_AUTO_ROTATION', on: true });
+        if (modo === 2) s = paso(s, { type: 'SET_MATCH_PLAN', plan: 'manual' });
+        let g = 0;
+        while (s.live && !s.live.finished && g++ < 60) {
+          if (s.live.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: r.int(0, s.live.pendingIncident.options.length - 1) });
+          else s = paso(s, r.chance(0.5) ? { type: 'PLAY_TRAMO' } : { type: 'PLAY_QUARTER' });
+        }
+        const live = s.live!;
+        for (const q of live.quarters) for (const n of q.notes) {
+          const t = textoNota(n);
+          if (t.includes('sobre la chicharra')) chicharra++;
+          const m = /Entra (.+) en su lugar\./.exec(t);
+          const p = m && s.players.find((x) => x.name === m[1]);
+          if (p && (live.minutes[p.id] ?? 0) === 0) malos.push(`semilla ${seed}, fecha ${fecha + 1}: ${t}`);
+        }
+        s = paso(s, { type: 'FINISH_MATCH' });
+        s = paso(s, { type: 'NEXT_WEEK' });
+      }
+    }
+    expect(malos).toEqual([]);
+    expect(chicharra).toBeGreaterThan(0);
   });
 });

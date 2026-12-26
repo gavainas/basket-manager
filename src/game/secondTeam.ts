@@ -12,7 +12,7 @@ import { venueNameFor } from '../data/clubLore';
 import { BALANCE, clamp } from './balance';
 import { fragilityOf, pickByFragility, rollInjuryWeeks } from './injuries';
 import { playerEffective } from './match';
-import { fechaLabel, logClubEvent, logPlayerEvent } from './timeline';
+import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { clubIdentity, coloresSinChoque, dayLabel, registerPlayer, USER_CLUB_ID } from './world';
 import { Rng, seedFromString } from './rng';
 import type { GameState, League, Player, SecondTeamRow, SecondTeamState } from './types';
@@ -332,7 +332,7 @@ export function secondTeamWeeklyTick(s: GameState, rng: Rng): void {
       const weeks = rollInjuryWeeks(fragilityOf(injured), rng);
       injured.status = 'lesionado';
       injured.injuryWeeks = Math.max(injured.injuryWeeks, weeks);
-      logPlayerEvent(injured, s.seasonNumber, Math.min(s.week, s.seasonLength), 'lesion', `Se lesionó jugando para ${st.name}: ${weeks} semana${weeks > 1 ? 's' : ''} afuera.`);
+      logPlayerEvent(injured, s.seasonNumber, semanaDeLaHistoria(s), 'lesion', `Se lesionó jugando para ${st.name}: ${weeks} semana${weeks > 1 ? 's' : ''} afuera.`);
       s.news.unshift({
         week: s.week,
         text: `${injured.name} se lesionó jugando para ${st.name}: ${weeks} semana${weeks > 1 ? 's' : ''} afuera (también del primero).`,

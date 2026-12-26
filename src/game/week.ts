@@ -19,7 +19,7 @@ import { advancePlayoffs } from './playoffs';
 import { checkPromises } from './promises';
 import { affinity } from './relations';
 import { secondTeamWeeklyTick } from './secondTeam';
-import { logClubEvent, logPlayerEvent } from './timeline';
+import { logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { comision, sinComision } from './comision';
 import { marcarSalida } from './timeline';
 import { initialWorldDivisions } from './pyramid';
@@ -27,7 +27,7 @@ import { buildWorld, emptyWorld, syncUserRegistrations } from './world';
 import { Rng } from './rng';
 import type { AbsenceDifficulty, ActiveEvent, GameState } from './types';
 
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 export function createNewGame(seed: number, difficulty: AbsenceDifficulty = 'medio'): GameState {
   const rng = new Rng(seed);
@@ -162,7 +162,7 @@ export function resolveEvent(state: GameState, optionIndex: number): GameState {
   s.eventOutcomePeople = [ev.playerId, ev.playerId2].filter((id): id is string => !!id);
   for (const id of s.eventOutcomePeople) {
     const p = s.players.find((x) => x.id === id);
-    if (p) logPlayerEvent(p, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', `${def.title}. ${outcome}`);
+    if (p) logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'social', `${def.title}. ${outcome}`);
   }
   s.pendingEvent = null;
   s.starters = suggestStartersFor(s);
@@ -257,7 +257,17 @@ export function weeklyGrievanceTriggers(s: GameState, rng: Rng): void {
         p,
         cause: 'grupo',
         note: 'Termina el entrenamiento y se va solo. En el grupo no le contestan los chistes.',
-        news: `${p.name} no termina de entrar en el grupo: llega, entrena y se va sin que nadie lo frene.`,
+        // Salía igual hasta tres veces por temporada con el mismo jugador (dic
+        // 2026). La variante va por cuántas veces ya se contó (sin azar: no
+        // mueve el resto de la semana).
+        news: deAUna(
+          s,
+          [
+            `${p.name} no termina de entrar en el grupo: llega, entrena y se va sin que nadie lo frene.`,
+            `${p.name} sigue afuera del grupo: en la ronda después del entrenamiento nadie le guarda lugar.`,
+            `Otra semana de ${p.name} solo en un rincón del vestuario: el grupo todavía no lo adoptó.`,
+          ]
+        ),
       });
     } else if (p.personality === 'social' && s.club.socialClimate < B.grupoClimaPiso && rng.chance(B.grupoClimaChance)) {
       candidates.push({
@@ -527,8 +537,8 @@ export function advanceWeek(state: GameState): GameState {
     if (d.playerId && (!target || target.leftClub)) continue; // ya no está: la historia murió ahí
     if (target && d.motivation) target.motivation = clamp(target.motivation + d.motivation);
     if (d.climate) s.club.socialClimate = clamp(s.club.socialClimate + d.climate);
-    s.news.unshift({ week: Math.min(s.week, s.seasonLength), text: d.text, tone: d.tone });
-    if (target) logPlayerEvent(target, s.seasonNumber, Math.min(s.week, s.seasonLength), 'social', d.text);
+    s.news.unshift({ week: semanaDeLaHistoria(s), text: d.text, tone: d.tone });
+    if (target) logPlayerEvent(target, s.seasonNumber, semanaDeLaHistoria(s), 'social', d.text);
   }
 
   const active = activePlayers(s.players);
@@ -609,4 +619,13 @@ export function advanceWeek(state: GameState): GameState {
 
   s.seed = rng.nextSeed();
   return s;
+}
+
+/**
+ * La variante que toca de una noticia que se puede repetir con el mismo
+ * jugador en la temporada: la siguiente a las que ya salieron (sin azar).
+ */
+function deAUna(s: GameState, variantes: string[]): string {
+  const yaSalieron = s.news.filter((n) => variantes.includes(n.text)).length;
+  return variantes[yaSalieron % variantes.length];
 }

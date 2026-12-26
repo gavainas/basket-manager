@@ -162,7 +162,13 @@ export function sootheGrievance(s: GameState, p: Player, how: 'charla' | 'hechos
       week,
       'animo',
       how === 'hechos'
-        ? `Se le pasó la bronca por ${CAUSE_SHORT[g.cause]}: esta vez fueron hechos, no charla.`
+        ? // Variantes (dic 2026): en una temporada el mismo jugador sumaba dos o
+          // tres renglones iguales en su ficha. Va la que sigue a las que ya tiene.
+          siguienteEnLaFicha(p, s.seasonNumber, [
+            `Se le pasó la bronca por ${CAUSE_SHORT[g.cause]}: esta vez fueron hechos, no charla.`,
+            `Con hechos y no con charla, ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'dejaron' : 'dejó'} de ser bronca.`,
+            `Otra vez se le pasó lo de ${CAUSE_SHORT[g.cause]}: lo que vio en la cancha le alcanzó.`,
+          ])
         : `Quedó a mano con el club: ${CAUSE_SHORT[g.cause]} ${g.cause === 'minutos' ? 'dejaron' : 'dejó'} de ser tema.`
     );
     return;
@@ -254,6 +260,13 @@ export function grievanceWarning(p: Player, week: number): string {
   const weeks = Math.max(1, week - g.sinceWeek + 1);
   switch (g.cause) {
     case 'minutos':
+      // Lesionado no se le puede dar "un rato en cancha" (dic 2026: el Tablero
+      // se lo ofrecía al Chino con el tobillo roto).
+      if (p.status === 'lesionado') {
+        return g.level >= 3
+          ? `${p.name} lleva ${weeks} semanas comiéndose el banco y ya lo dice en voz alta. Ahora está lesionado; cuando vuelva, o juega o se va.`
+          : `${p.name} viene masticando bronca por los minutos (${weeks} semana${weeks > 1 ? 's' : ''}). Está lesionado: hasta que vuelva, lo ordena una charla.`;
+      }
       return g.level >= 3
         ? `${p.name} lleva ${weeks} semanas comiéndose el banco y ya lo dice en voz alta. O juega o se va.`
         : `${p.name} viene masticando bronca por los minutos (${weeks} semana${weeks > 1 ? 's' : ''}). Una charla o un rato en cancha lo ordenan.`;
@@ -289,4 +302,13 @@ export function upsetPlayers(s: GameState): Player[] {
   const urgency = (p: Player) =>
     (p.status === 'al_borde' ? 100 : 0) + (p.grievance?.level ?? 0) * 10 + (p.grievance?.hits ?? 0);
   return candidates.sort((a, b) => urgency(b) - urgency(a) || a.motivation - b.motivation);
+}
+
+/**
+ * El renglón que toca en la ficha cuando lo mismo le puede pasar varias
+ * veces en la temporada: el siguiente a los que ya tiene (sin azar).
+ */
+export function siguienteEnLaFicha(p: Player, season: number, variantes: string[]): string {
+  const ya = p.timeline.filter((e) => e.season === season && variantes.includes(e.text)).length;
+  return variantes[ya % variantes.length];
 }

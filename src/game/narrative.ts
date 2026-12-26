@@ -5,7 +5,7 @@
 import { clamp } from './balance';
 import { fragilityOf } from './injuries';
 import { refIncidentFactor } from './leagueLife';
-import { fueraDelPartido, reemplazar, rivalLineup } from './match';
+import { cincoDelDT, fueraDelPartido, planDelProximoCuarto, reemplazar, rivalLineup } from './match';
 import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
@@ -161,6 +161,18 @@ function refNombre(live: LiveMatchState): string {
   return live.refName ?? 'el árbitro';
 }
 
+/**
+ * ¿La incidencia pendiente nombra al juez? Las opciones dicen "Con Barreto es
+ * jugar con fuego" y el panel del partido no decía quién era Barreto: la
+ * previa que lo presentó ("Dirige Barreto: …") quedaba cuartos atrás (dic 2026).
+ */
+export function nombraAlJuez(live: LiveMatchState): boolean {
+  const inc = live.pendingIncident;
+  const juez = live.refName;
+  if (!inc || !juez) return false;
+  return [inc.text, ...inc.options.map((o) => o.hint)].some((t) => t.toLowerCase().includes(juez.toLowerCase()));
+}
+
 /** El juez arrancando la frase: "El Flaco Medina", "La Colo Ramírez", "Suárez", "El árbitro". */
 function mayus(nombre: string): string {
   return nombre.charAt(0).toUpperCase() + nombre.slice(1);
@@ -259,7 +271,8 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         {
           label: 'Respaldar la protesta',
           hint: severo
-            ? `Con ${ref}, cortito con las protestas, suele terminar en otra técnica.`
+            ? // "otra" sólo si ya hubo una hoy: era la primera incidencia del partido y decía "otra técnica".
+              `Con ${ref}, cortito con las protestas, suele terminar en ${(live.tecnicasHoy ?? []).length > 0 ? 'otra técnica' : 'técnica'}.`
             : live.refStyle === 'permisivo'
               ? `${mayus(ref)} deja pasar: el grupo se siente defendido y sale a morder.`
               : `Con ${ref} es una moneda al aire: el grupo se une, o cae una técnica.`,
@@ -413,10 +426,28 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   const riesgo = (playerId: string, kind: RiesgoPendiente['kind'], chance: number) => {
     live.riesgos = [...(live.riesgos ?? []), { playerId, kind, chance }];
   };
+  // En el descanso, el que entra es uno de los que el plan de cambios pone en
+  // el cuarto que viene: si no, la nota decía "entró Diego Núñez", el plan lo
+  // sacaba al arrancar el 4° para meter a los cerradores, y el informe cerraba
+  // con "Diego Núñez no entró" (dic 2026, jugando por la interfaz). El quinteto
+  // del cuarto que viene es el mismo: el plan lo arma igual. Con el cuarto en juego
+  // (pelota muerta) o con el plan frenado, entra el de más piernas. Con el DT
+  // al mando, lo mismo con los cinco de su piloto (no tiene azar): se prueba
+  // con el de más piernas y se prefiere a los del banco que el DT pone.
+  const delPlan = (outId: string): string[] => {
+    if (live.enCurso) return [];
+    if (live.autoRotation) {
+      const prueba = structuredClone(live);
+      reemplazar(s, prueba, outId);
+      return cincoDelDT(s, prueba) ?? [];
+    }
+    const plan = planDelProximoCuarto(s, live);
+    return plan && !plan.frenado ? plan.five : [];
+  };
   const sacar = (p: Player, porQue: string) => {
     if (!live.onCourt.includes(p.id)) return `${p.name} ya no estaba en cancha.`;
-    const sub = reemplazar(s, live, p.id);
     live.heldOut = [...new Set([...(live.heldOut ?? []), p.id])];
+    const sub = reemplazar(s, live, p.id, delPlan(p.id));
     // Sin manualBreak (nov 2026): sacar al resentido o al de la técnica no es "armar el
     // quinteto a mano". El plan sigue rotando en el próximo cuarto (y respeta al que
     // guardaste: heldOut); antes se frenaba y el banco se quedaba sin entrar.
@@ -459,8 +490,8 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   } else if (inc.kind === 'tecnica' && jugador) {
     if (choice === 0) {
       if (live.onCourt.includes(jugador.id)) {
-        const sub = reemplazar(s, live, jugador.id);
         live.heldOut = [...new Set([...(live.heldOut ?? []), jugador.id])];
+        const sub = reemplazar(s, live, jugador.id, delPlan(jugador.id));
         // Tampoco frena el plan (ver `sacar`).
         note(sub ? `Sacaste a ${jugador.name} antes de la segunda técnica: entró ${sub.name}.` : `${jugador.name} sale. No queda recambio: seguimos con cuatro.`);
         if (sub) live.refTension = Math.max(0, (live.refTension ?? 0) - 1);

@@ -211,6 +211,9 @@ button.depie:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   text-overflow: ellipsis;
   max-width: 100%;
 }
+/* En la fila compacta (el informe) el busto mide ~69 px a 1280: con la letra
+   de la fila grande, "BENTANCOR" o "FERNÁNDEZ" quedaban "BENTANC…". */
+.fila-depie.compacta .depie-nom { font-size: 0.84rem; letter-spacing: 0.01em; }
 .depie-sub { font: 500 0.7rem var(--font-display); letter-spacing: 0.14em; color: var(--text-dim); text-transform: uppercase; }
 .depie-est { margin-top: 3px; }
 .depie-est { font: 700 0.66rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
@@ -228,3 +231,26 @@ button.depie:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* El ícono de línea que reemplaza al emoji de un texto del motor (ver
    TextoConIcono en Icon.tsx): chico, a la altura de la letra, sin color propio. */
 .txt-ico { display: inline-flex; vertical-align: -2px; margin-right: 0.35rem; opacity: 0.85; }
+
+/* La pantalla diferida que no bajó (P1-13, ui/diferidas.tsx): un aviso con qué hacer, no un cuadro vacío. */
+.pantalla-sin-chunk {
+  max-width: 34rem;
+  margin: 18vh auto 0;
+  padding: 1.6rem 1.8rem;
+  background: var(--panel-solido);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warn);
+  color: var(--text);
+}
+.pantalla-sin-chunk h2 { margin: 0 0 0.6rem; font: 700 1.5rem var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+.pantalla-sin-chunk p { margin: 0 0 1.1rem; color: var(--text-dim); line-height: 1.45; }
+.pantalla-sin-chunk button {
+  padding: 0.55rem 1.3rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  font: 700 1rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}

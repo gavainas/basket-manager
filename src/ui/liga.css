@@ -270,6 +270,8 @@
 .liga .lg-cal-nom .plink:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .liga .lg-cal-vs { font: 700 1.5rem var(--font-display); color: var(--text-dim); }
 .liga .lg-cal-marcador { font: 700 clamp(2.2rem, 3.6vw, 3.2rem) / 1 var(--font-display); }
+.liga .lg-cal-forfeit { display: grid; justify-items: center; gap: 0.25rem; font: 700 clamp(1.6rem, 2.6vw, 2.2rem) / 1 var(--font-display); text-transform: uppercase; color: var(--bad); }
+.liga .lg-cal-forfeit small { font: 600 0.8rem var(--font-ui); letter-spacing: 0.08em; color: var(--text-dim); }
 .liga .lg-cal-cuando {
   display: flex;
   flex-wrap: wrap;

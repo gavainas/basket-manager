@@ -267,3 +267,125 @@ describe('dos técnicas en el mismo partido son la expulsión (dic 2026)', () =>
     expect(s.live!.onCourt).not.toContain(id);
   });
 });
+
+describe('el panel de la incidencia dice quién dirige (dic 2026)', () => {
+  it('si las opciones nombran al juez, nombraAlJuez lo avisa; si no, no', async () => {
+    const { nombraAlJuez } = await import('../src/game/narrative');
+    const s = hastaElPartido(3);
+    const live = { ...s.live!, refName: 'Barreto' };
+    const con = {
+      ...live,
+      pendingIncident: {
+        kind: 'tecnica' as const,
+        text: 'Técnica para Viera por protestar.',
+        options: [
+          { label: 'Cambiarlo ya', hint: 'Seguro: se enfría en el banco.' },
+          { label: 'Usar la bronca', hint: 'Más intensidad este cuarto. Con Barreto es jugar con fuego.' },
+        ],
+      },
+    } as typeof live;
+    expect(nombraAlJuez(con)).toBe(true);
+    const sin = {
+      ...con,
+      pendingIncident: { ...con.pendingIncident!, options: [con.pendingIncident!.options[0]] },
+    } as typeof live;
+    expect(nombraAlJuez(sin)).toBe(false);
+    expect(nombraAlJuez({ ...live, pendingIncident: undefined } as typeof live)).toBe(false);
+  });
+
+  it('jugando, toda incidencia cuyas opciones nombran al juez prende el aviso', async () => {
+    const { nombraAlJuez } = await import('../src/game/narrative');
+    let vistas = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = hastaElPartido(seed);
+      let guard = 0;
+      while (s.live && !s.live.finished && ++guard < 40) {
+        const inc = s.live.pendingIncident;
+        if (inc) {
+          const juez = s.live.refName!;
+          if (inc.options.some((o) => o.hint.includes(juez))) {
+            vistas++;
+            expect(nombraAlJuez(s.live)).toBe(true);
+          }
+          s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        } else s = paso(s, { type: 'PLAY_QUARTER' });
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
+  });
+});
+
+describe('el que entra en el descanso juega el cuarto que viene (dic 2026)', () => {
+  it('con "Rota solo", sacar al de la técnica en el descanso mete a uno de los que el plan pone: nadie "entró" y "no entró"', () => {
+    let casos = 0;
+    for (const seed of [11, 12, 13, 14, 15, 16]) {
+      let s = hastaElPartido(seed);
+      if ((s.live!.plan ?? 'manual') !== 'rotar') s = paso(s, { type: 'SET_MATCH_PLAN', plan: 'rotar' });
+      // Tres cuartos jugados: el descanso antes de los cerradores.
+      for (let q = 0; q < 3 && !s.live!.finished; ) {
+        if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        else { s = paso(s, { type: 'PLAY_QUARTER' }); q++; }
+      }
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      if (s.live!.finished || s.live!.enCurso) continue;
+      for (const p of s.live!.onCourt) {
+        const conTecnica: GameState = { ...s, live: { ...s.live!, pendingIncident: { kind: 'tecnica', playerId: p, playerName: '', text: 'prueba', options: [] } } };
+        const despues = paso(conTecnica, { type: 'INCIDENT_CHOICE', index: 0 });
+        const entro = despues.live!.onCourt.find((id) => !s.live!.onCourt.includes(id));
+        if (!entro) continue;
+        casos++;
+        const minutos = despues.live!.minutes[entro] ?? 0;
+        const jugado = paso(despues, { type: 'PLAY_QUARTER' });
+        expect((jugado.live!.minutes[entro] ?? 0) > minutos, `el que entró por ${p} (semilla ${seed}) juega el 4° cuarto`).toBe(true);
+      }
+    }
+    expect(casos).toBeGreaterThan(10);
+  });
+
+  it('con el DT al mando, lo mismo: el que entra en el descanso no sale antes de jugar', () => {
+    let casos = 0;
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_AUTO_ROTATION', on: true });
+      for (let q = 0; q < 3 && !s.live!.finished; ) {
+        if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        else { s = paso(s, { type: 'PLAY_QUARTER' }); q++; }
+      }
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      if (s.live!.finished || s.live!.enCurso) continue;
+      for (const p of s.live!.onCourt) {
+        const conTecnica: GameState = { ...s, live: { ...s.live!, pendingIncident: { kind: 'tecnica', playerId: p, playerName: '', text: 'prueba', options: [] } } };
+        const despues = paso(conTecnica, { type: 'INCIDENT_CHOICE', index: 0 });
+        const entro = despues.live!.onCourt.find((id) => !s.live!.onCourt.includes(id));
+        if (!entro) continue;
+        casos++;
+        const minutos = despues.live!.minutes[entro] ?? 0;
+        const jugado = paso(despues, { type: 'PLAY_QUARTER' });
+        expect((jugado.live!.minutes[entro] ?? 0) > minutos, `el que entró por ${p} (semilla ${seed}) juega el 4° cuarto`).toBe(true);
+      }
+    }
+    expect(casos).toBeGreaterThan(10);
+  });
+});
+
+describe('la falta dudosa no habla de "otra técnica" si no hubo ninguna (dic 2026)', () => {
+  it('con juez severo: "otra técnica" sólo si alguien ya tiene una hoy', () => {
+    const base = hastaElPartido(11);
+    const onCourt = base.players.filter((p) => base.live!.onCourt.includes(p.id));
+    const vistos = { sin: 0, con: 0 };
+    for (const conTecnica of [false, true]) {
+      for (let seed = 1; seed <= 400; seed++) {
+        const live = { ...base.live!, refStyle: 'estricto' as const, pendingIncident: null, tecnicasHoy: conTecnica ? [onCourt[0].id] : [] };
+        rollRefIncident(base, live, onCourt, 1, new Rng(seed));
+        const inc = live.pendingIncident as PendingRefIncident | null;
+        if (inc?.kind !== 'falta_dudosa') continue;
+        const pista = inc.options[1].hint;
+        if (!pista.includes('cortito')) continue;
+        vistos[conTecnica ? 'con' : 'sin'] += 1;
+        if (conTecnica) expect(pista).toContain('otra técnica');
+        else expect(pista).not.toContain('otra técnica');
+      }
+    }
+    expect(vistos.sin).toBeGreaterThan(0);
+    expect(vistos.con).toBeGreaterThan(0);
+  });
+});

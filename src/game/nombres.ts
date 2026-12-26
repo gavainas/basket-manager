@@ -12,7 +12,12 @@ import type { GameState } from './types';
  * plantel tenía dos "Colo" Ferreira).
  */
 export function nombresEnUso(s: GameState): string[] {
-  return [...s.players.map((p) => p.name), ...(s.trialCandidate ? [s.trialCandidate.player.name] : [])];
+  return [
+    ...s.players.map((p) => p.name),
+    ...(s.trialCandidate ? [s.trialCandidate.player.name] : []),
+    // Y los que ya pasaron por el club: la Historia los sigue nombrando.
+    ...(s.exNombres ?? []),
+  ];
 }
 
 /** Partículas que van con el apellido: "Da Silva", "De León", "Del Río". */
@@ -46,6 +51,19 @@ export function cortoEnPlantel(nombre: string, plantel: string[]): string {
   if (/"[^"]+"/.test(nombre)) return `${corto} ${apellido(nombre)}`;
   const inicial = nombre.trim().charAt(0);
   return inicial ? `${inicial}. ${corto}` : corto;
+}
+
+/**
+ * El apellido de alguien del plantel, con la inicial del nombre si otro del
+ * plantel tiene el mismo (dic 2026: el asado decía "No fueron Ferreira,
+ * Romero, Ledesma y Morales" con Iván y Maxi Romero). Sin choque, el apellido
+ * como siempre.
+ */
+export function apellidoEnPlantel(nombre: string, plantel: string[]): string {
+  const ap = apellido(nombre);
+  if (!plantel.some((otro) => otro !== nombre && apellido(otro) === ap)) return ap;
+  const inicial = nombre.replace(/"[^"]*"\s*/g, '').trim().charAt(0);
+  return inicial ? `${inicial}. ${ap}` : ap;
 }
 
 /** "Silva", "Silva y Pereyra", "Silva, Fernández y Viera". */
@@ -92,4 +110,30 @@ export function apellidoEnEquipo(
 /** Plata para los textos: "$1.015", y en rojo "−$55" (no "$-55"). La UI usa `formatMoney`, que hace lo mismo. */
 export function pesos(n: number): string {
   return n < 0 ? `−$${(-n).toLocaleString('es-AR')}` : `$${n.toLocaleString('es-AR')}`;
+}
+
+/**
+ * El nombre de una cancha dentro de una frase, con su artículo (dic 2026):
+ * "Después del partido en Quincho techado de Los Cardales", "Jugar en La
+ * plaza de la Unión", "nos quedamos sin Cancha del fondo". Las que empiezan
+ * con una palabra común (cancha, quincho, galpón, plaza, salón, sede) la
+ * llevan en minúscula; las institucionales (Gimnasio Ferro, Complejo
+ * Halcones) conservan la mayúscula. Con `de`, la contracción: "del Gimnasio
+ * Ferro", "de la cancha del fondo".
+ */
+export function canchaEnFrase(nombre: string, prep: '' | 'de' = ''): string {
+  const m = nombre.match(/^(El|La|Los|Las) (.*)$/);
+  let articulo: string;
+  let resto: string;
+  if (m) {
+    articulo = m[1].toLowerCase();
+    resto = m[2];
+  } else {
+    const [primera] = nombre.split(' ');
+    const femenina = /^(Cancha|Plaza|Sede)$/.test(primera);
+    articulo = femenina ? 'la' : 'el';
+    resto = /^(Cancha|Quincho|Galpón|Plaza|Salón|Sede)$/.test(primera) ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre;
+  }
+  if (prep === 'de') return articulo === 'el' ? `del ${resto}` : `de ${articulo} ${resto}`;
+  return `${articulo} ${resto}`;
 }

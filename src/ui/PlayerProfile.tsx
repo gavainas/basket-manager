@@ -8,6 +8,7 @@ import { worldPlayerName } from '../game/world';
 import { fragilityHint, fragilityOf, type NivelFragilidad } from '../game/injuries';
 import { playerNotes } from '../game/humanState';
 import { ORIGIN_SITUATIONS } from '../data/market';
+import { esUnClub } from '../data/backgrounds';
 import { Bar } from './Bar';
 import { ConductaFicha } from './Conducta';
 import { Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
@@ -81,7 +82,7 @@ function GeneralTab({ state, p, verHistoria }: { state: GameState; p: Player; ve
         <div className="data-grid">
           <Renglon label="Mano hábil">{p.hand === 'zurda' ? 'Zurda' : 'Derecha'}</Renglon>
           <Renglon label="Profesión">{p.profession}</Renglon>
-          <Renglon label={p.previousTeam in ORIGIN_SITUATIONS ? 'Antes de llegar' : 'Club anterior'}>{p.previousTeam}</Renglon>
+          <Renglon label={esUnClub(p.previousTeam, ORIGIN_SITUATIONS) ? 'Club anterior' : 'Antes de llegar'}>{p.previousTeam}</Renglon>
           {p.leftClub ? (
             <>
               <Renglon label="En el club">

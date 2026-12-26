@@ -401,7 +401,9 @@ export function genAvailability(commitment: number, reliability: number, rng: Rn
   const notes: string[] = [];
   if (interior) notes.push(`Vive en ${res.city} (${res.km} km): viene cuando puede.`);
   for (const d of blockedDays) notes.push(`Los ${dayLabel(d)} no puede: compromiso fijo.`);
-  if (onlyTimes.length > 0) notes.push('Por el trabajo solo llega a los partidos de 22:00.');
+  // "Entre semana" (dic 2026): el turno sólo pisa en día de semana (timeMattersOn), y con la
+  // Liga del Comercio el mercado decía "Puede los domingos" al lado de "solo llega a los de 22:00".
+  if (onlyTimes.length > 0) notes.push('Por el trabajo, entre semana solo llega a los partidos de 22:00.');
   if (lateChance > 0.25) notes.push('Suele llegar sobre la hora, a veces empezado el partido.');
   if (notes.length === 0 && baseChance > 0.85) notes.push('De los que están siempre: confirma temprano y no falla.');
 
