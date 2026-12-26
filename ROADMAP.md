@@ -200,6 +200,17 @@ commit y nada más:
   menos piernas? (h) El encargo "N asados con más de la mitad del grupo" cuenta un asado
   recién con el 55% (con 11 en el plantel, 6 no alcanzan). ¿Se baja el umbral a la mitad o
   se cambia el texto?
+- **La incidencia del descanso cae en uno que el plan va a sentar** (del 26/12, jugando
+  partidos a mano): con "Rota solo", la técnica, el roce o las cuatro faltas al final del
+  1er cuarto le tocan casi siempre a un titular que el plan manda al banco en el 2°. El
+  riesgo de "Bancarlo y calmarlo" o "Usar la bronca" sólo corre si está en cancha al
+  arrancar el cuarto, así que la decisión sale gratis (y "Usar la bronca" da la intensidad
+  sin riesgo). Medido por el reducer en 300 partidos: de 134 incidencias del descanso con
+  un jugador, en **66** el plan lo sienta en el cuarto siguiente. Es la (f) de arriba, más
+  general. ¿(A) la incidencia elige entre los cinco que juegan el cuarto que viene, (B) el
+  riesgo queda pendiente hasta que vuelva a la cancha, o (C) se deja y la pista lo dice
+  ("igual sale al 2° por el plan")? (A) cambia a quién le toca y mueve el azar; (C) es
+  sólo texto.
 - **"La comisión pide explicaciones" en la Carrera T1** (del 20/12): el resto de los textos
   ya dicen "los que pusieron plata" en la primera temporada de la Carrera, pero este evento
   nombra a los tres de la comisión y la sede, y sale con tres derrotas al hilo también ahí.
