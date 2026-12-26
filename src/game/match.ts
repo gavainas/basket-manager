@@ -2367,7 +2367,17 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
 
       // Sale y entra el recambio con más piernas; sin banco, quedan cuatro.
       const sub = reemplazar(s, live, p.id);
-      const n = nota('lesion', `${p.name} ${how} ${sub ? `Entra ${sub.name} en su lugar.` : 'No queda recambio: seguimos con cuatro.'}`);
+      // En la última jugada del partido no hay cambio que contar: decía "Entra
+      // Diego Núñez en su lugar" y Núñez terminaba con 0 minutos (dic 2026).
+      const { f: aFavor, a: enContra } = marcador(live);
+      const ultimaJugada =
+        k + 1 >= K && qIndex >= 3 && (aFavor !== enContra || live.quarters.filter((x) => x.overtime).length + (qIndex >= 4 ? 1 : 0) >= MAX_SUPLEMENTARIOS);
+      const despues = ultimaJugada
+        ? 'Fue sobre la chicharra: ya no quedaba partido para el cambio.'
+        : sub
+          ? `Entra ${sub.name} en su lugar.`
+          : 'No queda recambio: seguimos con cuatro.';
+      const n = nota('lesion', `${p.name} ${how} ${despues}`);
       ctx.notes.splice(ctx.descanso ?? 0, 0, n);
       tramoNotes.push(n);
       ctx.injured = true;

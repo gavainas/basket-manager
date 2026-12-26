@@ -3,6 +3,7 @@ import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 import { textoNota, tipoNota } from '../src/game/notas';
+import { Rng } from '../src/game/rng';
 
 /** Una partida nueva llevada hasta el salto inicial de la fecha 1. */
 function hastaElPartido(seed = 11) {
@@ -521,5 +522,46 @@ describe('el titular contento no habla como suplente (dic 2026)', () => {
       }
     }
     expect(titulares).toBeGreaterThan(0);
+  });
+});
+
+describe('la lesión de la última jugada no inventa un cambio (dic 2026)', () => {
+  it('"Entra X en su lugar" sólo si X llega a jugar; sobre la chicharra se dice así', () => {
+    // El recorrido del barrido que lo encontró: incidencias y modo de cambios al azar,
+    // tramos y cuartos mezclados. Semillas 12 y 16: las dos lesiones en el último tramo.
+    const malos: string[] = [];
+    let chicharra = 0;
+    for (const seed of [12, 16]) {
+      const r = new Rng(seed * 7);
+      let s = partidaNueva(seed);
+      for (let fecha = 0; fecha < 9 && s.phase === 'planning'; fecha++) {
+        s = resolverEventos(s);
+        s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+        s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+        s = paso(s, { type: 'AUTO_LINEUP' });
+        s = paso(s, { type: 'START_MATCH' });
+        if (s.phase !== 'match') { s = paso(s, { type: 'NEXT_WEEK' }); continue; }
+        const modo = r.int(0, 2);
+        if (modo === 1) s = paso(s, { type: 'SET_AUTO_ROTATION', on: true });
+        if (modo === 2) s = paso(s, { type: 'SET_MATCH_PLAN', plan: 'manual' });
+        let g = 0;
+        while (s.live && !s.live.finished && g++ < 60) {
+          if (s.live.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: r.int(0, s.live.pendingIncident.options.length - 1) });
+          else s = paso(s, r.chance(0.5) ? { type: 'PLAY_TRAMO' } : { type: 'PLAY_QUARTER' });
+        }
+        const live = s.live!;
+        for (const q of live.quarters) for (const n of q.notes) {
+          const t = textoNota(n);
+          if (t.includes('sobre la chicharra')) chicharra++;
+          const m = /Entra (.+) en su lugar\./.exec(t);
+          const p = m && s.players.find((x) => x.name === m[1]);
+          if (p && (live.minutes[p.id] ?? 0) === 0) malos.push(`semilla ${seed}, fecha ${fecha + 1}: ${t}`);
+        }
+        s = paso(s, { type: 'FINISH_MATCH' });
+        s = paso(s, { type: 'NEXT_WEEK' });
+      }
+    }
+    expect(malos).toEqual([]);
+    expect(chicharra).toBeGreaterThan(0);
   });
 });
