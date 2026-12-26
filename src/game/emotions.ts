@@ -243,7 +243,7 @@ function moodText(
             '"Esta la contamos en el asado por diez años, mínimo."',
           ])
         : voiced(EUFORICO, [
-            '"Noche redonda: ganamos y me salió todo. A festejarlo con una birra."',
+            '"Día redondo: ganamos y me salió todo. A festejarlo con una birra."',
             '"Hoy entraba todo. Hasta la de tres que tiré cayendo casi de espaldas."',
             '"Avisen en el grupo que la próxima ronda la pago yo."',
             '"¿Vieron el aro? Estaba gigante. Hoy no fallaba ni queriendo."',
@@ -409,7 +409,7 @@ function moodText(
     case 'decepcionado':
       return voiced(DECEPCIONADO, [
         '"Hoy no estuve. El equipo merecía más de mí."',
-        '"Noche para el olvido. La próxima la pago con creces."',
+        '"Partido para el olvido. La próxima la pago con creces."',
         '"No me salió una. Prefiero ni ver el video del partido."',
         '"Pido disculpas al grupo. Esta semana entreno doble."',
         '"Esa pelota que regalé me va a dar vueltas en la cabeza toda la semana."',

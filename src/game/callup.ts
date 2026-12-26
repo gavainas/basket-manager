@@ -236,7 +236,7 @@ export function rollLateDrops(s: GameState, rng: Rng): void {
       // Variantes por fecha: salía igual dos o tres veces por temporada (dic 2026).
       text: [
         `Baja de último momento: ${player.name} avisó sobre la hora que no llega.`,
-        `Baja de último momento: ${player.name} mandó un audio a la tarde. No viene.`,
+        `Baja de último momento: ${player.name} mandó un audio un rato antes. No viene.`,
         `Baja de último momento: ${player.name} se bajó cuando ya estaba la lista.`,
       ][s.week % 3],
       tone: 'bad',
