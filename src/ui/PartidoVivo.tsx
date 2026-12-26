@@ -520,6 +520,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const vitals = visibleVitals(live, reloj);
   const onCourt = vitals.onCourt.map(byId);
   const bench = live.squad.filter((id) => !vitals.onCourt.includes(id)).map(byId);
+  const refQueEntra = !vitals.onCourt.includes(live.starId) && live.onCourt.includes(live.starId) ? byId(live.starId) : null;
   const freshOf = (id: string) => Math.round(vitals.playerFresh[id] ?? 70);
   const minsOf = (id: string) => Math.floor((vitals.minutes[id] ?? 0) + 1e-6);
   const ptsOf = (id: string) => (live.stats[id]?.pts ?? 0) - ptsOcultos(id);
@@ -1075,6 +1076,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
                     {p.name}{live.starLocked && p.id === live.starId ? ' (elegido)' : ''}
                   </option>
                 ))}
+                {/* Con un cambio confirmado que todavía no entró (reloj en pausa,
+                    espera la pelota muerta), el motor ya eligió la referencia entre
+                    los que van a estar en cancha. Sin esta opción el select caía en
+                    la primera de la lista y mostraba como referencia al que sale. */}
+                {refQueEntra && (
+                  <option value={refQueEntra.id}>{refQueEntra.name} (entra)</option>
+                )}
               </select>
             </div>
           </div>
