@@ -683,7 +683,7 @@ Las etapas 1, 2 y 3 son independientes entre sí salvo P0-13 → P0-11, y se pue
 - [ ] Sim de 10 temporadas: ninguna temporada con victorias fuera de 25–75% de media; quiebras < 5% sin gestión; el plantel no se desarma ni se vuelve imbatible.
 - [ ] Todos los objetivos de `BALANCE.md` en banda o con una decisión registrada.
 - [ ] Partida a mano, Carrera en Difícil: fundar, inscribirse, 1 temporada completa, playoffs, 4 temporadas más. Sin errores de consola. Lo mismo en Club en marcha / Fácil.
-- [ ] Recargar en cada fase (pretemporada, semana, en vivo, informe, cierre) y continuar.
+- [x] Recargar en cada fase (pretemporada, semana, en vivo, informe, cierre) y continuar. *(26/12: `e2e/recargar.spec.ts` lo recorre en la Partida directa, también con el reloj en pausa a mitad de cuarto y en el descanso; la Carrera recarga en la semana en `e2e/carrera.spec.ts`.)*
 - [ ] Un save de la versión publicada hoy (v24) carga en la V1.0.
 - [ ] Ninguna pantalla principal con escena prestada (Tablero, Partido, Informe); ningún plantel de 15 con dos caras iguales; los jugadores visten los colores del club.
 - [ ] Ningún documento del repo contradice el estado del juego.
