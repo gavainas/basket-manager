@@ -1069,7 +1069,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 value={live.starId}
                 disabled={live.finished}
                 title="A quién se la dan cuando el ataque es a la referencia. Si no elegís, es el mejor de los que están en cancha."
-                onChange={(e) => dispatch({ type: 'SET_STAR', playerId: e.target.value })}
+                onChange={(e) => {
+                  dispatch({ type: 'SET_STAR', playerId: e.target.value });
+                  // Elegida la referencia, el teclado vuelve al partido: con el
+                  // foco en el desplegable, Espacio lo abría en vez de jugar o pausar.
+                  e.target.blur();
+                }}
               >
                 {onCourt.map((p) => (
                   <option key={p.id} value={p.id}>
