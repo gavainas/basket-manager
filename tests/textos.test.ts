@@ -8,7 +8,7 @@ import { watchItems } from '../src/ui/watch';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
 import { conjuncionY, listaY } from '../src/game/nombres';
-import { bumpGrievance } from '../src/game/mood';
+import { bumpGrievance, grievanceWarning } from '../src/game/mood';
 
 /** Un partido en la previa, con el juez que se pida y una incidencia de "casero" puesta a mano. */
 function conJuezCasero(refName: string): GameState {
@@ -279,5 +279,20 @@ describe('las excusas de las bajas no dan la hora del partido (dic 2026)', () =>
     const textos = ABSENCE_REASONS.flatMap((r) => [...r.excuses, ...Object.values(r.voices ?? {}).flat()]);
     expect(textos.length).toBeGreaterThan(30);
     expect(textos.filter((t) => /partido era a las|salgo a las/i.test(t))).toEqual([]);
+  });
+});
+
+describe('la bronca por minutos del lesionado (dic 2026)', () => {
+  it('no le ofrece "un rato en cancha" al que está lesionado', () => {
+    const s = partidaNueva(5);
+    const base = s.players[3];
+    for (const level of [1, 2, 3] as const) {
+      const grievance = { cause: 'minutos' as const, level, hits: level, season: 1, sinceWeek: 1, lastHitWeek: 4 };
+      const sano = grievanceWarning({ ...base, grievance }, 8);
+      const lesionado = grievanceWarning({ ...base, status: 'lesionado', injuryWeeks: 2, grievance }, 8);
+      expect(lesionado).not.toMatch(/rato en cancha|O juega o se va\.$/);
+      expect(lesionado).toMatch(/lesionado/);
+      if (level < 3) expect(sano).toMatch(/rato en cancha/);
+    }
   });
 });

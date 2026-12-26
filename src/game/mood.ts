@@ -260,6 +260,13 @@ export function grievanceWarning(p: Player, week: number): string {
   const weeks = Math.max(1, week - g.sinceWeek + 1);
   switch (g.cause) {
     case 'minutos':
+      // Lesionado no se le puede dar "un rato en cancha" (dic 2026: el Tablero
+      // se lo ofrecía al Chino con el tobillo roto).
+      if (p.status === 'lesionado') {
+        return g.level >= 3
+          ? `${p.name} lleva ${weeks} semanas comiéndose el banco y ya lo dice en voz alta. Ahora está lesionado; cuando vuelva, o juega o se va.`
+          : `${p.name} viene masticando bronca por los minutos (${weeks} semana${weeks > 1 ? 's' : ''}). Está lesionado: hasta que vuelva, lo ordena una charla.`;
+      }
       return g.level >= 3
         ? `${p.name} lleva ${weeks} semanas comiéndose el banco y ya lo dice en voz alta. O juega o se va.`
         : `${p.name} viene masticando bronca por los minutos (${weeks} semana${weeks > 1 ? 's' : ''}). Una charla o un rato en cancha lo ordenan.`;
