@@ -1225,6 +1225,8 @@ export function posicionesSinCubrir(players: Player[]): Position[] {
   return ALL_POSITIONS.filter((pos) => !covered.has(pos));
 }
 
+const NOTA_UNIDAD = '↺ A la cancha la ';
+
 /** Aplica un quinteto predefinido (cambios entre cuartos, con nota al relato). */
 export function applyLineupPreset(state: GameState, preset: LineupPreset): GameState {
   const s: GameState = structuredClone(state);
@@ -1238,7 +1240,15 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
   // Como con un cambio suelto: sólo frena el plan si se eligió en el descanso.
   live.manualBreak = !!live.manualBreak || !live.enCurso;
   refreshStar(s, live);
-  if (changed) live.pendingSubNotes.push(`↺ A la cancha la unidad "${PRESET_LABELS[preset]}".`);
+  if (changed) {
+    // Probar unidades en la misma pelota muerta deja una sola línea, la que
+    // quedó: el relato decía "A la cancha la unidad 2da" y debajo "A la cancha
+    // la unidad Cerradores", y entró una sola. "2da unidad" ya dice "unidad".
+    live.pendingSubNotes = live.pendingSubNotes.filter((n) => !n.startsWith(NOTA_UNIDAD));
+    live.pendingSubNotes.push(
+      preset === 'segunda' ? `${NOTA_UNIDAD}"${PRESET_LABELS[preset]}".` : `${NOTA_UNIDAD}unidad "${PRESET_LABELS[preset]}".`
+    );
+  }
   return s;
 }
 

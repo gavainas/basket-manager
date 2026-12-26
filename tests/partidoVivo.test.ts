@@ -59,3 +59,13 @@ describe('el partido en vivo según la referencia (sep 2026)', () => {
     expect(s.live!.starId).toBe(antes);
   });
 });
+
+describe('las unidades del descanso (dic 2026)', () => {
+  it('probar dos unidades en la misma pelota muerta deja una sola línea, la que entró', () => {
+    let s = hastaElPartido(11);
+    s = paso(s, { type: 'APPLY_PRESET', preset: 'segunda' });
+    expect(s.live!.pendingSubNotes.filter((n) => n.includes('A la cancha'))).toEqual(['↺ A la cancha la "2da unidad".']);
+    s = paso(s, { type: 'APPLY_PRESET', preset: 'cerradores' });
+    expect(s.live!.pendingSubNotes.filter((n) => n.includes('A la cancha'))).toEqual(['↺ A la cancha la unidad "Cerradores".']);
+  });
+});
