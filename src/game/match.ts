@@ -164,12 +164,15 @@ function canAutoEnter(live: LiveMatchState, id: string): boolean {
  * entra el recambio con más piernas que pueda entrar; sin banco, quedan
  * cuatro. Devuelve el que entró, si hubo. Muta `live`.
  */
-export function reemplazar(s: GameState, live: LiveMatchState, outId: string): Player | undefined {
+export function reemplazar(s: GameState, live: LiveMatchState, outId: string, preferidos: string[] = []): Player | undefined {
+  // `preferidos`: en el descanso, los que el plan pone en el cuarto que viene
+  // (ver resolveIncident). Entre ellos, el de más piernas; si no hay, como siempre.
+  const pref = (id: string) => (preferidos.includes(id) ? 1 : 0);
   const sub = live.squad
     .filter((id) => !live.onCourt.includes(id) && id !== outId && canAutoEnter(live, id))
     .map((id) => s.players.find((x) => x.id === id)!)
     .filter((x) => !!x && isSelectable(x))
-    .sort((a, b) => (live.playerFresh[b.id] ?? 70) - (live.playerFresh[a.id] ?? 70))[0];
+    .sort((a, b) => pref(b.id) - pref(a.id) || (live.playerFresh[b.id] ?? 70) - (live.playerFresh[a.id] ?? 70))[0];
   live.onCourt = live.onCourt.filter((id) => id !== outId);
   if (sub) live.onCourt.push(sub.id);
   if (live.starId === outId && live.onCourt.length > 0) {

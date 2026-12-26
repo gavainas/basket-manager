@@ -314,3 +314,31 @@ describe('el panel de la incidencia dice quién dirige (dic 2026)', () => {
     expect(vistas).toBeGreaterThan(0);
   });
 });
+
+describe('el que entra en el descanso juega el cuarto que viene (dic 2026)', () => {
+  it('con "Rota solo", sacar al de la técnica en el descanso mete a uno de los que el plan pone: nadie "entró" y "no entró"', () => {
+    let casos = 0;
+    for (const seed of [11, 12, 13, 14, 15, 16]) {
+      let s = hastaElPartido(seed);
+      if ((s.live!.plan ?? 'manual') !== 'rotar') s = paso(s, { type: 'SET_MATCH_PLAN', plan: 'rotar' });
+      // Tres cuartos jugados: el descanso antes de los cerradores.
+      for (let q = 0; q < 3 && !s.live!.finished; ) {
+        if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        else { s = paso(s, { type: 'PLAY_QUARTER' }); q++; }
+      }
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      if (s.live!.finished || s.live!.enCurso) continue;
+      for (const p of s.live!.onCourt) {
+        const conTecnica: GameState = { ...s, live: { ...s.live!, pendingIncident: { kind: 'tecnica', playerId: p, playerName: '', text: 'prueba', options: [] } } };
+        const despues = paso(conTecnica, { type: 'INCIDENT_CHOICE', index: 0 });
+        const entro = despues.live!.onCourt.find((id) => !s.live!.onCourt.includes(id));
+        if (!entro) continue;
+        casos++;
+        const minutos = despues.live!.minutes[entro] ?? 0;
+        const jugado = paso(despues, { type: 'PLAY_QUARTER' });
+        expect((jugado.live!.minutes[entro] ?? 0) > minutos, `el que entró por ${p} (semilla ${seed}) juega el 4° cuarto`).toBe(true);
+      }
+    }
+    expect(casos).toBeGreaterThan(10);
+  });
+});
