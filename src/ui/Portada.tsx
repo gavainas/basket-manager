@@ -278,7 +278,7 @@ export function Portada({ portada, pasoInicial = 'inicio', onNew, onNewPreseason
             <div className="np-ajustes">
               <fieldset className="np-dificultad" aria-describedby="np-dif-desc">
                 <legend>Dificultad</legend>
-                <span className="np-dificultad-nota">Faltas y lesiones</span>
+                <span className="np-dificultad-nota">Faltas, lesiones y caja</span>
                 <div className="np-dif-opciones">
                   {(Object.keys(DIFFICULTY_INFO) as AbsenceDifficulty[]).map((d) => (
                     <label key={d} className={difficulty === d ? 'on' : ''}>
