@@ -5,7 +5,7 @@
 import { clamp } from './balance';
 import { fragilityOf } from './injuries';
 import { refIncidentFactor } from './leagueLife';
-import { fueraDelPartido, planDelProximoCuarto, reemplazar, rivalLineup } from './match';
+import { cincoDelDT, fueraDelPartido, planDelProximoCuarto, reemplazar, rivalLineup } from './match';
 import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
 import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
@@ -429,18 +429,25 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   // En el descanso, el que entra es uno de los que el plan de cambios pone en
   // el cuarto que viene: si no, la nota decía "entró Diego Núñez", el plan lo
   // sacaba al arrancar el 4° para meter a los cerradores, y el informe cerraba
-  // con "Diego Núñez no entró" (dic 2026, jugando por la interfaz). No cambia
-  // ningún resultado: el plan arma ese quinteto igual. Con el cuarto en juego
-  // (pelota muerta), con el DT o con el plan frenado, entra el de más piernas.
-  const delPlan = (): string[] => {
+  // con "Diego Núñez no entró" (dic 2026, jugando por la interfaz). El quinteto
+  // del cuarto que viene es el mismo: el plan lo arma igual. Con el cuarto en juego
+  // (pelota muerta) o con el plan frenado, entra el de más piernas. Con el DT
+  // al mando, lo mismo con los cinco de su piloto (no tiene azar): se prueba
+  // con el de más piernas y se prefiere a los del banco que el DT pone.
+  const delPlan = (outId: string): string[] => {
     if (live.enCurso) return [];
+    if (live.autoRotation) {
+      const prueba = structuredClone(live);
+      reemplazar(s, prueba, outId);
+      return cincoDelDT(s, prueba) ?? [];
+    }
     const plan = planDelProximoCuarto(s, live);
     return plan && !plan.frenado ? plan.five : [];
   };
   const sacar = (p: Player, porQue: string) => {
     if (!live.onCourt.includes(p.id)) return `${p.name} ya no estaba en cancha.`;
     live.heldOut = [...new Set([...(live.heldOut ?? []), p.id])];
-    const sub = reemplazar(s, live, p.id, delPlan());
+    const sub = reemplazar(s, live, p.id, delPlan(p.id));
     // Sin manualBreak (nov 2026): sacar al resentido o al de la técnica no es "armar el
     // quinteto a mano". El plan sigue rotando en el próximo cuarto (y respeta al que
     // guardaste: heldOut); antes se frenaba y el banco se quedaba sin entrar.
@@ -484,7 +491,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     if (choice === 0) {
       if (live.onCourt.includes(jugador.id)) {
         live.heldOut = [...new Set([...(live.heldOut ?? []), jugador.id])];
-        const sub = reemplazar(s, live, jugador.id, delPlan());
+        const sub = reemplazar(s, live, jugador.id, delPlan(jugador.id));
         // Tampoco frena el plan (ver `sacar`).
         note(sub ? `Sacaste a ${jugador.name} antes de la segunda técnica: entró ${sub.name}.` : `${jugador.name} sale. No queda recambio: seguimos con cuatro.`);
         if (sub) live.refTension = Math.max(0, (live.refTension ?? 0) - 1);

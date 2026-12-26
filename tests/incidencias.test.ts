@@ -341,6 +341,30 @@ describe('el que entra en el descanso juega el cuarto que viene (dic 2026)', () 
     }
     expect(casos).toBeGreaterThan(10);
   });
+
+  it('con el DT al mando, lo mismo: el que entra en el descanso no sale antes de jugar', () => {
+    let casos = 0;
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_AUTO_ROTATION', on: true });
+      for (let q = 0; q < 3 && !s.live!.finished; ) {
+        if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        else { s = paso(s, { type: 'PLAY_QUARTER' }); q++; }
+      }
+      if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+      if (s.live!.finished || s.live!.enCurso) continue;
+      for (const p of s.live!.onCourt) {
+        const conTecnica: GameState = { ...s, live: { ...s.live!, pendingIncident: { kind: 'tecnica', playerId: p, playerName: '', text: 'prueba', options: [] } } };
+        const despues = paso(conTecnica, { type: 'INCIDENT_CHOICE', index: 0 });
+        const entro = despues.live!.onCourt.find((id) => !s.live!.onCourt.includes(id));
+        if (!entro) continue;
+        casos++;
+        const minutos = despues.live!.minutes[entro] ?? 0;
+        const jugado = paso(despues, { type: 'PLAY_QUARTER' });
+        expect((jugado.live!.minutes[entro] ?? 0) > minutos, `el que entró por ${p} (semilla ${seed}) juega el 4° cuarto`).toBe(true);
+      }
+    }
+    expect(casos).toBeGreaterThan(10);
+  });
 });
 
 describe('la falta dudosa no habla de "otra técnica" si no hubo ninguna (dic 2026)', () => {
