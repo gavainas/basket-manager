@@ -606,6 +606,17 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const salenEstos = !live.autoRotation && ((live.plan ?? 'manual') === 'manual' || live.quarters.length === 0);
   const sinPuesto = salenEstos ? posicionesSinCubrir(onCourt) : [];
   const tapaHueco = bench.find((p) => sinPuesto.includes(p.position) && isSelectable(p) && canEnterCourt(live, p.id));
+  // Los que reservaste vos (cuatro faltas "para el final", el de la técnica, el
+  // del roce): el plan y el DT no los ponen. En el último descanso, si siguen en
+  // el banco, se recuerda (dic 2026: "Sacarlo y guardarlo para el final" y nadie
+  // lo volvía a poner; terminaba quejándose en el vestuario).
+  const guardados =
+    enDescanso && !live.finished && live.quarters.length >= 3
+      ? (live.heldOut ?? [])
+          .filter((id) => !live.onCourt.includes(id) && live.squad.includes(id) && canEnterCourt(live, id))
+          .map(byId)
+          .filter((p) => isSelectable(p))
+      : [];
   const sinPuestoTxt =
     sinPuesto.length <= 1
       ? (sinPuesto[0] ?? '').toLowerCase()
@@ -869,6 +880,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
         <>
           <b className="warn">Sin {sinPuestoTxt} de oficio en cancha</b>: se paga en el juego.{' '}
           {tapaHueco && <>En el banco está <b>{shortName(tapaHueco.name)}</b>. </>}
+        </>
+      )}
+      {guardados.length > 0 && (
+        <>
+          <b className="warn">
+            {listaY(guardados.map((p) => cortoNuestro(p.id)))} {guardados.length > 1 ? 'siguen reservados' : 'sigue reservado'}
+          </b>
+          : nadie más {guardados.length > 1 ? 'los' : 'lo'} pone; para el cierre, {guardados.length > 1 ? 'metelos' : 'metelo'} vos con el ⇄.{' '}
         </>
       )}
       {planProx?.frenado ? (
