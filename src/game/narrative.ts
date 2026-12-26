@@ -271,7 +271,8 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         {
           label: 'Respaldar la protesta',
           hint: severo
-            ? `Con ${ref}, cortito con las protestas, suele terminar en otra técnica.`
+            ? // "otra" sólo si ya hubo una hoy: era la primera incidencia del partido y decía "otra técnica".
+              `Con ${ref}, cortito con las protestas, suele terminar en ${(live.tecnicasHoy ?? []).length > 0 ? 'otra técnica' : 'técnica'}.`
             : live.refStyle === 'permisivo'
               ? `${mayus(ref)} deja pasar: el grupo se siente defendido y sale a morder.`
               : `Con ${ref} es una moneda al aire: el grupo se une, o cae una técnica.`,

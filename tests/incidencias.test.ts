@@ -342,3 +342,26 @@ describe('el que entra en el descanso juega el cuarto que viene (dic 2026)', () 
     expect(casos).toBeGreaterThan(10);
   });
 });
+
+describe('la falta dudosa no habla de "otra técnica" si no hubo ninguna (dic 2026)', () => {
+  it('con juez severo: "otra técnica" sólo si alguien ya tiene una hoy', () => {
+    const base = hastaElPartido(11);
+    const onCourt = base.players.filter((p) => base.live!.onCourt.includes(p.id));
+    const vistos = { sin: 0, con: 0 };
+    for (const conTecnica of [false, true]) {
+      for (let seed = 1; seed <= 400; seed++) {
+        const live = { ...base.live!, refStyle: 'estricto' as const, pendingIncident: null, tecnicasHoy: conTecnica ? [onCourt[0].id] : [] };
+        rollRefIncident(base, live, onCourt, 1, new Rng(seed));
+        const inc = live.pendingIncident as PendingRefIncident | null;
+        if (inc?.kind !== 'falta_dudosa') continue;
+        const pista = inc.options[1].hint;
+        if (!pista.includes('cortito')) continue;
+        vistos[conTecnica ? 'con' : 'sin'] += 1;
+        if (conTecnica) expect(pista).toContain('otra técnica');
+        else expect(pista).not.toContain('otra técnica');
+      }
+    }
+    expect(vistos.sin).toBeGreaterThan(0);
+    expect(vistos.con).toBeGreaterThan(0);
+  });
+});
