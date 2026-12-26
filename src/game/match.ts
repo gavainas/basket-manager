@@ -523,7 +523,7 @@ function lockerRoomNotes(
     // sin brillos" y no puede decir las dos cosas (nov 2026).
     notes.push(
       result.mvpPartidazo === false
-        ? `El grupo despidió a ${mvp.name} con un aplauso: fue lo mejor de la noche.`
+        ? `El grupo despidió a ${mvp.name} con un aplauso: fue lo mejor del partido.`
         : rotar(state, [
             `El grupo despidió a ${mvp.name} con aplausos: partidazo.`,
             `Cuando entró ${mvp.name} al vestuario lo recibieron aplaudiendo: partidazo.`,
@@ -2847,11 +2847,11 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     else if (won) extraReasons.push({ weight: 8, text: `${agresiva} incomodó al rival de principio a fin.`, sign: 'pro' });
   }
   if (live.estrellaQuarters >= 3) {
-    if (hot < 0.92) extraReasons.push({ weight: 10, text: `Apostamos todo a ${live.starName} y no era su noche.`, sign: 'contra' });
+    if (hot < 0.92) extraReasons.push({ weight: 10, text: `Apostamos todo a ${live.starName} y no era su día.`, sign: 'contra' });
     else if (hot > 1.08) extraReasons.push({ weight: 10, text: `${live.starName} cargó el equipo al hombro y respondió.`, sign: 'pro' });
   }
   if (rival.style === 'tiradores' && zonaQuarters >= 3)
-    extraReasons.push({ weight: 9, text: 'La zona les regaló tiros abiertos a sus tiradores toda la noche.', sign: 'contra' });
+    extraReasons.push({ weight: 9, text: 'La zona les regaló tiros abiertos a sus tiradores todo el partido.', sign: 'contra' });
   if (rival.style === 'corredores' && endFresh < 35)
     extraReasons.push({ weight: 9, text: 'Su ritmo de contraataque castigó nuestras piernas gastadas.', sign: 'contra' });
   // No si alguno jugó los 40: el mismo informe dice "jugó todo el partido:
