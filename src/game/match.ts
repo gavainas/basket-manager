@@ -1244,7 +1244,7 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
     // Probar unidades en la misma pelota muerta deja una sola línea, la que
     // quedó: el relato decía "A la cancha la unidad 2da" y debajo "A la cancha
     // la unidad Cerradores", y entró una sola. "2da unidad" ya dice "unidad".
-    live.pendingSubNotes = live.pendingSubNotes.filter((n) => !n.startsWith(NOTA_UNIDAD));
+    live.pendingSubNotes = live.pendingSubNotes.filter((n) => !textoNota(n).startsWith(NOTA_UNIDAD));
     live.pendingSubNotes.push(
       preset === 'segunda' ? `${NOTA_UNIDAD}"${PRESET_LABELS[preset]}".` : `${NOTA_UNIDAD}unidad "${PRESET_LABELS[preset]}".`
     );
