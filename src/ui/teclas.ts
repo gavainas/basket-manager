@@ -137,6 +137,23 @@ export function useEscape(accion: () => boolean) {
 }
 
 /**
+ * ¿El foco está en un interruptor que ya está prendido (la defensa, el ataque,
+ * Vos/DT, el plan, la directiva)? Volver a apretarlo no hace nada, así que Espacio puede ser
+ * del botón principal. Pasaba en el partido (dic 2026): elegías "Hombre" con
+ * el mouse, el foco quedaba ahí y Espacio ya no jugaba ni pausaba, con la
+ * pantalla diciendo "Espacio pausa". Uno apagado sí se lleva el Espacio: con
+ * el teclado (Tab) se elige así.
+ */
+function focoEnInterruptorPrendido(): boolean {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el || el.tagName !== 'BUTTON') return false;
+  // Sólo los de un `.segmented` (elegir uno de varios): ahí apretar el prendido
+  // no lo apaga. Los sueltos (titular sí/no del Quinteto, las acciones de la
+  // semana) se apagan con otro toque, y ese Espacio sigue siendo suyo.
+  return el.classList.contains('on') && !!el.closest('.segmented');
+}
+
+/**
  * La barra espaciadora de una pantalla: la acción que el pie ya muestra como
  * botón principal, al alcance de una tecla. Es un juego de PC y el partido se
  * juega cuarto a cuarto: tener que ir al mouse entre cuarto y cuarto rompe el
@@ -157,7 +174,7 @@ export function useEspacio(accion: (() => void) | null) {
       if (e.key !== ' ' && e.code !== 'Space') return;
       // hayModal y no sólo la pila: el evento de la semana se contesta, no se
       // pasa con Espacio por debajo (dic 2026, al sumarle Espacio al Tablero).
-      if (e.repeat || hayModal() || focoEnControl()) return;
+      if (e.repeat || hayModal() || (focoEnControl() && !focoEnInterruptorPrendido())) return;
       const fn = ref.current;
       if (!fn) return;
       e.preventDefault();
