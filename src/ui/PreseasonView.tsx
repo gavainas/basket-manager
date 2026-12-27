@@ -247,7 +247,12 @@ export function closingRisks(state: GameState): ClosingRisk[] {
       efectiva?.trusts
         ? {
             short: `La inscripción ($${fee}${conRecargo}) va fiada`,
-            long: `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
+            // En la T1 de la Carrera el club es nuevo: no "te conocen"; fía el
+            // delegado que te conoce de jugador, como dice la ficha de la liga.
+            long:
+              carrera && efectiva.isCurrent
+                ? `La caja no cubre la inscripción ($${fee}${conRecargo}): en la ${efectiva.leagueName} el delegado te conoce de jugador y te la va a fiar a cuenta de tu cara, pero arrancás la temporada con deuda y cuotas semanales.`
+                : `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,
