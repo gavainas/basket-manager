@@ -15,6 +15,16 @@ Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agen
 y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
 domingo. Gabi revisa cada tanto.
 
+**Integrado el 27/12 a la madrugada, a pedido de Gabi (antes de la revisión del domingo).**
+Entraron a `main` los seis PR de la semana, **#66 a #71**, que venían apilados uno encima
+del otro (como pide la regla de abajo): `main` avanzó por fast-forward hasta el final de la
+pila (`38208c9`), sin merge ni conflictos, y GitHub los marcó integrados. Verificado sobre
+ese árbol: build, **558 tests**, fuzz (0 problemas, 0 textos rotos), `npm run e2e` 5/5 y,
+en el CI de ese mismo commit, las cuatro simulaciones. Leído: ninguna dependencia nueva, una
+migración de guardado (v26 → v27, sólo agrega la marca `salida`, con su test), sin arte
+nuevo. Las salidas elegidas y declaradas de la semana van a la lista "Confirmar o revertir"
+de abajo. **A la revisión del domingo le queda el plan de la semana del 29/12 y el informe.**
+
 **Revisión del domingo 20/12.** Se integró a `main`, en un solo merge, el **PR #65**, que
 traía combinados los seis bloques de la semana (**#59, #60, #61, #62, #63 y #64**, y dentro
 del #59 el **#57** corregido) más tres arreglos propios (la voz de "los que pusieron plata"
@@ -156,7 +166,13 @@ commit y nada más:
 - **Confirmar o revertir lo integrado el 20/12 con salida elegida** (la lista de arriba:
   eventos sin plata, promesa con el jugador ausente, cierre del segundo equipo, multa con
   seis, destino del que se va, segunda técnica y "los que pusieron plata"). Si alguna no va,
-  alcanza con decir cuál.
+  alcanza con decir cuál. **Y las de la semana del 21/12** (integradas el 27/12, cada una en
+  su commit): la cancha/árbitros sin caja dejan en rojo y la multa duplicada sin plata anota
+  al club entre los deudores (#66); la salud financiera del cierre se mide contra la
+  inscripción si es mayor que la caja inicial (#66); el Día de la Madre y la final del
+  Mundialito, una vez por año (#68); los de emergencia cubren primero el puesto vacío (#70,
+  regla nueva); y el que entra en el descanso juega el cuarto siguiente (#71, mueve un poco
+  el azar del reparto).
 - **D-01**: ¿la V1.0 es la versión web o ya el build de Steam? Las Opciones (P0-22) entraron
   porque sirven igual en los dos casos; el audio (D-11) y la pantalla completa nativa
   dependen de esta respuesta.

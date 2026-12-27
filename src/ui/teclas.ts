@@ -163,7 +163,9 @@ function focoEnInterruptorPrendido(): boolean {
  * ni si el foco está en un botón —ahí Espacio ya activa ese botón y pisarlo
  * sería activar dos cosas con una tecla—. `accion` en null la apaga: sirve
  * para los momentos en que la pantalla no acepta la acción (una incidencia
- * sin resolver, el reloj esperando el tramo).
+ * sin resolver, el reloj esperando el tramo). Apagada igual se queda con la
+ * tecla: si no, el navegador la usa para bajar la página (dic 2026: en la
+ * pretemporada con gestiones sin usar, Espacio mandaba la libreta al fondo).
  */
 export function useEspacio(accion: (() => void) | null) {
   const ref = useRef(accion);
@@ -175,10 +177,8 @@ export function useEspacio(accion: (() => void) | null) {
       // hayModal y no sólo la pila: el evento de la semana se contesta, no se
       // pasa con Espacio por debajo (dic 2026, al sumarle Espacio al Tablero).
       if (e.repeat || hayModal() || (focoEnControl() && !focoEnInterruptorPrendido())) return;
-      const fn = ref.current;
-      if (!fn) return;
       e.preventDefault();
-      fn();
+      ref.current?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
