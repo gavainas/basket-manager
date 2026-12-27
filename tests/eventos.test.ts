@@ -1264,3 +1264,30 @@ describe('el que está a prueba ya tiene nombre (dic 2026)', () => {
     }
   });
 });
+
+describe('el cambio de día habla de la cancha sólo si es la de ellos (dic 2026)', () => {
+  it('de locales el motivo no es "nos quedamos sin gimnasio", y el "no" no cuenta el partido en pasado', async () => {
+    const { somosLocales } = await import('../src/game/world');
+    const ev = getEvent('cambio_de_dia');
+    const vistos = { local: 0, visita: 0 };
+    for (let seed = 1; seed <= 30; seed++) {
+      const base = partidaNueva(seed);
+      for (let week = 1; week <= base.seasonLength; week++) {
+        const s: GameState = { ...base, week };
+        if (!ev.canFire(s)) continue;
+        const texto = ev.text(s, { defId: 'cambio_de_dia' });
+        if (somosLocales(s.world, week)) {
+          vistos.local++;
+          expect(texto).not.toMatch(/nos quedamos sin/);
+        } else {
+          vistos.visita++;
+          expect(texto).toMatch(/nos quedamos sin/);
+        }
+        const plantado: GameState = structuredClone(s);
+        expect(ev.resolve(plantado, { defId: 'cambio_de_dia' }, 1, new Rng(1))).not.toMatch(/Jugaron/);
+      }
+    }
+    expect(vistos.local).toBeGreaterThan(0);
+    expect(vistos.visita).toBeGreaterThan(0);
+  });
+});

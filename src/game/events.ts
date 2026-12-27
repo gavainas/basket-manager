@@ -2382,7 +2382,12 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      // De visitantes, quedarse sin su gimnasio no cambia nada: el partido es en
+      // el nuestro (dic 2026). Ahí el motivo es el de ellos, no el de la cancha.
+      const motivo = somosLocales(s.world, s.week)
+        ? 'se nos complica: medio plantel nuestro sale tarde del laburo'
+        : `nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2428,7 +2433,8 @@ export const EVENTS: EventDef[] = [
         text: `${mayus(r.team.delegate)} (${r.rival.name}) anduvo diciendo en el grupo de delegados que ${s.club.name} "no ayuda a nadie". Dos delegados le dieron la razón.`,
         tone: 'neutral',
       });
-      return `"La fecha es la fecha", le dijiste, y ${r.team.delegate} cortó con un "bueno, está bien" de esos que no están bien. Jugaron el ${r.division.gameDay} con lo que tenían.`;
+      // Se decide antes del partido: no "Jugaron el lunes con lo que tenían".
+      return `"La fecha es la fecha", le dijiste, y ${r.team.delegate} cortó con un "bueno, está bien" de esos que no están bien. Se juega el ${userGameDay(s)}, como estaba, y que ellos se arreglen con lo que tengan.`;
     },
   },
   {
