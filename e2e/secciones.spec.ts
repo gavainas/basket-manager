@@ -2,9 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { captura, jugarHasta, nuevaPartida, prepararPagina, sinErrores } from './ayudas';
 
 // Todas las secciones de la barra de arriba, con sus pestañas, la ficha de un
-// jugador, la de un club rival y las Opciones. En los dos anchos de PC que
-// pide el plan (1440×900 y 1366×768): cada pantalla sin errores en la consola,
-// sin scroll horizontal y con su captura para revisar a ojo.
+// jugador, la de un club rival y las Opciones. En los anchos de PC que pide el
+// plan (1440×900, 1366×768 y la notebook chica, 1280×720): cada pantalla sin
+// errores en la consola, sin scroll horizontal, con el marco fijo (ningún
+// panel scrollea por dentro y el botón del pie se ve entero) y con su captura
+// para revisar a ojo.
 
 /** Espera a que terminen las animaciones (los modales entran con una). */
 async function quieta(page: Page) {
@@ -35,6 +37,7 @@ async function abrirFicha(page: Page, nombre: string, club: string, conPestanas:
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1366, height: 768 },
+  { width: 1280, height: 720 },
 ]) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });

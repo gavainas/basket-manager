@@ -6,7 +6,9 @@ import { captura, estado, jugarHasta, nuevaPartida, prepararPagina, sinErrores }
 // partido (antes del salto, con el reloj en pausa a mitad de cuarto y en el
 // descanso), el informe, el cierre de la temporada, la pretemporada y su
 // cierre. En cada una: recargar, "Continuar", el guardado no cambió y la
-// pantalla tiene su botón naranja para seguir.
+// pantalla tiene su botón naranja para seguir. A 1440×900 y en la notebook
+// chica (1280×720), donde la captura de cada fase chequea además el marco
+// fijo: es el único recorrido que pasa por todas las pantallas del partido.
 
 /** Lo que tiene que sobrevivir a la recarga: dónde está y el azar. */
 async function guardado(page: Page) {
@@ -24,6 +26,12 @@ async function recargar(page: Page, donde: string) {
   expect(await guardado(page), `el guardado en ${donde}`).toEqual(antes);
   await captura(page, `recarga-${donde}`);
 }
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+]) test.describe(`${viewport.width}×${viewport.height}`, () => {
+test.use({ viewport });
 
 test('recargar en cada fase y continuar donde estaba', async ({ page }) => {
   const errores = await prepararPagina(page);
@@ -63,4 +71,5 @@ test('recargar en cada fase y continuar donde estaba', async ({ page }) => {
   await recargar(page, 'cierre-pretemporada');
   expect((await estado(page))?.seasonNumber).toBe(2);
   sinErrores(errores);
+});
 });

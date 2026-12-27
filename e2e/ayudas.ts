@@ -41,12 +41,63 @@ export async function sinDesbordeHorizontal(page: Page, donde: string) {
 }
 
 /**
+ * La regla del marco fijo (design/PLAN_MARCO_FIJO.md): las dos barras y el
+ * botón de seguir quedan quietos y el contenido scrollea como un solo bloque
+ * (`.app-shell`, o `.cierre-scroll` en los cierres). Ningún panel scrollea
+ * por dentro, salvo el relato del partido; los modales (fichas, eventos,
+ * Opciones) tienen su propio scroll y no cuentan. Y el botón naranja del pie
+ * (`.pie-fijo` de la semana y el partido, o la barra de abajo) está entero a
+ * la vista. Devuelve lo que no cumple, para que el test diga dónde.
+ */
+export async function faltasDelMarco(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const faltas: string[] = [];
+    const permitidos = '.app-shell, .cierre-scroll, .vivo-relato-cuerpo';
+    const nombre = (el: Element) => {
+      const h = el as HTMLElement;
+      const clases = typeof h.className === 'string' ? h.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+      return `${h.tagName.toLowerCase()}${clases ? '.' + clases : ''}`;
+    };
+    for (const el of document.querySelectorAll('body *')) {
+      const h = el as HTMLElement;
+      if (h.closest('.modal-backdrop, .modal')) continue;
+      if (h.offsetParent === null) continue;
+      const oy = getComputedStyle(h).overflowY;
+      if (oy !== 'auto' && oy !== 'scroll') continue;
+      if (h.scrollHeight <= h.clientHeight + 1) continue;
+      if (h.matches(permitidos)) continue;
+      faltas.push(`scrollea por dentro: ${nombre(h)} (${h.scrollHeight - h.clientHeight} px)`);
+    }
+    if (!document.querySelector('.modal-backdrop')) {
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      for (const b of document.querySelectorAll('.pie-fijo button.primary, footer.recursos button.primary, footer.cierre-pie button.primary')) {
+        const h = b as HTMLElement;
+        if (h.offsetParent === null) continue;
+        const r = h.getBoundingClientRect();
+        if (r.top < 0 || r.left < 0 || r.bottom > vh + 0.5 || r.right > vw + 0.5) {
+          faltas.push(`botón del pie cortado: "${(h.textContent ?? '').trim().slice(0, 40)}" (${Math.round(r.top)}–${Math.round(r.bottom)} de ${vh})`);
+        }
+      }
+    }
+    return faltas;
+  });
+}
+
+/** El marco fijo se cumple en esta pantalla. */
+export async function marcoFijo(page: Page, donde: string) {
+  expect(await faltasDelMarco(page), `marco fijo en ${donde}`).toEqual([]);
+}
+
+/**
  * Una captura para revisar a ojo (quedan en e2e/.resultados/capturas y, en el
- * CI, como artefacto descargable), y de paso el chequeo de ancho.
+ * CI, como artefacto descargable), y de paso el chequeo de ancho y el del
+ * marco fijo.
  */
 export async function captura(page: Page, nombre: string) {
   const v = page.viewportSize();
   await sinDesbordeHorizontal(page, nombre);
+  await marcoFijo(page, nombre);
   // Con las animaciones terminadas: el Tablero de la T2 salía a medio fundido
   // (lavado, con la pestaña de la pantalla anterior todavía marcada).
   await page.screenshot({ path: `e2e/.resultados/capturas/${v?.width}x${v?.height}-${nombre}.png`, animations: 'disabled' });
