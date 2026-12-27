@@ -688,6 +688,9 @@ describe('la fecha que se muda de cancha se muda en el fixture (dic 2026)', () =
     const s = primera('cancha_tomada');
     expect(s).not.toBeNull();
     const ev = getEvent('cancha_tomada');
+    // El aviso dice el día de la fecha y por qué un acto de escuela pisa un
+    // partido de la noche (dic 2026).
+    expect(ev.text(s!, { defId: 'cancha_tomada' })).toMatch(/el (lunes|martes|miércoles|jueves|viernes|sábado|domingo) hay acto escolar en el gimnasio, y el escenario y las sillas quedan armados/);
     const rivalId = userFixtureOfWeek(s!.world, s!.week)!.awayTeamId;
     const canchas = [0, 1, 2].map((opt) => {
       const r: GameState = structuredClone(s!);

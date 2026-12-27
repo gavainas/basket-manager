@@ -12,7 +12,7 @@ import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
-import { momentById } from './moments';
+import { momentById, userGameDay } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
@@ -2953,7 +2953,9 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
+      // El día de la fecha (si la movieron, el nuevo), y por qué el acto pisa un
+      // partido de la noche: el escenario queda armado (dic 2026).
+      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${userGameDay(s)} hay acto escolar en el gimnasio, y el escenario y las sillas quedan armados hasta el otro día: la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
