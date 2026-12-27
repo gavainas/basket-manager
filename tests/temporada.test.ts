@@ -363,3 +363,12 @@ describe('la final del Mundialito dice qué día se juega (dic 2026)', () => {
     expect(m.day('martes')).toBe('lunes');
   });
 });
+
+describe('el momento dentro de una frase respeta los nombres (dic 2026)', () => {
+  it('"juega la Selección" y "Día de la Madre", no "juega la selección" ni "día de la madre"', async () => {
+    const { momentById, tituloEnFrase } = await import('../src/game/moments');
+    expect(tituloEnFrase(momentById('seleccion')!)).toBe('juega la Selección');
+    expect(tituloEnFrase(momentById('dia_de_la_madre')!)).toBe('Día de la Madre');
+    expect(tituloEnFrase(momentById('mundialito')!)).toBe('final del Mundialito del barrio');
+  });
+});

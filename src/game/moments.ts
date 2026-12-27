@@ -246,6 +246,17 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   },
 ];
 
+/**
+ * El título del momento dentro de una frase: "juega la Selección", "final del
+ * Mundialito del barrio"… Sólo baja la primera letra (la ficha decía "juega la
+ * selección" y "día de la madre"), y el Día de la Madre, nombre de la fecha,
+ * queda como está.
+ */
+export function tituloEnFrase(m: Pick<WeekMomentDef, 'id' | 'title'>): string {
+  if (m.id === 'dia_de_la_madre') return m.title;
+  return `${m.title.charAt(0).toLowerCase()}${m.title.slice(1)}`;
+}
+
 export function momentById(id: string | undefined | null): WeekMomentDef | undefined {
   return id ? WEEK_MOMENTS.find((m) => m.id === id) : undefined;
 }

@@ -6,7 +6,7 @@ import { ABSENCE_REASONS, LIFE_REASON_IDS, pickExcuse } from './absences';
 import { BALANCE, clamp } from './balance';
 import { fragilityOf, rollInjuryWeeks } from './injuries';
 import { isSelectable } from './match';
-import { momentById } from './moments';
+import { momentById, tituloEnFrase } from './moments';
 import { logPlayerEvent } from './timeline';
 import { dayLabel, timeMattersOn, userFixtureOfWeek } from './world';
 import type { CallUpEntry, GameState, Player, WeekDay } from './types';
@@ -76,7 +76,7 @@ export function rollCallUp(s: GameState, rng: Rng): void {
       const player = s.players.find((x) => x.id === p.id)!;
       const note = freshPick(moment.excuses);
       entries.push({ playerId: p.id, playerName: p.name, status: 'ausente', note, reasonId: 'momento' });
-      logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `Faltó al partido (${moment.title.toLowerCase()}). ${note}`);
+      logPlayerEvent(player, s.seasonNumber, s.week, 'ausencia', `Faltó al partido (${tituloEnFrase(moment)}). ${note}`);
       momentOut += 1;
       continue;
     }
