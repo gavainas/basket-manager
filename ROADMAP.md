@@ -9,40 +9,40 @@ el estado del juego medido y el plan de acción completo, en
 > inventario de assets y decisiones abiertas). Lo de abajo queda como contexto hasta que se
 > reescriba esta página en la Etapa 0 del plan.
 
-## Plan de la semana (21 al 27/12/2026)
+## Plan de la semana (28/12/2026 al 3/1/2027)
 
 Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agentes (Claude
 y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
 domingo. Gabi revisa cada tanto.
 
-**Integrado el 27/12 a la madrugada, a pedido de Gabi (antes de la revisión del domingo).**
-Entraron a `main` los seis PR de la semana, **#66 a #71**, que venían apilados uno encima
-del otro (como pide la regla de abajo): `main` avanzó por fast-forward hasta el final de la
-pila (`38208c9`), sin merge ni conflictos, y GitHub los marcó integrados. Verificado sobre
-ese árbol: build, **558 tests**, fuzz (0 problemas, 0 textos rotos), `npm run e2e` 5/5 y,
-en el CI de ese mismo commit, las cuatro simulaciones. Leído: ninguna dependencia nueva, una
-migración de guardado (v26 → v27, sólo agrega la marca `salida`, con su test), sin arte
-nuevo. Las salidas elegidas y declaradas de la semana van a la lista "Confirmar o revertir"
-de abajo. **A la revisión del domingo le queda el plan de la semana del 29/12 y el informe.**
+**Revisión del domingo 27/12.** Había un solo PR abierto, el **#72** (el bloque de la tarea
+nocturna de esa misma madrugada: una pasada por la interfaz en Difícil, Fácil y 1920×1080,
+14 commits), y se **integró** a `main` con un merge. Motivo: sin conflictos, todo en verde y
+dentro del alcance de una pasada de coherencia. Verificado con el PR mergeado sobre `main`:
+`npm ci`, build, **566 tests**, fuzz (0 problemas, 0 textos rotos), `npm run sim` con y sin
+el PR (victorias dentro de ±1,5 puntos y caja dentro de ±$27, como declaraba), `npm run e2e`
+6/6 y capturas propias a 1366×768 y 1280×720 del diario de la pretemporada y del informe con
+un suplementario. Leído el diff entero: sin dependencias, sin arte, sin migraciones de
+guardado, `balance.ts` sin tocar. Trae una regla declarada en su commit (el Día de la Madre
+en su domingo), que va a la lista "Confirmar o revertir". No verificado en pantalla: PR1 y
+PR2 con dos suplementarios, la fila del mercado y el pedido de cuota en la libreta (no
+salieron en las partidas capturadas). No se devolvió nada y no hay ramas de Codex nuevas
+(las dos `codex/*` no tienen PR ni commits de esta semana).
 
-**Revisión del domingo 20/12.** Se integró a `main`, en un solo merge, el **PR #65**, que
-traía combinados los seis bloques de la semana (**#59, #60, #61, #62, #63 y #64**, y dentro
-del #59 el **#57** corregido) más tres arreglos propios (la voz de "los que pusieron plata"
-en la T1 de la Carrera, el aviso de la caja justa al cerrar la lista y el harness de la
-carrera larga que ya no beca en los eventos). No se devolvió ningún PR entero: lo que hay
-que corregir va como tarea del martes. Verificado antes de integrar: build, tests y fuzz en
-cada escalón de la combinación (421, 437, 440, 458, 474 y 491 tests), la batería entera del
-CI sobre los seis combinados, y build, **497 tests**, fuzz, sim y carrera larga sobre el
-árbol que quedó en `main`; lectura del diff de los seis PR, de los merges y de los commits
-del #65 (sin dependencias, sin arte nuevo, sin nada que borre guardado); y capturas a
-1366×768 y 1280×720 de la portada, la fundación, la libreta, las siete secciones, La semana
-y el informe. El detalle de lo que trajo cada bloque está en el [`CHANGELOG.md`](CHANGELOG.md).
+**Antes, el 27/12 a la madrugada y a pedido de Gabi**, habían entrado por fast-forward los
+seis PR de la semana, **#66 a #71**, que venían apilados como pide la regla (build, 558
+tests, fuzz, e2e y las simulaciones del CI; una migración v26 → v27 con su test). El detalle
+de cada bloque está en el [`CHANGELOG.md`](CHANGELOG.md).
 
-**Cómo vino la tarea nocturna.** Cumplió el plan entero la primera noche (el #59 trae las
-cinco tareas de martes a sábado) y, sin backlog destrabado, las cinco noches siguientes
-fueron pasadas de coherencia jugando por la interfaz. Dos desvíos para corregir: (1) cada
-PR salió de `main` sin integrar el anterior y los seis chocaban entre sí; (2) varios
-arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista más abajo).
+**Cómo vino la tarea nocturna.** Cumple el plan y el orden: la tabla entera salió la primera
+noche (#66), los PR vinieron apilados y sin chocar (el desvío de la semana anterior quedó
+corregido) y nada de lo preguntado a Gabi se implementó. El desvío que queda es más fino:
+con la tabla agotada, seis de los siete bloques fueron pasadas de coherencia, y cinco de los
+siete dejaron una regla nueva "declarada" (#66, #68, #70, #71 y #72). Cada una es chica y
+está medida, pero la lista de "Confirmar o revertir" ya tiene trece salidas sin respuesta y
+crece más rápido de lo que Gabi la puede mirar. Por eso esta semana la tabla trae cinco
+tareas de herramienta y documento que no dependen de él, y la regla de abajo se ajusta: en
+una pasada de coherencia, una regla nueva se anota como pregunta y no se implementa.
 
 **Reglas para la tarea nocturna:**
 
@@ -55,38 +55,45 @@ arreglos eligieron una salida en preguntas que estaban anotadas para Gabi (lista
   por la interfaz **sin cambiar reglas**.
 - **Lo que está preguntado a Gabi no se implementa** hasta que conteste, aunque haya una
   recomendación escrita. Si un arreglo obliga a elegir entre las opciones de una pregunta
-  abierta, se anota y se deja. Un cambio de regla del motor o de la economía que no esté
-  preguntado se declara en el PR con su medición, en su propio commit.
+  abierta, se anota y se deja.
+- **Reglas nuevas (ajustado el 27/12):** un cambio de regla del motor o de la economía sólo
+  entra si lo pide la tarea del día, declarado en el PR con su medición y en su propio
+  commit. En una pasada de coherencia no: si un texto y el motor se contradicen y arreglarlo
+  obliga a cambiar cuándo o cómo pasa algo, se corrige el texto si alcanza o se anota la
+  pregunta acá abajo, con la medición, y se deja. Arreglar un error (algo que el motor hace
+  distinto de lo que su propio código y sus tests dicen) no es una regla nueva.
 - **El domingo no hay tarea nocturna de revisión:** la revisión semanal y este bloque los
   hace la rutina del domingo. Si la tarea nocturna corre un domingo, sigue con la tarea más
   vieja sin hacer de la tabla; no combina PR ni reescribe el plan.
 - Lo hecho va al changelog; acá sólo bloqueos y preguntas. Nada de arte ni de dependencias
-  nuevas. Una migración de guardado lleva su test.
+  nuevas (actualizar una que ya está también espera a Gabi). Una migración de guardado
+  lleva su test.
 
-| Día | Tarea (id de `RELEASE_V1_PLAN.md` §7 cuando lo tiene) |
+El backlog P0 y P1 sin bloqueo está agotado (ver abajo), así que la tabla toma lo que pide
+el checklist de salida (`RELEASE_V1_PLAN.md` §9) y P0-23, que no necesitan una decisión:
+
+| Día | Tarea (id de `RELEASE_V1_PLAN.md` cuando lo tiene) |
 |---|---|
-| Mar 22 | **Correcciones de la revisión del 20/12**, cada una con su test: (1) "Ganar al menos N partidos" nace "en riesgo" con 0-0 cuando N es 5 o más en una liga de 9 fechas (`objectives.ts`, `t - ganados > quedanDeLaFase / 2`): no puede estar en riesgo antes de jugar; (2) la multa por planilla con seis se cobra la misma fecha en que se vota aunque el texto dice "desde la fecha que viene", resta sin mirar la caja y ni `projectedWeekClose` ni el aviso de caja justa la ven; el aviso de la Convocatoria cuenta confirmados y el motor presentes; (3) `multa_duplicada` y la cena show cobran sin mirar la caja, justo el caso que los "eventos sin plata" querían cerrar; (4) el marcador grande del Calendario sigue mostrando 20–60 en un forfeit; (5) en un guardado viejo a mitad de temporada, El club e Historia cuentan como "se fueron con la temporada en juego" a los que no siguieron en la pretemporada; (6) cuatro reclutas de mitad de temporada no pasan `llegada` y quedan en "Se sumó al club." semana 0 (`events.ts`); (7) si `saveGame` suelta el respaldo y la segunda escritura también falla, no aparece el aviso "Sin respaldo" |
-| Mié 23 | **P1-13, primera parte**: partir el chunk del juego (894 kB) separando lo que no hace falta en la portada (pretemporada, cierre, partido en vivo) con `import()` y, si alcanza, sin tocar el reducer. Meta: chunk inicial bajo 500 kB, capturas iguales antes y después, sin dependencias nuevas. Si no se llega sin partir el reducer, dejar medido cuánto pesa cada parte y parar ahí |
-| Jue 24 | **Medición para D-04 (P0-03)**: `npm run sim` no juega eventos ni acciones. Con el manager mínimo de la carrera larga (ya sin becas), medir una temporada de Partida directa con eventos y anotar en `design/BALANCE.md` cuánto mueven la caja y las victorias. Sólo harness y documento: no se toca el juego |
-| Vie 25 | **P1-13, segunda parte** si quedó abierta. Si no, la Carrera de la T2 en adelante jugada por la interfaz a 1280×720 (mercado de la T2, verano, T3), arreglando lo que se contradiga sin cambiar reglas |
-| Sáb 26 | **Lo que Gabi haya contestado**: si hay respuesta a alguna pregunta de abajo, hacer la que más destrabe, con su test (D-03 no: está en pausa hasta que Gabi la confirme). Si no hay ninguna, la segunda opción del viernes |
+| Mar 29 | **Las preguntas a Gabi, en una sola lista (P0-23)**. Hoy hay unas cuarenta repartidas entre este bloque y "Decisiones que están en la cancha de Gabi", varias repetidas y varias ya resueltas en el código (el sponsor que cruza el verano, la multa con seis, el que se va al rival, el nombre de la comisión en la T1, el quinteto sugerido y las promesas, el cierre del segundo equipo). Comprobar cada una en el código, tachar las resueltas diciendo cómo quedaron, unir las repetidas y dejar una sola lista ordenada por lo que destraba, con las diez primeras arriba. De paso, sacar de esta página los "Bloque autónomo del …" de noviembre y diciembre (ya están en el changelog) y las cifras viejas ("61 tests", "115 tests"). Sólo `ROADMAP.md`, de "Backlog P0" para abajo: el plan, las reglas y la tabla no se tocan. No se contesta ninguna pregunta ni se cambia código |
+| Mié 30 | **El marco fijo, vigilado por el e2e** (lo que quedaba de `check:pantallas`, ver `design/PLAN_MARCO_FIJO.md`): en `e2e/secciones.spec.ts` y en el recorrido de la Partida directa, comprobar a 1366×768 y 1280×720 que ningún panel scrollea por dentro (salvo el relato del partido) y que el botón naranja del pie está entero a la vista en cada pantalla. Sin dependencias nuevas. Lo que falle se arregla si es maquetado; si pide rediseñar una pantalla, se anota |
+| Jue 31 | **El checklist de salida, medido (§9)**. Con `npm run sim:carreralarga` y `npm run sim`, anotar en `design/BALANCE.md` cómo está hoy cada criterio que se puede medir: victorias por temporada dentro de 25–75%, quiebras sin gestión bajo 5%, el plantel que no se desarma ni se vuelve imbatible, y cada objetivo de `BALANCE.md` en banda o fuera. Y el del guardado: un test en `tests/guardado.test.ts` que cargue un save de muestra v24 (armado con el código del commit que publicó la v24, guardado como archivo en `tests/`) y juegue una fecha. Sólo medición, documento y test: no se toca ningún número |
+| Vie 1 | **Los textos en ligas que no juegan el lunes**. El #72 encontró a mano tres textos con "el lunes" escrito y un torneo "el domingo" en la liga de los domingos. Hacerlo sistemático: que `npm run fuzz` juegue también partidas en una liga de otro día y otra franja (la de los jueves, la de los domingos a la mañana) y marque como texto roto cualquier día de la semana o momento del día ("a la noche", "el finde") que no coincida con la fecha del fixture. Arreglar lo que salga si es sólo texto |
+| Sáb 2 | **Lo que Gabi haya contestado**: si hay respuesta a alguna pregunta, hacer la que más destrabe, con su test (D-03 no: sigue en pausa hasta que la confirme). Si no hay ninguna: sumar al e2e lo que el #72 recorrió a mano y hoy no vigila nadie (la Partida directa en Difícil y en Fácil hasta el cierre, y las siete secciones a 1920×1080 y 1280×720) |
 
-El domingo 27 es la revisión semanal (no es tarea nocturna).
-
-**Hecho el lunes 21 en el PR #66** (sin integrar todavía): las tareas del martes, el miércoles
-(P1-13 quedó en 803 kB, no llega a 500 sin partir el motor: medición en
-[`design/BUNDLE.md`](design/BUNDLE.md)), el jueves (`npm run sim:eventos`) y la segunda opción
-del viernes (la Carrera de la T1 a la T3 por la interfaz: dos contradicciones arregladas). La
-tarea nocturna que siga apila sobre la rama del #66; sin respuestas de Gabi, sigue con una pasada
-de coherencia de la Carrera desde la T3 (mercado de la T3, ascenso o descenso, otra liga).
+El domingo 3/1 es la revisión semanal (no es tarea nocturna).
 
 Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
 
-**Backlog P0 de la V1 (comprobado el 20/12): 21 hechas de 27.**
+**Backlog P0 de la V1 (comprobado el 27/12): 21 hechas de 27.** Igual que el 20/12: en la
+semana no entró ninguna de las seis que faltan ni contestó Gabi ninguna de sus decisiones.
+(Comprobado el 27/12: no existe la acción de liberar jugador, P0-04; los tests de migración
+arrancan en v20, no en v2, P0-07; y ningún commit de la semana toca P0-03, P0-11, P0-13 ni
+P0-15. Las 21 hechas no se volvieron a revisar una por una: siguen cubiertas por sus tests,
+que pasan.)
 
 - Hechas: P0-01, P0-02, P0-05, P0-06, P0-08, P0-09, P0-10, P0-12, P0-14, P0-16, P0-17,
-  P0-18, P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-19 y P0-20
-  entraron esta semana; P0-20 sin arte nuevo, con una capa de prueba hecha en código).
+  P0-18, P0-19, P0-20, P0-21, P0-22, P0-23, P0-24, P0-25, P0-26 y P0-27 (P0-20 sin
+  arte nuevo, con una capa de prueba hecha en código).
   P0-09 (el recorrido en el navegador, `npm run e2e`) entró el 20/12 con el visto bueno de
   Gabi a D-02, en la rama `claude/nice-archimedes-pbfs6i`.
 - Sin bloqueo: ninguna.
@@ -95,8 +102,8 @@ Antes de empezar cada tarea, comprobar en el código que no esté ya hecha.
   pedido de Gabi (20/12)**: prefiere la opción A (que el día cuente en la fuerza), pero no
   es para decidir a la ligera. No se implementa hasta que lo confirme.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
-  P1-19 y P1-20 (12 de 20). Sin bloqueo queda sólo P1-13 (miércoles; el #54 proponía
-  bajarlo a P2 por ser un juego de PC que se instala: si Gabi lo baja, se saca del plan).
+  P1-19 y P1-20 (12 de 20). Sin bloqueo no queda ninguna: P1-13 tiene hecha la primera parte
+  (#66) y la segunda espera a Gabi (pregunta abajo; el chunk del juego mide 816 kB el 27/12).
   Bloqueadas: P1-08, P1-09 y P1-17 (preguntas abajo), P1-01 (detrás de P0-11), P1-05 y
   P1-06 (D-07). P1-10 (escenas en `image-set()`) ya no tiene dependencia de código, pero
   necesita las escenas a 2560: si no existen es arte y espera a Gabi.
@@ -157,6 +164,10 @@ commit y nada más:
   sale en cada pretemporada: becando a todos, un tercio de las carreras largas quebraba entre
   la T5 y la T10. ¿La beca dura una temporada y se renegocia en el verano, o es para siempre
   (y conviene que la ficha lo diga)?
+- **Dependencias de desarrollo con avisos de seguridad** (del 27/12): `npm audit` marca 12
+  (3 críticas, 4 altas, 5 moderadas), todas en herramientas de desarrollo: con
+  `npm audit --omit=dev` da 0, así que no viajan al juego. El plan las deja para la Etapa 7.
+  ¿Se actualizan ya (con build, tests y e2e) o se espera al release candidate?
 - **P1-13, segunda parte** (del 21/12): el chunk del juego quedó en 803 kB partiendo las
   pantallas. Bajar de 500 obliga a partir el motor (por ejemplo, cargar los eventos aparte, con
   el reducer esperando un `import()` al pasar de semana). ¿Se hace, se baja P1-13 a P2 (el
@@ -172,7 +183,7 @@ commit y nada más:
   inscripción si es mayor que la caja inicial (#66); el Día de la Madre y la final del
   Mundialito, una vez por año (#68); los de emergencia cubren primero el puesto vacío (#70,
   regla nueva); y el que entra en el descanso juega el cuarto siguiente (#71, mueve un poco
-  el azar del reparto). **Y la del 27/12** (rama `claude/epic-newton-1c9cho`, en su commit):
+  el azar del reparto). **Y la del 27/12** (#72, integrada el 27/12; commit `d6d74c8`):
   el Día de la Madre sólo sale la semana del segundo domingo de mayo, en las ligas que
   juegan el lunes siguiente (salía en abril y "el miércoles"); esa semana, si hay momento,
   es ése. Las otras ligas ya no lo tienen: si se prefiere que salga también en ellas (con
