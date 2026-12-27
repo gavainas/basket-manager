@@ -9,6 +9,7 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **"Lo que pasó en la pretemporada" dice la semana (27/12/2026)**: la planilla numeraba las líneas 1, 2, 3 a mano (y el 1 era lo último que pasó) y además cada una arrancaba con una sigla: "1 · S2: El verano le sentó bien…". Ahora el número a mano es la semana de la pretemporada, con "sem" arriba en chico, y el texto va limpio. Sólo la pantalla (`PreseasonView.tsx`, `pretemporada.css`); el guardado sigue anotando igual. Visto a 1366×768 y 1280×720.
 - **Espacio sin acción no baja la página (27/12/2026)**: en las pantallas donde Espacio hace lo del botón naranja, hay momentos en que la acción está apagada a propósito: la pretemporada con gestiones sin usar (pasar de semana es tirarlas), el Quinteto a medio armar, una incidencia sin resolver, el cierre con la partida terminada. Ahí el juego soltaba la tecla y el navegador la usaba para bajar la pantalla: a 1280×720, después de un clic en la libreta, Espacio la mandaba entera al fondo (visto en el #71). Ahora `useEspacio` se queda con la tecla aunque no haga nada. Nuevo `e2e/teclado.spec.ts` a 1280×720 (falla con el código anterior: bajaba 431 px). Sin cambios de regla.
 
 - **Revisión del 27/12: #66 a #71 integrados (27/12/2026)**: los seis bloques de la tarea nocturna del 21 al 26/12, apilados, entraron a `main` por fast-forward (detalle de cada uno en su PR y en las entradas de abajo; resumen y verificación en el `ROADMAP.md`).

@@ -104,9 +104,8 @@
 .pretemporada .ps-diario { grid-column: 2; grid-row: 1; align-self: start; margin-top: 0.6rem; padding: 1.1rem 0 0; }
 .pretemporada .ps-diario > h3 { padding: 0 1.4rem 0.5rem; }
 .pretemporada .ps-diario-vacio { margin: 0; padding: 0.9rem 1.4rem 1.2rem; border-top: 1px dashed var(--linea-suave); color: var(--text-dim); font-size: 0.92rem; line-height: 1.45; }
-.pretemporada .ps-diario-lista { list-style: none; margin: 0; padding: 0; counter-reset: diario; }
+.pretemporada .ps-diario-lista { list-style: none; margin: 0; padding: 0; }
 .pretemporada .ps-diario-lista li {
-  counter-increment: diario;
   position: relative;
   padding: 0.6rem 1.4rem 0.6rem 3rem;
   border-top: 1px dashed var(--linea-suave);
@@ -114,13 +113,24 @@
   line-height: 1.4;
   color: var(--text);
 }
-.pretemporada .ps-diario-lista li::before {
-  content: counter(diario);
+/* La semana de la pretemporada en que pasó, a mano, con "sem" arriba en chico
+   (antes era un contador 1, 2, 3 con lo último arriba, más un "S2:" en el texto). */
+.pretemporada .ps-diario-sem {
   position: absolute;
-  left: 1.1rem;
-  top: 0.35rem;
-  font: 700 1.5rem var(--font-mano);
+  left: 0.75rem;
+  top: 0.5rem;
+  width: 1.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 700 1.5rem/1 var(--font-mano);
   color: var(--text-dim);
+}
+.pretemporada .ps-diario-sem small {
+  font: 600 0.58rem/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.1rem;
 }
 .pretemporada button.ps-diario-mas {
   all: unset;

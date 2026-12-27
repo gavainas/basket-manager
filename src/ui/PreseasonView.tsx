@@ -632,9 +632,23 @@ function PsDiario({ state }: { state: GameState }) {
         </p>
       ) : (
         <ol className="ps-diario-lista">
-          {visibles.map((l, i) => (
-            <li key={i}>{l}</li>
-          ))}
+          {visibles.map((l, i) => {
+            // El motor anota "S2: …" (la semana de la pretemporada). Se leía
+            // "1  S2: Los años pesan…": un número de orden (el 1 era lo último)
+            // y una sigla. Ahora el número a mano es la semana, y dice que lo es.
+            const m = /^S(\d+): (.*)$/s.exec(l);
+            return (
+              <li key={i}>
+                {m && (
+                  <span className="ps-diario-sem" title={`Semana ${m[1]} de la pretemporada`}>
+                    <small>sem</small>
+                    {m[1]}
+                  </span>
+                )}
+                {m ? m[2] : l}
+              </li>
+            );
+          })}
         </ol>
       )}
       {log.length > 4 && (
