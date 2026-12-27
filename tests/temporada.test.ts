@@ -352,3 +352,14 @@ describe('el Día de la Madre cae en su domingo (dic 2026)', () => {
     expect(cuantas('2026-05-11')).toBeGreaterThan(0);
   });
 });
+
+describe('la final del Mundialito dice qué día se juega (dic 2026)', () => {
+  it('es la víspera de la fecha, no "este finde" para un partido de martes', async () => {
+    const { momentById } = await import('../src/game/moments');
+    const m = momentById('mundialito')!;
+    expect(m.announce('martes')).toMatch(/^Se juega el lunes, la víspera/);
+    expect(m.announce('lunes')).toMatch(/^Se juega el domingo/);
+    expect(m.announce('martes')).not.toMatch(/finde/);
+    expect(m.day('martes')).toBe('lunes');
+  });
+});

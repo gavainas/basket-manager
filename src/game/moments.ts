@@ -134,12 +134,14 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     porGusto: true,
     title: 'Final del Mundialito del barrio',
     day: (gameDay) => daysBefore(gameDay, 1),
-    announce: () =>
-      'Se juega este finde, en la canchita de fútbol de la vuelta. Medio vestuario juega o va a hinchar — y en los otros clubes pasa lo mismo.',
+    // El día lo dice (dic 2026): era "Se juega este finde" y el momento cae la
+    // víspera del partido, que en las ligas de martes a sábado no es finde.
+    announce: (gameDay) =>
+      `Se juega el ${daysBefore(gameDay, 1)}, la víspera de la fecha, en la canchita de fútbol de la vuelta. Medio vestuario juega o va a hinchar — y en los otros clubes pasa lo mismo.`,
     userChance: (p) => (p.social >= 65 ? 0.18 : 0.05),
     excuses: [
       'Juega la final del Mundialito con los del barrio. "Es una final, entendeme", pidió.',
-      'Va a la final del Mundialito a hinchar por los primos. Prometió venir directo… nadie le creyó.',
+      'Va a la final del Mundialito a hinchar por los primos, y después viene el festejo. Prometió que llegaba igual… nadie le creyó.',
       'Quedó de parrillero oficial de la final del barrio. El puesto no se delega.',
     ],
     rivalChance: () => 0.1,
