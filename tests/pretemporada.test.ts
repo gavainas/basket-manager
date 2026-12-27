@@ -441,6 +441,12 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     // Con la ficha cubierta y más, sí está bien.
     cero.club.money = 700;
     expect(computeSeasonEvaluation(cero).dimensions.find((d) => d.key === 'finance')!.grade).toBe('Excelente');
+    // Con la partida terminada (quiebra) no hay "año que viene" (dic 2026).
+    const quebrado: GameState = { ...structuredClone(cero), phase: 'gameOver' };
+    quebrado.club.money = -215;
+    const detalle = computeSeasonEvaluation(quebrado).dimensions.find((d) => d.key === 'finance')!.detail;
+    expect(detalle).not.toMatch(/año que viene/);
+    expect(detalle).toMatch(/^Caja final:/);
   });
 });
 

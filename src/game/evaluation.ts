@@ -114,7 +114,9 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
       score: financeScore,
       grade: grade(financeScore),
       detail:
-        ficha > state.startingMoney
+        // Con la partida terminada no hay "año que viene" (dic 2026: la quiebra
+        // de la Carrera decía "la inscripción del año que viene es de $300").
+        ficha > state.startingMoney && !isGameOver
           ? `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}; la inscripción del año que viene es de ${pesos(ficha)}).`
           : `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}).`,
     },
