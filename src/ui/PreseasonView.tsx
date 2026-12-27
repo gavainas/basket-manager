@@ -658,9 +658,13 @@ function PsDiario({ state }: { state: GameState }) {
             // "1  S2: Los años pesan…": un número de orden (el 1 era lo último)
             // y una sigla. Ahora el número a mano es la semana, y dice que lo es.
             const m = /^S(\d+): (.*)$/s.exec(l);
+            // Como en un cuaderno: la semana va una vez, en el primer renglón de
+            // los suyos (tres seguidos de la semana 1 decían "sem 1" tres veces).
+            const anterior = i > 0 ? /^S(\d+): /.exec(visibles[i - 1])?.[1] : undefined;
+            const mismaSemana = !!m && anterior === m[1];
             return (
               <li key={i}>
-                {m && (
+                {m && !mismaSemana && (
                   <span className="ps-diario-sem" title={`Semana ${m[1]} de la pretemporada`}>
                     <small>sem</small>
                     {m[1]}
