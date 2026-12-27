@@ -172,7 +172,11 @@ commit y nada más:
   inscripción si es mayor que la caja inicial (#66); el Día de la Madre y la final del
   Mundialito, una vez por año (#68); los de emergencia cubren primero el puesto vacío (#70,
   regla nueva); y el que entra en el descanso juega el cuarto siguiente (#71, mueve un poco
-  el azar del reparto).
+  el azar del reparto). **Y la del 27/12** (rama `claude/epic-newton-1c9cho`, en su commit):
+  el Día de la Madre sólo sale la semana del segundo domingo de mayo, en las ligas que
+  juegan el lunes siguiente (salía en abril y "el miércoles"); esa semana, si hay momento,
+  es ése. Las otras ligas ya no lo tienen: si se prefiere que salga también en ellas (con
+  el almuerzo dos o tres días antes del partido), es otra regla.
 - **D-01**: ¿la V1.0 es la versión web o ya el build de Steam? Las Opciones (P0-22) entraron
   porque sirven igual en los dos casos; el audio (D-11) y la pantalla completa nativa
   dependen de esta respuesta.

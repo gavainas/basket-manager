@@ -226,7 +226,8 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   {
     id: 'dia_de_la_madre',
     title: 'Día de la Madre',
-    day: (gameDay) => daysBefore(gameDay, 1),
+    // Siempre es un domingo, y sólo la semana en que cae (ver `esLaSemanaDelDiaDeLaMadre`).
+    day: () => 'domingo',
     announce: () =>
       'Toca el almuerzo con la vieja, y ese no se negocia. Los de más de treinta llegan con la siesta encima, si llegan: pasa en todos los clubes.',
     userChance: (p) => (p.age >= 30 ? 0.17 : 0.04),
@@ -271,6 +272,33 @@ export function partidoDeMañana(s: GameState): boolean {
 }
 
 /**
+ * El Día de la Madre en Uruguay: el segundo domingo de mayo del año, en ISO.
+ */
+export function diaDeLaMadre(year: number): string {
+  // El 1° de mayo cae en el día `d` (0 = domingo); el primer domingo es el 1 + (7 - d) % 7.
+  const d = new Date(Date.UTC(year, 4, 1)).getUTCDay();
+  const primero = 1 + ((7 - d) % 7);
+  return `${year}-05-${String(primero + 7).padStart(2, '0')}`;
+}
+
+/**
+ * ¿La fecha de esta semana es la del día después del Día de la Madre? (dic
+ * 2026). El momento se anuncia como "el almuerzo con la vieja" la víspera del
+ * partido, y salía cualquier semana: en la Partida directa, "Día de la Madre
+ * (domingo)" el 5 de abril, y en una liga de los jueves, "Día de la Madre
+ * (miércoles)". Ahora sólo sale cuando el partido es el lunes siguiente al
+ * segundo domingo de mayo (en las ligas de otro día, ese domingo no es la
+ * víspera de nada y el momento no sale).
+ */
+export function esLaSemanaDelDiaDeLaMadre(s: GameState): boolean {
+  const fecha = s.world ? userFixtureOfWeek(s.world, s.week)?.date : undefined;
+  if (!fecha) return false;
+  const partido = new Date(`${fecha}T12:00:00Z`);
+  const vispera = new Date(partido.getTime() - 86_400_000).toISOString().slice(0, 10);
+  return vispera === diaDeLaMadre(partido.getUTCFullYear());
+}
+
+/**
  * Sortea el momento del mundo de la semana que arranca. Solo fase regular, no
  * repite el de la semana pasada, y lo anuncia en noticias: el chiste es verlo
  * venir y planificar, no enterarse al pasar lista.
@@ -288,8 +316,22 @@ export function rollWeekMoment(s: GameState, rng: Rng): void {
   const yaPasaron = new Set(
     WEEK_MOMENTS.filter((m) => UNA_VEZ_POR_AÑO.has(m.id) && s.news.some((n) => n.tipo === 'barrio' && n.text.startsWith(`${m.title}:`))).map((m) => m.id)
   );
+  // El Día de la Madre sólo en su semana, y esa semana, si hay momento, es ése:
+  // la fecha la pone el almanaque, no el sorteo. Medido en 60 temporadas de la
+  // Partida directa: antes salía 26 veces (24 fuera de su semana); ahora 28,
+  // todas en la fecha 6, y el total de momentos casi no cambia (187 → 184).
+  // El sorteo es el mismo de siempre (la misma tirada, para no mover el azar
+  // del resto de la semana); fuera de su semana, el Día de la Madre que salga
+  // se cambia por el momento que le sigue en la lista.
   const pool = WEEK_MOMENTS.filter((m) => m.id !== previous && !yaPasaron.has(m.id));
-  const def = rng.pick(pool);
+  const sorteado = rng.pick(pool);
+  const madre = esLaSemanaDelDiaDeLaMadre(s) && !yaPasaron.has('dia_de_la_madre');
+  const sinMadre = pool.filter((m) => m.id !== 'dia_de_la_madre');
+  const def = madre
+    ? momentById('dia_de_la_madre')!
+    : sorteado.id === 'dia_de_la_madre'
+      ? sinMadre[pool.indexOf(sorteado) % sinMadre.length]
+      : sorteado;
   const gameDay = userGameDay(s);
   const day = def.day(gameDay);
   const text = def.announce(gameDay, partidoDeMañana(s));
