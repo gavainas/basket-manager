@@ -1149,8 +1149,9 @@ export const EVENTS: EventDef[] = [
     title: 'Torneo relámpago del finde',
     weight: 6,
     canFire: (s) => actives(s).filter((p) => p.status !== 'lesionado').length >= 6,
-    text: () =>
-      'Un club vecino arma un torneo relámpago el domingo: tres partidos en un día. Pagan $90 por participar y da roce, pero es una paliza física.',
+    // En la liga de los domingos, el torneo del domingo caía el mismo día del partido.
+    text: (s) =>
+      `Un club vecino arma un torneo relámpago el ${userGameDay(s) === 'domingo' ? 'sábado' : 'domingo'}: tres partidos en un día. Pagan $90 por participar y da roce, pero es una paliza física.`,
     options: () => [
       { label: 'Anotarse y jugarlo a full', hint: '+$90 y prestigio, pero el plantel queda fundido' },
       { label: 'Ir con los suplentes', hint: 'Menos plata y roce, cuida a las figuras' },
@@ -1448,7 +1449,7 @@ export const EVENTS: EventDef[] = [
         }
         s.club.organization = clamp(s.club.organization + 2);
         logClubEvent(s, 'hito', 'Después de dos finales perdidos en el último minuto, el plantel se quedó a ensayar los cierres.');
-        return `Media hora más, con el reloj del tablero prendido: dos abajo, treinta segundos, una sola posesión. A la décima vez ya salía sin pensar. ${voz.name} se fue último. Las piernas, el lunes, van a pasar factura.`;
+        return `Media hora más, con el reloj del tablero prendido: dos abajo, treinta segundos, una sola posesión. A la décima vez ya salía sin pensar. ${voz.name} se fue último. Las piernas, el ${userGameDay(s)}, van a pasar factura.`;
       }
       if (opt === 1) {
         for (const p of grupo) {
@@ -1745,7 +1746,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const ultimas = s.history.filter((m) => !m.forfeit).slice(-3);
       const marcadores = ultimas.map((m) => `${m.scoreFor}-${m.scoreAgainst}`).join(', ');
-      return `${PERSONAJES.almaceneroLargo}, te frena en la esquina con el diario del barrio doblado bajo el brazo: "Tres al hilo (${marcadores}), ¿eh? Acá se está hablando. El lunes va medio barrio a la cancha. ¿Qué hacemos?"`;
+      return `${PERSONAJES.almaceneroLargo}, te frena en la esquina con el diario del barrio doblado bajo el brazo: "Tres al hilo (${marcadores}), ¿eh? Acá se está hablando. El ${userGameDay(s)} va medio barrio a la cancha. ¿Qué hacemos?"`;
     },
     options: (s) => {
       const n = semanasHastaLaFactura(s);
@@ -1954,7 +1955,8 @@ export const EVENTS: EventDef[] = [
       const asistencia = asistenciaCena(s, vendidas);
       const org = ev.playerId ? s.players.find((p) => p.id === ev.playerId) : undefined;
       const lleno = asistencia >= CENA.salon * 0.75 ? 'El salón, lleno.' : asistencia >= CENA.salon * 0.45 ? 'El salón, a medias pero con ruido.' : 'Mesas vacías al fondo: los de siempre no vinieron.';
-      return `Sábado a la noche en el club: la parrilla humeando, el hijo de Don Aldo afinando y ${asistencia} de las ${vendidas} tarjetas sentadas a $${precio}. ${lleno} ${org ? `${org.name} corre de la cocina al sonido con la camiseta puesta.` : 'Vos, de la cocina al sonido, sin sentarte en toda la noche.'} Hay que cerrar la noche.`;
+      // En la liga de los sábados, la cena va el viernes: el sábado a la noche se juega.
+      return `${userGameDay(s) === 'sábado' ? 'Viernes' : 'Sábado'} a la noche en el club: la parrilla humeando, el hijo de Don Aldo afinando y ${asistencia} de las ${vendidas} tarjetas sentadas a $${precio}. ${lleno} ${org ? `${org.name} corre de la cocina al sonido con la camiseta puesta.` : 'Vos, de la cocina al sonido, sin sentarte en toda la noche.'} Hay que cerrar la noche.`;
     },
     options: () => [
       { label: 'Cerrar con el brindis y las cuentas sobre la mesa', hint: 'La plata a la caja, y el barrio sabe cuánto: ordena el club' },

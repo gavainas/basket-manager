@@ -1291,3 +1291,32 @@ describe('el cambio de día habla de la cancha sólo si es la de ellos (dic 2026
     expect(vistos.visita).toBeGreaterThan(0);
   });
 });
+
+describe('los eventos dicen el día de partido de la liga, no "el lunes" (dic 2026)', () => {
+  it('con la fecha un martes, "el martes"; con la fecha un domingo, el torneo relámpago es el sábado', () => {
+    const base = partidaNueva(4);
+    const conFecha = (fecha: string): GameState => {
+      const t: GameState = structuredClone(base);
+      userFixtureOfWeek(t.world, t.week)!.date = fecha;
+      return t;
+    };
+    const martes = conFecha('2026-04-07');
+    expect(userGameDay(martes)).toBe('martes');
+    // La racha: el almacenero cuenta que el barrio va a la cancha el día de la fecha.
+    const racha = getEvent('racha_barrio');
+    const conHistoria: GameState = {
+      ...martes,
+      history: [1, 2, 3].map((w) => ({ week: w, won: true, scoreFor: 70, scoreAgainst: 60, forfeit: false }) as unknown as MatchResult),
+    };
+    expect(racha.text(conHistoria, { defId: 'racha_barrio' })).toMatch(/El martes va medio barrio/);
+    // Los finales ajustados: "Las piernas, el martes, van a pasar factura".
+    const finales = getEvent('finales_ajustados');
+    const r: GameState = structuredClone(martes);
+    const voz = r.players.find((p) => !p.leftClub)!;
+    expect(finales.resolve(r, { defId: 'finales_ajustados', playerId: voz.id }, 0, new Rng(1))).toMatch(/el martes, van a pasar factura/);
+    // El torneo relámpago no cae el mismo domingo del partido.
+    const torneo = getEvent('torneo_relampago');
+    expect(torneo.text(conFecha('2026-04-12'), { defId: 'torneo_relampago' })).toMatch(/torneo relámpago el sábado/);
+    expect(torneo.text(martes, { defId: 'torneo_relampago' })).toMatch(/torneo relámpago el domingo/);
+  });
+});
