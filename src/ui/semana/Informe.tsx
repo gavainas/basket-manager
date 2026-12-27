@@ -207,11 +207,17 @@ export function MatchResultPanel({ state, dispatch }: Props) {
           </div>
           {m.quarters.length > 0 && (
             <div className="inf-cuartos" title="Parciales por cuarto (nosotros-ellos)">
-              {m.quarters.map((q, i) => (
-                <span key={i}>
-                  <b>{i < 4 ? `Q${i + 1}` : 'PR'}</b> {q.for}-{q.against}
-                </span>
-              ))}
+              {m.quarters.map((q, i) => {
+                // Con dos suplementarios se leía "PR 8-8 · PR 8-12": ahora PR1 y PR2,
+                // y el nombre entero (el del partido en vivo) en el title.
+                const varios = m.quarters.length > 5;
+                const sup = i - 3;
+                return (
+                  <span key={i} title={i < 4 ? undefined : sup === 1 ? 'Suplementario' : `${sup}° suplementario`}>
+                    <b>{i < 4 ? `Q${i + 1}` : varios ? `PR${sup}` : 'PR'}</b> {q.for}-{q.against}
+                  </span>
+                );
+              })}
             </div>
           )}
           <p className="v1-frase inf-resumen">
