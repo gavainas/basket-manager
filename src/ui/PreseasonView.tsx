@@ -74,7 +74,23 @@ function estimateLabel(value: number, knowledge: KnowledgeLevel): string {
   }
 }
 
-function feeAttitudeLabel(mp: MarketPlayer): string {
+/**
+ * Lo que pide es la cuota misma (beca o media cuota) y no coincide con lo que
+ * "pagaría": ahí la cuota de su ficha no cuenta. Si se le da, paga lo que pidió;
+ * si viene igual sin dárselo, paga la entera (PS_NEGOTIATE 'reject').
+ */
+function pideLaCuota(mp: MarketPlayer): boolean {
+  return (mp.demand === 'beca' || mp.demand === 'beca_parcial') && !(mp.demand === 'beca' && mp.feeAttitude === 'beca');
+}
+
+/**
+ * La cuota que pagaría. Con `demandaSabida` y un pedido de cuota, dice qué
+ * paga si viene sin lo que pide: antes la libreta decía "Pagaría cuota
+ * completa ($30/sem)" y dos renglones abajo "Lo que pide a cambio: pagar media
+ * cuota" (dic 2026).
+ */
+function feeAttitudeLabel(mp: MarketPlayer, demandaSabida = false): string {
+  if (demandaSabida && pideLaCuota(mp)) return `Si viene sin lo que pide, paga la cuota entera ($${BALANCE.economy.feeWeekly}/sem)`;
   switch (mp.feeAttitude) {
     case 'completa':
       return `Pagaría cuota completa ($${BALANCE.economy.feeWeekly}/sem)`;
@@ -1016,7 +1032,9 @@ function MarketSection({ state, dispatch }: Props) {
       partes.push({ txt: know.label, cls: know.cls });
       partes.push({ txt: mp.signingCost > 0 ? `pase $${mp.signingCost}` : 'pase libre' });
     }
-    if (feeKnown) partes.push({ txt: feeAttitudeLabel(mp).replace(/^./, (c) => (partes.length ? c.toLowerCase() : c)) });
+    // Si lo que exige es la cuota, lo dice "exige …" más abajo: la cuota que
+    // pagaría sin eso sólo confundía ("pagaría cuota completa · exige media cuota").
+    if (feeKnown && !(mp.contacted && pideLaCuota(mp))) partes.push({ txt: feeAttitudeLabel(mp).replace(/^./, (c) => (partes.length ? c.toLowerCase() : c)) });
     if (mp.contacted) {
       partes.push(
         mp.demand
@@ -1285,7 +1303,7 @@ function MarketProfile({
             </div>
             <div className="data-row">
               <span className="data-label">Cuota</span>
-              <span className="data-value">{feeKnown ? feeAttitudeLabel(mp) : '?'}</span>
+              <span className="data-value">{feeKnown ? feeAttitudeLabel(mp, mp.contacted) : '?'}</span>
             </div>
             <div className="data-row">
               <span className="data-label">Exigencias</span>
@@ -1406,7 +1424,7 @@ function NegotiationModal({ state, dispatch }: Props) {
             <br />
             {contacto ? mp.porQue : mp.knowledgeSource}
             <br />
-            {feeAttitudeLabel(mp)}.{' '}
+            {feeAttitudeLabel(mp, true)}.{' '}
             {/* Al contacto de la libreta ya se le dijo arriba "No hay pase ni
                 contrato": repetir "Un favor no tiene pase" sobraba (dic 2026). */}
             {contacto
