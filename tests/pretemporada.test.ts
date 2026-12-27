@@ -372,7 +372,13 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
       .filter((r) => r.teamId !== 'club')
       .sort((a, b) => b.wins - a.wins || b.pointsFor - b.pointsAgainst - (a.pointsFor - a.pointsAgainst));
     const medio = rivalesOrdenados[4];
-    const mitad = fin.standings.map((r) => (r.teamId === 'club' ? { ...medio, teamId: 'club' } : r));
+    // Y con victorias que dejen al menos dos arriba y dos abajo: copiar la fila
+    // del 5° no alcanza si hay seis empatados en victorias (la minitabla con los
+    // resultados de verdad puede dejar al club último y hacerlo descender).
+    const ws = rivalesOrdenados.map((r) => r.wins);
+    const enElMedio = (w: number) => ws.filter((x) => x > w).length >= 2 && ws.filter((x) => x < w).length >= 2;
+    const w = Array.from({ length: ws[0] + 1 }, (_, i) => i).find(enElMedio) ?? (ws[1] + ws[ws.length - 2]) / 2;
+    const mitad = fin.standings.map((r) => (r.teamId === 'club' ? { ...medio, teamId: 'club', wins: w, losses: medio.wins + medio.losses - w } : r));
     const quieto = paso({ ...fin, standings: mitad, playoffs: null, seed: 1 }, { type: 'NEW_SEASON' });
     expect(quieto.preseason!.movido).toBeUndefined();
     expect(inscriptionOffer(quieto).find((o) => o.isCurrent)!.note).toMatch(/de siempre/);
@@ -435,6 +441,12 @@ describe('la memoria entre temporadas: el título y la bronca cruzan el verano',
     // Con la ficha cubierta y más, sí está bien.
     cero.club.money = 700;
     expect(computeSeasonEvaluation(cero).dimensions.find((d) => d.key === 'finance')!.grade).toBe('Excelente');
+    // Con la partida terminada (quiebra) no hay "año que viene" (dic 2026).
+    const quebrado: GameState = { ...structuredClone(cero), phase: 'gameOver' };
+    quebrado.club.money = -215;
+    const detalle = computeSeasonEvaluation(quebrado).dimensions.find((d) => d.key === 'finance')!.detail;
+    expect(detalle).not.toMatch(/año que viene/);
+    expect(detalle).toMatch(/^Caja final:/);
   });
 });
 

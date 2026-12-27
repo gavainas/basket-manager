@@ -108,8 +108,12 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const cands = confirmed(s).filter((p) => p.feeStatus === 'pagada' && p.visibleRating >= 62);
       return cands.length ? [rng.pick(cands).id] : null;
     },
+    // En la primera pretemporada de la Carrera el club tiene días y nadie pagó
+    // una cuota todavía: "Acá pago cuota como cualquiera" no tenía de dónde salir.
     text: (s, ids) =>
-      `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Dame la beca o lo pienso".`,
+      s.mode === 'carrera' && s.seasonNumber === 1
+        ? `${playerById(s, ids[0]).name} recién se sumó y ya te frena antes del picado: "Vine por vos, pero en otros clubes me quieren y no pagaría un peso. Dame la beca o lo pienso".`
+        : `${playerById(s, ids[0]).name} te frena antes del picado: "En otros clubes me quieren y no pagaría un peso. Acá pago cuota como cualquiera. Dame la beca o lo pienso".`,
     options: () => [
       { label: 'Becarlo', hint: 'Se asegura su continuidad, pero la cuota no entra y alguno va a protestar' },
       { label: 'Negarse', hint: 'Puede empezar a dudar de seguir' },

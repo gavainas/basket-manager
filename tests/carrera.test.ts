@@ -614,3 +614,18 @@ describe('en la primera temporada de la Carrera no hay comisión (dic 2026)', ()
     expect(computeSeasonEvaluation(club).dimensions.map((d) => d.label)).toContain('Objetivos de la comisión');
   });
 });
+
+describe('la beca que pide la figura en la primera pretemporada (dic 2026)', () => {
+  it('en la T1 de la Carrera no dice "Acá pago cuota como cualquiera": el club tiene días', async () => {
+    const { PRESEASON_EVENTS } = await import('../src/game/preseasonEvents');
+    const ev = PRESEASON_EVENTS.find((e) => e.id === 'ps_beca_exigida')!;
+    const carrera = createCareerNewGame(7, 'medio', { clubName: 'Club Prueba', colors: ['#111111', '#eeeeee'] });
+    const p = createPreseasonNewGame(7).players[0];
+    const enCarrera: GameState = { ...structuredClone(carrera), players: [p] };
+    expect(ev.text(enCarrera, [p.id])).not.toMatch(/Acá pago cuota/);
+    expect(ev.text(enCarrera, [p.id])).toMatch(/recién se sumó/);
+    const enMarcha: GameState = { ...structuredClone(createPreseasonNewGame(7)) };
+    const q = enMarcha.players[0];
+    expect(ev.text(enMarcha, [q.id])).toMatch(/Acá pago cuota como cualquiera/);
+  });
+});

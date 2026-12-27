@@ -9,7 +9,7 @@ import { loreOf, venueNameFor } from '../data/clubLore';
 import { DELEGATE_NAMES, FIRST_NAMES, INTERIOR_CITIES, LAST_NAMES, NEIGHBORHOODS } from '../data/names';
 import { RECRUIT_NAMES } from '../data/recruits';
 import { MARKET_SEED_NAMES } from '../data/market';
-import { momentById } from './moments';
+import { momentById, tituloEnFrase } from './moments';
 import { Rng, seedFromString } from './rng';
 import type {
   AvailabilityProfile,
@@ -1272,7 +1272,7 @@ export function rollRivalMatchday(state: GameState, rivalLegacyId: string, rng: 
     // Si se lo llevó el momento de la semana, el motivo es ése y no el de siempre.
     const reason =
       moment && momentOutIds.has(star.id)
-        ? `${moment.title.charAt(0).toLowerCase()}${moment.title.slice(1)}: también le tocó a él`
+        ? `${tituloEnFrase(moment)}: también le tocó a él`
         : absenceReason(star, division, time);
     notes.unshift(`No vino su figura, ${worldPlayerName(star)} (${reason}).`);
   }

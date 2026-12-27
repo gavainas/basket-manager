@@ -310,3 +310,65 @@ describe('el momento de la semana dice la franja del partido (dic 2026)', () => 
     expect(momentById('seleccion')!.announce('domingo', true)).toMatch(/domingo a la mañana/);
   });
 });
+
+describe('el Día de la Madre cae en su domingo (dic 2026)', () => {
+  it('es el segundo domingo de mayo', async () => {
+    const { diaDeLaMadre } = await import('../src/game/moments');
+    expect(diaDeLaMadre(2026)).toBe('2026-05-10');
+    expect(diaDeLaMadre(2027)).toBe('2027-05-09');
+    expect(diaDeLaMadre(2028)).toBe('2028-05-14');
+    expect(diaDeLaMadre(2033)).toBe('2033-05-08'); // el 1° de mayo cae domingo
+  });
+
+  it('sólo sale la semana en que el partido es el día después, y siempre en domingo', async () => {
+    // Salía cualquier semana: "Día de la Madre (domingo)" el 5 de abril en la
+    // Partida directa, y "(miércoles)" en una liga de los jueves.
+    const { esLaSemanaDelDiaDeLaMadre, rollWeekMoment } = await import('../src/game/moments');
+    const { userFixtureOfWeek } = await import('../src/game/world');
+    const base = partidaNueva(5);
+    const conFecha = (fecha: string) => {
+      const t: GameState = structuredClone(base);
+      userFixtureOfWeek(t.world!, t.week)!.date = fecha;
+      return t;
+    };
+    const cuantas = (fecha: string) => {
+      let n = 0;
+      for (let seed = 1; seed <= 400; seed++) {
+        const t = conFecha(fecha);
+        t.weekMoment = null;
+        rollWeekMoment(t, new Rng(seed));
+        if (t.weekMoment?.id === 'dia_de_la_madre') {
+          n += 1;
+          expect(t.weekMoment.day).toBe('domingo');
+        }
+      }
+      return n;
+    };
+    expect(esLaSemanaDelDiaDeLaMadre(conFecha('2026-05-11'))).toBe(true);
+    expect(esLaSemanaDelDiaDeLaMadre(conFecha('2026-05-12'))).toBe(false); // liga de los martes
+    expect(cuantas('2026-04-06')).toBe(0);
+    expect(cuantas('2026-05-04')).toBe(0);
+    expect(cuantas('2026-05-12')).toBe(0);
+    expect(cuantas('2026-05-11')).toBeGreaterThan(0);
+  });
+});
+
+describe('la final del Mundialito dice qué día se juega (dic 2026)', () => {
+  it('es la víspera de la fecha, no "este finde" para un partido de martes', async () => {
+    const { momentById } = await import('../src/game/moments');
+    const m = momentById('mundialito')!;
+    expect(m.announce('martes')).toMatch(/^Se juega el lunes, la víspera/);
+    expect(m.announce('lunes')).toMatch(/^Se juega el domingo/);
+    expect(m.announce('martes')).not.toMatch(/finde/);
+    expect(m.day('martes')).toBe('lunes');
+  });
+});
+
+describe('el momento dentro de una frase respeta los nombres (dic 2026)', () => {
+  it('"juega la Selección" y "Día de la Madre", no "juega la selección" ni "día de la madre"', async () => {
+    const { momentById, tituloEnFrase } = await import('../src/game/moments');
+    expect(tituloEnFrase(momentById('seleccion')!)).toBe('juega la Selección');
+    expect(tituloEnFrase(momentById('dia_de_la_madre')!)).toBe('Día de la Madre');
+    expect(tituloEnFrase(momentById('mundialito')!)).toBe('final del Mundialito del barrio');
+  });
+});

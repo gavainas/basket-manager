@@ -74,7 +74,23 @@ function estimateLabel(value: number, knowledge: KnowledgeLevel): string {
   }
 }
 
-function feeAttitudeLabel(mp: MarketPlayer): string {
+/**
+ * Lo que pide es la cuota misma (beca o media cuota) y no coincide con lo que
+ * "pagaría": ahí la cuota de su ficha no cuenta. Si se le da, paga lo que pidió;
+ * si viene igual sin dárselo, paga la entera (PS_NEGOTIATE 'reject').
+ */
+function pideLaCuota(mp: MarketPlayer): boolean {
+  return (mp.demand === 'beca' || mp.demand === 'beca_parcial') && !(mp.demand === 'beca' && mp.feeAttitude === 'beca');
+}
+
+/**
+ * La cuota que pagaría. Con `demandaSabida` y un pedido de cuota, dice qué
+ * paga si viene sin lo que pide: antes la libreta decía "Pagaría cuota
+ * completa ($30/sem)" y dos renglones abajo "Lo que pide a cambio: pagar media
+ * cuota" (dic 2026).
+ */
+function feeAttitudeLabel(mp: MarketPlayer, demandaSabida = false): string {
+  if (demandaSabida && pideLaCuota(mp)) return `Si viene sin lo que pide, paga la cuota entera ($${BALANCE.economy.feeWeekly}/sem)`;
   switch (mp.feeAttitude) {
     case 'completa':
       return `Pagaría cuota completa ($${BALANCE.economy.feeWeekly}/sem)`;
@@ -231,7 +247,12 @@ export function closingRisks(state: GameState): ClosingRisk[] {
       efectiva?.trusts
         ? {
             short: `La inscripción ($${fee}${conRecargo}) va fiada`,
-            long: `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
+            // En la T1 de la Carrera el club es nuevo: no "te conocen"; fía el
+            // delegado que te conoce de jugador, como dice la ficha de la liga.
+            long:
+              carrera && efectiva.isCurrent
+                ? `La caja no cubre la inscripción ($${fee}${conRecargo}): en la ${efectiva.leagueName} el delegado te conoce de jugador y te la va a fiar a cuenta de tu cara, pero arrancás la temporada con deuda y cuotas semanales.`
+                : `La caja no cubre la inscripción ($${fee}${conRecargo}): en ${chosenOpt ? 'tu liga' : `la ${efectiva.leagueName}`} te conocen y te la van a fiar, pero arrancás la temporada con deuda y cuotas semanales.`,
           }
         : {
             short: `La caja no cubre la inscripción ($${fee})`,
@@ -632,9 +653,27 @@ function PsDiario({ state }: { state: GameState }) {
         </p>
       ) : (
         <ol className="ps-diario-lista">
-          {visibles.map((l, i) => (
-            <li key={i}>{l}</li>
-          ))}
+          {visibles.map((l, i) => {
+            // El motor anota "S2: …" (la semana de la pretemporada). Se leía
+            // "1  S2: Los años pesan…": un número de orden (el 1 era lo último)
+            // y una sigla. Ahora el número a mano es la semana, y dice que lo es.
+            const m = /^S(\d+): (.*)$/s.exec(l);
+            // Como en un cuaderno: la semana va una vez, en el primer renglón de
+            // los suyos (tres seguidos de la semana 1 decían "sem 1" tres veces).
+            const anterior = i > 0 ? /^S(\d+): /.exec(visibles[i - 1])?.[1] : undefined;
+            const mismaSemana = !!m && anterior === m[1];
+            return (
+              <li key={i}>
+                {m && !mismaSemana && (
+                  <span className="ps-diario-sem" title={`Semana ${m[1]} de la pretemporada`}>
+                    <small>sem</small>
+                    {m[1]}
+                  </span>
+                )}
+                {m ? m[2] : l}
+              </li>
+            );
+          })}
         </ol>
       )}
       {log.length > 4 && (
@@ -1002,7 +1041,9 @@ function MarketSection({ state, dispatch }: Props) {
       partes.push({ txt: know.label, cls: know.cls });
       partes.push({ txt: mp.signingCost > 0 ? `pase $${mp.signingCost}` : 'pase libre' });
     }
-    if (feeKnown) partes.push({ txt: feeAttitudeLabel(mp).replace(/^./, (c) => (partes.length ? c.toLowerCase() : c)) });
+    // Si lo que exige es la cuota, lo dice "exige …" más abajo: la cuota que
+    // pagaría sin eso sólo confundía ("pagaría cuota completa · exige media cuota").
+    if (feeKnown && !(mp.contacted && pideLaCuota(mp))) partes.push({ txt: feeAttitudeLabel(mp).replace(/^./, (c) => (partes.length ? c.toLowerCase() : c)) });
     if (mp.contacted) {
       partes.push(
         mp.demand
@@ -1271,7 +1312,7 @@ function MarketProfile({
             </div>
             <div className="data-row">
               <span className="data-label">Cuota</span>
-              <span className="data-value">{feeKnown ? feeAttitudeLabel(mp) : '?'}</span>
+              <span className="data-value">{feeKnown ? feeAttitudeLabel(mp, mp.contacted) : '?'}</span>
             </div>
             <div className="data-row">
               <span className="data-label">Exigencias</span>
@@ -1392,7 +1433,7 @@ function NegotiationModal({ state, dispatch }: Props) {
             <br />
             {contacto ? mp.porQue : mp.knowledgeSource}
             <br />
-            {feeAttitudeLabel(mp)}.{' '}
+            {feeAttitudeLabel(mp, true)}.{' '}
             {/* Al contacto de la libreta ya se le dijo arriba "No hay pase ni
                 contrato": repetir "Un favor no tiene pase" sobraba (dic 2026). */}
             {contacto

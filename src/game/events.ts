@@ -12,7 +12,7 @@ import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
-import { momentById } from './moments';
+import { momentById, userGameDay } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
@@ -1149,8 +1149,9 @@ export const EVENTS: EventDef[] = [
     title: 'Torneo relámpago del finde',
     weight: 6,
     canFire: (s) => actives(s).filter((p) => p.status !== 'lesionado').length >= 6,
-    text: () =>
-      'Un club vecino arma un torneo relámpago el domingo: tres partidos en un día. Pagan $90 por participar y da roce, pero es una paliza física.',
+    // En la liga de los domingos, el torneo del domingo caía el mismo día del partido.
+    text: (s) =>
+      `Un club vecino arma un torneo relámpago el ${userGameDay(s) === 'domingo' ? 'sábado' : 'domingo'}: tres partidos en un día. Pagan $90 por participar y da roce, pero es una paliza física.`,
     options: () => [
       { label: 'Anotarse y jugarlo a full', hint: '+$90 y prestigio, pero el plantel queda fundido' },
       { label: 'Ir con los suplentes', hint: 'Menos plata y roce, cuida a las figuras' },
@@ -1448,7 +1449,7 @@ export const EVENTS: EventDef[] = [
         }
         s.club.organization = clamp(s.club.organization + 2);
         logClubEvent(s, 'hito', 'Después de dos finales perdidos en el último minuto, el plantel se quedó a ensayar los cierres.');
-        return `Media hora más, con el reloj del tablero prendido: dos abajo, treinta segundos, una sola posesión. A la décima vez ya salía sin pensar. ${voz.name} se fue último. Las piernas, el lunes, van a pasar factura.`;
+        return `Media hora más, con el reloj del tablero prendido: dos abajo, treinta segundos, una sola posesión. A la décima vez ya salía sin pensar. ${voz.name} se fue último. Las piernas, el ${userGameDay(s)}, van a pasar factura.`;
       }
       if (opt === 1) {
         for (const p of grupo) {
@@ -1745,7 +1746,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const ultimas = s.history.filter((m) => !m.forfeit).slice(-3);
       const marcadores = ultimas.map((m) => `${m.scoreFor}-${m.scoreAgainst}`).join(', ');
-      return `${PERSONAJES.almaceneroLargo}, te frena en la esquina con el diario del barrio doblado bajo el brazo: "Tres al hilo (${marcadores}), ¿eh? Acá se está hablando. El lunes va medio barrio a la cancha. ¿Qué hacemos?"`;
+      return `${PERSONAJES.almaceneroLargo}, te frena en la esquina con el diario del barrio doblado bajo el brazo: "Tres al hilo (${marcadores}), ¿eh? Acá se está hablando. El ${userGameDay(s)} va medio barrio a la cancha. ¿Qué hacemos?"`;
     },
     options: (s) => {
       const n = semanasHastaLaFactura(s);
@@ -1954,7 +1955,8 @@ export const EVENTS: EventDef[] = [
       const asistencia = asistenciaCena(s, vendidas);
       const org = ev.playerId ? s.players.find((p) => p.id === ev.playerId) : undefined;
       const lleno = asistencia >= CENA.salon * 0.75 ? 'El salón, lleno.' : asistencia >= CENA.salon * 0.45 ? 'El salón, a medias pero con ruido.' : 'Mesas vacías al fondo: los de siempre no vinieron.';
-      return `Sábado a la noche en el club: la parrilla humeando, el hijo de Don Aldo afinando y ${asistencia} de las ${vendidas} tarjetas sentadas a $${precio}. ${lleno} ${org ? `${org.name} corre de la cocina al sonido con la camiseta puesta.` : 'Vos, de la cocina al sonido, sin sentarte en toda la noche.'} Hay que cerrar la noche.`;
+      // En la liga de los sábados, la cena va el viernes: el sábado a la noche se juega.
+      return `${userGameDay(s) === 'sábado' ? 'Viernes' : 'Sábado'} a la noche en el club: la parrilla humeando, el hijo de Don Aldo afinando y ${asistencia} de las ${vendidas} tarjetas sentadas a $${precio}. ${lleno} ${org ? `${org.name} corre de la cocina al sonido con la camiseta puesta.` : 'Vos, de la cocina al sonido, sin sentarte en toda la noche.'} Hay que cerrar la noche.`;
     },
     options: () => [
       { label: 'Cerrar con el brindis y las cuentas sobre la mesa', hint: 'La plata a la caja, y el barrio sabe cuánto: ordena el club' },
@@ -2382,7 +2384,12 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
       const alt = r.division.altDays[0];
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${r.division.gameDay} nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      // De visitantes, quedarse sin su gimnasio no cambia nada: el partido es en
+      // el nuestro (dic 2026). Ahí el motivo es el de ellos, no el de la cancha.
+      const motivo = somosLocales(s.world, s.week)
+        ? 'se nos complica: medio plantel nuestro sale tarde del laburo'
+        : `nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2428,7 +2435,8 @@ export const EVENTS: EventDef[] = [
         text: `${mayus(r.team.delegate)} (${r.rival.name}) anduvo diciendo en el grupo de delegados que ${s.club.name} "no ayuda a nadie". Dos delegados le dieron la razón.`,
         tone: 'neutral',
       });
-      return `"La fecha es la fecha", le dijiste, y ${r.team.delegate} cortó con un "bueno, está bien" de esos que no están bien. Jugaron el ${r.division.gameDay} con lo que tenían.`;
+      // Se decide antes del partido: no "Jugaron el lunes con lo que tenían".
+      return `"La fecha es la fecha", le dijiste, y ${r.team.delegate} cortó con un "bueno, está bien" de esos que no están bien. Se juega el ${userGameDay(s)}, como estaba, y que ellos se arreglen con lo que tengan.`;
     },
   },
   {
@@ -2953,7 +2961,9 @@ export const EVENTS: EventDef[] = [
     },
     text: (s) => {
       const r = rivalDeLaSemana(s)!;
-      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${r.division.gameDay} hay acto escolar en el gimnasio y la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
+      // El día de la fecha (si la movieron, el nuevo), y por qué el acto pisa un
+      // partido de la noche: el escenario queda armado (dic 2026).
+      return `${PERSONAJES.cancheroLargo}, avisa con tres días de margen: el ${userGameDay(s)} hay acto escolar en el gimnasio, y el escenario y las sillas quedan armados hasta el otro día: la cancha no está. La liga ofrece jugar en la cancha de ${r.team.name}${r.lore?.cancha ? `, ${canchaEnFrase(r.lore.cancha)}` : ''} (${r.lore?.barrio ?? 'su barrio'}), con su tribuna, o que consigas otra.`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;

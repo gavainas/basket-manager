@@ -37,13 +37,16 @@ function temporadaConPromesa(seed: number, patron: number): { avisoRompe: boolea
     const avisoRompe = !!lineupPromiseWarnings(s).find((x) => x.playerId === id)?.breaksToday;
     const yaRota = !!s.promises.find((x) => x.playerId === id)!.broken;
     s = paso(s, { type: 'START_MATCH' });
+    // Si un titular se baja sobre la hora, el que entra puede ser él: arrancó,
+    // y el aviso de la pizarra ya no corre (semilla 26).
+    const arrancoDeVerdad = s.starters.includes(id);
     if (s.phase === 'match') {
       s = jugarPartidoEntero(s);
       s = paso(s, { type: 'FINISH_MATCH' });
     }
     s = paso(s, { type: 'NEXT_WEEK' });
     if (yaRota) break;
-    fechas.push({ avisoRompe, seRompio: !!s.promises.find((x) => x.playerId === id)!.broken, arranco: arranca });
+    fechas.push({ avisoRompe: avisoRompe && !arrancoDeVerdad, seRompio: !!s.promises.find((x) => x.playerId === id)!.broken, arranco: arrancoDeVerdad });
   }
   return fechas;
 }
@@ -68,5 +71,28 @@ describe('la promesa de titularidad se rompe cuando el Quinteto lo avisa (dic 20
     }
     expect(rotas).toBeGreaterThan(12);
     expect(avisos).toBe(rotas);
+  });
+});
+
+describe('el aviso del Quinteto sabe que primero viene la charla (dic 2026)', () => {
+  it('con "una sí y una no" y sin reclamo previo, hoy no se rompe: se viene la charla', () => {
+    // El Quinteto decía "Si hoy tampoco arranca, la promesa se rompe" y el
+    // motor, como no había hablado todavía, lo hacía reclamar y no la rompía.
+    const base = partidaNueva(3);
+    const p = base.players.find((x) => !x.leftClub && x.status === 'disponible')!;
+    const armar = (warned: boolean): GameState => {
+      const s: GameState = structuredClone(base);
+      const q = s.players.find((x) => x.id === p.id)!;
+      q.promiseLog = [false, true, false, true].map((started, i) => ({ season: s.seasonNumber, week: i + 1, started, inSquad: true }));
+      s.promises = [{ playerId: q.id, playerName: q.name, type: 'titularidad', label: 'Titular', season: s.seasonNumber, ...(warned ? { warned: true } : {}) }];
+      s.starters = s.starters.filter((x) => x !== q.id).slice(0, 5);
+      s.callUp = [];
+      return s;
+    };
+    const sinCharla = lineupPromiseWarnings(armar(false)).find((x) => x.playerId === p.id)!;
+    expect(sinCharla.breaksToday).toBe(false);
+    expect(sinCharla.text).toMatch(/se viene la charla/);
+    const yaHablo = lineupPromiseWarnings(armar(true)).find((x) => x.playerId === p.id)!;
+    expect(yaHablo.breaksToday).toBe(true);
   });
 });
