@@ -133,21 +133,28 @@ function isBroken(s: GameState, pr: ClubPromise, p: Player): boolean {
  * La charla previa: antes de que la promesa se rompa, el jugador te encara.
  * Devuelve true si esta semana hubo reclamo (para no romper y reclamar junto).
  */
-function maybeComplain(s: GameState, pr: ClubPromise, p: Player): boolean {
-  if (pr.warned) return false;
-  const log = seasonLog(s, p);
-  let text: string | null = null;
+/**
+ * Lo que diría en la charla con este registro, o null si no hay charla. Sin
+ * efectos: lo usan la charla de verdad y el aviso del Quinteto, que tiene que
+ * saber que esa fecha la promesa no se rompe porque primero viene a hablar.
+ */
+function textoDeLaCharla(pr: ClubPromise, p: Player, log: { started: boolean; inSquad: boolean }[]): string | null {
   if (pr.type === 'titularidad') {
     const tail = benchTail(log);
     const last4Benches = log.slice(-4).filter((e) => !e.started).length;
     if (tail === benchTolerance(p) - 1 && tail >= 1) {
-      text = `"${tail === 1 ? 'Otra vez al banco' : `Van ${tail} seguidos que no arranco`}, ¿me estás bajando? Lo hablamos y quedamos en otra cosa".`;
-    } else if (tail >= 1 && last4Benches === 2 && log.length >= 3) {
-      text = '"Una sí y una no no es ser titular, eh. Yo firmé otra cosa".';
+      return `"${tail === 1 ? 'Otra vez al banco' : `Van ${tail} seguidos que no arranco`}, ¿me estás bajando? Lo hablamos y quedamos en otra cosa".`;
     }
+    if (tail >= 1 && last4Benches === 2 && log.length >= 3) return '"Una sí y una no no es ser titular, eh. Yo firmé otra cosa".';
   } else if (pr.type === 'minutos' && outTail(log) === 1) {
-    text = '"Quedé afuera de la lista y yo tengo lugar prometido. Avisame si cambió algo".';
+    return '"Quedé afuera de la lista y yo tengo lugar prometido. Avisame si cambió algo".';
   }
+  return null;
+}
+
+function maybeComplain(s: GameState, pr: ClubPromise, p: Player): boolean {
+  if (pr.warned) return false;
+  const text = textoDeLaCharla(pr, p, seasonLog(s, p));
   if (!text) return false;
   pr.warned = true;
   p.motivation = clamp(p.motivation - 4);
@@ -236,16 +243,23 @@ export function lineupPromiseWarnings(s: GameState): { playerId: string; text: s
       const tolerance = benchTolerance(p);
       const wouldLast5 = [...log.slice(-4).map((e) => e.started), false];
       const dilution = wouldLast5.length >= 5 && wouldLast5.filter(Boolean).length <= 2;
-      const breaksToday = wouldTail >= tolerance || dilution;
+      // Si todavía no vino a hablar y hoy le tocaría, esa fecha no se rompe:
+      // primero la charla (checkPromises). El aviso decía "se rompe" y no se
+      // rompía (dic 2026, con "una sí y una no").
+      const charla = !pr.warned && textoDeLaCharla(pr, p, [...log, { started: false, inSquad: s.rotation.includes(p.id) }]) !== null;
+      const breaksToday = (wouldTail >= tolerance || dilution) && !charla;
       const text = breaksToday
         ? `Le prometiste titularidad a ${p.name} y no está en el quinteto. Si hoy tampoco arranca, la promesa se rompe.`
         : wouldTail === tolerance - 1
           ? `${p.name} no arranca hoy: ${wouldTail === 1 ? 'sería la primera' : `van a ser ${wouldTail} seguidas`} y se viene la charla. Tiene promesa de titularidad.`
-          : `Le prometiste titularidad a ${p.name} y hoy no arranca. Una se banca; que no se haga costumbre.`;
+          : charla
+            ? `${p.name} no arranca hoy y se viene la charla: tiene promesa de titularidad. Si después sigue en el banco, ya no viene a hablar.`
+            : `Le prometiste titularidad a ${p.name} y hoy no arranca. Una se banca; que no se haga costumbre.`;
       out.push({ playerId: p.id, text, breaksToday });
     } else if (pr.type === 'minutos' && !s.starters.includes(p.id) && !s.rotation.includes(p.id)) {
       const wouldOuts = log.slice(-4).filter((e) => !e.inSquad).length + 1;
-      const breaksToday = log.length >= 1 && wouldOuts >= 2;
+      const charla = !pr.warned && textoDeLaCharla(pr, p, [...log, { started: false, inSquad: false }]) !== null;
+      const breaksToday = log.length >= 1 && wouldOuts >= 2 && !charla;
       out.push({
         playerId: p.id,
         text: breaksToday
