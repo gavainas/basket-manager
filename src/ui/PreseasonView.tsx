@@ -34,6 +34,8 @@ import { USER_CLUB_ID } from '../game/world';
 import { dayLabel, horariosQueLePisan } from '../game/world';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { OpcionesModal } from './OpcionesModal';
+import { TrayectoriaSeccion } from './Trayectoria';
+import { trayectoriaCompleta } from '../game/trayectoria';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEspacio, useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
@@ -1134,8 +1136,9 @@ function MarketSection({ state, dispatch }: Props) {
         </span>
 
         <span className="ps-sabe">
-          {active && (snubs || mp.availability === 'escuchando_ofertas' || (contacto && (mp.dudas ?? 0) > 0)) && (
+          {active && (mp.ex || snubs || mp.availability === 'escuchando_ofertas' || (contacto && (mp.dudas ?? 0) > 0)) && (
             <span className="ps-sabe-marcas">
+              {mp.ex && <span className="v1-est good">Ex del club</span>}
               {snubs && <span className="v1-est bad">Figura: no atiende a un club de la plaza</span>}
               {mp.availability === 'escuchando_ofertas' && <span className="v1-est warn">Escucha otras ofertas</span>}
               {contacto && (mp.dudas ?? 0) > 0 && <span className="v1-est warn">Preguntó quién más va</span>}
@@ -1175,7 +1178,9 @@ function MarketSection({ state, dispatch }: Props) {
                   ? 'Llamarlo igual'
                   : mp.contacted
                     ? 'Retomar negociación'
-                    : 'Contactar'}
+                    : mp.ex
+                      ? 'Hablar con él'
+                      : 'Contactar'}
               <small> · 1 gestión</small>
             </button>
           ) : mp.status === 'fichado' ? (
@@ -1185,7 +1190,7 @@ function MarketSection({ state, dispatch }: Props) {
           ) : mp.status === 'descartado' ? (
             <span className="v1-est bad">Lo bajaste de la lista</span>
           ) : (
-            <span className="v1-est bad">{contacto ? 'Dijo que no' : 'La negociación se cayó'}</span>
+            <span className="v1-est bad">{contacto ? 'Dijo que no' : mp.ex && mp.charla ? 'No quiere volver' : 'La negociación se cayó'}</span>
           )}
         </span>
       </div>
@@ -1286,6 +1291,7 @@ function MarketProfile({
   const fit = agendaFit(state, mp);
   const referencia = marketReference(mp);
   const active = mp.status === 'disponible';
+  const wp = mp.worldPlayerId ? state.world.players.find((x) => x.id === mp.worldPlayerId) : undefined;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -1306,7 +1312,8 @@ function MarketProfile({
               )}
               {mp.status === 'fichado' && <span className="chip good">Fichado ✔</span>}
               {mp.status === 'perdido' && <span className="chip bad">Arregló con otro club</span>}
-              {mp.status === 'rechazo' && <span className="chip bad">La negociación se cayó</span>}
+              {mp.ex && <span className="chip good">Ex del club</span>}
+              {mp.status === 'rechazo' && <span className="chip bad">{mp.ex && mp.charla ? 'No quiere volver' : 'La negociación se cayó'}</span>}
               {mp.status === 'descartado' && <span className="chip bad">Lo bajaste de la lista</span>}
             </div>
           </div>
@@ -1400,6 +1407,17 @@ function MarketProfile({
             </p>
           )}
 
+          {/* De dónde viene y qué ganó (dic 2026): la del mundo es la que el
+              club conoce; la del ex, con su paso por acá marcado. */}
+          {wp && wp.trayectoria && wp.trayectoria.length > 0 && (mp.ex || deepKnown || mp.knowledge === 'conocido') && (
+            <TrayectoriaSeccion tramos={trayectoriaCompleta(wp, state.seasonNumber).reverse()} enPerfil />
+          )}
+          {mp.charla && (
+            <p style={{ margin: '0.6rem 0 0' }}>
+              <strong>La charla:</strong> {mp.charla.texto}
+            </p>
+          )}
+
           {active && plazaBound(state) && isMarketFigure(mp) && (
             <p className="muted" style={{ margin: '0.6rem 0 0', color: 'var(--bad)' }}>
               Figura de la liga: mientras el club juegue en la plaza, no te va a atender.
@@ -1419,7 +1437,9 @@ function MarketProfile({
                 ? 'Llamarlo igual'
                 : mp.contacted
                   ? 'Retomar negociación'
-                  : 'Contactar'}{' '}
+                  : mp.ex
+                    ? 'Hablar con él'
+                    : 'Contactar'}{' '}
               (1 gestión)
             </button>
           )}
@@ -1456,7 +1476,8 @@ function NegotiationModal({ state, dispatch }: Props) {
     return (
       <div className="modal-backdrop">
         <div className="modal negociacion">
-          <h2>{contacto ? `Pedirle a ${mp.name} que venga a jugar` : `Negociación con ${mp.name}`}</h2>
+          <h2>{contacto ? `Pedirle a ${mp.name} que venga a jugar` : mp.ex ? `La vuelta de ${mp.name}` : `Negociación con ${mp.name}`}</h2>
+          {mp.charla && <p className="event-text neg-charla">{mp.charla.texto}</p>}
           <p className="event-text">
             {contacto && (
               <>

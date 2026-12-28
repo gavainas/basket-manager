@@ -13,6 +13,7 @@ import { momentById, tituloEnFrase } from './moments';
 import { Rng, seedFromString } from './rng';
 import {
   abrirTramo,
+  archivarFicha,
   anioDe,
   cerrarTramo,
   estimarTemporada,
@@ -1225,6 +1226,8 @@ export function evolveWorldOffseason(state: GameState, rng: Rng, titulosDeLaCasa
       timesFaced: 0,
       exUserClub: true,
       trayectoria,
+      // Su ficha de acá queda guardada: si vuelve, vuelve él (dic 2026).
+      ficha: archivarFicha(ex),
     });
     news.push(
       prometido

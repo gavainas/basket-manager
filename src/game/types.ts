@@ -964,6 +964,10 @@ export interface MarketPlayer {
   abre?: number;
   /** Veces que preguntó "¿quién más va?" y no firmó. */
   dudas?: number;
+  /** Jugó en el club (dic 2026): para ficharlo primero hay que hablar con él. */
+  ex?: boolean;
+  /** Lo que salió de la charla con el ex: cómo está y lo que dijo. */
+  charla?: { disposicion: DisposicionDelEx; texto: string };
 }
 
 /** Un mensaje de la previa entre clubes (jugador rival real, tu vestuario o el delegado). */
@@ -1239,7 +1243,27 @@ export interface WorldPlayer {
    * armado del mundo.
    */
   trayectoria?: TramoTrayectoria[];
+  /**
+   * El ex del club guarda su ficha de cuando jugaba con nosotros (dic 2026):
+   * si vuelve, vuelve la misma persona (su id, su historia, su planilla, su
+   * conducta, sus amistades). La planilla va apretada en filas.
+   */
+  ficha?: FichaDelEx;
+  /**
+   * Después de un reencuentro en buenos términos, dijo "si me llamás, vengo":
+   * la temporada en que lo dijo. El verano siguiente aparece en el mercado.
+   */
+  puertaAbierta?: number;
 }
+
+/** Un partido de la planilla, en una fila: temporada, semana, rival, minutos, nota, figura, ganó, puntos, rebotes, asistencias. */
+export type FilaDePlanilla = [number, number, string, number, number, 0 | 1, 0 | 1, number, number, number];
+
+/** La ficha guardada del que se fue (ver `WorldPlayer.ficha`). */
+export type FichaDelEx = Omit<Player, 'matchLog' | 'trayectoria'> & { planilla: FilaDePlanilla[] };
+
+/** Cómo lo encuentra al ex la charla para volver (ver `exJugadores.ts`). */
+export type DisposicionDelEx = 'abiertas' | 'ya_no_esta' | 'sigue' | 'resentido' | 'neutral';
 
 export type FixtureStatus = 'programado' | 'jugado' | 'reprogramado' | 'suspendido';
 

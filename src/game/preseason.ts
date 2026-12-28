@@ -39,6 +39,7 @@ import { marcarSalida, salidasDeLaTemporada, TEXTO_RETIRO } from './timeline';
 import { loQuePideParaRenovar } from './sponsors';
 import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, titulosDelClub, worldPlayerName } from './world';
 import { sumarTitulo, tramoEnElClub } from './trayectoria';
+import { exesAlMercado, hablarConElEx, recibimiento, volverAlClub } from './exJugadores';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
 import { eleccionValida, type CrestChoice } from './crest';
@@ -1095,6 +1096,9 @@ export function startPreseason(state: GameState): GameState {
     next.exNombres
   );
   if (promo.userMoved) next.preseason.movido = { kind: promo.userMoved, fromDivisionId: state.divisionId };
+  // Los ex del club que escuchan si los llamás (dic 2026). Con azar propio:
+  // el mercado de siempre queda igual.
+  exesAlMercado(next);
   const continuidad = next.preseason.continuity;
   const verano = contarVerano(new Set(players.filter((p) => continuidad[p.id] === 'retirado').map((p) => p.id)));
   // La despedida arriba de todo: en las noticias va primera y el diario de la
@@ -1212,6 +1216,15 @@ export function openNegotiation(state: GameState, targetId: string, isMarket: bo
       s.seed = rng.nextSeed();
       return s;
     }
+    // Con el ex del club, contactarlo es hablar con él (dic 2026): la charla
+    // dice cómo está para volver, y si dice que no, no hay negociación.
+    if (mp.ex && !mp.charla && !hablarConElEx(s, mp)) {
+      mp.contacted = true;
+      p.actionOutcome = mp.charla!.texto;
+      psLog(s, `Hablaste con ${mp.name}, ex del club: no va a volver.`);
+      return s;
+    }
+    if (mp.ex && mp.charla && !mp.contacted) psLog(s, `Hablaste con ${mp.name}, ex del club.`);
     mp.contacted = true;
   }
   p.negotiation = { targetId, isMarket };
@@ -1262,13 +1275,24 @@ export function signMarketPlayer(
     return { ok: false, text: `No te alcanza la caja para cerrar este fichaje (necesitás $${terms.cost}).` };
   }
   if (terms.cost > 0) psSpend(s, `Fichaje de ${mp.name}`, terms.cost);
-  const player = marketToPlayer(mp, feeStatusFor(mp, terms.demandApplied), roleFor(mp, terms.demandApplied), s.seasonNumber, rng);
+  // El ex del club vuelve él: la misma ficha, no uno nuevo con su nombre (dic 2026).
+  const vuelve = mp.ex ? volverAlClub(s, mp, feeStatusFor(mp, terms.demandApplied), roleFor(mp, terms.demandApplied)) : null;
+  const player = vuelve ?? marketToPlayer(mp, feeStatusFor(mp, terms.demandApplied), roleFor(mp, terms.demandApplied), s.seasonNumber, rng);
   s.players.push(player);
   p.continuity[player.id] = 'confirmado';
   mp.status = 'fichado';
   // Si venía del mundo, la persona se muda a tu plantel: sale del pool rival
   // (el mundo no duplica gente). Con su trayectoria.
   mudarAlClub(s.world, mp, player);
+
+  if (vuelve) {
+    if (terms.demandApplied) addPromise(s, player.id, player.name, terms.demandApplied, terms.promiseLabel ?? promesaDe(terms.demandApplied));
+    const amigos = recibimiento(s, player, mp.charla?.disposicion);
+    psLog(s, `Volvió ${mp.name} (${mp.position}) al club.`);
+    logClubEvent(s, 'llegada', `Volvió ${mp.name} (${mp.position}): ex del club, de vuelta en casa.`, 0);
+    s.news.unshift({ week: 0, text: `Volvió ${mp.name} al club.`, tone: 'good' });
+    return { ok: true, text: `¡${mp.name} vuelve al club!${amigos}` };
+  }
 
   let extra = '';
   if (terms.demandApplied) {

@@ -48,7 +48,7 @@ export interface TramoConNota extends TramoTrayectoria {
   nota?: string;
 }
 
-export function TrayectoriaSeccion({ tramos, vacio }: { tramos: TramoConNota[]; vacio?: string }) {
+export function TrayectoriaSeccion({ tramos, vacio, enPerfil = false }: { tramos: TramoConNota[]; vacio?: string; enPerfil?: boolean }) {
   if (tramos.length === 0) {
     return vacio ? (
       <Seccion titulo="Trayectoria">
@@ -56,17 +56,19 @@ export function TrayectoriaSeccion({ tramos, vacio }: { tramos: TramoConNota[]; 
       </Seccion>
     ) : null;
   }
-  const visibles = tramos.slice(0, MAX_TRAMOS);
+  // En el perfil del mercado (más chico) entran menos renglones.
+  const visibles = tramos.slice(0, enPerfil ? 4 : MAX_TRAMOS);
   const resto = tramos.length - visibles.length;
   const titulos = tramos.reduce((n, t) => n + (t.titulos?.length ?? 0), 0);
+  const clubes = new Set(tramos.map((t) => t.club)).size;
   const extra = [
-    `${tramos.length} ${tramos.length === 1 ? 'club' : 'clubes'}`,
+    `${clubes} ${clubes === 1 ? 'club' : 'clubes'}`,
     titulos > 0 ? `${titulos} ${titulos === 1 ? 'título' : 'títulos'}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  return (
-    <Seccion titulo="Trayectoria" extra={extra}>
+  const tabla = (
+    <>
       <table className="ficha-tabla ficha-trayectoria">
         <thead>
           <tr>
@@ -100,9 +102,24 @@ export function TrayectoriaSeccion({ tramos, vacio }: { tramos: TramoConNota[]; 
       </table>
       {resto > 0 && (
         <p className="ficha-nota">
-          Y {resto === 1 ? 'un club más' : `${resto} clubes más`} antes, de cuando arrancaba.
+          Y antes, {resto === 1 ? 'un paso más' : `${resto} pasos más`}, de cuando arrancaba.
         </p>
       )}
+    </>
+  );
+  if (enPerfil) {
+    return (
+      <>
+        <h4 className="profile-subtitle">
+          Trayectoria <span className="muted">· {extra}</span>
+        </h4>
+        {tabla}
+      </>
+    );
+  }
+  return (
+    <Seccion titulo="Trayectoria" extra={extra}>
+      {tabla}
     </Seccion>
   );
 }

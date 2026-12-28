@@ -104,7 +104,8 @@ function upkeepHastaElCierre(s: GameState): number {
  */
 function candidatosDelDuo(s: GameState): MarketPlayer[] {
   const enLaPlaza = plazaBound(s);
-  return s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand && !(enLaPlaza && isMarketFigure(m)));
+  // El ex del club no "juega desde chico" con uno del mercado: con él primero se habla (dic 2026).
+  return s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand && !m.ex && !(enLaPlaza && isMarketFigure(m)));
 }
 
 // ---------- Eventos ----------
@@ -258,9 +259,9 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     id: 'ps_malas_referencias',
     title: 'Malas referencias',
     weight: 8,
-    canFire: (s) => s.preseason!.market.some((m) => m.status === 'disponible' && m.socialRep < 45),
+    canFire: (s) => s.preseason!.market.some((m) => m.status === 'disponible' && m.socialRep < 45 && !m.ex),
     pickTargets: (s, rng) => {
-      const cands = s.preseason!.market.filter((m) => m.status === 'disponible' && m.socialRep < 45);
+      const cands = s.preseason!.market.filter((m) => m.status === 'disponible' && m.socialRep < 45 && !m.ex);
       return cands.length ? [rng.pick(cands).id] : null;
     },
     text: (s, ids) => {

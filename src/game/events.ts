@@ -1,6 +1,7 @@
 import { addPairBonus, planAsado, weeksSinceAsado } from './asado';
 import { BALANCE, clamp } from './balance';
 import { contactoQueVuelve, LO_QUE_PIDE, shortName, vueltaDeLaLibreta } from './carrera';
+import { volverAlClub } from './exJugadores';
 import { affinity } from './relations';
 import { worstPair } from './socialMap';
 import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
@@ -2966,9 +2967,13 @@ export const EVENTS: EventDef[] = [
           s.ledger.push({ week: s.week, concept: `Ficha y viáticos de ${worldPlayerName(wp)}`, amount: -cost });
         }
         const mp = worldToMarket(wp, club, rng);
-        const player = marketToPlayer(mp, wp.personality === 'mercenario' ? 'beca_total' : 'pagada', 'rotación', s.seasonNumber, rng);
+        const fee = wp.personality === 'mercenario' ? 'beca_total' : 'pagada';
+        // Si es un ex del club, vuelve él, con su historia (dic 2026).
+        const vuelve = volverAlClub(s, mp, fee, 'rotación');
+        const player = vuelve ?? marketToPlayer(mp, fee, 'rotación', s.seasonNumber, rng);
         const week = Math.min(s.week, s.seasonLength);
-        player.timeline = [{ season: s.seasonNumber, week, kind: 'llegada', text: `Llegó a mitad de temporada desde ${club}, después de pelearse con el DT de allá.` }];
+        const llegada = { season: s.seasonNumber, week, kind: 'llegada' as const, text: vuelve ? `Volvió al club a mitad de temporada desde ${club}, después de pelearse con el DT de allá.` : `Llegó a mitad de temporada desde ${club}, después de pelearse con el DT de allá.` };
+        player.timeline = vuelve ? [...vuelve.timeline.filter((t) => !(t.season === s.seasonNumber && t.kind === 'llegada' && t.week === 0)), llegada] : [llegada];
         s.players.push(player);
         anotarLlegada(s, player, `Llegó ${player.name} (${player.position}) a mitad de temporada desde ${club}.`);
         const reg = s.world.registrations.find((r) => r.playerId === wp.id && r.status === 'activa');

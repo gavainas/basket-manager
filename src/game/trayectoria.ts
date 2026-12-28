@@ -15,7 +15,7 @@
 
 import { DIVISION_SEEDS } from '../data/worldData';
 import { Rng, seedFromString } from './rng';
-import type { Player, TramoTrayectoria, WorldPlayer } from './types';
+import type { FichaDelEx, FilaDePlanilla, Player, PlayerMatchEntry, TramoTrayectoria, WorldPlayer } from './types';
 
 /** El año de una temporada: la T1 se juega en 2026 (es el año del fixture). */
 export function anioDe(season: number): string {
@@ -297,6 +297,28 @@ export function abrirTramo(tray: TramoTrayectoria[], club: string, desde: number
 export function cerrarTramo(tray: TramoTrayectoria[] | undefined, hasta: number): void {
   const abierto = tramoAbierto(tray);
   if (abierto) abierto.hasta = Math.max(abierto.desde, hasta);
+}
+
+/**
+ * La ficha del que se va, para guardarla en el mundo (dic 2026): todo menos la
+ * trayectoria (que viaja aparte) y con la planilla apretada en filas (es lo
+ * que más pesa). Lo que no cruza un verano igual (las promesas de la
+ * temporada) se descarta.
+ */
+export function archivarFicha(p: Player): FichaDelEx {
+  const { matchLog, trayectoria: _t, ...resto } = structuredClone(p);
+  void _t;
+  const planilla: FilaDePlanilla[] = matchLog.map((m) => [m.season, m.week, m.rivalName, m.minutes, m.rating, m.mvp ? 1 : 0, m.won ? 1 : 0, m.points ?? 0, m.rebounds ?? 0, m.assists ?? 0]);
+  return { ...resto, promiseLog: [], planilla };
+}
+
+/** La ficha guardada, de vuelta a jugador (sin trayectoria: la pone el que lo trae). */
+export function desarchivarFicha(f: FichaDelEx): Player {
+  const { planilla, ...resto } = structuredClone(f);
+  const matchLog: PlayerMatchEntry[] = planilla.map(([season, week, rivalName, minutes, rating, mvp, won, points, rebounds, assists]) => ({
+    season, week, rivalName, minutes, rating, mvp: mvp === 1, won: won === 1, points, rebounds, assists,
+  }));
+  return { ...resto, matchLog };
 }
 
 /** Cuántas temporadas jugó en tu club, sumando todos sus pasos. */
