@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { fuerzaEnCancha, fuerzaPrevia, rindeEnCancha } from '../src/game/match';
+import { rivalDifficulty } from '../src/ui/helpers';
+import type { GameState } from '../src/game/types';
+import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+
+/**
+ * Una sola escala de fuerza (dic 2026, sólo presentación): el Quinteto, el
+ * panel del rival y el informe comparan la fuerza del equipo (técnica con
+ * físico y ánimo) con la del rival, la misma con que juega el motor. El
+ * informe usaba la técnica pura (≈70) contra el nivel del rival (≈55) y
+ * decía "la diferencia de nivel estuvo a favor nuestro" ante rivales parejos.
+ */
+function alSalto(seed = 11): GameState {
+  let s = resolverEventos(partidaNueva(seed));
+  s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+  s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+  s = paso(s, { type: 'AUTO_LINEUP' });
+  return paso(s, { type: 'START_MATCH' });
+}
+
+const rivalDe = (s: GameState) => s.rivals.find((r) => r.id === s.live!.rivalId)!;
+
+describe('una sola escala de fuerza (dic 2026)', () => {
+  it('al salto, la fuerza en cancha nuestra va en la escala del rival, no en la de la técnica', () => {
+    const s = alSalto();
+    const rival = rivalDe(s);
+    const f = fuerzaEnCancha(s, s.live!, rival);
+    expect(s.live!.fuerzaAlSalto).toEqual(f);
+    const tecnica = s.players.filter((p) => s.live!.onCourt.includes(p.id)).reduce((t, p) => t + p.technique, 0) / 5;
+    expect(f.nuestra).toBeLessThan(tecnica);
+    // La previa del Quinteto es la misma cuenta, sin la convocatoria del rival (que se sabe el día del partido).
+    const previa = fuerzaPrevia(s, s.live!.onCourt, rival);
+    expect(Math.abs(previa.nuestra - f.nuestra)).toBeLessThanOrEqual(2);
+    expect(Math.abs(previa.rival - f.rival)).toBeLessThanOrEqual(Math.ceil(rival.strength * 0.15));
+    // El que rinde por jugador es su efectivo con piernas: con menos piernas, menos.
+    const p = s.players.find((x) => s.live!.onCourt.includes(x.id))!;
+    expect(rindeEnCancha(p, 40)).toBeLessThan(rindeEnCancha(p, 90));
+  });
+
+  it('la etiqueta del rival es contra nosotros: con la misma fuerza, parejo', () => {
+    const s = alSalto();
+    const rival = rivalDe(s);
+    expect(rivalDifficulty(rival, { nuestra: 60, rival: 60 }).label).toBe('Rival parejo');
+    expect(rivalDifficulty(rival, { nuestra: 68, rival: 58 }).label).toBe('Se lo ve accesible');
+    expect(rivalDifficulty(rival, { nuestra: 58, rival: 66 }).label).toBe('Rival duro');
+    expect(rivalDifficulty({ ...rival, strength: 60 }, { nuestra: 50, rival: 66 }).label).toBe('Rival muy superior');
+  });
+
+  it('el informe lee la diferencia de nivel con la fuerza al salto, no con la técnica', () => {
+    // Parejos en fuerza: no hay "diferencia de nivel" para nadie, aunque la
+    // técnica nuestra le saque 15 al nivel del rival.
+    let s = alSalto(11);
+    const live = s.live!;
+    s = { ...s, live: { ...live, fuerzaAlSalto: { nuestra: 60, rival: 60 } } };
+    expect(live.eval.baseSkill - rivalDe(s).strength).toBeGreaterThan(7);
+    s = jugarPartidoEntero(s);
+    s = paso(s, { type: 'FINISH_MATCH' });
+    const reasons = s.lastMatch!.reasons.join(' ');
+    expect(reasons).not.toMatch(/La diferencia de nivel estuvo a favor nuestro/);
+    expect(reasons).not.toMatch(/superior en los papeles/);
+  });
+
+  it('con el rival 15 arriba en fuerza, si perdimos, era "superior en los papeles"', () => {
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
+      let s = alSalto(seed);
+      s = { ...s, live: { ...s.live!, fuerzaAlSalto: { nuestra: 50, rival: 65 } } };
+      s = jugarPartidoEntero(s);
+      s = paso(s, { type: 'FINISH_MATCH' });
+      if (s.lastMatch!.won) continue;
+      expect(s.lastMatch!.reasons.join(' ')).toMatch(/superior en los papeles/);
+      return;
+    }
+    throw new Error('ninguna semilla perdió');
+  });
+});

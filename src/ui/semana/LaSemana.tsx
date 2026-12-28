@@ -17,7 +17,7 @@ import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { Crest } from '../Crest';
-import { rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
+import { fuerzaContra, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
 import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
 import { actionIcon, SemanaStrip, shortName, type Props } from './comun';
@@ -153,7 +153,7 @@ export function PlanningPanel({ state, dispatch }: Props) {
   const referee = refereeOfWeek(state);
   const rivalry = rival ? rivalryWith(state, rival.id) : null;
   const style = rival ? rivalStyleInfo(rival.style) : null;
-  const diff = rival ? rivalDifficulty(rival) : null;
+  const diff = rival ? rivalDifficulty(rival, fuerzaContra(state, rival)) : null;
 
   return (
     <div className="sem-semana">

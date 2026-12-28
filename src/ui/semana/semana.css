@@ -645,6 +645,7 @@
 .semana-v1 .sem-q-lectura > .v1-frase b:first-child { text-transform: uppercase; letter-spacing: 0.05em; }
 .semana-v1 .sem-q-vibe { margin-top: 0.5rem; }
 .semana-v1 .sem-q-vibe b { text-transform: none !important; letter-spacing: 0.02em !important; font-size: 1.1rem; }
+.semana-v1 .sem-q-vibe .sem-q-fuerzas { color: var(--text-dim); font-size: 0.9rem; white-space: nowrap; }
 .semana-v1 .sem-q-notas { margin-top: 0.8rem; border-top: 1px dashed var(--linea-suave); }
 .semana-v1 .sem-q-notas .v1-frase {
   font-size: 0.88rem;

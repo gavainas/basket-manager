@@ -1,4 +1,5 @@
-import type { Player, Position, Rival, RivalStyle } from '../game/types';
+import { fuerzaPrevia, suggestStartersFor } from '../game/match';
+import type { GameState, Player, Position, Rival, RivalStyle } from '../game/types';
 import type { IconName } from './Icon';
 
 /**
@@ -103,7 +104,30 @@ export function starsFor(rating: number): string {
   return '★'.repeat(stars) + '☆'.repeat(5 - stars);
 }
 
-export function rivalDifficulty(rival: Rival): { label: string; cls: string } {
+/**
+ * Las dos fuerzas en cancha antes del partido, en la misma escala (dic 2026):
+ * el quinteto armado si ya hay cinco, si no el que sugeriría el DT.
+ */
+export function fuerzaContra(state: GameState, rival: Rival): { nuestra: number; rival: number } {
+  const cinco = state.starters.length === 5 ? state.starters : suggestStartersFor(state);
+  return fuerzaPrevia(state, cinco, rival);
+}
+
+/**
+ * Cómo se ve el rival. Con las dos fuerzas (dic 2026), la etiqueta es
+ * contra nosotros, en la escala con que se juega: medido en 60 temporadas,
+ * con la misma fuerza se gana ~50%, con 6 de ventaja ~65% y con 12 ~80%. Sin
+ * ellas, la vara vieja (el nivel del rival en la liga), que decía "Rival
+ * parejo" de rivales a los que el plantel de arranque les ganaba dos de tres.
+ */
+export function rivalDifficulty(rival: Rival, fuerza?: { nuestra: number; rival: number }): { label: string; cls: string } {
+  if (fuerza && fuerza.nuestra > 0) {
+    const gap = fuerza.rival - fuerza.nuestra;
+    if (gap <= -7) return { label: 'Se lo ve accesible', cls: 'good' };
+    if (gap < 5) return { label: 'Rival parejo', cls: 'warn' };
+    if (gap < 12) return { label: 'Rival duro', cls: 'warn' };
+    return { label: rival.strength >= 72 ? 'Candidato al título' : 'Rival muy superior', cls: 'bad' };
+  }
   if (rival.strength < 52) return { label: 'Se lo ve accesible', cls: 'good' };
   if (rival.strength < 62) return { label: 'Rival parejo', cls: 'warn' };
   if (rival.strength < 72) return { label: 'Rival duro', cls: 'warn' };

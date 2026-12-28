@@ -592,6 +592,12 @@ export interface LiveMatchState {
   /** Pediste minuto: corre en el próximo tramo. */
   minutoPedido?: boolean;
   eval: TeamEval;
+  /**
+   * La fuerza en cancha de los dos al salto inicial, en la misma escala (dic
+   * 2026): de acá lee el informe "la diferencia de nivel". Opcional: los
+   * partidos guardados antes no la tienen y el informe usa la cuenta vieja.
+   */
+  fuerzaAlSalto?: { nuestra: number; rival: number };
 }
 
 /** Quintetos predefinidos, estilo unidades de NBA. */

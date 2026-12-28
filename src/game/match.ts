@@ -315,7 +315,8 @@ function buildReasons(
   won: boolean,
   extra: Reason[] = [],
   margin = 0,
-  cuartos: { for: number; against: number }[] = []
+  cuartos: { for: number; against: number }[] = [],
+  fuerzaAlSalto?: { nuestra: number; rival: number }
 ): string[] {
   const reasons: Reason[] = [...extra];
   // Las de piernas y ánimo salen de cómo llegaron, pero dicen algo de un
@@ -325,7 +326,11 @@ function buildReasons(
   const ultimo = cuartos[cuartos.length - 1];
   const ganoElPrimero = !primero || primero.for >= primero.against;
   const ganoElUltimo = !ultimo || ultimo.for >= ultimo.against;
-  const gap = evalTeam.baseSkill - rivalStrength;
+  // La diferencia de nivel va en la escala con que se juega (dic 2026): la
+  // fuerza del equipo (técnica con físico y ánimo, química, puestos) contra la
+  // del rival. Con la técnica pura (≈70 contra ≈55) el informe decía "la
+  // diferencia de nivel estuvo a favor nuestro" contra rivales parejos.
+  const gap = fuerzaAlSalto ? fuerzaAlSalto.nuestra - fuerzaAlSalto.rival : evalTeam.strength - rivalStrength;
 
   if (gap > 7) reasons.push({ weight: gap, text: 'La diferencia de nivel estuvo a favor nuestro.', sign: 'pro' });
   if (gap < -7) reasons.push({ weight: -gap, text: 'El rival tenía un equipo superior en los papeles.', sign: 'contra' });
@@ -970,6 +975,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     rivalPush: false,
     eval: evalTeam,
   };
+  s.live.fuerzaAlSalto = fuerzaEnCancha(s, s.live, rival);
   s.phase = 'match';
   return s;
 }
@@ -2036,6 +2042,63 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     ...(overtime ? { overtime: true } : {}),
     ctx,
   };
+}
+
+/**
+ * La fuerza en cancha de los dos lados, en la misma escala con que el motor
+ * los enfrenta (dic 2026, sólo para mostrar). La técnica de los nuestros
+ * (≈70) y el nivel del rival (≈55) iban en escalas distintas: el rival
+ * "parejo" parecía regalado. Acá los dos llevan piernas y ánimo: lo nuestro
+ * es el rendimiento de los cinco en cancha (técnica con físico, ánimo,
+ * confianza y piernas del partido) con química, organización y puestos; lo
+ * del rival, su nivel con la gente que trajo y las piernas que le quedan.
+ * No entra el azar del día ni la táctica.
+ */
+export function fuerzaEnCancha(s: GameState, live: LiveMatchState, rival: Rival): { nuestra: number; rival: number } {
+  const M = BALANCE.liveMatch;
+  const enCancha = s.players.filter((p) => live.onCourt.includes(p.id));
+  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+  const effAvg = avg(enCancha.map((p) => rindeEnCancha(p, live.playerFresh[p.id] ?? 70)));
+  const covered = new Set(enCancha.map((p) => p.position));
+  const missing = ALL_POSITIONS.filter((pos) => !covered.has(pos)).length;
+  const nuestra =
+    effAvg *
+    (0.94 + 0.12 * live.eval.chemistry01) *
+    (0.97 + 0.06 * (s.club.organization / 100)) *
+    (1 - missing * BALANCE.match.positionMissingPenalty);
+  const rivalFresh = M.freshFactorMin + M.freshFactorSpan * (live.rivalFreshness / 100);
+  return { nuestra: Math.round(nuestra), rival: Math.round(rival.strength * (live.rivalSquad?.mod ?? 1) * rivalFresh) };
+}
+
+/**
+ * La fuerza en cancha que se espera antes del partido (Quinteto, la semana):
+ * la misma cuenta que `fuerzaEnCancha` con las piernas con que llegan los
+ * cinco y el rival entero (su convocatoria se sabe recién el día del partido).
+ */
+export function fuerzaPrevia(s: GameState, starterIds: string[], rival: Rival): { nuestra: number; rival: number } {
+  const M = BALANCE.liveMatch;
+  const cinco = s.players.filter((p) => starterIds.includes(p.id) && isSelectable(p));
+  if (cinco.length === 0) return { nuestra: 0, rival: Math.round(rival.strength) };
+  const ev = evaluateTeam(s, cinco.map((p) => p.id));
+  const avg = cinco.reduce((t, p) => t + rindeEnCancha(p, clamp(M.freshStartBase + M.freshStartPhysical * p.physical)), 0) / cinco.length;
+  const nuestra =
+    avg *
+    (0.94 + 0.12 * ev.chemistry01) *
+    (0.97 + 0.06 * (s.club.organization / 100)) *
+    (1 - ev.missingPositions * BALANCE.match.positionMissingPenalty);
+  return { nuestra: Math.round(nuestra), rival: Math.round(rindeRival(rival.strength, M.rivalFreshStart)) };
+}
+
+/** Lo que rinde uno en cancha con las piernas que le quedan, en la escala de la fuerza del rival. */
+export function rindeEnCancha(p: Player, fresh: number): number {
+  const M = BALANCE.liveMatch;
+  return playerEffective(p) * (M.freshFactorMin + M.freshFactorSpan * (fresh / 100));
+}
+
+/** Lo que rinde un jugador rival con las piernas que le quedan a su equipo (misma escala). */
+export function rindeRival(level: number, rivalFreshness: number): number {
+  const M = BALANCE.liveMatch;
+  return level * (M.freshFactorMin + M.freshFactorSpan * (rivalFreshness / 100));
 }
 
 /** La fuerza del rival ahora: su nivel del día con las piernas que le quedan (y la presión del cierre, si la metió). */
@@ -3154,7 +3217,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     mvpId: mvp.id,
     mvpName: mvp.name,
     summary,
-    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters),
+    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters, live.fuerzaAlSalto),
     lockerRoom,
     effects,
     box,

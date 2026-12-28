@@ -234,6 +234,9 @@
 }
 .vivo .vivo-piernas-rival .mini-medidor { margin: 0; }
 .vivo .vivo-piernas-rival b { font: 700 0.95rem var(--font-display); text-align: right; }
+/* La fuerza en cancha de los dos, en la misma escala (dic 2026). */
+.vivo .vivo-fuerzas { font-size: 0.82rem; line-height: 1.35; margin: 0.25rem 0 0.2rem; color: var(--text-dim); }
+.vivo .vivo-fuerzas b { font: 700 0.92rem var(--font-display); color: var(--text); }
 .vivo button.vivo-mas {
   all: unset;
   box-sizing: border-box;

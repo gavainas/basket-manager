@@ -5,14 +5,14 @@
 import type { Player } from '../../game/types';
 import { BALANCE } from '../../game/balance';
 import { lineupPromiseWarnings } from '../../game/promises';
-import { evaluateTeam, isSelectable, PLAN_MIN_BENCH, titularesSinRecambio } from '../../game/match';
+import { fuerzaPrevia, isSelectable, PLAN_MIN_BENCH, titularesSinRecambio } from '../../game/match';
 import { apellidoEnPlantel, listaY } from '../../game/nombres';
 import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
 import { RivalLink } from '../RivalLink';
 import { ScoutingCard } from '../ScoutingCard';
 import { Tip, TIPS } from '../Tip';
-import { decimal, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
+import { decimal, fuerzaContra, rivalDifficulty, rivalStyleInfo, weekLabel } from '../helpers';
 import { useEspacio } from '../teclas';
 import { Crest } from '../Crest';
 import { clubByLegacyId, userFixtureOfWeek } from '../../game/world';
@@ -168,17 +168,20 @@ export function LineupPanel({ state, dispatch }: Props) {
     else if (state.rotation.includes(id)) dispatch({ type: 'TOGGLE_ROTATION', id });
   };
 
-  const evalTeam = count > 0 ? evaluateTeam(state, state.starters) : null;
+  // Las dos fuerzas en cancha, en la escala con que se juega (dic 2026): la
+  // del quinteto armado (o el que sugeriría el DT, si todavía no hay) contra
+  // la del rival. La etiqueta, la frase y los números dicen lo mismo.
+  const fuerza = count > 0 ? fuerzaPrevia(state, state.starters, rival) : fuerzaContra(state, rival);
   const vibe =
-    evalTeam === null
+    count === 0
       ? ''
-      : evalTeam.strength > rival.strength + 6
+      : fuerza.nuestra > fuerza.rival + 6
         ? 'El quinteto se ve superior al rival.'
-        : evalTeam.strength > rival.strength - 6
+        : fuerza.nuestra > fuerza.rival - 6
           ? 'Se viene un partido parejo.'
           : 'El rival parece más fuerte: habrá que correr el doble.';
   const style = rivalStyleInfo(rival.style);
-  const diff = rivalDifficulty(rival);
+  const diff = rivalDifficulty(rival, fuerza);
   const rivalClub = clubByLegacyId(state.world, rival.id);
   const fx = userFixtureOfWeek(state.world, state.week);
   const lastMinute = state.callUp.filter((e) => e.lastMinute);
@@ -402,7 +405,15 @@ export function LineupPanel({ state, dispatch }: Props) {
           </p>
           {vibe && (
             <p className="v1-frase sem-q-vibe">
-              <b>{vibe}</b>
+              <b>{vibe}</b>{' '}
+              {/* Las dos fuerzas en la misma escala con que se juega (dic 2026):
+                  la técnica del ≈ de cada jugador no se compara con el nivel del rival. */}
+              <span
+                className="sem-q-fuerzas"
+                title="Fuerza en cancha: la técnica con el físico, el ánimo y la química de hoy, en la misma escala que el rival"
+              >
+                En cancha: ≈{fuerza.nuestra} contra ≈{fuerza.rival}.
+              </span>
             </p>
           )}
 
