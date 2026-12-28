@@ -1,5 +1,6 @@
 import { activePlayers, clubPosition } from './match';
 import { pesos } from './nombres';
+import { cajaNeta, fiadoPendiente } from './economy';
 import { objectiveStatus } from './objectives';
 import { sinComision } from './comision';
 import { userSeasonFate } from './pyramid';
@@ -85,10 +86,18 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   // llegaba a la ficha de $300).
   const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
   const cajaDeReferencia = Math.max(state.startingMoney, ficha, 1);
-  const cajaJusta = state.club.money < cajaDeReferencia;
-  const masFlaca = state.club.money < state.startingMoney;
-  const moneyRatio = state.club.money / cajaDeReferencia;
-  const financeScore = state.club.money < 0 ? 0 : Math.round(Math.min(100, moneyRatio * 55 + (state.club.money > 0 ? 25 : 0)));
+  // Y la caja es la de verdad: lo que hay menos lo que falta devolver del
+  // fiado de la inscripción (dic 2026), que el verano cobra antes que nada.
+  const debeFicha = fiadoPendiente(state);
+  const caja = cajaNeta(state);
+  const cajaJusta = caja < cajaDeReferencia;
+  const masFlaca = caja < state.startingMoney;
+  const moneyRatio = caja / cajaDeReferencia;
+  const financeScore = caja < 0 ? 0 : Math.round(Math.min(100, moneyRatio * 55 + (caja > 0 ? 25 : 0)));
+  const cajaFinal =
+    debeFicha > 0
+      ? `Caja final: ${pesos(state.club.money)} en caja, ${pesos(caja)} después de saldar la ficha`
+      : `Caja final: ${pesos(state.club.money)}`;
   const retentionScore = Math.max(0, 100 - state.playersLeftCount * 20);
   const memorableScore = Math.min(100, state.memorableMoments.length * 25);
   const objectivesMet = state.objectives.filter((o) => objectiveStatus(state, o, true) === 'cumplido').length;
@@ -117,8 +126,8 @@ export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
         // Con la partida terminada no hay "año que viene" (dic 2026: la quiebra
         // de la Carrera decía "la inscripción del año que viene es de $300").
         ficha > state.startingMoney && !isGameOver
-          ? `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}; la inscripción del año que viene es de ${pesos(ficha)}).`
-          : `Caja final: ${pesos(state.club.money)} (arrancaste con ${pesos(state.startingMoney)}).`,
+          ? `${cajaFinal} (arrancaste con ${pesos(state.startingMoney)}; la inscripción del año que viene es de ${pesos(ficha)}).`
+          : `${cajaFinal} (arrancaste con ${pesos(state.startingMoney)}).`,
     },
     {
       key: 'retention',

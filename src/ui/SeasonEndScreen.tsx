@@ -8,6 +8,7 @@ import { secondTeamPosition } from '../game/secondTeam';
 import { userLeagueId } from '../game/world';
 import { DIVISIONS, leagueEntryOf } from '../data/worldData';
 import { BALANCE } from '../game/balance';
+import { cajaNeta, fiadoPendiente } from '../game/economy';
 import { RivalLink } from './RivalLink';
 import { PlayerLink } from './PlayerLink';
 import { Busto } from './Busto';
@@ -50,7 +51,11 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
   // La ficha de la liga en la que está el club, no la de $300 fija (dic 2026:
   // a un club de la Plaza, gratis, le avisaba que no llegaba a $300).
   const ficha = leagueEntryOf(userLeagueId(state))?.fee ?? BALANCE.economy.inscriptionFee;
-  const shortOnMoney = ficha > 0 && state.club.money < ficha;
+  // La caja de verdad (dic 2026): el verano cobra primero lo que quede del
+  // fiado de la inscripción, así que se mira lo que hay menos eso.
+  const debeFicha = fiadoPendiente(state);
+  const caja = cajaNeta(state);
+  const shortOnMoney = ficha > 0 && caja < ficha;
   /* "Empezar de cero" despachaba `NEW_GAME` sin más: creaba Atlético El Parque
      en partida directa y dificultad media aunque se viniera de una Carrera en
      Difícil (P0-01). Ahora lleva a Nueva partida, donde se elige modo y
@@ -119,6 +124,12 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
                 <small>en caja</small>
               </div>
             </div>
+            {debeFicha > 0 && (
+              <p className={`cierre-segundo${caja < 0 ? ' bad' : ''}`}>
+                {formatMoney(state.club.money)} en caja, {formatMoney(caja)} después de saldar la ficha
+                {state.inscriptionDebt?.leagueName ? ` con la ${state.inscriptionDebt.leagueName}` : ''}: el fiado se cobra en el verano.
+              </p>
+            )}
           </section>
 
           <aside className="cierre-planilla v1-planilla" aria-label={`La nota ${comision(state).de}`}>

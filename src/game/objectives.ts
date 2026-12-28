@@ -1,6 +1,6 @@
 import { cajaComprometida } from './actions';
 import { BALANCE, clamp } from './balance';
-import { projectedWeekClose } from './economy';
+import { cajaNeta, fiadoPendiente, projectedWeekClose } from './economy';
 import { activePlayers, clubPosition } from './match';
 import { listaY, pesos } from './nombres';
 import { logClubEvent, semanaDeCierre } from './timeline';
@@ -27,6 +27,23 @@ export function cajaAlFinDeLaFase(s: GameState): number | null {
   const sponsorSemanal = s.sponsor ? s.sponsor.weekly : s.sponsorWeeks > 0 ? BALANCE.economy.sponsorWeekly : 0;
   const sponsorQueda = s.sponsor ? s.sponsor.weeksLeft : s.sponsorWeeks;
   return s.club.money - unaVez + neto * semanas - sponsorSemanal * Math.max(0, semanas - sponsorQueda);
+}
+
+/**
+ * Lo mismo, descontando lo que va a quedar del fiado de la inscripción (dic
+ * 2026): las cuotas del fiado que la proyección resta no se pierden, bajan la
+ * deuda; lo que la deuda no llegue a bajar se cobra en el verano. Así que al
+ * cierre la caja de verdad es la proyectada, más lo que se devolvió de más
+ * (una vez saldado ya no se cobra), menos lo que falte.
+ */
+export function cajaNetaAlFinDeLaFase(s: GameState): number | null {
+  const proy = cajaAlFinDeLaFase(s);
+  if (proy === null) return null;
+  const debe = fiadoPendiente(s);
+  if (debe === 0) return proy;
+  const semanas = s.seasonLength - s.week + 1;
+  const devuelto = projectedWeekClose(s).deuda * semanas;
+  return proy + devuelto - debe;
 }
 
 export type ObjectiveStatus ='cumplido' | 'en_riesgo' | 'en_curso' | 'fallado';
@@ -117,18 +134,22 @@ const DEFS: ObjectiveDef[] = [
     id: 'money',
     label: (t) => `Cerrar la temporada con al menos $${t} en caja`,
     makeTarget: (ambition, rng) => 300 + ambition * 100 + rng.int(0, 2) * 50,
+    // La caja de verdad: lo que hay menos lo que falta devolver del fiado de
+    // la inscripción (dic 2026). Cerrar con $400 y $160 fiados es cerrar con
+    // $240: el verano se cobra el fiado antes de cualquier otra cosa.
     progress: (s) => {
-      const hoy = `hoy ${pesos(Math.round(s.club.money))}`;
-      const proy = cajaAlFinDeLaFase(s);
-      return proy === null ? hoy : `${hoy}; a este ritmo, ${pesos(Math.round(proy))}`;
+      const debe = fiadoPendiente(s);
+      const hoy = `hoy ${pesos(Math.round(s.club.money))}${debe > 0 ? ` (${pesos(Math.round(cajaNeta(s)))} después de saldar la ficha)` : ''}`;
+      const proy = cajaNetaAlFinDeLaFase(s);
+      return proy === null ? hoy : `${hoy}; a este ritmo, ${pesos(Math.round(proy))}${debe > 0 ? ' sin deudas' : ''}`;
     },
     // Mira hacia dónde va la caja, no sólo dónde está (dic 2026): en la fecha
     // 3, con $370 contra $500 y la semana cerrando +$40, el Tablero decía que
     // "viene flojo" aunque a ese ritmo se llegaba sobrado; y al revés, con la
     // meta pasada pero perdiendo plata cada semana, no avisaba nada.
     status: (s, t, over) => {
-      if (over) return s.club.money >= t ? 'cumplido' : 'fallado';
-      const proy = cajaAlFinDeLaFase(s) ?? s.club.money;
+      if (over) return cajaNeta(s) >= t ? 'cumplido' : 'fallado';
+      const proy = cajaNetaAlFinDeLaFase(s) ?? cajaNeta(s);
       return proy >= t ? 'en_curso' : 'en_riesgo';
     },
   },

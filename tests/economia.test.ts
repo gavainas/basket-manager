@@ -6,6 +6,7 @@ import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
+import { cajaAlFinDeLaFase, cajaNetaAlFinDeLaFase, objectiveProgress, objectiveStatus } from '../src/game/objectives';
 import { closingRisks } from '../src/ui/PreseasonView';
 import { Rng } from '../src/game/rng';
 import { condicionCumplida, loQuePideParaRenovar, renovacionAlAlcance, SPONSORS } from '../src/game/sponsors';
@@ -905,5 +906,46 @@ describe('el moroso que paga sigue debiendo lo que falta (dic 2026, decidido por
     expect(fin.weeksUnpaid).toBe(0);
     expect(fin.saldandoCuotas).toBeUndefined();
     expect(t.ledger.find((e) => e.concept.startsWith(nombre))!.concept).toBe(`${nombre} se puso al día con la cuota`);
+  });
+});
+
+describe('el cierre de la temporada mira el fiado (dic 2026)', () => {
+  const cierreCon = (money: number, debe: number): GameState => {
+    const fin = jugarTemporada(partidaNueva(21));
+    expect(fin.phase).toBe('seasonEnd');
+    return {
+      ...fin,
+      club: { ...fin.club, money },
+      objectives: [{ id: 'money', label: 'Cerrar la temporada con al menos $300 en caja', target: 300 }],
+      inscriptionDebt: debe > 0 ? { total: 300, remaining: debe, leagueName: 'Liga del Oeste', missedWeeks: 0 } : null,
+    };
+  };
+
+  it('"Cerrar con al menos $X" y la salud financiera cuentan la caja menos lo que falta de la ficha', () => {
+    const conDeuda = cierreCon(400, 160);
+    const sinDeuda = cierreCon(400, 0);
+    expect(objectiveStatus(sinDeuda, sinDeuda.objectives[0], true)).toBe('cumplido');
+    // $400 en caja con $160 fiados son $240: no llega a $300.
+    expect(objectiveStatus(conDeuda, conDeuda.objectives[0], true)).toBe('fallado');
+    const evCon = computeSeasonEvaluation(conDeuda);
+    const evSin = computeSeasonEvaluation(sinDeuda);
+    const fin = (ev: typeof evCon) => ev.dimensions.find((d) => d.key === 'finance')!;
+    expect(fin(evCon).score).toBeLessThan(fin(evSin).score);
+    expect(fin(evCon).score).toBe(computeSeasonEvaluation(cierreCon(240, 0)).dimensions.find((d) => d.key === 'finance')!.score);
+    expect(fin(evCon).detail).toMatch(/^Caja final: \$400 en caja, \$240 después de saldar la ficha/);
+    expect(fin(evSin).detail).toMatch(/^Caja final: \$400 \(/);
+  });
+
+  it('en plena temporada, el encargo de caja dice cuánto queda sin la ficha', () => {
+    let s = partidaNueva(21);
+    s = jugarFecha(s);
+    s = { ...s, club: { ...s.club, money: 400 }, inscriptionDebt: { total: 300, remaining: 160, leagueName: 'Liga del Oeste', missedWeeks: 0 } };
+    const texto = objectiveProgress(s, { id: 'money', label: '', target: 300 });
+    expect(texto).toContain('hoy $400 ($240 después de saldar la ficha)');
+    expect(texto).toMatch(/a este ritmo, \$-?\d+ sin deudas/);
+    // La proyección neta no depende de cuánto del fiado se devuelva en el camino.
+    const neta = cajaNetaAlFinDeLaFase(s)!;
+    const sinFiado = cajaAlFinDeLaFase({ ...s, inscriptionDebt: null })!;
+    expect(neta).toBe(sinFiado - 160);
   });
 });

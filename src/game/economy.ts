@@ -143,7 +143,7 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
  * cobran antes de pagar la cancha (ver applyWeeklyEconomy), así que es esto,
  * y no "la caja contra los gastos fijos", lo que dice si hay peligro.
  */
-export function projectedWeekClose(state: GameState): { close: number; income: number; expenses: number } {
+export function projectedWeekClose(state: GameState): { close: number; income: number; expenses: number; deuda: number } {
   const est = weeklyEstimate(state);
   const income = est.income.reduce((t, i) => t + i.amount, 0);
   // La cuota del fiado no es un gasto como la cancha: el motor la cobra sólo
@@ -166,7 +166,23 @@ export function projectedWeekClose(state: GameState): { close: number; income: n
   const antesDelFiado = state.club.money - sobreLaHora + income - fijos;
   const cuotaFiado = fiado && antesDelFiado >= -fiado.amount ? -fiado.amount : 0;
   const expenses = fijos + cuotaFiado + sobreLaHora;
-  return { close: antesDelFiado - cuotaFiado, income, expenses };
+  // `deuda`: lo que de esos gastos es devolver el fiado (no se pierde: baja la deuda).
+  return { close: antesDelFiado - cuotaFiado, income, expenses, deuda: cuotaFiado + sobreLaHora };
+}
+
+/** Lo que falta devolver del fiado de la inscripción ($0 si no hay). */
+export function fiadoPendiente(s: Pick<GameState, 'inscriptionDebt'>): number {
+  const d = s.inscriptionDebt;
+  return d && d.remaining > 0 ? d.remaining : 0;
+}
+
+/**
+ * La caja de verdad (dic 2026): lo que hay menos lo que falta devolver del
+ * fiado. El cierre de la temporada mira esto: el verano se cobra el fiado
+ * (startPreseason), así que "$400 en caja" con $160 fiados son $240.
+ */
+export function cajaNeta(s: Pick<GameState, 'club' | 'inscriptionDebt'>): number {
+  return s.club.money - fiadoPendiente(s);
 }
 
 /**
