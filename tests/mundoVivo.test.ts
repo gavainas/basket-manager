@@ -12,6 +12,8 @@ import type { GameState } from '../src/game/types';
 import { resolveIncident, rollRefIncident } from '../src/game/narrative';
 import { refereeOfWeek } from '../src/game/leagueLife';
 import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
+import { rollCallUp } from '../src/game/callup';
+import { asadoConMasDeLaMitad, resolveAsado } from '../src/game/asado';
 import { getPreseasonEvent } from '../src/game/preseasonEvents';
 import { isMarketFigure, startPreseason } from '../src/game/preseason';
 import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../src/data/worldData';
@@ -353,5 +355,72 @@ describe('el dúo de amigos respeta la plaza y la caja (dic 2026)', () => {
     expect(a.status).toBe('perdido');
     expect(b.status).toBe('perdido');
     expect(s.club.money).toBe(50);
+  });
+});
+
+describe('el asado del encargo cuenta "más de la mitad del grupo" (dic 2026)', () => {
+  it('7 de 13 cuenta; 6 de 12, no', () => {
+    expect(asadoConMasDeLaMitad(7 / 13)).toBe(true);
+    expect(asadoConMasDeLaMitad(6 / 12)).toBe(false);
+    expect(asadoConMasDeLaMitad(0.55)).toBe(true);
+  });
+
+  it('cada asado jugado queda como bueno si y sólo si fue más de la mitad', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = structuredClone(partidaNueva(seed));
+      resolveAsado(s, new Rng(seed));
+      for (const a of s.asadoHistory ?? []) {
+        vistos++;
+        expect(a.good).toBe(a.ratio > 0.5);
+      }
+    }
+    expect(vistos).toBe(30);
+  });
+});
+
+describe('el que viene en semana de parciales o el Día de la Madre llega con menos piernas (dic 2026)', () => {
+  function conMomento(id: string, seed = 5): GameState {
+    const s = resolverEventos(partidaNueva(seed));
+    return { ...s, weekMoment: { id, title: 'x', text: 'x', day: 'sábado' } };
+  }
+
+  it('parciales: los pibes que vienen, vienen cansados; los grandes, no', () => {
+    for (const [id, toca] of [['parciales', (a: number) => a <= 24], ['dia_de_la_madre', (a: number) => a >= 30]] as const) {
+      const s = structuredClone(conMomento(id));
+      rollCallUp(s, new Rng(3));
+      let cansados = 0;
+      for (const e of s.callUp) {
+        const p = s.players.find((x) => x.id === e.playerId)!;
+        if (e.status === 'confirmado' && !e.lateArrival && toca(p.age)) {
+          expect(e.cansado).toBe(true);
+          expect(e.note).toBeTruthy();
+          cansados++;
+        } else expect(e.cansado).toBeFalsy();
+      }
+      expect(cansados).toBeGreaterThan(0);
+    }
+    // Sin momento que cansa, nadie.
+    const otro = structuredClone(conMomento('seleccion'));
+    rollCallUp(otro, new Rng(3));
+    expect(otro.callUp.some((e) => e.cansado)).toBe(false);
+  });
+
+  it('el cansado arranca el partido con menos frescura, y al rival le pesa lo mismo', () => {
+    let s = conMomento('parciales');
+    // Que todos tengan edad de facultad para que el rival también sienta el golpe.
+    for (const wp of s.world.players) wp.age = 22;
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    const cansado = s.callUp.find((e) => e.cansado);
+    expect(cansado).toBeDefined();
+    const sinCansancio = { ...s, callUp: s.callUp.map((e) => ({ ...e, cansado: false })), weekMoment: null };
+    const con = paso(s, { type: 'START_MATCH' });
+    const sin = paso(sinCansancio, { type: 'START_MATCH' });
+    if (con.live!.squad.includes(cansado!.playerId)) {
+      expect(con.live!.playerFresh[cansado!.playerId]).toBeLessThan(sin.live!.playerFresh[cansado!.playerId]);
+    }
+    expect(con.live!.rivalFreshness).toBeLessThan(sin.live!.rivalFreshness);
   });
 });

@@ -163,6 +163,17 @@ export function rollCallUp(s: GameState, rng: Rng): void {
     }
   }
 
+  // El que viene igual en una semana de parciales o el Día de la Madre llega
+  // con menos piernas (dic 2026): el anuncio lo decía y llegaban frescos.
+  if (moment?.cansa) {
+    for (const e of entries) {
+      const p = s.players.find((x) => x.id === e.playerId);
+      if (e.status !== 'confirmado' || e.lateArrival || !p || !moment.cansa(p.age)) continue;
+      e.cansado = true;
+      if (!e.note && moment.cansadoNotes) e.note = freshPick(moment.cansadoNotes);
+    }
+  }
+
   // Bajas primero, después los confirmados por nombre.
   const rank = { lesionado: 0, ausente: 1, confirmado: 2 } as const;
   entries.sort((a, b) => rank[a.status] - rank[b.status] || a.playerName.localeCompare(b.playerName));

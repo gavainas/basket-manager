@@ -341,6 +341,12 @@ export interface CallUpEntry {
   playingExhausted?: boolean;
   /** Se cayó DESPUÉS de largar la lista: baja de último momento, sin gestión posible. */
   lastMinute?: boolean;
+  /**
+   * Viene, pero con menos piernas por el momento de la semana (dic 2026: los
+   * parciales, "cara de no haber dormido"; el Día de la Madre, "la siesta
+   * encima"). Arranca el partido con menos frescura.
+   */
+  cansado?: boolean;
 }
 
 export type DefenseTactic = 'hombre' | 'zona' | 'presion';

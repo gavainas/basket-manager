@@ -11,7 +11,7 @@ import { aporteEnPlanilla, computeRating, type PlayerRating } from './rating';
 import { canastaDecisiva } from './relato';
 import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { listaY } from './nombres';
-import { momentById } from './moments';
+import { cansancioDelRival, momentById, PIERNAS_DEL_MOMENTO } from './moments';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
@@ -900,6 +900,10 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     if (s.callUp.some((c) => c.playerId === p.id && c.lateArrival)) {
       playerFresh[p.id] = Math.round(playerFresh[p.id] * 0.88);
     }
+    // Viene cansado por el momento de la semana (los parciales, el Día de la Madre).
+    if (s.callUp.some((c) => c.playerId === p.id && c.cansado)) {
+      playerFresh[p.id] = Math.round(playerFresh[p.id] * PIERNAS_DEL_MOMENTO);
+    }
     minutes[p.id] = 0;
     stats[p.id] = { pts: 0, reb: 0, ast: 0 };
   }
@@ -965,7 +969,8 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     // es una decisión que se toma, no lo que pasa si no tocás nada.
     plan: defaultMatchPlan(rotation.length),
     manualBreak: false,
-    rivalFreshness: clamp(M.rivalFreshStart + rng.int(-4, 4)),
+    // Al rival el momento de la semana le pesa igual (cansancioDelRival, moments.ts).
+    rivalFreshness: clamp(M.rivalFreshStart + rng.int(-4, 4) - cansancioDelRival(s, rivalSquad.presentIds, M.rivalFreshStart)),
     rivalDefense: rivalDefensePorEstilo(rival.style),
     starId: star.id,
     starName: star.name,
