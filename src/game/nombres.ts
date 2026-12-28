@@ -67,6 +67,16 @@ export function apellidoEnPlantel(nombre: string, plantel: string[]): string {
 }
 
 /** "Silva", "Silva y Pereyra", "Silva, Fernández y Viera". */
+/**
+ * ¿El nombre es de una mujer? Para los delegados de los clubes (ene 2027):
+ * "Doña Chela (delegado de Autoservice Doña Chela)" y "Doña Esther Píriz
+ * (delegado de Sportivo Artigas)" salían en masculino porque sólo se miraba
+ * el "la" de "la Colo Fernández".
+ */
+export function esMujer(nombre: string): boolean {
+  return /^(la|doña) /i.test(nombre);
+}
+
 export function listaY(nombres: string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
   const ultimo = nombres[nombres.length - 1];

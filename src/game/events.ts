@@ -11,7 +11,7 @@ import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
 import { refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
+import { apodoOApellido, canchaEnFrase, conjuncionY, esMujer, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById, userGameDay } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -1550,7 +1550,7 @@ export const EVENTS: EventDef[] = [
           else if (p.personality === 'social' || p.personality === 'talentoso_informal') p.motivation = clamp(p.motivation - 2);
         }
         logClubEvent(s, 'animo', 'Después de una paliza, el plantel metió doble turno toda la semana.');
-        return `Martes y jueves, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero el viernes más de uno subía la escalera del gimnasio agarrado de la baranda.`;
+        return `${mayus(diaSinPartido(s, 'martes'))} y ${diaSinPartido(s, 'jueves')}, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero al otro día más de uno subía la escalera del gimnasio agarrado de la baranda.`;
       }
       if (!pagar(s, 25, 'Pizzas después de la paliza')) {
         s.club.socialClimate = clamp(s.club.socialClimate + 1);
@@ -2408,7 +2408,7 @@ export const EVENTS: EventDef[] = [
       const motivo = somosLocales(s.world, s.week)
         ? 'se nos complica: medio plantel nuestro sale tarde del laburo'
         : `nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}`;
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un ${diaSinPartido(s, 'martes')} a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${esMujer(r.team.delegate) ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un ${diaSinPartido(s, 'martes')} a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2500,7 +2500,7 @@ export const EVENTS: EventDef[] = [
           tone: 'good',
           climate: 1,
         });
-        return `Les prestaste la cancha sin cobrar un peso. ${mayus(r.team.delegate)} no sabía qué decir, y en la liga lo dijeron por él: "así se hace".`;
+        return `Les prestaste la cancha sin cobrar un peso. ${mayus(r.team.delegate)} no sabía qué decir, y en la liga lo dijeron por ${esMujer(r.team.delegate) ? 'ella' : 'él'}: "así se hace".`;
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
       later(s, 1, {

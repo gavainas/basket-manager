@@ -455,14 +455,15 @@ const patrones = [
   // "ya no lo disimula: los minutos lo tiene al límite": la causa en plural con el verbo en singular (dic 2026).
   ['los minutos con el verbo en singular', /\blos minutos (lo tiene|le calienta|dejó|quedó)\b/],
   // "La Dueña de la Óptica (delegado de Óptica Mirasol)" (dic 2026).
-  ['delegada nombrada en masculino', /\b[Ll]a [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
+  // "Doña Chela (delegado de Autoservice Doña Chela)" (ene 2027).
+  ['delegada nombrada en masculino', /\b(?:[Ll]a|Doña) [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
   ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
   // "Está caliente por la promesa incumplida. Van 1 semana." (dic 2026).
   ['"Van 1" en vez de "Va una"', /\b[Vv]an 1\b/],
 ];
 if (process.env.FUZZ_DIAS) {
   const re = /\b(lunes|martes|miércoles|jueves|viernes|sábados?|domingos?|a la noche|de noche|esta noche|a la mañana|de mañana|a la tarde|el finde|fin de semana)\b/i;
-  const out = [...cuandoSalio.entries()].filter(([t, c]) => re.test(t) && c.dia !== 'lunes').map(([t, c]) => `${c.dia} ${c.hora} ${c.divisionId} [${textos.get(t)}] ${t}`);
+  const out = [...cuandoSalio.entries()].filter(([t, c]) => re.test(t) && (process.env.FUZZ_DIAS_TODOS || c.dia !== 'lunes')).map(([t, c]) => `${c.dia} ${c.hora} ${c.divisionId} [${textos.get(t)}] ${t}`);
   fs.writeFileSync(process.env.FUZZ_DIAS, out.join('\n'));
 }
 let rotos = 0;
