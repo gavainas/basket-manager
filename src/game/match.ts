@@ -2848,10 +2848,22 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
         sinEntrar.length > 0 ? ` ${listaY(sinEntrar.map((p) => p.name))} no ${sinEntrar.length > 1 ? 'entraron' : 'entró'}.` : ''
       }`
     );
+    // "Terminó fundido" es el físico que le quedó, no los minutos (dic 2026):
+    // el que jugó los 40 con piernas de sobra no está fundido, y lo dice
+    // distinto. El umbral es el mismo con que la convocatoria lo avisa.
     const ironmen = mostUsed.filter((x) => x.mins >= totalMinutes);
-    if (ironmen.length > 0) {
+    const fisicoDespues = (id: string) => s.players.find((p) => p.id === id)?.physical ?? 100;
+    const fundidos = ironmen.filter((x) => fisicoDespues(x.p.id) <= BALANCE.callUp.exhaustedThreshold);
+    const enteros = ironmen.filter((x) => !fundidos.includes(x));
+    const losN = totalMinutes === 40 ? 'los 40' : `los ${totalMinutes}`;
+    if (fundidos.length > 0) {
       effects.push(
-        `${listaY(ironmen.map((x) => x.p.name))} ${ironmen.length > 1 ? 'jugaron todo el partido: terminaron fundidos' : 'jugó todo el partido: terminó fundido'}.`
+        `${listaY(fundidos.map((x) => x.p.name))} ${fundidos.length > 1 ? 'jugaron todo el partido: terminaron fundidos' : 'jugó todo el partido: terminó fundido'}.`
+      );
+    }
+    if (enteros.length > 0) {
+      effects.push(
+        `${listaY(enteros.map((x) => x.p.name))} ${enteros.length > 1 ? `jugaron ${losN}` : `jugó ${losN}`}, y ${enteros.length > 1 ? 'les quedan' : 'le quedan'} piernas.`
       );
     }
   }
