@@ -194,7 +194,7 @@ export interface Player {
   lastExcuse?: string;
   /** Rendimiento del último partido jugado (1-10), null si no jugó. */
   lastRating: number | null;
-  /** Semanas seguidas sin ser titular. */
+  /** Fechas seguidas sin jugar un minuto (no "sin ser titular": el que entra desde el banco las corta). */
   weeksBenched: number;
   /** Entrenamientos a los que asistió esta temporada. */
   seasonTrainings: number;

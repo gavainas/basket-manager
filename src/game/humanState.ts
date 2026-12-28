@@ -2,10 +2,11 @@
 // Regla de diseño (design/DESIGN.md): si el motor sabe el "por qué", la UI
 // no muestra la cifra sola. Este módulo centraliza esas frases.
 
-import { grievanceCause, grievanceNote } from './mood';
+import { BALANCE } from './balance';
+import { grievanceCause, grievanceNote, isBurning } from './mood';
 import { sinComision } from './comision';
 import { affinity, coachAffinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
-import type { GameState, Player, PlayerEmotion } from './types';
+import type { GameState, Player, PlayerEmotion, TimelineEvent } from './types';
 
 /**
  * Categoría de la nota. La UI la dibuja con un ícono de línea del set propio.
@@ -56,24 +57,33 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
 
   if (p.status === 'al_borde') {
     const why = grievanceCause(p);
-    notes.push({
-      kind: 'alerta',
-      text: why
-        ? `Al borde de irse por ${why}: una semana más así y busca otro club.`
-        : 'Al borde de irse: una semana más así y busca otro club.',
-      tone: 'bad',
-    });
+    const por = why ? ` por ${why}` : '';
+    // Lo que dice es lo que hace el motor (week.ts): con la moral por el piso
+    // se va seguro; con la moral baja o la bronca al tope, cualquier semana
+    // puede pegar el portazo; con ganas de jugar y la bronca caliente sin
+    // llegar al tope, amenaza pero no se va (dic 2026: decía "una semana más
+    // así y busca otro club" a uno que podía quedarse así toda la temporada).
+    const riesgo = riesgoDeIrse(p);
+    notes.push(
+      riesgo === 'inminente'
+        ? { kind: 'alerta', text: `Al borde de irse${por}: una semana más así y busca otro club.`, tone: 'bad' }
+        : riesgo === 'probable'
+          ? { kind: 'alerta', text: `Al borde de irse${por}: cualquier semana puede pegar el portazo. Hay que hablarle.`, tone: 'bad' }
+          : { kind: 'animo', text: `Caliente${por}: amenaza con irse, aunque las ganas de jugar por ahora lo retienen.`, tone: 'warn' }
+    );
   } else if (grievance) {
     notes.push({ kind: 'animo', text: grievance, tone: p.grievance!.level >= 2 ? 'bad' : 'warn' });
   } else if (p.status === 'molesto') {
     if (p.weeksBenched >= 2 && p.expectedRole === 'titular') {
+      // `weeksBenched` cuenta las fechas sin jugar un minuto, no sin ser
+      // titular (dic 2026: el suplente que entraba diez minutos no las sumaba).
       notes.push({
         kind: 'animo',
-        text: `Molesto: esperaba ser titular y lleva ${p.weeksBenched} semanas mirando desde el banco.`,
+        text: `Molesto: esperaba ser titular y lleva ${p.weeksBenched} fechas sin entrar.`,
         tone: 'bad',
       });
     } else if (p.weeksBenched >= 2) {
-      notes.push({ kind: 'animo', text: `Molesto: lleva ${p.weeksBenched} semanas sin arrancar de titular.`, tone: 'bad' });
+      notes.push({ kind: 'animo', text: `Molesto: lleva ${p.weeksBenched} fechas sin entrar.`, tone: 'bad' });
     } else {
       notes.push({ kind: 'animo', text: 'Viene molesto: en el vestuario se lo nota callado.', tone: 'bad' });
     }
@@ -161,7 +171,7 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
   }
 
   if (p.status === 'disponible' && p.weeksBenched >= 3 && p.expectedRole !== 'suplente') {
-    notes.push({ kind: 'cancha', text: `Lleva ${p.weeksBenched} semanas sin ser titular; por ahora no dijo nada.`, tone: 'warn' });
+    notes.push({ kind: 'cancha', text: `Lleva ${p.weeksBenched} fechas sin entrar; por ahora no dijo nada.`, tone: 'warn' });
   }
 
   if (p.lastRating !== null && p.lastRating >= 8) {
@@ -203,4 +213,55 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
   }
 
   return notes;
+}
+
+/**
+ * Qué tan cerca está de irse el que está al borde, con las mismas cuentas que
+ * la semana (week.ts): debajo del umbral de salida se va seguro; con la moral
+ * baja o la bronca al tope, puede irse cualquier semana; si no, amenaza pero
+ * se queda.
+ */
+export function riesgoDeIrse(p: Player): 'inminente' | 'probable' | 'latente' {
+  if (p.motivation < BALANCE.weekly.leaveThreshold) return 'inminente';
+  if (p.motivation < 45 || isBurning(p)) return 'probable';
+  return 'latente';
+}
+
+/**
+ * Las movidas del grupo de la historia del jugador: las juntadas que organizó
+ * (pizzas, cantina, birras, la cena show) y los asados en los que estuvo. No
+ * cuenta las otras cosas que quedan como "social" en la historia: las peleas,
+ * las mediaciones, el préstamo de la moto, los mensajes de los amigos de
+ * afuera (dic 2026: "Organizó o encabezó 4 movidas" a uno que se había peleado
+ * tres veces).
+ */
+const MOVIDA_DEL_GRUPO = /^(Organizó |Armó la juntada|Propuso las birras|Le encargaron la cena show|Estuvo en el asadazo)/;
+export function esMovidaDelGrupo(e: Pick<TimelineEvent, 'kind' | 'text'>): boolean {
+  return e.kind === 'social' && MOVIDA_DEL_GRUPO.test(e.text);
+}
+export function movidasDelGrupo(p: Player, season?: number): number {
+  return p.timeline.filter((e) => (season === undefined || e.season === season) && esMovidaDelGrupo(e)).length;
+}
+
+/**
+ * Las fechas a las que faltó de verdad. La historia anota "Faltó al partido"
+ * cuando avisa, pero una gestión puede darlo vuelta ("Iba a faltar y lo diste
+ * vuelta") y esa fecha vino; y también quedan como "ausencia" la charla por
+ * faltar seguido, el reto delante de todos, la nota de conducta y la chicana
+ * del día que se jugó con lo justo, que no son fechas nuevas. Se cuenta una
+ * por fecha.
+ */
+const NO_ES_FALTA = /^(Después de faltar seguido|Faltó seguido y el manager|Con \d+ faltas sin avisar|Faltó con excusa floja el día)/;
+export function ausenciasReales(p: Player, season?: number): number {
+  const delTiempo = (e: TimelineEvent) => season === undefined || e.season === season;
+  const dadasVuelta = new Set(
+    p.timeline.filter((e) => delTiempo(e) && e.text.startsWith('Iba a faltar y lo diste vuelta')).map((e) => `${e.season}:${e.week}`)
+  );
+  const fechas = new Set(
+    p.timeline
+      .filter((e) => delTiempo(e) && e.kind === 'ausencia' && !NO_ES_FALTA.test(e.text))
+      .map((e) => `${e.season}:${e.week}`)
+      .filter((k) => !dadasVuelta.has(k))
+  );
+  return fechas.size;
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GameState, Player, Position } from '../game/types';
 import { conductScore } from '../game/conduct';
+import { ausenciasReales } from '../game/humanState';
 import { activePlayers } from '../game/match';
 import { apodoOApellido } from '../game/nombres';
 import { ConductaCorta } from './Conducta';
@@ -91,8 +92,7 @@ export function RosterSheet({ state }: { state: GameState }) {
 
   const seasonMinutes = (p: Player) =>
     p.matchLog.filter((m) => m.season === state.seasonNumber).reduce((t, m) => t + m.minutes, 0);
-  const seasonAbsences = (p: Player) =>
-    p.timeline.filter((e) => e.season === state.seasonNumber && e.kind === 'ausencia').length;
+  const seasonAbsences = (p: Player) => ausenciasReales(p, state.seasonNumber);
   const owed = (p: Player) => (p.feeStatus === 'pendiente' ? Math.max(p.weeksUnpaid, 1) : 0);
 
   const VALUE: Record<SortKey, (p: Player) => number | string> = {

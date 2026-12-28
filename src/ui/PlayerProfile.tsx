@@ -6,7 +6,7 @@ import { friendshipsOf } from '../game/friendsAbroad';
 import { buildSocialMap } from '../game/socialMap';
 import { worldPlayerName } from '../game/world';
 import { fragilityHint, fragilityOf, type NivelFragilidad } from '../game/injuries';
-import { playerNotes } from '../game/humanState';
+import { ausenciasReales, movidasDelGrupo, playerNotes } from '../game/humanState';
 import { ORIGIN_SITUATIONS } from '../data/market';
 import { esUnClub } from '../data/backgrounds';
 import { Bar } from './Bar';
@@ -401,8 +401,10 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
 }
 
 function SocialTab({ state, p }: { state: GameState; p: Player }) {
-  const socialCount = p.timeline.filter((e) => e.kind === 'social').length;
-  const absences = p.timeline.filter((e) => e.kind === 'ausencia').length;
+  // Sólo las juntadas y asados, no las peleas ni las mediaciones; y las fechas
+  // que faltó de verdad, no las que una gestión dio vuelta (dic 2026).
+  const socialCount = movidasDelGrupo(p);
+  const absences = ausenciasReales(p);
   const standing = groupStanding(p, state.players, state.seasonNumber, state.affinityBonus);
   return (
     <>
@@ -424,7 +426,7 @@ function SocialTab({ state, p }: { state: GameState; p: Player }) {
         <div className="data-grid">
           <Renglon label="Vida social">
             {socialCount > 0
-              ? `Organizó o encabezó ${socialCount} movida${socialCount > 1 ? 's' : ''} del grupo (asados, pizzas, festejos).`
+              ? `Organizó o estuvo en ${socialCount} movida${socialCount > 1 ? 's' : ''} del grupo (asados, pizzas, festejos).`
               : p.leftClub
                 ? 'No organizó ninguna movida para el grupo.'
                 : 'Por ahora no organizó ninguna movida para el grupo.'}
