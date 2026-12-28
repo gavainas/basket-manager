@@ -1,6 +1,6 @@
 import type { GameState, Player } from '../game/types';
 import type { GameAction } from '../state/gameReducer';
-import { getEvent } from '../game/events';
+import { eventTitle, getEvent } from '../game/events';
 import { apodoOApellido } from '../game/nombres';
 import { Avatar } from './Avatar';
 import { Busto } from './Busto';
@@ -38,6 +38,7 @@ const EVENT_ICONS: Record<string, IconName> = {
   sobrino_socio: 'plantel',
   libreta_vuelve: 'chat',
   comision_aprieta: 'inscripcion',
+  comision_vuelve: 'inscripcion',
   finales_ajustados: 'reloj',
   paliza_recibida: 'alerta',
   racha_barrio: 'social',
@@ -115,14 +116,14 @@ export function EventModal({ state, dispatch }: Props) {
       .filter((p): p is Player => !!p);
     return (
       <div className="modal-backdrop">
-        <div className="modal evento v1-planilla" role="dialog" aria-modal="true" aria-label={def.title}>
+        <div className="modal evento v1-planilla" role="dialog" aria-modal="true" aria-label={eventTitle(def, state)}>
           <i className="v1-cinta a" />
           <i className="v1-cinta b" />
           <div className="v1-eyebrow evento-eyebrow">
             <Icon name={EVENT_ICONS[def.id] ?? 'destacado'} size={16} />
             Pasó en el club · <b>{weekLabel(state.week, state.seasonLength)}</b>
           </div>
-          <h2 className="evento-titulo">{def.title}</h2>
+          <h2 className="evento-titulo">{eventTitle(def, state)}</h2>
           <div className={`evento-cuerpo${people.length > 0 ? ' con-gente' : ''}`}>
             <Gente people={people} festive={CAP_EVENTS.has(def.id)} />
             <p className="event-text">{def.text(state, ev)}</p>

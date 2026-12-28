@@ -6,7 +6,7 @@ import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../data/worldData';
 import { getAction } from './actions';
 import { rollWeekBanter } from './banter';
 import { applyWeeklyEconomy } from './economy';
-import { getEvent, rollEvent, rollTrialPractice, takeScheduledEvent } from './events';
+import { eventTitle, getEvent, rollEvent, rollTrialPractice, takeScheduledEvent } from './events';
 import { soltarCadenas } from './events';
 import { maybeFriendMessage } from './friendsAbroad';
 import { rollWeekMoment } from './moments';
@@ -164,7 +164,7 @@ export function resolveEvent(state: GameState, optionIndex: number): GameState {
   s.eventOutcomePeople = [ev.playerId, ev.playerId2].filter((id): id is string => !!id);
   for (const id of s.eventOutcomePeople) {
     const p = s.players.find((x) => x.id === id);
-    if (p) logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'social', `${def.title}. ${outcome}`);
+    if (p) logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'social', `${eventTitle(def, state)}. ${outcome}`);
   }
   s.pendingEvent = null;
   s.starters = suggestStartersFor(s);

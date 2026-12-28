@@ -572,21 +572,27 @@ function lockerRoomNotes(
         `${host.name} armó la juntada en la cantina después del partido. Sumó al ambiente.`,
         `${host.name} propuso unas birras en el bar de la esquina y fueron casi todos. Sumó al ambiente.`,
       ];
-      const festejo = rotar(state, festejos, host.name);
-      notes.push(festejo);
       // La ficha dice cuál fue (dic 2026: "Armó el festejo post victoria para
-      // todo el grupo." salía igual varias veces por temporada).
-      logPlayerEvent(
-        host,
-        state.seasonNumber,
-        state.week,
-        'social',
-        [
-          'Organizó las pizzas post partido para todo el grupo.',
-          'Armó la juntada en la cantina después de la victoria.',
-          'Propuso las birras en el bar de la esquina después de ganar, y fueron casi todos.',
-        ][Math.max(0, festejos.indexOf(festejo))]
-      );
+      // todo el grupo." salía igual varias veces por temporada). La rotación
+      // del vestuario mira al club; si a este ya le tocó ese festejo en la
+      // temporada, organiza uno que todavía no armó.
+      const fichas = [
+        'Organizó las pizzas post partido para todo el grupo.',
+        'Armó la juntada en la cantina después de la victoria.',
+        'Propuso las birras en el bar de la esquina después de ganar, y fueron casi todos.',
+      ];
+      // Sin romper la vuelta del vestuario: sólo entre los que la ronda
+      // todavía no usó (los menos dichos esta temporada).
+      const yaLoArmo = (i: number) => host.timeline.some((e) => e.season === state.seasonNumber && e.text === fichas[i]);
+      const usos = festejos.map((v) => {
+        const pedazos = v.split(host.name).map((x) => x.trim()).filter((x) => x.length >= 8);
+        return state.history.filter((m) => (m.lockerRoom ?? []).some((d) => pedazos.every((x) => d.includes(x)))).length;
+      });
+      let cual = Math.max(0, festejos.indexOf(rotar(state, festejos, host.name)));
+      const deLaRonda = fichas.map((_, i) => i).filter((i) => usos[i] === Math.min(...usos));
+      if (yaLoArmo(cual)) cual = deLaRonda.find((i) => !yaLoArmo(i)) ?? cual;
+      notes.push(festejos[cual]);
+      logPlayerEvent(host, state.seasonNumber, state.week, 'social', fichas[cual]);
     }
   }
   // Un partido sin historia también deja un vestuario (dic 2026): una derrota

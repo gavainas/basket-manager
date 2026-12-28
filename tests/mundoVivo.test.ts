@@ -2,7 +2,7 @@
 // ("hacé las que entiendas que son mejores para que el juego se sienta real y
 // el mundo esté vivo"). Cada regla, con su test.
 import { describe, expect, it } from 'vitest';
-import { getEvent } from '../src/game/events';
+import { eventTitle, getEvent } from '../src/game/events';
 import { loreOf } from '../src/data/clubLore';
 import { buildWorld, userFixtureOfWeek } from '../src/game/world';
 import { scheduleFor, semillaDelFixture } from '../src/game/pyramid';
@@ -11,7 +11,7 @@ import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
 import { resolveIncident, rollRefIncident } from '../src/game/narrative';
 import { refereeOfWeek } from '../src/game/leagueLife';
-import { jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 describe('el clásico del barrio existe en la Partida directa (dic 2026)', () => {
   it('Bohemios del Parque es de Parque Batlle, como el club', () => {
@@ -199,5 +199,95 @@ describe('los árbitros pagos sacan al casero (dic 2026)', () => {
       expect(texto).toMatch(/Cacho Ferreira no dirige más/);
     }
     expect(salio).toBeGreaterThan(0);
+  });
+});
+
+describe('la comisión vuelve a las dos fechas (dic 2026)', () => {
+  const aprieta = getEvent('comision_aprieta');
+  const vuelve = getEvent('comision_vuelve');
+  function partido(week: number, won: boolean) {
+    return {
+      week, rivalId: 'r1', rivalName: 'Unión Vecinal', scoreFor: won ? 70 : 60, scoreAgainst: won ? 60 : 70,
+      quarters: [], highlights: [], won, forfeit: false, mvpId: null, mvpName: null, summary: '', reasons: [],
+      lockerRoom: [], effects: [], box: [],
+    } as GameState['history'][number];
+  }
+  function conHistorial(resultados: boolean[]): GameState {
+    const s = partidaNueva(4);
+    return { ...s, week: resultados.length + 1, history: resultados.map((won, i) => partido(i + 1, won)) };
+  }
+
+  it('dar la cara deja agendada la vuelta para dos fechas después, y mientras tanto no vuelve a citarte', () => {
+    const s = structuredClone(conHistorial([false, false, false]));
+    const texto = aprieta.resolve(s, { defId: 'comision_aprieta' }, 0, new Rng(1));
+    expect(texto).toMatch(/Seguimos hablando en dos fechas/);
+    expect(s.scheduledEvents).toContainEqual(expect.objectContaining({ defId: 'comision_vuelve', week: 6, fromWeek: 4, season: s.seasonNumber }));
+    expect(aprieta.canFire({ ...s, week: 5, history: [...s.history, partido(4, false)] })).toBe(false);
+    // Las otras dos salidas no dejan nada agendado.
+    for (const opt of [1, 2]) {
+      const otro = structuredClone(conHistorial([false, false, false]));
+      aprieta.resolve(otro, { defId: 'comision_aprieta' }, opt, new Rng(1));
+      expect((otro.scheduledEvents ?? []).some((e) => e.defId === 'comision_vuelve')).toBe(false);
+    }
+  });
+
+  it('a la vuelta juzga lo que pasó desde la charla: con la mitad ganada, el plan anduvo', () => {
+    const ev = { defId: 'comision_vuelve', fromWeek: 4 };
+    const bien = { ...conHistorial([false, false, false, true, false]), week: 6 };
+    expect(vuelve.text(bien, ev)).toMatch(/1 de 2\. El plan que nos mostraste parece que anda/);
+    expect(vuelve.text(bien, ev)).not.toContain('60-70, 60-70, 60-70'); // las de antes no cuentan
+    const mal = { ...conHistorial([false, false, false, false, false]), week: 6 };
+    expect(vuelve.text(mal, ev)).toMatch(/Ni una\. Nos mostraste un plan/);
+    expect(vuelve.options(bien, ev).map((o) => o.label)).not.toEqual(vuelve.options(mal, ev).map((o) => o.label));
+    // Pedir tiempo con el plan que no anduvo cuesta organización; reconocerlo, no.
+    const tiempo = structuredClone(mal);
+    vuelve.resolve(tiempo, ev, 1, new Rng(1));
+    expect(tiempo.club.organization).toBeLessThan(mal.club.organization);
+    const reconocer = structuredClone(mal);
+    vuelve.resolve(reconocer, ev, 0, new Rng(1));
+    expect(reconocer.club.organization).toBeGreaterThan(mal.club.organization);
+  });
+
+  it('por el reducer: dos fechas después de dar la cara, la comisión es el evento de la semana', () => {
+    let s = partidaNueva(4);
+    // Tres derrotas en el historial y el evento puesto a mano en la fecha 4.
+    s = { ...s, week: 4, history: [partido(1, false), partido(2, false), partido(3, false)], pendingEvent: { defId: 'comision_aprieta' } };
+    s = paso(s, { type: 'RESOLVE_EVENT', optionIndex: 0 });
+    s = resolverEventos(s);
+    s = jugarFecha(s);
+    s = resolverEventos(s);
+    s = jugarFecha(s);
+    expect(s.week).toBe(6);
+    expect(s.pendingEvent?.defId).toBe('comision_vuelve');
+  });
+
+  it('en la primera temporada de la Carrera no hay sede ni "los tres de la comisión": son los que pusieron plata', () => {
+    const base = conHistorial([false, false, false]);
+    const carrera: GameState = { ...base, mode: 'carrera', seasonNumber: 1 };
+    const textos = [
+      eventTitle(aprieta, carrera),
+      aprieta.text(carrera, { defId: 'comision_aprieta' }),
+      ...aprieta.options(carrera, { defId: 'comision_aprieta' }).flatMap((o) => [o.label, o.hint ?? '']),
+    ];
+    for (let opt = 0; opt < 3; opt++) {
+      const c = structuredClone(carrera);
+      textos.push(aprieta.resolve(c, { defId: 'comision_aprieta' }, opt, new Rng(1)), ...c.news.slice(0, 1).map((n) => n.text), ...c.clubTimeline.slice(-1).map((e) => e.text));
+    }
+    const ev = { defId: 'comision_vuelve', fromWeek: 1 };
+    textos.push(eventTitle(vuelve, carrera), vuelve.text(carrera, ev));
+    for (let opt = 0; opt < 2; opt++) textos.push(vuelve.resolve(structuredClone(carrera), ev, opt, new Rng(1)));
+    for (const t of textos) {
+      expect(t).not.toMatch(/comisi|sede/i);
+    }
+    expect(textos.join(' ')).toMatch(/los que pusieron plata/i);
+    // Los mismos efectos que con comisión.
+    const conComision = structuredClone(base);
+    const sinComision = structuredClone(carrera);
+    aprieta.resolve(conComision, { defId: 'comision_aprieta' }, 0, new Rng(1));
+    aprieta.resolve(sinComision, { defId: 'comision_aprieta' }, 0, new Rng(1));
+    expect(sinComision.club.organization - carrera.club.organization).toBe(conComision.club.organization - base.club.organization);
+    expect(sinComision.scheduledEvents?.some((e) => e.defId === 'comision_vuelve')).toBe(true);
+    // Fuera de la T1 de la Carrera, la comisión sigue siendo la comisión.
+    expect(aprieta.text(base, { defId: 'comision_aprieta' })).toMatch(/los tres de la comisión/);
   });
 });
