@@ -115,6 +115,8 @@ export interface HistoricoDelClub {
   titulos: number;
   /** Cómo se fue, si se fue. */
   salida?: SalidaDelClub['como'];
+  /** Se fue peleado (caliente, o por no bancarse a un compañero): resta un poco de cariño, no el estatus. */
+  peleado?: boolean;
 }
 
 export interface TramoTrayectoria {

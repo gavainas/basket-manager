@@ -14,7 +14,7 @@ import { apodoOApellido } from '../game/nombres';
 import { Planilla, plural, RenglonNoticia } from './bloqueD';
 import { FraseSalidas } from './Salidas';
 import { Ranking, type Row } from './RankingsView';
-import { carinoDelBarrio, historicosDelClub, topHistorico, type Historico } from '../game/historicos';
+import { carinoDelBarrio, estatusDelClub, historicosDelClub, loSocial, topHistorico, type Historico } from '../game/historicos';
 import './club.css';
 import './liga.css';
 
@@ -90,13 +90,22 @@ function Historicos({ state }: { state: GameState }) {
         <Ranking
           title="El más querido del barrio"
           icon="corazon"
-          rows={filas(
-            (h) => carinoDelBarrio(h),
-            (_v, h) =>
-              [plural(h.temp, 'temp.', 'temp.'), h.asados > 0 && plural(h.asados, 'asado', 'asados'), h.titulos > 0 && plural(h.titulos, 'título', 'títulos')]
+          /* Sin títulos ni planilla (Gabi): los años, la racha y la vida de
+             grupo. El valor es su escalón; abajo, de qué salió. */
+          rows={topHistorico(lista, carinoDelBarrio).map((h) => ({
+            id: h.id,
+            name: h.name,
+            value: estatusDelClub(h)?.corto ?? `${h.temp} temp.`,
+            sub:
+              [
+                subHistorico(h),
+                estatusDelClub(h) && `${h.temp} temp.`,
+                loSocial(h) > 0 && plural(loSocial(h), 'asado o movida', 'asados y movidas'),
+              ]
                 .filter(Boolean)
-                .join(' · ')
-          )}
+                .join(' · ') || undefined,
+            fuera: !h.sigue,
+          }))}
           empty={vacio}
         />
         <Ranking

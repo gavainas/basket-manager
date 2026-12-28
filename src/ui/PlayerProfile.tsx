@@ -25,6 +25,7 @@ import { amigosDe, eraQuerido, esMarginal, puedeLiberar } from '../game/plantel'
 import { listaY } from '../game/nombres';
 import { trayectoriaDeJugador } from '../game/trayectoria';
 import { motivoEnFrase } from '../game/motivoSalida';
+import { estatusDelClub, filaHistorica } from '../game/historicos';
 import { TrayectoriaSeccion, type TramoConNota } from './Trayectoria';
 import type { GameAction } from '../state/gameReducer';
 /** El ícono de la durabilidad en la ficha. */
@@ -523,14 +524,18 @@ export function PlayerProfile({ state, playerId, onClose, dispatch }: Props) {
   const status = statusChip(p);
   const fee = feeChip(p);
   const absentThisWeek = state.callUp.some((c) => c.playerId === p.id && c.status === 'ausente');
+  // Su escalón en el club (dic 2026): Referente, Favorito del barrio, Ídolo o
+  // Leyenda. Sale de los años y la vida de grupo, y queda aunque se haya ido.
+  const escalon = estatusDelClub(filaHistorica(p, state.seasonNumber));
   const estados = [
+    escalon ? { cls: 'good', label: escalon.label, title: `${escalon.label}: ${escalon.pide}.` } : null,
     p.leftClub ? { cls: 'bad', label: etiquetaDeSalida(p) } : null,
     // El que ya no está no tiene disponibilidad ni cuota (dic 2026: la ficha
     // del que no siguió decía "Disponible" y "Beca total" en presente).
     p.leftClub ? null : status,
     !p.leftClub && absentThisWeek ? { cls: 'warn', label: 'Faltó esta semana' } : null,
     p.leftClub ? null : fee,
-  ].filter((e): e is { cls: string; label: string } => !!e);
+  ].filter((e): e is { cls: string; label: string; title?: string } => !!e);
 
   /* La ficha, como si hubiera nacido junto al Tablero: la persona primero,
      de pie y grande (escala L), sin marco, directo sobre el velo; el nombre en
@@ -562,7 +567,7 @@ export function PlayerProfile({ state, playerId, onClose, dispatch }: Props) {
         {estados.length > 0 && (
           <div className="ficha-estados">
             {estados.map((e) => (
-              <span key={e.label} className={`v1-est ${e.cls}`}>
+              <span key={e.label} className={`v1-est ${e.cls}`} title={e.title}>
                 {e.label}
               </span>
             ))}

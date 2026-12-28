@@ -13,14 +13,42 @@ export function rachaMasLarga(temporadas: Iterable<number>): number {
   return mejor;
 }
 
+type DatosDeCarino = Pick<HistoricoDelClub, 'temp' | 'racha' | 'asados' | 'movidas' | 'peleado'>;
+
+/** Lo que puso fuera de la cancha: los asados a los que fue y las movidas del grupo. */
+export function loSocial(h: Pick<HistoricoDelClub, 'asados' | 'movidas'>): number {
+  return h.asados + (h.movidas ?? 0);
+}
+
 /**
- * El más querido del barrio (dic 2026). No hay un número de "cariño" en el
- * juego; lo que el barrio ve es al que está siempre: los años con la camiseta,
- * los asados, las movidas del grupo, las noches de figura y las vueltas
- * olímpicas. Un puntaje con esas cosas, y la ficha dice de qué salió.
+ * El más querido del barrio (dic 2026, Gabi: "no debería tener nada que ver
+ * con títulos o estadísticas deportivas"). El barrio quiere al que está: los
+ * años con la camiseta, los años sin irse, los asados y las movidas del grupo.
+ * El que se fue peleado pierde unos poquitos puntos, nunca el lugar ganado
+ * ("si un histórico se pelea con otro histórico no debería perder la calidad
+ * de histórico").
  */
-export function carinoDelBarrio(h: Pick<HistoricoDelClub, 'temp' | 'asados' | 'movidas' | 'mvp' | 'titulos'>): number {
-  return h.temp * 4 + h.asados * 2 + (h.movidas ?? 0) * 2 + h.mvp + h.titulos * 5;
+export function carinoDelBarrio(h: DatosDeCarino): number {
+  return h.temp * 3 + (h.racha ?? 0) * 2 + loSocial(h) * 2 - (h.peleado ? 2 : 0);
+}
+
+/**
+ * La escalera del estatus en el club (dic 2026). Sólo años y vida de grupo;
+ * irse peleado no baja el escalón. Los umbrales son una primera propuesta, a
+ * ajustar jugando: sin nadie que organice, un jugador junta uno o dos asados
+ * y movidas por temporada.
+ */
+export type EstatusDelClub = 'referente' | 'favorito' | 'idolo' | 'leyenda';
+
+export const ESCALERA: { id: EstatusDelClub; label: string; corto: string; pide: string; cumple: (h: DatosDeCarino) => boolean }[] = [
+  { id: 'leyenda', label: 'Leyenda', corto: 'Leyenda', pide: '8 temporadas en el club y 10 asados o movidas del grupo', cumple: (h) => h.temp >= 8 && loSocial(h) >= 10 },
+  { id: 'idolo', label: 'Ídolo', corto: 'Ídolo', pide: '6 temporadas, 5 seguidas, y 7 asados o movidas', cumple: (h) => h.temp >= 6 && (h.racha ?? 0) >= 5 && loSocial(h) >= 7 },
+  { id: 'favorito', label: 'Favorito del barrio', corto: 'Favorito', pide: '4 temporadas y 4 asados o movidas', cumple: (h) => h.temp >= 4 && loSocial(h) >= 4 },
+  { id: 'referente', label: 'Referente', corto: 'Referente', pide: '3 temporadas en el club', cumple: (h) => h.temp >= 3 },
+];
+
+export function estatusDelClub(h: DatosDeCarino): (typeof ESCALERA)[number] | undefined {
+  return ESCALERA.find((e) => e.cumple(h));
 }
 
 /*
@@ -79,6 +107,8 @@ export function filaHistorica(p: Player, seasonNumber: number): HistoricoDelClub
     asados: p.record?.asadosFue ?? 0,
     titulos,
     ...(p.leftClub && p.salida ? { salida: p.salida.como } : {}),
+    // Se fue caliente o por no bancarse a un compañero: unos puntos menos de cariño.
+    ...(p.leftClub && p.salida && (p.salida.enojado || p.salida.motivo === 'companero') ? { peleado: true } : {}),
   };
 }
 
