@@ -13,7 +13,7 @@ import { PlayerLink } from './PlayerLink';
 
 /** Los pedazos de la frase, en el orden en que pesan: el que se fue, el que no siguió, el de prueba, el que se retiró. */
 function partes(state: GameState, b: (n: number, cls?: string) => ReactNode): ReactNode[] {
-  const { seFueron, noSiguieron, aPrueba, seRetiraron } = salidasDeLaTemporada(state);
+  const { seFueron, noSiguieron, aPrueba, seRetiraron, deBaja } = salidasDeLaTemporada(state);
   const out: ReactNode[] = [];
   if (seFueron.length) {
     out.push(
@@ -50,6 +50,13 @@ function partes(state: GameState, b: (n: number, cls?: string) => ReactNode): Re
       </>
     );
   }
+  if (deBaja.length) {
+    out.push(
+      <>
+        a {b(deBaja.length)} le{deBaja.length === 1 ? '' : 's'} diste la baja
+      </>
+    );
+  }
   return out;
 }
 
@@ -76,7 +83,7 @@ export function FraseSalidas({ state, marcarMalas = false }: { state: GameState;
 /** La etiqueta del que ya no está, según cómo se fue (la ficha la pone en rojo). */
 export function etiquetaDeSalida(p: Player): string {
   const como = comoSalio(p);
-  return como === 'no_siguio' ? 'No siguió en el club' : como === 'retiro' ? 'Colgó las zapatillas' : como === 'prueba' ? 'No quedó tras la prueba' : 'Se fue del club';
+  return como === 'no_siguio' ? 'No siguió en el club' : como === 'retiro' ? 'Colgó las zapatillas' : como === 'prueba' ? 'No quedó tras la prueba' : como === 'baja' ? 'Le diste la baja' : 'Se fue del club';
 }
 
 /** Cuándo se fue: "en la pretemporada de la temporada 2", "en la fecha 5 de la temporada 1". Sin la marca (saves viejos), nada. */
@@ -101,12 +108,13 @@ function Nombres({ players }: { players: Player[] }) {
 
 /** Quiénes se fueron esta temporada, con nombre y separados por cómo (para el Plantel). */
 export function ListaSalidas({ state, className }: { state: GameState; className?: string }) {
-  const { seFueron, noSiguieron, aPrueba, seRetiraron } = salidasDeLaTemporada(state);
+  const { seFueron, noSiguieron, aPrueba, seRetiraron, deBaja } = salidasDeLaTemporada(state);
   const grupos: { titulo: string; players: Player[] }[] = [
     { titulo: seFueron.length === 1 ? 'Se fue con la temporada en juego' : 'Se fueron con la temporada en juego', players: seFueron },
     { titulo: noSiguieron.length === 1 ? 'No siguió después de la pretemporada' : 'No siguieron después de la pretemporada', players: noSiguieron },
     { titulo: aPrueba.length === 1 ? 'Vino a prueba y no quedó' : 'Vinieron a prueba y no quedaron', players: aPrueba },
     { titulo: seRetiraron.length === 1 ? 'Colgó las zapatillas' : 'Colgaron las zapatillas', players: seRetiraron },
+    { titulo: deBaja.length === 1 ? 'Le diste la baja' : 'Les diste la baja', players: deBaja },
   ].filter((g) => g.players.length > 0);
   return (
     <>

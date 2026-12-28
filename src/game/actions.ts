@@ -6,6 +6,7 @@ import { pickByFragility } from './injuries';
 import { bumpGrievance, sootheGrievance, upsetPlayers } from './mood';
 import { apodoOApellido, listaY, nombresEnUso } from './nombres';
 import { affinity, pairKey, RIVALRY_THRESHOLD } from './relations';
+import { plantelCompleto } from './plantel';
 import { noEntrena } from './promises';
 import { worstPair } from './socialMap';
 import { condicionTexto, fraseDe, ofrecerSponsor } from './sponsors';
@@ -554,7 +555,8 @@ export const ACTIONS: ActionDef[] = [
     costLabel: `Cuesta $${A.recruit.cost}`,
     cost: A.recruit.cost,
     available: (s) => {
-      if (actives(s).length >= 15) return { ok: false, reason: 'El plantel está completo (15)' };
+      const lleno = plantelCompleto(s);
+      if (lleno) return { ok: false, reason: lleno };
       return needMoney(s, A.recruit.cost);
     },
     apply: (s, rng) => {

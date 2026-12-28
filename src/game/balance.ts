@@ -470,6 +470,10 @@ export const BALANCE = {
     ambitionMinTech: 58, // técnica desde la que un ambicioso siente que se desperdicia
     figureRep: 60, // reputación deportiva desde la que un fichable "es figura" y no te atiende
   },
+
+  // Tope de fichas del plantel (P0-04 / D-05): lo respetan Reclutar, el
+  // mercado de la pretemporada y la libreta de la Carrera (ver plantel.ts).
+  topePlantel: 15,
 } as const;
 
 /**

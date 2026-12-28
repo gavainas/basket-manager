@@ -46,8 +46,9 @@ export interface SalidaDelClub {
    * como 'no_siguio' y El club, Historia y el Plantel lo contaban entre los
    * que "no siguieron" mientras la crónica decía "colgó las zapatillas". Los
    * saves de antes se reconocen por su historia (ver `comoSalio`).
+   * 'baja' (dic 2026): le diste la baja desde la ficha (ver `plantel.ts`).
    */
-  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro';
+  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro' | 'baja';
 }
 
 /** Un momento en la historia de un jugador (o del club). */

@@ -36,6 +36,7 @@ import { respondAsadoBet } from '../game/banter';
 import { resolveExhausted, rollLateDrops } from '../game/callup';
 import { appointPlayerCoach, fireCoach, hireCoach } from '../game/coach';
 import { resolveIncident } from '../game/narrative';
+import { liberarJugador, plantelCompleto } from '../game/plantel';
 import { registerSecondTeam } from '../game/secondTeam';
 import { advanceWeek, confirmActions, createNewGame, resolveEvent } from '../game/week';
 import type { CrestChoice } from '../game/crest';
@@ -88,6 +89,8 @@ export type GameAction =
   | { type: 'PS_ADVANCE' }
   | { type: 'PS_CLOSE' }
   | { type: 'PS_CHOOSE_LEAGUE'; divisionId: string }
+  /** Darle la baja a un jugador desde su ficha (semana o pretemporada; ver plantel.ts). */
+  | { type: 'RELEASE_PLAYER'; playerId: string }
   | { type: 'START_SEASON' };
 
 export function gameReducer(state: GameState | null, action: GameAction): GameState | null {
@@ -117,12 +120,28 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
     }
     case 'PS_OPEN_NEGOTIATION': {
       if (state.phase !== 'preseason' || !state.preseason) return state;
+      // El tope de plantel (P0-04): con el plantel lleno no se llama a nadie
+      // del mercado ni de la libreta, y la gestión no se gasta.
+      if (action.isMarket) {
+        const lleno = plantelCompleto(state);
+        if (lleno) return { ...state, preseason: { ...state.preseason, actionOutcome: lleno } };
+      }
       return openNegotiation(state, action.id, action.isMarket);
     }
     case 'PS_NEGOTIATE': {
       if (state.phase !== 'preseason' || !state.preseason) return state;
+      const neg = state.preseason.negotiation;
+      if (neg?.isMarket && (action.decision === 'accept' || action.decision === 'reject' || action.decision === 'counter')) {
+        // Cerrar trae uno; aceptar "que venga con un amigo", dos.
+        const mp = state.preseason.market.find((m) => m.id === neg.targetId);
+        const cuantos = action.decision === 'accept' && mp?.demand === 'amigo' ? 2 : 1;
+        const lleno = plantelCompleto(state, cuantos);
+        if (lleno) return { ...state, preseason: { ...state.preseason, negotiation: null, actionOutcome: lleno } };
+      }
       return resolveNegotiation(state, action.decision);
     }
+    case 'RELEASE_PLAYER':
+      return liberarJugador(state, action.playerId);
     case 'PS_DISMISS_OUTCOME': {
       if (!state.preseason) return state;
       return { ...state, preseason: { ...state.preseason, actionOutcome: null } };

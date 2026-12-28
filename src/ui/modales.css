@@ -755,6 +755,9 @@ button.ficha-mas {
 }
 button.ficha-mas:hover { color: var(--text); }
 button.ficha-mas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Darle la baja (dic 2026): discreto, al lado de "La ficha"; en rojo al pasar. */
+button.ficha-baja:hover:not(:disabled) { color: #ff8a7e; }
+button.ficha-baja:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* La tecla de cada opción (nov 2026): el número que la elige, a la izquierda
    del renglón, con la voz de las teclas de la barra de secciones. La bajada

@@ -213,7 +213,11 @@ function jugarFecha(s) {
   else if (r0 < 0.15 && !s.coach) s = paso(s, { type: 'APPOINT_PLAYER_COACH', playerId: pick(s.players.filter((p) => !p.leftClub)).id });
   else if (r0 < 0.2 && s.coach) s = paso(s, { type: 'FIRE_COACH' });
   else if (r0 < 0.25 && s.coach) s = paso(s, { type: 'SET_COACH_DIRECTIVE', directive: pick(['ganar', 'repartir']) });
-  else if (r0 < 0.32) {
+  else if (r0 < 0.29) {
+    // Darle la baja a alguien (dic 2026): el reducer decide si se puede.
+    const activos = s.players.filter((p) => !p.leftClub);
+    if (activos.length) s = paso(s, { type: 'RELEASE_PLAYER', playerId: pick(activos).id });
+  } else if (r0 < 0.36) {
     for (const l of s.world.leagues) {
       if (checkExpansion(s, l.id).ok) {
         const ids = s.players.filter((p) => eligibleForLeague(p, l)).map((p) => p.id);
@@ -307,6 +311,7 @@ function jugarPretemporada(s) {
     if (r < 0.4 && ps.market.length) s = paso(s, { type: 'PS_OPEN_NEGOTIATION', id: pick(ps.market).id, isMarket: true });
     else if (r < 0.55 && ids.length) s = paso(s, { type: 'PS_TALK', id: pick(ids) });
     else if (r < 0.65 && ids.length) s = paso(s, { type: 'PS_OPEN_NEGOTIATION', id: pick(ids), isMarket: false });
+    else if (r < 0.69 && ids.length) s = paso(s, { type: 'RELEASE_PLAYER', playerId: pick(ids) });
     else if (ps.week < ps.totalWeeks) s = paso(s, { type: 'PS_ADVANCE' });
     else s = paso(s, { type: 'PS_CLOSE' });
   }
