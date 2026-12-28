@@ -6,6 +6,7 @@ import { pickByFragility } from './injuries';
 import { bumpGrievance, sootheGrievance, upsetPlayers } from './mood';
 import { apodoOApellido, listaY, nombresEnUso } from './nombres';
 import { affinity, pairKey, RIVALRY_THRESHOLD } from './relations';
+import { noEntrena } from './promises';
 import { worstPair } from './socialMap';
 import { condicionTexto, fraseDe, ofrecerSponsor } from './sponsors';
 import { logClubEvent, logPlayerEvent } from './timeline';
@@ -122,8 +123,14 @@ export const ACTIONS: ActionDef[] = [
       const improved: Player[] = [];
       const skipped: string[] = [];
       const attendees: Player[] = [];
+      const arreglados: string[] = [];
       for (const p of actives(s)) {
         if (p.status === 'lesionado') continue;
+        // El que arregló no entrenar no viene, y no es un faltazo: es lo pactado.
+        if (noEntrena(s, p.id)) {
+          arreglados.push(p.name);
+          continue;
+        }
         // Asistencia: los informales y los de poco compromiso faltan seguido.
         const skipChance =
           p.personality === 'talentoso_informal'
@@ -164,7 +171,10 @@ export const ACTIONS: ActionDef[] = [
         }
       }
       const absent =
-        skipped.length === 0 ? '' : skipped.length === 1 ? ` Faltó ${skipped[0]}.` : ` Faltaron ${listaY(skipped)}.`;
+        (skipped.length === 0 ? '' : skipped.length === 1 ? ` Faltó ${skipped[0]}.` : ` Faltaron ${listaY(skipped)}.`) +
+        (arreglados.length === 0
+          ? ''
+          : ` ${listaY(arreglados)} no ${arreglados.length === 1 ? 'vino' : 'vinieron'}, como ${arreglados.length === 1 ? 'arregló' : 'arreglaron'} al firmar.`);
       // Quién mejoró, con nombre: antes era "algún joven mostró progresos" y
       // el entrenamiento no tenía respuesta a la vista.
       const mejoras =

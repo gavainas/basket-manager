@@ -5,6 +5,7 @@
 import { BALANCE } from './balance';
 import { grievanceCause, grievanceNote, isBurning } from './mood';
 import { sinComision } from './comision';
+import { noEntrena } from './promises';
 import { affinity, coachAffinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
 import type { GameState, Player, PlayerEmotion, TimelineEvent } from './types';
 
@@ -145,10 +146,22 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
       tone: 'bad',
     });
   } else if (promises.length > 0) {
+    // "No entrenar regularmente" no es algo que se le debe: es lo pactado, y
+    // se cumple solo (no viene a las prácticas del club; ver `noEntrena`).
+    const aCumplir = promises.filter((pr) => pr.type !== 'sin_entrenar');
+    if (aCumplir.length > 0) {
+      notes.push({
+        kind: 'social',
+        text: `Le prometiste ${aCumplir[0].label.replace(`${p.name}: `, '').toLowerCase()}: lo tiene anotado.`,
+        tone: 'warn',
+      });
+    }
+  }
+  if (noEntrena(state, p.id)) {
     notes.push({
-      kind: 'social',
-      text: `Le prometiste ${promises[0].label.replace(`${p.name}: `, '').toLowerCase()}: lo tiene anotado.`,
-      tone: 'warn',
+      kind: 'animo',
+      text: 'No viene a entrenar: lo arreglaron al firmar. Viene a los partidos; de las prácticas del club no suma nada.',
+      tone: 'neutral',
     });
   }
 
