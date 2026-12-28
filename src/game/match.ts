@@ -2475,6 +2475,41 @@ export function playQuarter(state: GameState, rng: Rng): GameState {
 }
 
 
+/**
+ * Los minutos que jugó uno en un cuarto: tramo a tramo (cada tramo es la
+ * quinta parte del cuarto). Los cuartos sin tramos (partidos guardados antes
+ * de sep 2026) cuentan el cuarto entero para los cinco que lo jugaron.
+ */
+export function minutosEnElCuarto(q: LiveQuarter, id: string): number {
+  const largo = q.overtime ? BALANCE.liveMatch.otMinutes : BALANCE.liveMatch.quarterMinutes;
+  if (q.tramos && q.tramos.length > 0) {
+    return q.tramos.filter((t) => t.onCourt.includes(id)).length * (largo / TRAMOS_POR_CUARTO);
+  }
+  return (q.onCourt ?? []).includes(id) ? largo : 0;
+}
+
+/**
+ * El desgaste físico extra (post partido) que le dejó a uno la defensa
+ * agresiva: por cada cuarto en hombre (×1) o en presión (×2), la parte de
+ * los minutos de ese cuarto que estuvo en cancha. El suplementario no suma.
+ */
+export function desgasteDefensivo(live: LiveMatchState, id: string): number {
+  const M = BALANCE.liveMatch;
+  const porCuarto = (d: DefenseTactic | undefined) =>
+    d === 'presion' ? M.hombreWearPerQuarter * 2 : d === 'hombre' ? M.hombreWearPerQuarter : 0;
+  let extra = 0;
+  for (const q of live.quarters) {
+    if (q.overtime) continue;
+    if (q.tramos && q.tramos.length > 0) {
+      // Tramo a tramo, con la defensa de ese tramo (se puede cambiar en una pelota muerta).
+      for (const t of q.tramos) if (t.onCourt.includes(id)) extra += porCuarto(t.defense ?? q.defense) / TRAMOS_POR_CUARTO;
+    } else {
+      extra += porCuarto(q.defense) * (minutosEnElCuarto(q, id) / M.quarterMinutes);
+    }
+  }
+  return extra;
+}
+
 /** Cierra el partido jugado: efectos sobre jugadores y club, tabla e informe. */
 export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const s: GameState = structuredClone(state);
@@ -2501,10 +2536,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const totalMinutes = 40 + live.quarters.filter((q) => q.overtime).length * M.otMinutes;
   const hombreQ = live.quarters.filter((q) => !q.overtime && q.defense === 'hombre').length;
   const presionQ = live.quarters.filter((q) => !q.overtime && q.defense === 'presion').length;
-  const extraWear = hombreQ * M.hombreWearPerQuarter + presionQ * M.hombreWearPerQuarter * 2;
   const minutesOf = (id: string) => live.minutes[id] ?? 0;
-  const wearFor = (mins: number) =>
-    Math.round(mins * BALANCE.rotation.wearPerMinute + (extraWear * mins) / totalMinutes);
+  // El desgaste extra de la defensa agresiva lo pagan los que la corrieron
+  // (dic 2026): cada cuarto en hombre o en presión se le cobra a los que
+  // estuvieron en cancha ese cuarto, por los minutos que jugaron en él. Antes
+  // se contaban los cuartos y se repartía entre todos por sus minutos del
+  // partido: el que jugó el 1° en zona pagaba la presión del 4°.
+  const wearFor = (id: string, mins: number) => Math.round(mins * BALANCE.rotation.wearPerMinute + desgasteDefensivo(live, id));
 
   // Rendimiento individual y MVP: pesa el rendimiento del día por los minutos jugados.
   const played = s.players
@@ -2606,7 +2644,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     if (mins >= 20) {
       // Cargó con el peso del partido.
       np.lastRating = ratings[p.id]?.rating ?? 5;
-      np.physical = clamp(np.physical - wearFor(mins) + rng.range(-3, 3));
+      np.physical = clamp(np.physical - wearFor(p.id, mins) + rng.range(-3, 3));
       np.weeksBenched = 0;
       // Con la nota recalibrada, el 7 es buen partido y el 4 noche floja: la
       // confianza sube con lo bueno pero deja de ser un trinquete (las noches
@@ -2615,7 +2653,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     } else if (mins > 0) {
       // Sumó minutos desde el banco.
       np.lastRating = ratings[p.id]?.rating ?? 5;
-      np.physical = clamp(np.physical - wearFor(mins) + rng.range(-2, 2));
+      np.physical = clamp(np.physical - wearFor(p.id, mins) + rng.range(-2, 2));
       np.weeksBenched = 0;
       // La vara del banco es la de su rol: con pocos minutos la nota ancla más
       // abajo, así que un 6 ya es "cumplió y suma" (con la vara del titular,
@@ -2844,7 +2882,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     // así la bronca por minutos de abajo tiene su porqué arriba.
     const sinEntrar = s.players.filter((p) => live.squad.includes(p.id) && minutesOf(p.id) === 0 && isSelectable(p) && !absent.has(p.id));
     effects.push(
-      `Minutos: ${played.length} jugador${played.length > 1 ? 'es' : ''} sumaron cancha; el más exigido, ${mostUsed[0].p.name} (${mostUsed[0].mins}', desgaste -${wearFor(mostUsed[0].mins)} aprox.).${
+      `Minutos: ${played.length} jugador${played.length > 1 ? 'es' : ''} sumaron cancha; el más exigido, ${mostUsed[0].p.name} (${mostUsed[0].mins}', desgaste -${wearFor(mostUsed[0].p.id, mostUsed[0].mins)} aprox.).${
         sinEntrar.length > 0 ? ` ${listaY(sinEntrar.map((p) => p.name))} no ${sinEntrar.length > 1 ? 'entraron' : 'entró'}.` : ''
       }`
     );

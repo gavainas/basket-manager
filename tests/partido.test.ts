@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
+import { clubGamesPlayed, clubPosition, clubRecord, desgasteDefensivo } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 import { textoNota, tipoNota } from '../src/game/notas';
@@ -597,5 +597,27 @@ describe('"terminó fundido" es el físico que le quedó, no los minutos (dic 20
     expect(despues).toBeLessThanOrEqual(46);
     expect(linea).toMatch(/todo el partido: (terminó fundido|terminaron fundidos)/);
     expect(linea).not.toMatch(/los 40/);
+  });
+});
+
+describe('la defensa agresiva la pagan los que la corrieron (dic 2026)', () => {
+  it('presión en el 1° cuarto: el que jugó sólo los otros tres en zona no paga nada; el del 1° entero paga 2', () => {
+    let s = paso(hastaElPartido(11), { type: 'SET_MATCH_PLAN', plan: 'manual' });
+    s = paso(s, { type: 'SET_TACTIC', defense: 'presion' });
+    s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+    const delPrimero = s.live!.quarters[0].tramos!.filter((t) => t.onCourt.length > 0);
+    const entero = s.live!.onCourt.find((id) => delPrimero.every((t) => t.onCourt.includes(id)))!;
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id) && (s.live!.minutes[id] ?? 0) === 0 && !(s.live!.fueraDelPartido ?? []).includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: entero, inId: entra });
+    s = paso(s, { type: 'SET_TACTIC', defense: 'zona' });
+    s = jugarPartidoEntero(s);
+    expect(desgasteDefensivo(s.live!, entero)).toBeCloseTo(2, 5);
+    expect(desgasteDefensivo(s.live!, entra)).toBe(0);
+    // El total es el de un cuarto de presión para cinco: nadie paga lo que no corrió.
+    const total = s.live!.squad.reduce((t, id) => t + desgasteDefensivo(s.live!, id), 0);
+    const enCanchaQ1 = delPrimero.reduce((t, tr) => t + tr.onCourt.length, 0) / delPrimero.length;
+    expect(total).toBeCloseTo(2 * enCanchaQ1, 5);
   });
 });
