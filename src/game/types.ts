@@ -531,6 +531,12 @@ export interface LiveMatchState {
   defModNext?: number;
   /** Riesgos que dejó una decisión, a resolver en el próximo cuarto. */
   riesgos?: RiesgoPendiente[];
+  /**
+   * Los que decidiste dejar en cancha en la incidencia del descanso: juegan el
+   * cuarto que viene entero, el plan y el DT no los sientan (dic 2026). Se
+   * borra al arrancar el cuarto. Opcional: partidos guardados antes.
+   */
+  sostener?: string[];
   /** Multiplicador de la chance de lesión de cada uno por lo que resta del partido (el resentido que siguió). */
   riesgoLesion?: Record<string, number>;
   /** Los que no vuelven a entrar en este partido: expulsados, la quinta falta, el que sacaste resentido. */

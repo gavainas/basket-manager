@@ -1006,6 +1006,8 @@ export function substitute(state: GameState, outId: string, inId: string): GameS
       // se jugó ese cuarto, y la unidad del siguiente entra como estaba previsto.
       manualBreak: !!live.manualBreak || !live.enCurso,
       heldOut: (live.heldOut ?? []).filter((id) => id !== inId),
+      // Si lo sacás vos, lo que decidiste en la incidencia queda sin efecto.
+      ...(live.sostener ? { sostener: live.sostener.filter((id) => id !== outId) } : {}),
       pendingSubNotes: [...live.pendingSubNotes, `Cambio: entra ${inP.name} por ${outP.name}.`],
     },
   };
@@ -1065,6 +1067,10 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
       : '';
   live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
+  const sigue = (plan.sostenidos ?? []).map((id) => s.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
+  if (sigue.length > 0) {
+    live.pendingSubNotes.push(`${listaY(sigue)} ${sigue.length === 1 ? 'sigue' : 'siguen'} en cancha, como lo decidiste en el descanso.`);
+  }
 }
 
 /** Lo que el plan "Rota solo" va a hacer al arrancar el próximo cuarto. */
@@ -1078,6 +1084,8 @@ export interface PlanProximoCuarto {
   five: string[];
   /** Los que llegaron para el segundo tiempo y el plan mete con los titulares. */
   recienLlegados: string[];
+  /** Los que el plan iba a sentar y siguen porque así lo decidiste en la incidencia. */
+  sostenidos?: string[];
 }
 
 /**
@@ -1120,7 +1128,39 @@ export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanPr
       recienLlegados.push(id);
     }
   }
-  return { qIndex, preset, frenado: false, five, recienLlegados };
+  const sostenidos = sostenerEnCancha(s, live, five, recienLlegados);
+  return { qIndex, preset, frenado: false, five, recienLlegados, ...(sostenidos.length > 0 ? { sostenidos } : {}) };
+}
+
+/**
+ * Los que decidiste dejar en cancha en una incidencia del descanso ("Bancarlo
+ * y calmarlo", "Dejarlo, que juegue con cuidado"…) juegan el cuarto que viene
+ * entero: ni el plan ni el DT los sientan (dic 2026, decidido por Gabi). Antes
+ * el plan "Rota solo" los mandaba al banco la mitad de las veces (66 de 134
+ * medidos) y el riesgo, que sólo se tira con él en cancha, no se corría: la
+ * decisión salía gratis. Si quedó afuera del partido (quinta, roja, lesión) no
+ * vuelve. Muta `five`: entra por uno de los que el plan iba a meter, del mismo
+ * puesto si hay; nunca por uno recién llegado del trabajo.
+ */
+function sostenerEnCancha(s: GameState, live: LiveMatchState, five: string[], protegidos: string[] = []): string[] {
+  const kept: string[] = [];
+  const byId = (id: string) => s.players.find((p) => p.id === id);
+  for (const id of live.sostener ?? []) {
+    const p = byId(id);
+    if (!p || five.includes(id) || !live.onCourt.includes(id) || !live.squad.includes(id)) continue;
+    if (!canEnterCourt(live, id) || !isSelectable(p)) continue;
+    const candidatos = five.filter((x) => !protegidos.includes(x) && !(live.sostener ?? []).includes(x));
+    const nuevos = candidatos.filter((x) => !live.onCourt.includes(x));
+    const sale =
+      nuevos.find((x) => byId(x)?.position === p.position) ??
+      nuevos[0] ??
+      candidatos.find((x) => byId(x)?.position === p.position) ??
+      candidatos[candidatos.length - 1];
+    if (!sale) continue;
+    five[five.indexOf(sale)] = id;
+    kept.push(id);
+  }
+  return kept;
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
@@ -1238,6 +1278,7 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
   const five = presetFive(s, live, preset, true);
   if (five.length < 5) return s;
   live.heldOut = (live.heldOut ?? []).filter((id) => !five.includes(id));
+  if (live.sostener) live.sostener = live.sostener.filter((id) => five.includes(id));
   const changed = five.some((id) => !live.onCourt.includes(id));
   live.onCourt = five;
   // Como con un cambio suelto: sólo frena el plan si se eligió en el descanso.
@@ -1428,6 +1469,7 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
   const dtDe = s.coach ? `de ${s.coach.name}` : 'del DT';
   const dtA = s.coach ? `a ${s.coach.name}` : 'al DT';
   const notes: string[] = [];
+  const enCanchaAntes = [...live.onCourt];
 
   // Un DT con poca lectura de juego aguanta de más a los fundidos.
   const tiredThreshold = s.coach ? 30 + s.coach.tactics * 0.28 : 45;
@@ -1504,9 +1546,22 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
     }
   }
 
-  if (notes.length > 0) {
+  // El que decidiste dejar en cancha en la incidencia juega el cuarto (ver
+  // `sostenerEnCancha`): el DT tampoco lo sienta. Se cuenta contra los que
+  // estaban al terminar el cuarto, no contra los que el DT ya movió.
+  let notaSigue: string | null = null;
+  if ((live.sostener ?? []).length > 0) {
+    const five = [...live.onCourt];
+    const sigue = sostenerEnCancha(s, { ...live, onCourt: enCanchaAntes }, five);
+    if (sigue.length > 0) {
+      live.onCourt = five;
+      notaSigue = `${listaY(sigue.map((id) => byId(id).name))} ${sigue.length === 1 ? 'sigue' : 'siguen'} en cancha, como lo decidiste en el descanso.`;
+    }
+  }
+
+  if (notes.length > 0 || notaSigue) {
     refreshStar(s, live);
-    live.pendingSubNotes.push(...notes.slice(0, 2));
+    live.pendingSubNotes.push(...notes.slice(0, 2), ...(notaSigue ? [notaSigue] : []));
   }
 }
 
@@ -1959,6 +2014,8 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
   live.atkModNext = undefined;
   live.defModNext = undefined;
   live.riesgos = undefined;
+  // Lo de dejarlo en cancha vale para este cuarto: ya arrancó con él.
+  live.sostener = undefined;
 
   // Las notas de color del arranque: la táctica, el quinteto, la defensa.
   const onCourt = live.onCourt.map((id) => s.players.find((p) => p.id === id)!);

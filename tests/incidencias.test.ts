@@ -389,3 +389,87 @@ describe('la falta dudosa no habla de "otra técnica" si no hubo ninguna (dic 20
     expect(vistos.con).toBeGreaterThan(0);
   });
 });
+
+/**
+ * "Hablarle desde el banco", "Bancarlo y calmarlo", "Dejarlo, que juegue con
+ * cuidado", "Usar la bronca"… dejaban un riesgo que sólo se tira si arranca el
+ * cuarto en cancha, y con "Rota solo" el plan lo sentaba la mitad de las veces:
+ * la decisión salía gratis. Desde dic 2026 (decidido por Gabi) juega el cuarto
+ * que viene entero, salvo que quede afuera del partido.
+ */
+describe('el que dejás en cancha en la incidencia juega el cuarto que viene (dic 2026)', () => {
+  const casos: { kind: PendingRefIncident['kind']; index: number }[] = [
+    { kind: 'tecnica', index: 1 },
+    { kind: 'tecnica', index: 2 },
+    { kind: 'roce', index: 1 },
+    { kind: 'roce', index: 2 },
+    { kind: 'cuatro_faltas', index: 1 },
+    { kind: 'cuatro_faltas', index: 2 },
+    { kind: 'resentido', index: 1 },
+  ];
+  for (const dt of [false, true]) {
+    it(dt ? 'con el DT al mando, el DT no lo sienta' : 'con "Rota solo", el plan no lo sienta', () => {
+      let sentaba = 0;
+      let jugados = 0;
+      for (const seed of [11, 12, 13, 14]) {
+        let s = hastaElPartido(seed);
+        s = dt ? paso(s, { type: 'SET_AUTO_ROTATION', on: true }) : paso(s, { type: 'SET_MATCH_PLAN', plan: 'rotar' });
+        s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+        s = paso(s, { type: 'PLAY_QUARTER' });
+        if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+        if (s.live!.finished || s.live!.enCurso) continue;
+        // Sin decidir nada, ¿a quiénes sentaba el cambio del 2° cuarto?
+        const sinNada = paso(s, { type: 'PLAY_QUARTER' });
+        const titularesQ2 = sinNada.live!.quarters[1].onCourt ?? [];
+        for (const p of s.live!.onCourt) {
+          if (!titularesQ2.includes(p)) sentaba++;
+          for (const c of casos) {
+            const inc: GameState = { ...s, live: { ...s.live!, pendingIncident: { kind: c.kind, playerId: p, playerName: '', text: 'prueba', options: [] } } };
+            const decidido = paso(inc, { type: 'INCIDENT_CHOICE', index: c.index });
+            expect(decidido.live!.sostener).toContain(p);
+            const antes = decidido.live!.minutes[p] ?? 0;
+            const jugado = paso(decidido, { type: 'PLAY_QUARTER' });
+            const q = jugado.live!.quarters[1];
+            expect(q.tramos?.[0]?.onCourt, `${c.kind}/${c.index}: ${p} arranca el 2° (semilla ${seed})`).toContain(p);
+            if (!(jugado.live!.fueraDelPartido ?? []).includes(p)) {
+              expect(jugado.live!.minutes[p] - antes, `${c.kind}/${c.index}: ${p} juega el 2° entero`).toBeCloseTo(10, 5);
+              jugados++;
+            }
+            expect(jugado.live!.sostener).toBeUndefined();
+          }
+        }
+      }
+      // La regla importa: sin ella, el cambio del cuarto sentaba a alguno.
+      if (!dt) expect(sentaba).toBeGreaterThan(0);
+      expect(jugados).toBeGreaterThan(20);
+    });
+  }
+
+  it('las opciones que lo dejan en cancha lo dicen; las que lo sacan, no', () => {
+    const base = hastaElPartido(11);
+    const onCourt = base.players.filter((p) => base.live!.onCourt.includes(p.id));
+    const vistas = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const live = { ...base.live!, defense: 'presion' as const, pendingIncident: null };
+      rollRefIncident(base, live, onCourt, 1, new Rng(seed));
+      const inc = live.pendingIncident as PendingRefIncident | null;
+      if (!inc || !['tecnica', 'roce', 'cuatro_faltas', 'resentido'].includes(inc.kind)) continue;
+      vistas.add(inc.kind);
+      expect(inc.options[0].hint).not.toContain('Juega todo');
+      for (const o of inc.options.slice(1)) expect(o.hint).toContain('Juega todo el 3° cuarto.');
+    }
+    expect(vistas.size).toBe(4);
+  });
+
+  it('si lo sacás a mano en el descanso, manda tu cambio', () => {
+    let s = paso(hastaElPartido(11), { type: 'SET_MATCH_PLAN', plan: 'rotar' });
+    const p = s.live!.onCourt[0];
+    s = conIncidencia(s, { kind: 'cuatro_faltas', playerId: p });
+    s = paso(s, { type: 'INCIDENT_CHOICE', index: 1 });
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: p, inId: entra });
+    expect(s.live!.sostener ?? []).not.toContain(p);
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    expect(s.live!.quarters[1].onCourt).not.toContain(p);
+  });
+});
