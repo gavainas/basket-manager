@@ -22,14 +22,17 @@ export function anioDe(season: number): string {
   return String(2025 + season);
 }
 
-/** Una punta del tramo: "T3" si es del juego, el año si es de antes de la T1. */
+/**
+ * Una punta del tramo: siempre el año (dic 2026: mezclaba "2024–T2" en los que
+ * llegaron antes de la T1, y los títulos ya van con año).
+ */
 function punta(season: number): string {
-  return season >= 1 ? `T${season}` : anioDe(season);
+  return anioDe(season);
 }
 
 /**
- * Las temporadas de un tramo, para la tabla: "T3", "T3–T5", "2021–2024",
- * "2024–T2", y "T4–hoy" si sigue ahí.
+ * Las temporadas de un tramo, para la tabla: "2028", "2028–2030",
+ * "2021–2024", y "2029–hoy" si sigue ahí.
  */
 export function temporadasDelTramo(t: TramoTrayectoria): string {
   if (t.hasta === undefined) return `${punta(t.desde)}–hoy`;
