@@ -54,7 +54,7 @@ export function condicionTexto(c: SponsorContract): string {
     case 'publico':
       return `terminar el contrato con el prestigio social en ${c.meta} o más`;
     case 'sin_papelon':
-      return `no perder ningún partido por ${c.meta} o más`;
+      return `no perder ningún partido por ${c.meta} o más, ni por forfeit`;
     case 'cuotas':
       return `terminar el contrato con el ${c.meta}% del plantel al día con la cuota`;
   }
@@ -117,6 +117,19 @@ export function semanaDelSponsor(s: GameState): void {
 
   // Lo que pasó en la cancha esta semana.
   const m = s.lastMatch;
+  // El forfeit es el papelón más grande que hay (dic 2026): no presentarse, o
+  // que la liga no te habilite. Antes no contaba, porque no se jugó.
+  if (m && m.forfeit && m.week === s.week && c.condicion === 'sin_papelon') {
+    s.sponsor = null;
+    s.sponsorWeeks = 0;
+    s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
+    s.news.unshift({
+      week: s.week,
+      text: `${c.name} cortó el contrato después del forfeit: "Perder en la mesa, sin jugar, es lo peor que hay. Con esto no quiero que me asocien". Se fue el sponsor.`,
+      tone: 'bad',
+    });
+    return;
+  }
   if (m && !m.forfeit) {
     if (c.condicion === 'ganar' && m.won) c.progreso += 1;
     if (c.condicion === 'sin_papelon' && !m.won && m.scoreAgainst - m.scoreFor >= c.meta) {

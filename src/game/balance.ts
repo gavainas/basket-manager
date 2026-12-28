@@ -51,7 +51,9 @@ export const BALANCE = {
     randomPoints: 10, // amplitud del azar en puntos
     physicalWearBench: 3,
     positionMissingPenalty: 0.055, // penalización por posición sin cubrir
-    forfeitScore: [20, 60] as [number, number],
+    // El forfeit se anota 20-0 para el que se presentó (FIBA, dic 2026): [el
+    // que pierde, el que gana]. Antes era 20-60, como un partido jugado.
+    forfeitScore: [0, 20] as [number, number],
   },
 
   // La nota del partido (1-10). Recalibrada en la 2ª pasada (ago 2026): con la
