@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { DIVISION_SEEDS, WORLD_DIVISION_IDS } from '../src/data/worldData';
 import type { GameState } from '../src/game/types';
-import { jugarFecha, partidaNueva, paso } from './jugar';
+import { jugarFecha, jugarPartidoEntero, partidaNueva, paso } from './jugar';
 import { createNewGame, SAVE_VERSION } from '../src/game/week';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import {
@@ -539,5 +541,65 @@ describe('v26 → v27: las salidas sin marca de los saves viejos (revisión del 
     const sal = salidasDeLaTemporada(r.state);
     expect(sal.noSiguieron.map((p) => p.id)).toEqual([a.id]);
     expect(sal.seFueron.map((p) => p.id).sort()).toEqual([c.id, d.id].sort());
+  });
+});
+
+describe('un save v24 de verdad, armado con el código de la v24 (checklist §9)', () => {
+  /**
+   * `tests/saves/v24-partido.json` no es la partida de hoy con la versión
+   * cambiada: lo escribió el código del commit que publicó la v24 (89b9cd7,
+   * agosto de 2026), en el descanso del partido de la fecha 4. Cómo se armó,
+   * en `tests/saves/armar-v24.cjs`.
+   */
+  const crudo = readFileSync(join(__dirname, 'saves', 'v24-partido.json'), 'utf8');
+
+  it('es de la v24 y quedó en pleno partido', () => {
+    const viejo = JSON.parse(crudo) as Record<string, unknown> & { live: { quarters: unknown[]; finished: boolean } };
+    expect(viejo.saveVersion).toBe(24);
+    expect(viejo.phase).toBe('match');
+    expect(viejo.live.quarters).toHaveLength(2);
+    expect(viejo.live.finished).toBe(false);
+  });
+
+  it('"Continuar" lo carga en la versión actual, con respaldo, y vuelve a guardarse igual', () => {
+    store.clear();
+    store.set(KEY, crudo);
+    expect(saveStatus()).toBe('ok');
+    const s = loadGame()!;
+    expect(s.saveVersion).toBe(SAVE_VERSION);
+    expect(backupInfo()?.motivo).toBe('migracion');
+    expect(s.phase).toBe('match');
+    expect(s.live?.quarters).toHaveLength(2);
+    // Lo que se guarda después ya no migra.
+    const r = readSave(JSON.stringify(s));
+    expect(r.ok && r.migratedFrom).toBe(null);
+    // Las noticias y las notas del partido perdieron el emoji del principio (v25 y v26).
+    const conEmoji = (t: unknown) => /^\p{Extended_Pictographic}/u.test(typeof t === 'string' ? t : ((t as { texto?: string })?.texto ?? ''));
+    expect(s.news.some((n) => conEmoji(n.text))).toBe(false);
+    expect(s.live!.quarters.flatMap((q) => q.notes).some(conEmoji)).toBe(false);
+    for (const id of WORLD_DIVISION_IDS) {
+      if (id !== s.divisionId) expect(Array.isArray(s.worldDivisions[id])).toBe(true);
+    }
+  });
+
+  it('se termina el partido a medio jugar y se juega la fecha siguiente entera', () => {
+    store.clear();
+    store.set(KEY, crudo);
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: loadGame()! });
+    const fecha = s.week;
+    s = jugarPartidoEntero(s);
+    expect(s.live?.finished).toBe(true);
+    s = paso(s, { type: 'FINISH_MATCH' });
+    expect(s.phase).toBe('matchResult');
+    expect(s.lastMatch?.week).toBe(fecha);
+    s = paso(s, { type: 'NEXT_WEEK' });
+    expect(s.week).toBe(fecha + 1);
+    s = jugarFecha(s);
+    expect(s.week).toBe(fecha + 2);
+    expect(s.history.length).toBe(fecha + 1);
+    const json = JSON.stringify(s);
+    expect(json).not.toMatch(/NaN|undefined/);
+    expect(saveGame(s)).toBe('ok');
+    expect(loadGame()?.week).toBe(fecha + 2);
   });
 });
