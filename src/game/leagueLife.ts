@@ -43,8 +43,27 @@ const REFEREES: Referee[] = [
 
 /** El árbitro de la fecha: determinista, se anuncia en la previa y no cambia. */
 export function refereeOfWeek(s: GameState): Referee {
-  const idx = Math.floor(hash01(`ref|${s.seasonNumber}|${s.week}`) * REFEREES.length);
-  return REFEREES[idx];
+  const ref = REFEREES[Math.floor(hash01(`ref|${s.seasonNumber}|${s.week}`) * REFEREES.length)];
+  // Con los árbitros pagos (la asamblea de delegados, dic 2026) la liga deja
+  // de mandar al casero desde la fecha que sigue y hasta el fin de la
+  // temporada: la cuota extra era para eso. La fecha la dirige otro de la
+  // lista, siempre el mismo para esa fecha.
+  if (ref.style === 'casero' && arbitrosPagos(s)) {
+    const otros = REFEREES.filter((r) => r.style !== 'casero');
+    return otros[Math.floor(hash01(`ref_pago|${s.seasonNumber}|${s.week}`) * otros.length)];
+  }
+  return ref;
+}
+
+/** El juez casero de la liga, para nombrarlo. */
+export function juezCasero(): string {
+  return REFEREES.find((r) => r.style === 'casero')!.name;
+}
+
+/** ¿Esta fecha ya la cubren los árbitros pagos que votó la asamblea? */
+export function arbitrosPagos(s: Pick<GameState, 'arbitrosPagos' | 'seasonNumber' | 'week'>): boolean {
+  const a = s.arbitrosPagos;
+  return !!a && a.season === s.seasonNumber && s.week >= a.desde;
 }
 
 /** Multiplicador de incidencias arbitrales según el estilo del juez. */

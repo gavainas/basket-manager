@@ -9,7 +9,7 @@ import { marketToPlayer, worldToMarket } from '../data/market';
 import { createRecruit } from '../data/recruits';
 import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
-import { refereeOfWeek } from './leagueLife';
+import { juezCasero, refereeOfWeek } from './leagueLife';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById, userGameDay } from './moments';
@@ -2572,7 +2572,7 @@ export const EVENTS: EventDef[] = [
       `La liga cita a asamblea de delegados en la sede, con mate y un orden del día en tres puntos: adelantar el horario de la fecha una hora, una cuota extra de $40 por club para pagar mejores árbitros, y multar al que presente la planilla con seis. Sos uno de los ${s.rivals.length + 1} votos.`,
     options: () => [
       { label: 'Votar el horario más temprano', hint: 'Los que solo llegan a los de 22:00 lo van a sufrir si sale' },
-      { label: 'Votar los árbitros pagos', hint: 'Cuesta $40 si sale; la liga se pone seria' },
+      { label: 'Votar los árbitros pagos', hint: 'Cuesta $40 si sale; se termina el juez casero' },
       { label: 'Votar la multa al que juega con seis', hint: 'Ordena la liga; a vos te conviene si tenés banco' },
     ],
     resolve: (s, _ev, opt) => {
@@ -2608,7 +2608,9 @@ export const EVENTS: EventDef[] = [
         } else if (res.m === 'arbitros') {
           s.club.money -= 40;
           s.ledger.push({ week: s.week, concept: 'Cuota extra de la liga: árbitros', amount: -40 });
-          partes.push('Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche.');
+          // Lo que se paga se ve (dic 2026): el casero no dirige más esta temporada.
+          s.arbitrosPagos = { season: s.seasonNumber, desde: s.week + 1 };
+          partes.push(`Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche. Desde la fecha que viene, ${juezCasero()} no dirige más en la liga: lo de "el local nunca pierde con él" se terminó.`);
         } else {
           s.club.organization = clamp(s.club.organization + 2);
           s.multaConSeis = s.seasonNumber;

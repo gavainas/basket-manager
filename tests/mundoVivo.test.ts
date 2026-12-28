@@ -10,6 +10,7 @@ import { SCHEDULE_ORDER } from '../src/data/rivals';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
 import { resolveIncident, rollRefIncident } from '../src/game/narrative';
+import { refereeOfWeek } from '../src/game/leagueLife';
 import { jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 describe('el clásico del barrio existe en la Partida directa (dic 2026)', () => {
@@ -162,5 +163,41 @@ describe('lo que se arregla con el juez de la fecha se cumple en el partido (dic
     const saludo = structuredClone(s);
     ev.resolve(saludo, { defId: 'arbitro_de_la_fecha', playerId: p.id }, 2, new Rng(1));
     expect(saludo.juezDeLaFecha).toEqual({ season: s.seasonNumber, week: s.week, saludo: true });
+  });
+});
+
+describe('los árbitros pagos sacan al casero (dic 2026)', () => {
+  it('desde la fecha que sigue a la asamblea y hasta el fin de la temporada, el casero no dirige', () => {
+    const base = partidaNueva(2);
+    let caseroSin = 0;
+    for (let season = 1; season <= 12; season++) {
+      for (let week = 1; week <= 11; week++) {
+        const sin = { ...base, seasonNumber: season, week };
+        if (refereeOfWeek(sin).style === 'casero') caseroSin++;
+        const pagos = { ...sin, arbitrosPagos: { season, desde: 4 } };
+        if (week >= 4) expect(refereeOfWeek(pagos).style).not.toBe('casero');
+        else expect(refereeOfWeek(pagos)).toEqual(refereeOfWeek(sin));
+        // La temporada siguiente vuelve el sorteo de siempre.
+        expect(refereeOfWeek({ ...sin, arbitrosPagos: { season: season - 1, desde: 1 } })).toEqual(refereeOfWeek(sin));
+      }
+    }
+    expect(caseroSin).toBeGreaterThan(0);
+  });
+
+  it('si la moción sale en la asamblea, queda anotada desde la fecha siguiente', () => {
+    const ev = getEvent('asamblea_liga');
+    let salio = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = structuredClone({ ...partidaNueva(seed), week: 4 });
+      const texto = ev.resolve(s, { defId: 'asamblea_liga' }, 1, new Rng(1));
+      if (!/cuota extra para los árbitros/.test(texto)) {
+        expect(s.arbitrosPagos).toBeUndefined();
+        continue;
+      }
+      salio++;
+      expect(s.arbitrosPagos).toEqual({ season: s.seasonNumber, desde: 5 });
+      expect(texto).toMatch(/Cacho Ferreira no dirige más/);
+    }
+    expect(salio).toBeGreaterThan(0);
   });
 });

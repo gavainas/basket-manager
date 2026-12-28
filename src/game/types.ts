@@ -1396,6 +1396,11 @@ export interface GameState {
    * sólo para la fecha en que se decidió.
    */
   juezDeLaFecha?: { season: number; week: number; bocaCerrada?: string; saludo?: boolean } | null;
+  /**
+   * La asamblea aprobó la cuota extra para árbitros pagos (dic 2026): desde la
+   * fecha `desde` y hasta el fin de esa temporada, el juez casero no dirige.
+   */
+  arbitrosPagos?: { season: number; desde: number };
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;
