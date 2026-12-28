@@ -88,7 +88,7 @@ function pideLaCuota(mp: MarketPlayer): boolean {
 }
 
 /**
- * El pase y quién lo paga (dic 2026, decidido por Gabi): lo paga él, salvo que
+ * El pase y quién lo paga (dic 2026, decidido por delegación de Gabi): lo paga él, salvo que
  * pida que lo pague el club. Antes de contactarlo no se sabe si lo va a pedir.
  */
 function paseTexto(mp: MarketPlayer, corto: boolean): string {

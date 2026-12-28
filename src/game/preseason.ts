@@ -77,7 +77,7 @@ export const DEMAND_LABELS: Record<DemandType, string> = {
 };
 
 /**
- * Lo que se le promete, dicho entero (dic 2026, decidido por Gabi: la beca y
+ * Lo que se le promete, dicho entero (dic 2026, decidido por delegación de Gabi: la beca y
  * la media beca duran la temporada; en el verano vuelve a pagar y puede volver
  * a pedirla). La etiqueta corta de arriba va en la fila del mercado; ésta, en
  * la promesa, el diario y el diálogo de la negociación.
@@ -814,7 +814,7 @@ export function startPreseason(state: GameState): GameState {
       np.weeksUnpaid = 0;
     }
     delete np.saldandoCuotas;
-    // La beca dura la temporada (dic 2026, decidido por Gabi): en el verano
+    // La beca dura la temporada (dic 2026, decidido por delegación de Gabi): en el verano
     // vuelve a pagar la cuota entera, y si la quiere de nuevo la pide.
     if (np.feeStatus === 'beca_total' || np.feeStatus === 'beca_parcial') {
       becasQueTerminan.push({ np, media: np.feeStatus === 'beca_parcial' });
@@ -1028,7 +1028,7 @@ export function startPreseason(state: GameState): GameState {
       },
     ],
     playersLeftCount: 0,
-    // La quiebra en el cierre (P0-03, D-04 decidido por Gabi): si la temporada
+    // La quiebra en el cierre (P0-03, D-04 decidido por delegación de Gabi): si la temporada
     // terminó con el aviso de la caja en rojo, el aviso cruza el verano. El
     // próximo cierre es el de la lista: si la caja llega en rojo, es el
     // segundo rojo seguido y el club no se inscribe (closePreseason). Antes el
@@ -1212,7 +1212,7 @@ export function openNegotiation(state: GameState, targetId: string, isMarket: bo
 }
 
 /**
- * Lo que el club pone por el pase (dic 2026, decidido por Gabi: lo que dicen
+ * Lo que el club pone por el pase (dic 2026, decidido por delegación de Gabi: lo que dicen
  * las palabras). El pase lo paga el jugador, salvo que pida que lo pague el
  * club ("Que el club pague su pase"): ahí aceptar cuesta el pase entero, la
  * contraoferta la mitad, y "vení igual" vuelve a dejarlo a cargo de él. Antes
@@ -1697,7 +1697,7 @@ export function closePreseason(state: GameState): GameState {
     return s;
   }
 
-  // El segundo rojo seguido, en el cierre (P0-03, D-04 decidido por Gabi): la
+  // El segundo rojo seguido, en el cierre (P0-03, D-04 decidido por delegación de Gabi): la
   // temporada terminó con el aviso de la caja en rojo y la lista se cierra
   // todavía en rojo. No hay aporte que tape el agujero: "una vez pasa; dos
   // seguidas, no". Si en el verano la caja salió del rojo, el aviso se olvida,

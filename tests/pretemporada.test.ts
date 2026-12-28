@@ -967,7 +967,7 @@ describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
   });
 });
 
-describe('la beca dura la temporada (dic 2026, decidido por Gabi)', () => {
+describe('la beca dura la temporada (dic 2026, decidido por delegación de Gabi)', () => {
   const finConBecas = (): { fin: GameState; total: string; media: string } => {
     const fin = jugarTemporada(partidaNueva(31));
     expect(fin.phase).toBe('seasonEnd');
@@ -1025,7 +1025,7 @@ describe('la beca dura la temporada (dic 2026, decidido por Gabi)', () => {
   });
 });
 
-describe('el pase lo paga el jugador, salvo que pida que lo pague el club (dic 2026, decidido por Gabi)', () => {
+describe('el pase lo paga el jugador, salvo que pida que lo pague el club (dic 2026, decidido por delegación de Gabi)', () => {
   /** La pretemporada con la negociación abierta con ese fichable. */
   const negociando = (seed: number, elegir: (m: GameState['preseason'] extends infer P ? NonNullable<P>['market'][number] : never) => boolean) => {
     const s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });

@@ -5,6 +5,7 @@ import { createPreseasonNewGame } from '../src/game/preseason';
 import { amigosDe, eraQuerido, esMarginal, fichasOcupadas, liberarJugador, plantelCompleto, puedeLiberar, TOPE_PLANTEL } from '../src/game/plantel';
 import { salidasDeLaTemporada } from '../src/game/timeline';
 import { createRecruit } from '../src/data/recruits';
+import { rollEvent } from '../src/game/events';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
 import { partidaNueva, paso, resolverEventos } from './jugar';
@@ -154,5 +155,24 @@ describe('darle la baja a un jugador (dic 2026)', () => {
     expect(t.players.find((x) => x.id === p.id)!.salida).toMatchObject({ como: 'baja', week: 0 });
     expect(plantelCompleto(t)).toBeNull();
     expect(t.preseason!.continuity[p.id]).toBeUndefined();
+  });
+});
+
+describe('con el plantel en el tope, los eventos no suman a nadie (dic 2026)', () => {
+  it('en 400 sorteos con 15 fichas no sale ningún evento que traiga un jugador', () => {
+    const s = llenarHasta(enSemana(), TOPE_PLANTEL);
+    const suman = new Set(['amigo_talentoso', 'sobrino_socio', 'libreta_vuelve', 'prueba_jugador', 'figura_rival_libre', 'sponsor_hijo']);
+    for (let seed = 1; seed <= 400; seed++) {
+      const e = rollEvent(s, new Rng(seed));
+      if (e) expect(suman.has(e.defId)).toBe(false);
+    }
+    // Con lugar en el plantel, sí salen.
+    const conLugar = enSemana();
+    let salen = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const e = rollEvent(conLugar, new Rng(seed));
+      if (e && suman.has(e.defId)) salen++;
+    }
+    expect(salen).toBeGreaterThan(0);
   });
 });

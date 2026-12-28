@@ -425,7 +425,7 @@ export const BALANCE = {
     favorAmigoDentro: 0.25, // si el que lo trajo ya firmó
     favorMax: 0.95,
     dudasMax: 2, // a la segunda negativa, no insiste más
-    // El galpón del barrio (dic 2026, decidido por Gabi): en su primera
+    // El galpón del barrio (dic 2026, decidido por delegación de Gabi): en su primera
     // temporada el club recién fundado no alquila la cancha de la liga sino un
     // galpón del barrio, más barato. Con $165 (la de todos) se retiraban por
     // caja el 81% sin gestión y el 10% con rifa y sponsor (sim:carrera); desde

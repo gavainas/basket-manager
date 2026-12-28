@@ -631,7 +631,7 @@ describe('la beca que pide la figura en la primera pretemporada (dic 2026)', () 
   });
 });
 
-describe('el galpón del barrio: la cancha de la primera temporada (dic 2026, decidido por Gabi)', () => {
+describe('el galpón del barrio: la cancha de la primera temporada (dic 2026, decidido por delegación de Gabi)', () => {
   function temporadaUno(): GameState {
     for (let seed = 1; seed < 30; seed++) {
       const s = jugarLibreta(fundar(seed), seed);

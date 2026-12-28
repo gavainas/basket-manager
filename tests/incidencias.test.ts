@@ -397,7 +397,7 @@ describe('la falta dudosa no habla de "otra técnica" si no hubo ninguna (dic 20
  * "Hablarle desde el banco", "Bancarlo y calmarlo", "Dejarlo, que juegue con
  * cuidado", "Usar la bronca"… dejaban un riesgo que sólo se tira si arranca el
  * cuarto en cancha, y con "Rota solo" el plan lo sentaba la mitad de las veces:
- * la decisión salía gratis. Desde dic 2026 (decidido por Gabi) juega el cuarto
+ * la decisión salía gratis. Desde dic 2026 (decidido por delegación de Gabi) juega el cuarto
  * que viene entero, salvo que quede afuera del partido.
  */
 describe('el que dejás en cancha en la incidencia juega el cuarto que viene (dic 2026)', () => {

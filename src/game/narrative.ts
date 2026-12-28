@@ -465,7 +465,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   };
   // El que dejás en cancha juega el cuarto que viene entero: el plan y el DT
   // no lo sientan (ver `sostenerEnCancha` en match.ts). Así el riesgo y lo que
-  // se gana con dejarlo son de verdad (dic 2026, decidido por Gabi).
+  // se gana con dejarlo son de verdad (dic 2026, decidido por delegación de Gabi).
   const sostener = (playerId: string) => {
     if (live.onCourt.includes(playerId)) live.sostener = [...new Set([...(live.sostener ?? []), playerId])];
   };
@@ -579,7 +579,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       live.defModNext = 1.03;
       sostener(jugador.id);
       // Las cuatro faltas no se borran en el descanso: el riesgo de la quinta
-      // sigue cada cuarto que arranque en cancha (dic 2026, decidido por Gabi).
+      // sigue cada cuarto que arranque en cancha (dic 2026, decidido por delegación de Gabi).
       riesgo(jugador.id, 'quinta', 0.25, true);
       note(`${jugador.name} sigue con cuatro, defendiendo con las manos atrás.`);
     } else {

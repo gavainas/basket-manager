@@ -5,6 +5,7 @@ import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
 import { inscriptionOffer, isMarketFigure, paseDelClub, plazaBound, promesaDe } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
+import { plantelCompleto } from './plantel';
 import type { GameState, MarketPlayer, Player, PreseasonEventState } from './types';
 
 export interface PreseasonEventDef {
@@ -439,7 +440,10 @@ const GIFT_EVENTS = new Set(['ps_duo_amigos', 'ps_veterano_vuelve', 'ps_trae_ami
 export function rollPreseasonEvent(s: GameState, rng: Rng): PreseasonEventState | null {
   const shortOfPlayers = confirmed(s).length < BALANCE.preseason.minPlayers;
   const giftsAllowed = !s.preseason?.libreta && shortOfPlayers;
-  const fireable = PRESEASON_EVENTS.filter((e) => e.canFire(s) && (giftsAllowed || !GIFT_EVENTS.has(e.id)));
+  // Con el plantel en el tope (o a uno, para el dúo), no salen los que suman jugadores (dic 2026).
+  const fireable = PRESEASON_EVENTS.filter(
+    (e) => e.canFire(s) && (giftsAllowed || !GIFT_EVENTS.has(e.id)) && (!GIFT_EVENTS.has(e.id) || plantelCompleto(s, e.id === 'ps_duo_amigos' ? 2 : 1) === null)
+  );
   // La misma escena dos veces en la misma pretemporada rompe la ilusión: lo ya
   // visto sale del sorteo. Solo si no queda nada fresco se relaja el filtro,
   // antes que dejar la semana muda.

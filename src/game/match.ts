@@ -1152,7 +1152,7 @@ export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanPr
 /**
  * Los que decidiste dejar en cancha en una incidencia del descanso ("Bancarlo
  * y calmarlo", "Dejarlo, que juegue con cuidado"…) juegan el cuarto que viene
- * entero: ni el plan ni el DT los sientan (dic 2026, decidido por Gabi). Antes
+ * entero: ni el plan ni el DT los sientan (dic 2026, decidido por delegación de Gabi). Antes
  * el plan "Rota solo" los mandaba al banco la mitad de las veces (66 de 134
  * medidos) y el riesgo, que sólo se tira con él en cancha, no se corría: la
  * decisión salía gratis. Si quedó afuera del partido (quinta, roja, lesión) no

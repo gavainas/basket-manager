@@ -19,6 +19,10 @@ import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartido
 import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 import { deSponsor, sponsorEnFrase } from './sponsors';
+import { plantelCompleto } from './plantel';
+
+/** Los eventos que pueden sumar un jugador al plantel: no salen con el plantel en el tope. */
+const SUMAN_JUGADOR = new Set(['amigo_talentoso', 'sobrino_socio', 'libreta_vuelve', 'prueba_jugador', 'figura_rival_libre', 'sponsor_hijo']);
 
 export interface EventOptionDef {
   label: string;
@@ -3400,7 +3404,9 @@ export function rollEvent(state: GameState, rng: Rng): ActiveEvent | null {
       .filter((e) => e.season === state.seasonNumber && state.week - e.week < BALANCE.weekly.eventCooldownWeeks)
       .map((e) => e.id)
   );
-  const fireable = EVENTS.filter((e) => !e.chained && e.canFire(state));
+  // Con el plantel en el tope, no salen los eventos que suman a alguien (dic 2026).
+  const lleno = plantelCompleto(state) !== null;
+  const fireable = EVENTS.filter((e) => !e.chained && !(lleno && SUMAN_JUGADOR.has(e.id)) && e.canFire(state));
   // Si todo lo posible está en cooldown (plantel muy estable), se relaja el
   // filtro antes que dejar la semana muda.
   const fresh = fireable.filter((e) => !onCooldown.has(e.id));

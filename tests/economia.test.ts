@@ -170,7 +170,7 @@ describe('la economía con arco (sep 2026)', () => {
       const pagoEl = s.ledger.find((e) => e.concept.startsWith(p.name) && e.amount > 0);
       if (pagoEl) {
         pago += 1;
-        // Dic 2026 (decidido por Gabi): lo que no paga lo sigue debiendo. Pone
+        // Dic 2026 (decidido por delegación de Gabi): lo que no paga lo sigue debiendo. Pone
         // una de las atrasadas y la de la semana; le quedan dos.
         expect(pagoEl.amount).toBe(BALANCE.economy.feeWeekly * (BALANCE.economy.morosoPagaMaxSemanas + 1));
         expect(pagoEl.concept).toBe(`${p.name} empezó a ponerse al día: pagó la cuota de la semana y una de las 3 que debía (le quedan 2)`);
@@ -601,7 +601,7 @@ describe('becar al que debe cuotas dice que se le perdonan (dic 2026)', () => {
     expect(accion.objetivo!(s)).toBe(`Sería para ${star.name} (debe 3 semanas: se le perdonan)`);
     const texto = accion.apply(s, new Rng(1));
     expect(star.weeksUnpaid).toBe(0);
-    // Dic 2026: la beca dura la temporada (decidido por Gabi), y el texto lo dice.
+    // Dic 2026: la beca dura la temporada (decidido por delegación de Gabi), y el texto lo dice.
     expect(texto).toContain('no paga cuota por esta temporada y se le perdonan las 3 semanas que debía, y está');
   });
 
@@ -767,7 +767,7 @@ describe('lo último del fiado no se cobra "por semana" (dic 2026)', () => {
   });
 });
 
-describe('la quiebra en el cierre (P0-03, D-04 decidido por Gabi: un aporte por temporada, y el segundo rojo seguido quiebra también en el cierre)', () => {
+describe('la quiebra en el cierre (P0-03, D-04 decidido por delegación de Gabi: un aporte por temporada, y el segundo rojo seguido quiebra también en el cierre)', () => {
   /** Sin cuotas, sin sponsor y con la caja dada: la semana cierra en caja − gastos. */
   const conCaja = (s: GameState, money: number): GameState => ({
     ...s,
@@ -870,7 +870,7 @@ describe('la quiebra en el cierre (P0-03, D-04 decidido por Gabi: un aporte por 
   });
 });
 
-describe('el moroso que paga sigue debiendo lo que falta (dic 2026, decidido por Gabi)', () => {
+describe('el moroso que paga sigue debiendo lo que falta (dic 2026, decidido por delegación de Gabi)', () => {
   it('desde que arranca, paga la cuota y una atrasada por semana hasta quedar al día; la cuenta lo ve venir', () => {
     const base = partidaNueva(11);
     const id = base.players.find((p) => !p.leftClub && p.feeStatus === 'pagada')!.id;

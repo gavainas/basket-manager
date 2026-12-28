@@ -11,6 +11,21 @@ el estado del juego medido y el plan de acción completo, en
 
 ## Plan de la semana (28/12/2026 al 3/1/2027)
 
+> **28/12: Gabi delegó las decisiones abiertas** ("hacé todas las que entiendas que son
+> mejores para que el juego se sienta real y el mundo esté vivo"). Claude las tomó y las
+> implementó el mismo día (detalle y mediciones en el `CHANGELOG.md`, entrada del 28/12).
+> **Cuentan como contestadas**: la caja de la T1 de la Carrera (el galpón del barrio),
+> D-04/P0-03, D-05/P0-04 (tope 15 y "Darle la baja"), D-06/P0-07 (saves desde v20; los
+> anteriores con respaldo y aviso, que ya estaban), el moroso, las becas, el pase del
+> fichaje, el cierre con el fiado, el forfeit 20-0, P1-08 (no entrenar), P1-09 (colores),
+> P1-17 (fixture y asamblea por partida), las ocho (a–h) de "Eventos que prometen algo",
+> las once opciones que no convenían nunca, el clásico del barrio, `oferta_rival` con club,
+> el turno de las 22:00, los tres del informe, los cuatro de la ficha, la bronca del
+> campeón y las pantallas grandes (zoom desde 2400×1300). **Siguen abiertas:** D-03 (en
+> pausa a pedido de Gabi), D-01 (web o Steam), las dependencias con avisos de seguridad,
+> P1-13 segunda parte, el techo de la técnica y la lista "Confirmar o revertir" de abajo.
+> La tarea del martes (P0-23) parte de esto: lo de esta lista se tacha como resuelto.
+
 Desde el 7/12 la jefatura de proyecto la lleva Claude: revisa los PR de los agentes (Claude
 y Codex), integra a `main` lo que pasa build, tests, fuzz y sim, y renueva este bloque cada
 domingo. Gabi revisa cada tanto.
@@ -96,9 +111,11 @@ que pasan.)
   arte nuevo, con una capa de prueba hecha en código).
   P0-09 (el recorrido en el navegador, `npm run e2e`) entró el 20/12 con el visto bueno de
   Gabi a D-02, en la rama `claude/nice-archimedes-pbfs6i`.
+- **28/12: P0-03, P0-04 y P0-07 hechas** (decididas por delegación de Gabi, ver arriba):
+  24 de 27.
 - Sin bloqueo: ninguna.
-- Bloqueadas por una decisión de Gabi (las seis que faltan): P0-03 (D-04), P0-04 (D-05),
-  P0-07 (D-06), P0-11 (D-03) y, detrás de P0-11, P0-13 y P0-15. **D-03 está en pausa a
+- Bloqueadas por una decisión de Gabi (las tres que faltan): P0-11 (D-03) y, detrás de
+  P0-11, P0-13 y P0-15. **D-03 está en pausa a
   pedido de Gabi (20/12)**: prefiere la opción A (que el día cuente en la fuerza), pero no
   es para decidir a la ligera. No se implementa hasta que lo confirme.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,

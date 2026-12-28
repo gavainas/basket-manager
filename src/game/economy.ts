@@ -188,7 +188,7 @@ export function cajaNeta(s: Pick<GameState, 'club' | 'inscriptionDebt'>): number
 /**
  * El renglón del libro cuando un moroso paga solo. Paga como mucho
  * `morosoPagaMaxSemanas` de lo atrasado por semana, y lo que falta lo sigue
- * debiendo (dic 2026, decidido por Gabi: antes se le perdonaba el resto). Si
+ * debiendo (dic 2026, decidido por delegación de Gabi: antes se le perdonaba el resto). Si
  * todavía debe, también pone la cuota de esa semana: el que se está poniendo
  * al día no suma deuda nueva.
  */
@@ -217,7 +217,7 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
   // Algunos jugadores dejan de pagar según compromiso. Y algunos morosos se
   // ponen al día solos (cobraron, les dio vergüenza): desde esa semana pagan
   // la cuota y hasta `morosoPagaMaxSemanas` de lo atrasado por semana, hasta
-  // saldarlo. Lo que falta lo siguen debiendo (dic 2026, decidido por Gabi:
+  // saldarlo. Lo que falta lo siguen debiendo (dic 2026, decidido por delegación de Gabi:
   // antes pagaban una y el resto se les perdonaba).
   for (const p of active) {
     let pagoEstaSemana = false;
