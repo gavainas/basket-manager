@@ -338,7 +338,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 33. **P1-13, segunda parte**: el chunk del juego mide 816 kB; bajar de 500 obliga a partir
     el motor. ¿Se hace, P1-13 baja a P2 (Steam se instala), o alcanza?
 34. **ESLint con `react-hooks`**: suma una dependencia de desarrollo. Hoy `npm run build`
-    corre `tsc` y los tests (567 el 28/12) pasan por el reducer, pero nadie chequea las
+    corre `tsc` y los tests (572 el 28/12) pasan por el reducer, pero nadie chequea las
     dependencias de los efectos.
 
 *Arte*
@@ -399,7 +399,7 @@ solo bloque y ningún panel por dentro, desde que Gabi lo jugó en la notebook),
 **dirección D** (relieve y planilla) y **las cinco animaciones**.
 De **T5** (el salto de arte) está hecho lo que era código: el brief de la lámina, escrito y
 reproducible; lo que falta son aprobaciones de Gabi. El motor tiene build limpio, tests
-que recorren temporadas enteras por el reducer (567 el 28/12) y un harness de balance con los números en
+que recorren temporadas enteras por el reducer (572 el 28/12) y un harness de balance con los números en
 objetivo.
 
 ## Las próximas cosas
