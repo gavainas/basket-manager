@@ -298,13 +298,16 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       return `La tesorera te muestra la planilla: ${planilla}. "Podemos armar una rifa relámpago este fin de semana, pero hay que ponerse ya".`;
     },
     options: () => [
-      { label: 'Organizar la rifa ($25)', hint: 'Recauda según el prestigio social' },
-      { label: 'No hay tiempo para eso', hint: 'La caja queda como está' },
+      { label: 'Organizar la rifa ($25)', hint: 'Recauda según el prestigio social; te lleva una gestión de la semana' },
+      { label: 'No hay tiempo para eso', hint: 'La caja queda como está; la gestión queda para el plantel' },
     ],
     resolve: (s, _ids, opt, rng) => {
-      if (opt === 1) return 'Decidiste no dispersarte. La tesorera guardó la planilla sin decir nada, pero lo dijo todo.';
+      // "No hay tiempo" es tiempo de verdad (dic 2026: la rifa no costaba más
+      // que los $25 y no hacerla no daba nada): armarla se come una gestión.
+      if (opt === 1) return 'Decidiste no dispersarte: el fin de semana es para cerrar el plantel. La tesorera guardó la planilla sin decir nada, pero lo dijo todo.';
       if (s.club.money < 25) return 'No había ni para los premios de la rifa. La tesorera se fue meneando la cabeza.';
       spend(s, 'Premios de la rifa relámpago', 25);
+      if (s.preseason && s.preseason.gestionesLeft > 0) s.preseason.gestionesLeft -= 1;
       const income = Math.round(rng.int(80, 200) * (0.7 + (s.club.socialPrestige / 100) * 0.6));
       earn(s, 'Rifa relámpago de pretemporada', income);
       // "Limpios" es después de los premios (dic 2026: decía el bruto).
@@ -389,11 +392,17 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     text: (s, ids) =>
       `${playerById(s, ids[0]).name} había confirmado, pero hace una semana que no aparece ni contesta. Alguien lo vio entrenando en otra cancha.`,
     options: () => [
-      { label: 'Llamarlo ya mismo', hint: 'Encararlo antes de que se enfríe' },
-      { label: 'Darle espacio', hint: 'Queda como "no respondió" y habrá que gestionarlo' },
+      { label: 'Llamarlo ya mismo', hint: 'Encararlo antes de que se enfríe; te lleva una gestión' },
+      { label: 'Darle espacio', hint: 'Capaz vuelve solo; si no, queda como "no respondió"' },
     ],
     resolve: (s, ids, opt, rng) => {
       const p = playerById(s, ids[0]);
+      // Llamar es una gestión, y darle espacio a veces alcanza (dic 2026: darle
+      // espacio era siempre peor que llamarlo, que no costaba nada).
+      if (opt === 0 && s.preseason!.gestionesLeft > 0) s.preseason!.gestionesLeft -= 1;
+      if (opt === 1 && rng.chance(0.35)) {
+        return `Le diste espacio. A los cuatro días ${p.name} apareció en el entrenamiento como si nada: "Estuve con unos temas, ya está". Sigue firme.`;
+      }
       if (opt === 0 && rng.chance(0.6)) {
         p.motivation = clamp(p.motivation + 4);
         return `Lo llamaste sin vueltas. ${p.name} se rió: "Estaba probando zapatillas nuevas, tranquilo. Sigo firme".`;

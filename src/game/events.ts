@@ -542,7 +542,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) => `${byId(s, ev.playerId).name} trae un dato: "Tengo un amigo que jugó federado y anda buscando equipo. ¿Le digo que venga a probarse?"`,
     options: () => [
       { label: 'Que venga a probarse', hint: 'Entrena una semana y después decidís' },
-      { label: 'Decir que no hay lugar', hint: 'El que invita se desilusiona' },
+      { label: 'Decir que no hay lugar', hint: 'El que invita se desilusiona; los suplentes respiran' },
     ],
     resolve: (s, ev, opt, rng) => {
       const inviter = byId(s, ev.playerId);
@@ -562,8 +562,12 @@ export const EVENTS: EventDef[] = [
         s.news.unshift({ week: s.week, text: `Un amigo de ${inviter.name} se suma a entrenar para probarse.`, tone: 'neutral' });
         return `Le dijiste que se sume a la práctica. La semana que viene vas a ver cómo anduvo y ahí decidís si lo sumás.`;
       }
-      inviter.motivation = clamp(inviter.motivation - 6);
-      return `${inviter.name} quedó desilusionado: "Era buenísimo, te aviso". Ojalá no lo tome a mal.`;
+      // "No hay lugar" también es una promesa para los de abajo (dic 2026: era
+      // sólo la desilusión, y la prueba no costaba nada).
+      inviter.motivation = clamp(inviter.motivation - 4);
+      const deAbajo = actives(s).filter((p) => p.id !== inviter.id && p.expectedRole !== 'titular');
+      for (const p of deAbajo) p.motivation = clamp(p.motivation + 2);
+      return `${inviter.name} quedó desilusionado: "Era buenísimo, te aviso". En el banco, en cambio, nadie se quejó: los minutos siguen siendo de los que están.`;
     },
   },
   {
@@ -655,7 +659,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) => `${byId(s, ev.playerId).name} te manda un mensaje largo: no se está divirtiendo, siente que no aporta y está pensando en dejar.`,
     options: () => [
       { label: 'Convencerlo con una charla', hint: 'Depende del ambiente del club' },
-      { label: 'Dejarlo ir sin vueltas', hint: 'Un jugador menos, y el grupo lo siente' },
+      { label: 'Dejarlo ir sin vueltas', hint: 'Un jugador menos; se va bien y a los de su puesto se les abren minutos' },
       { label: 'Ofrecerle beca para que se quede', hint: 'Se queda, pero deja de pagar cuota' },
     ],
     resolve: (s, ev, opt, rng) => {
@@ -671,9 +675,15 @@ export const EVENTS: EventDef[] = [
         return `Lo intentaste, pero ${p.name} ya tenía la decisión tomada. Se fue en buenos términos.`;
       }
       if (opt === 1) {
-        makeLeave(s, p, 'Nadie lo retuvo.');
-        s.club.socialClimate = clamp(s.club.socialClimate - 4);
-        return `${p.name} dejó el grupo esa misma noche. Algunos sintieron que el club no pelea por su gente.`;
+        // Dejarlo ir es respetar lo que pidió (dic 2026: costaba más que una
+        // charla fallida y no daba nada). Se va bien, sin desgaste, y su lugar
+        // queda para otro.
+        makeLeave(s, p, 'Pidió irse y se lo respetaron.');
+        s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
+        s.club.socialClimate = clamp(s.club.socialClimate - 1);
+        const delPuesto = actives(s).filter((x) => x.position === p.position);
+        for (const x of delPuesto) x.motivation = clamp(x.motivation + 4);
+        return `${p.name} dejó el grupo esa misma noche, con un abrazo y sin portazo.${delPuesto.length ? ` ${listaY(delPuesto.map((x) => x.name))} ya ${delPuesto.length > 1 ? 'saben' : 'sabe'} que hay minutos para repartir.` : ''}`;
       }
       p.feeStatus = 'beca_total';
       p.weeksUnpaid = 0;
@@ -1077,7 +1087,7 @@ export const EVENTS: EventDef[] = [
       `${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} te encaran juntos: "Los que rendimos deberíamos tener la cuota bonificada. Si no, cada uno verá dónde le conviene jugar".`,
     options: () => [
       { label: 'Becar parcialmente a los dos', hint: 'Se quedan tranquilos; la caja lo siente' },
-      { label: '"Acá nadie está por encima del club"', hint: 'Firme, pero pueden calentarse' },
+      { label: '"Acá nadie está por encima del club"', hint: 'Ordena el club y el vestuario lo banca; ellos se calientan' },
       { label: 'Ofrecerles reconocimiento en vez de plata', hint: 'Ni beca ni portazo: si rinden, se dice; la caja no pone nada' },
     ],
     resolve: (s, ev, opt, rng) => {
@@ -1104,7 +1114,12 @@ export const EVENTS: EventDef[] = [
           tone: 'bad',
           motivation: -2,
         });
-        return 'Les marcaste la cancha. Asintieron sin ganas: la relación quedó fría y calculadora.';
+        // La regla vale para todos (dic 2026): el que paga y no pide nada lo
+        // escuchó, y el club queda más ordenado. Antes era sólo la bronca.
+        s.club.organization = clamp(s.club.organization + 4);
+        const delClub = actives(s).filter((p) => p.personality === 'cumplidor' || p.personality === 'veterano' || p.personality === 'leal');
+        for (const p of delClub) p.motivation = clamp(p.motivation + 3);
+        return `Les marcaste la cancha. Asintieron sin ganas: la relación quedó fría y calculadora.${delClub.length ? ' En el resto del vestuario, en cambio, la frase corrió como una buena noticia: acá se paga igual.' : ''}`;
       }
       for (const p of [a, b]) p.motivation = clamp(p.motivation + 4);
       s.club.socialClimate = clamp(s.club.socialClimate + 2);
@@ -1254,7 +1269,7 @@ export const EVENTS: EventDef[] = [
       'Alguien mandó un audio de política al grupo del equipo y se armó. Tres se pelearon, dos amenazaron con salirse y el resto pide silencio.',
     options: () => [
       { label: 'Poner orden: solo temas del club', hint: 'Los cumplidores lo agradecen' },
-      { label: 'Dejar que se desahoguen', hint: 'El clima puede seguir caldeado' },
+      { label: 'Dejar que se desahoguen', hint: 'Si lo hablan a fondo, quedan más unidos; si no, sigue caldeado' },
       { label: 'Cortar con un meme', hint: 'A veces la risa desactiva todo… o no' },
     ],
     resolve: (s, _ev, opt, rng) => {
@@ -1265,6 +1280,14 @@ export const EVENTS: EventDef[] = [
         return 'Pusiste la regla: el grupo es para el club. Bajó la espuma y los ordenados respiraron.';
       }
       if (opt === 1) {
+        // Desahogarse puede salir bien (dic 2026: salía siempre mal, y la regla
+        // siempre bien): a veces lo hablan de frente y el grupo queda mejor que
+        // con un reglamento.
+        if (rng.chance(0.45)) {
+          s.club.socialClimate = clamp(s.club.socialClimate + 5);
+          for (const p of actives(s).filter((x) => x.personality === 'social' || x.personality === 'leal')) p.motivation = clamp(p.motivation + 3);
+          return 'Los dejaste discutir. Terminaron a las dos de la mañana con un audio largo pidiendo perdón y un "el sábado asado". Quedaron más unidos que antes.';
+        }
         s.club.socialClimate = clamp(s.club.socialClimate - 5);
         return 'Los dejaste discutir y se fue de las manos: quedaron heridas que no eran de básquet.';
       }
@@ -1915,9 +1938,9 @@ export const EVENTS: EventDef[] = [
           ]
         : [
             { label: 'Dar la cara en el grupo del barrio: "nos agrandamos de más"', hint: 'Cuesta algo de imagen; ordena el club' },
-            { label: 'Hacerse el distraído', hint: 'El barrio se ríe y el vestuario lo escucha' },
+            { label: 'Hacerse el distraído', hint: 'Capaz el barrio se olvida; si no, se ríe y el vestuario lo escucha' },
           ],
-    resolve: (s, ev, opt) => {
+    resolve: (s, ev, opt, rng) => {
       if (promesaCumplida(s, ev)) {
         if (opt === 0 || semanasHastaLaFactura(s) === 0) {
           s.club.socialPrestige = clamp(s.club.socialPrestige + 4);
@@ -1937,6 +1960,11 @@ export const EVENTS: EventDef[] = [
         s.club.organization = clamp(s.club.organization + 2);
         logClubEvent(s, 'animo', 'El club no cumplió lo que prometió en el barrio, y el manager dio la cara.');
         return 'Escribiste en el grupo del barrio: "Nos agrandamos de más. Seguimos laburando". Te cargaron un rato y después te dejaron en paz: dar la cara, en el barrio, vale.';
+      }
+      // Hacerse el distraído es apostar a que el barrio se olvide (dic 2026:
+      // salía siempre peor que dar la cara). A veces se olvida.
+      if (rng.chance(0.4)) {
+        return 'No dijiste nada, y esta vez alcanzó: a la semana, al lado de la caja del almacén, tu nota quedó tapada por el afiche de la rifa de la escuela. El barrio tiene otros temas.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige - 5);
       s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
@@ -2361,6 +2389,14 @@ export const EVENTS: EventDef[] = [
         addPairBonus(s, a.id, b.id, -3);
         chain(s, 2, { defId: 'bronca_secuela', playerId: a.id, playerId2: b.id });
         return 'La reunión no alcanzó: se dijeron las cosas, pero el clima quedó pesado. Esto no terminó acá.';
+      }
+      // "Cosas del calor del momento… o una bomba de tiempo" (dic 2026: era
+      // siempre la bomba, peor que la reunión fallida). A veces de verdad fue
+      // el calor: nadie sancionado, nadie expuesto, y se arreglan solos.
+      if (rng.chance(0.45)) {
+        addPairBonus(s, a.id, b.id, -2);
+        for (const p of [a, b]) p.motivation = clamp(p.motivation + 2);
+        return 'Hiciste la vista gorda y, esta vez, fue el calor del momento: al otro día compartieron el mate como si nada. Nadie quedó sancionado ni expuesto.';
       }
       s.club.socialClimate = clamp(s.club.socialClimate - 4);
       for (const p of [a, b]) bumpGrievance(s, p, 'grupo');
@@ -2980,7 +3016,7 @@ export const EVENTS: EventDef[] = [
             : 'El sponsor pone más; alguno cuenta minutos',
       },
       { label: 'Que entrene con el grupo, sin ficha', hint: 'Queda bien con todos y no compromete nada' },
-      { label: 'Decir que no', hint: 'El sponsor puede tomárselo a mal' },
+      { label: 'Decir que no', hint: 'En el club se juega por mérito y el plantel lo nota; el sponsor puede tomárselo a mal' },
     ],
     resolve: (s, _ev, opt, rng) => {
       const sp = s.sponsor!;
@@ -3012,7 +3048,11 @@ export const EVENTS: EventDef[] = [
         });
         return 'Entrenó con el grupo el martes y el jueves. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.';
       }
-      if (rng.chance(0.4)) {
+      // El "no" también dice algo del club (dic 2026: era sólo el riesgo, y
+      // "que entrene sin ficha" no costaba nada): acá la camiseta no se compra.
+      s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
+      for (const p of actives(s).filter((x) => x.personality === 'protagonista' || x.personality === 'competitivo')) p.motivation = clamp(p.motivation + 3);
+      if (rng.chance(0.25)) {
         s.sponsor = null;
         s.sponsorWeeks = 0;
         s.news.unshift({ week: s.week, text: `El dueño ${deSponsor(sp.name)} cortó el aporte: "Si no hay lugar para mi hijo, no hay lugar para mi plata". Se fue el sponsor.`, tone: 'bad' });
@@ -3136,7 +3176,7 @@ export const EVENTS: EventDef[] = [
     options: () => [
       { label: 'Pagar y ordenar la planilla', hint: 'Cuesta $20; el club se ordena un poco', cost: 20 },
       { label: 'Apelar por escrito', hint: 'A veces la liga afloja; a veces quedás de llorón' },
-      { label: 'No pagar', hint: 'La multa no se olvida: crece' },
+      { label: 'No pagar', hint: 'A veces el secretario la traspapela; si no, crece' },
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
@@ -3162,6 +3202,11 @@ export const EVENTS: EventDef[] = [
         return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. Pagaste los $20 y un poco de cartel.`;
       }
       s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+      // La apuesta del que no paga (dic 2026: era peor que apelar en todo):
+      // la liga de barrio pierde papeles, y a veces la multa se pierde con ellos.
+      if (rng.chance(0.35)) {
+        return `No pagaste. ${SECRETARIO_LIGA} no volvió a escribir: en la reunión de delegados se supo que se le mezclaron las planillas del mes. La multa se perdió entre los papeles.`;
+      }
       chain(s, 2, { defId: 'multa_duplicada' });
       return `No pagaste. ${SECRETARIO_LIGA} no contestó, que es lo que hace antes de volver a escribir.`;
     },
@@ -3175,7 +3220,7 @@ export const EVENTS: EventDef[] = [
     text: () => `Segundo mail de ${SECRETARIO_LIGA}, en mayúsculas en el asunto: la multa impaga se duplicó a $40. "Sin más avisos", y abajo el número de cuenta de la liga.`,
     options: () => [
       { label: 'Pagar los $40 ahora', hint: 'Se termina acá', cost: 40 },
-      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan con $20 de recargo ($60), y la liga se acuerda', cost: 60 },
+      { label: 'Que lo descuenten de donde quieran', hint: 'Descuentan $50 aunque la caja no llegue; no te anotan entre los deudores' },
     ],
     resolve: (s, _ev, opt) => {
       // Sin caja no se cobra a medias (revisión del 20/12: las dos opciones
@@ -3192,9 +3237,15 @@ export const EVENTS: EventDef[] = [
         s.club.organization = clamp(s.club.organization + 1);
         return `Pagaste los $40 con la cara que se paga una multa duplicada. ${SECRETARIO_LIGA} contestó "recibido", esta vez con punto.`;
       }
-      if (!pagar(s, 60, 'Multa de la liga descontada con recargo')) return sinCaja(60);
-      s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
-      return `La liga lo descontó de la ficha con $20 de recargo: $60. ${SECRETARIO_LIGA} lo anunció en el grupo de delegados, con nombre del club.`;
+      // Que lo descuenten (dic 2026: costaba más que pagar y daba lo mismo sin
+      // caja): la liga lo cobra de la ficha con $10 de recargo, alcance o no la
+      // caja, y el club no entra en la lista de deudores.
+      s.club.money -= 50;
+      s.ledger.push({ week: s.week, concept: 'Multa de la liga descontada con recargo', amount: -50 });
+      s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+      return s.club.money < 0
+        ? `La liga lo descontó de la ficha con $10 de recargo: $50, y la caja quedó en ${pesos(s.club.money)}. Por lo menos el club no está en la lista de deudores.`
+        : `La liga lo descontó de la ficha con $10 de recargo: $50. ${SECRETARIO_LIGA} lo anotó como "regularizado", con comillas.`;
     },
   },
 ];

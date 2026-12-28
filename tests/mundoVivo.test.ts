@@ -472,3 +472,130 @@ describe('"solo llega a los de 22:00" llega también a los más tarde (dic 2026)
     expect(vistos).toBeGreaterThan(0);
   });
 });
+
+describe('las opciones que no convenían nunca, segunda tanda (dic 2026)', () => {
+  /** Resuelve la opción `opt` en `n` semillas y devuelve los estados. */
+  function resolverVarias(base: GameState, defId: string, ev: Partial<{ playerId: string; playerId2: string }>, opt: number, n = 40): GameState[] {
+    const def = getEvent(defId);
+    return Array.from({ length: n }, (_, i) => {
+      const s = structuredClone(base);
+      def.resolve(s, { defId, ...ev }, opt, new Rng(i + 1));
+      return s;
+    });
+  }
+
+  it('"Dejarlo ir sin vueltas": se va bien y a los de su puesto se les abren minutos', () => {
+    const base = partidaNueva(4);
+    const p = base.players[0];
+    const [s] = resolverVarias(base, 'quiere_abandonar', { playerId: p.id }, 1, 1);
+    const delPuesto = s.players.filter((x) => !x.leftClub && x.position === p.position);
+    expect(delPuesto.length).toBeGreaterThan(0);
+    for (const x of delPuesto) expect(x.motivation).toBeGreaterThan(base.players.find((y) => y.id === x.id)!.motivation);
+    // Respetarle la decisión no hunde el clima como antes (−4).
+    expect(s.club.socialClimate).toBeGreaterThanOrEqual(base.club.socialClimate - 1);
+  });
+
+  it('"No hay lugar" para el amigo: los de abajo respiran', () => {
+    const base = partidaNueva(4);
+    const inviter = base.players[0];
+    const [s] = resolverVarias(base, 'amigo_talentoso', { playerId: inviter.id }, 1, 1);
+    const suplente = s.players.find((x) => x.id !== inviter.id && x.expectedRole !== 'titular')!;
+    expect(suplente.motivation).toBeGreaterThan(base.players.find((y) => y.id === suplente.id)!.motivation);
+  });
+
+  it('"Acá nadie está por encima del club" ordena el club y el resto lo banca', () => {
+    const base = partidaNueva(4);
+    const [a, b, c] = base.players;
+    a.personality = 'mercenario';
+    b.personality = 'mercenario';
+    c.personality = 'cumplidor';
+    const [s] = resolverVarias(base, 'dos_mercenarios', { playerId: a.id, playerId2: b.id }, 1, 1);
+    expect(s.club.organization).toBeGreaterThan(base.club.organization);
+    expect(s.players.find((x) => x.id === c.id)!.motivation).toBeGreaterThan(c.motivation);
+  });
+
+  it('dejar que se desahoguen a veces une al grupo; otras, no', () => {
+    const base = partidaNueva(4);
+    const climas = resolverVarias(base, 'grupo_caliente', {}, 1).map((s) => s.club.socialClimate - base.club.socialClimate);
+    expect(climas.some((d) => d > 0)).toBe(true);
+    expect(climas.some((d) => d < 0)).toBe(true);
+  });
+
+  it('hacerse el distraído con la nota del barrio a veces sale gratis', () => {
+    const base = { ...partidaNueva(4), week: 6 };
+    base.history = [1, 2, 3, 4, 5].map((w) => ({ ...({} as GameState['history'][number]), week: w, won: false, forfeit: false, scoreFor: 60, scoreAgainst: 70 }));
+    const estados = resolverVarias(base, 'racha_factura', {}, 1);
+    const gratis = estados.filter((s) => s.club.socialPrestige === base.club.socialPrestige && s.club.socialClimate === base.club.socialClimate);
+    expect(gratis.length).toBeGreaterThan(0);
+    expect(gratis.length).toBeLessThan(estados.length);
+  });
+
+  it('mirar para otro lado en la pelea a veces fue el calor del momento: sin secuela', () => {
+    const base = partidaNueva(4);
+    const [a, b] = base.players;
+    const estados = resolverVarias(base, 'bronca_fuerte', { playerId: a.id, playerId2: b.id }, 2);
+    const conSecuela = estados.filter((s) => (s.scheduledEvents ?? []).some((e) => e.defId === 'bronca_secuela'));
+    expect(conSecuela.length).toBeGreaterThan(0);
+    expect(conSecuela.length).toBeLessThan(estados.length);
+  });
+
+  it('decirle que no al hijo del sponsor dice algo del club, y el sponsor se va menos', () => {
+    const base = partidaNueva(4);
+    base.sponsor = { name: 'Ferretería Don Pepe', weekly: 40 } as GameState['sponsor'];
+    const estados = resolverVarias(base, 'sponsor_hijo', {}, 2, 80);
+    for (const s of estados) expect(s.club.sportPrestige).toBe(Math.min(100, base.club.sportPrestige + 2));
+    const sinSponsor = estados.filter((s) => !s.sponsor).length;
+    expect(sinSponsor).toBeGreaterThan(0);
+    expect(sinSponsor).toBeLessThan(80 * 0.4);
+  });
+
+  it('no pagar la multa: a veces se traspapela y no vuelve', () => {
+    const base = partidaNueva(4);
+    const estados = resolverVarias(base, 'multa_liga', {}, 2);
+    const vuelve = estados.filter((s) => (s.scheduledEvents ?? []).some((e) => e.defId === 'multa_duplicada')).length;
+    expect(vuelve).toBeGreaterThan(0);
+    expect(vuelve).toBeLessThan(estados.length);
+  });
+
+  it('que descuenten la multa duplicada: cobra aunque no haya caja y no te anota entre los deudores', () => {
+    const base = partidaNueva(4);
+    base.club.money = 10;
+    const [pagar] = resolverVarias(base, 'multa_duplicada', {}, 0, 1);
+    const [descontar] = resolverVarias(base, 'multa_duplicada', {}, 1, 1);
+    expect(pagar.clubTimeline.some((e) => /deudores/.test(e.text))).toBe(true);
+    expect(descontar.clubTimeline.some((e) => /deudores/.test(e.text))).toBe(false);
+    expect(descontar.club.money).toBe(10 - 50);
+    expect(descontar.club.sportPrestige).toBeGreaterThan(pagar.club.sportPrestige);
+  });
+
+  it('la rifa relámpago se come una gestión; "no hay tiempo" la guarda', () => {
+    const ev = getPreseasonEvent('ps_rifa_urgente');
+    const s = startPreseason(jugarTemporada(partidaNueva(3)));
+    s.club.money = 200;
+    const rifa = structuredClone(s);
+    ev.resolve(rifa, [], 0, new Rng(1));
+    expect(rifa.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft - 1);
+    const nada = structuredClone(s);
+    ev.resolve(nada, [], 1, new Rng(1));
+    expect(nada.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft);
+  });
+
+  it('el confirmado que se borró: llamarlo es una gestión, y darle espacio a veces alcanza', () => {
+    const ev = getPreseasonEvent('ps_confirmado_desaparece');
+    const s = startPreseason(jugarTemporada(partidaNueva(3)));
+    const p = s.players.find((x) => !x.leftClub)!;
+    s.preseason!.continuity[p.id] = 'confirmado';
+    const llamar = structuredClone(s);
+    ev.resolve(llamar, [p.id], 0, new Rng(1));
+    expect(llamar.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft - 1);
+    let volvio = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const c = structuredClone(s);
+      ev.resolve(c, [p.id], 1, new Rng(seed));
+      if (c.preseason!.continuity[p.id] === 'confirmado') volvio++;
+      expect(c.preseason!.gestionesLeft).toBe(s.preseason!.gestionesLeft);
+    }
+    expect(volvio).toBeGreaterThan(0);
+    expect(volvio).toBeLessThan(40);
+  });
+});
