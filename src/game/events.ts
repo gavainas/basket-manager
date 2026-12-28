@@ -2670,6 +2670,10 @@ export const EVENTS: EventDef[] = [
   },
   {
     id: 'clasico_barrio',
+    // La semana del clásico, el barrio no habla de otra cosa (dic 2026): con
+    // peso común contra cuarenta eventos salía en 1 de cada 100 temporadas
+    // aunque ya hubiera vecino en la liga. Pasa adelante como los del historial.
+    situacional: true,
     title: 'El clásico del barrio',
     weight: 9,
     canFire: (s) => {
