@@ -19,6 +19,25 @@ import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, S
 import type { Rng } from './rng';
 import { deSponsor, sponsorEnFrase } from './sponsors';
 
+const DIAS_HABILES: WeekDay[] = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
+
+/**
+ * Un día de la semana que no sea el del partido (ene 2027): la comisión citaba
+ * "un martes a las nueve" y el delegado llamaba "un martes a la noche" en la
+ * liga que juega los martes a las 21:30. Si `dia` es el día de partido de esta
+ * fecha, el siguiente día hábil que no lo sea.
+ */
+function diaSinPartido(s: GameState, dia: WeekDay): WeekDay {
+  const partido = userGameDay(s);
+  if (dia !== partido) return dia;
+  const i = DIAS_HABILES.indexOf(dia);
+  for (let k = 1; k <= DIAS_HABILES.length; k++) {
+    const otro = DIAS_HABILES[(i + k) % DIAS_HABILES.length];
+    if (otro !== partido) return otro;
+  }
+  return dia;
+}
+
 export interface EventOptionDef {
   label: string;
   hint?: string;
@@ -1359,7 +1378,7 @@ export const EVENTS: EventDef[] = [
     text: (s) => {
       const ultimas = s.history.filter((m) => !m.forfeit).slice(-3);
       const marcadores = ultimas.map((m) => `${m.scoreFor}-${m.scoreAgainst}`).join(', ');
-      return `Te citan un martes a las nueve en la sede: los tres de la comisión (${PERSONAJES.comisionLarga}), el mate y una carpeta abierta. "Tres al hilo (${marcadores}). Nosotros ponemos la cara en el barrio, así que preguntamos: ¿qué está pasando?"`;
+      return `Te citan un ${diaSinPartido(s, 'martes')} a las nueve en la sede: los tres de la comisión (${PERSONAJES.comisionLarga}), el mate y una carpeta abierta. "Tres al hilo (${marcadores}). Nosotros ponemos la cara en el barrio, así que preguntamos: ¿qué está pasando?"`;
     },
     options: (s) => [
       { label: 'Dar la cara: mostrarles el plan y los números', hint: 'Ordena el club; la comisión te da tiempo' },
@@ -2389,7 +2408,7 @@ export const EVENTS: EventDef[] = [
       const motivo = somosLocales(s.world, s.week)
         ? 'se nos complica: medio plantel nuestro sale tarde del laburo'
         : `nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}`;
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un ${diaSinPartido(s, 'martes')} a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2894,7 +2913,7 @@ export const EVENTS: EventDef[] = [
           text: `El hijo del dueño ${deSponsor(sp.name)} dejó de venir a entrenar: "mucho para mí". El padre lo entendió y sigue poniendo.`,
           tone: 'neutral',
         });
-        return 'Entrenó con el grupo el martes y el jueves. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.';
+        return `Entrenó con el grupo el ${diaSinPartido(s, 'martes')} y el ${diaSinPartido(s, 'jueves')}. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.`;
       }
       if (rng.chance(0.4)) {
         s.sponsor = null;

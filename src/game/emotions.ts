@@ -37,13 +37,13 @@ export interface EmotionContext {
   semanasDeLesion?: number;
   /**
    * Fue el último partido del club en la temporada (la semifinal perdida, la
-   * final): nadie dice "semana que viene, más" ni "a revisarlo el martes".
+   * final): nadie dice "semana que viene, más" ni "a revisarlo en el entrenamiento".
    */
   finDeTemporada?: boolean;
 }
 
 /** Frases que dan por hecho que hay otro partido enseguida. */
-const HAY_PROXIMO = /semana que viene|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves|y rápido/i;
+const HAY_PROXIMO = /semana que viene|en el entrenamiento|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves|y rápido/i;
 
 const LABELS: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico',
@@ -298,7 +298,7 @@ function moodText(
           // "Contento por el grupo" después de perder una final por 18.
           // Con un 8 o más (la figura de una derrota) no dice "ni lo mejor ni lo peor de mí".
           pick([
-            '"Se perdió. Yo hice lo mío; lo demás, a revisarlo el martes."',
+            '"Se perdió. Yo hice lo mío; lo demás, a revisarlo en el entrenamiento."',
             '"Hoy no alcanzó. Me voy tranquilo con lo que di, no con el resultado."',
             '"Uno de esos días. Semana que viene, más."',
             '"Ni para enmarcar ni para quemar. Se perdió y hay que seguir."',
@@ -308,7 +308,7 @@ function moodText(
           ]);
     case 'indiferente':
       return pick([
-        '"Otro partido más. Nos vemos el lunes."',
+        '"Otro partido más. Nos vemos en el entrenamiento."',
         '"¿Terminó? Bueno, avisen a qué hora es el próximo."',
         '"Yo vengo, juego lo que me toque y no molesto."',
         '"Todo bien, todo bien. ¿Alguien me acerca hasta el centro?"',
@@ -582,7 +582,7 @@ const EUFORICO_GRANDE: VoicePools = {
   protagonista: ['"Los partidos grandes son míos. Alguien tenía que agarrarla."'],
   leal: ['"Toda una vida en el club para un partido así. Toda una vida."'],
   mercenario: ['"Hasta yo me emocioné, mirá lo que te digo."'],
-  cumplidor: ['"Tantos martes de entrenamiento con frío. Hoy me los cobré."'],
+  cumplidor: ['"Tantas noches de entrenamiento con frío. Hoy me las cobré."'],
   veterano: ['"Ya no me quedan muchas de estas. Me la voy a guardar."'],
   talentoso_informal: ['"Y yo que casi no vengo. Mirá si me lo perdía."'],
 };
@@ -592,7 +592,7 @@ const EUFORICO_GRANDE: VoicePools = {
    combustible, el cumplidor se incomoda, el protagonista pasa factura. */
 const ORGULLOSO: VoicePools = {
   competitivo: [
-    '"Para esto entreno los martes con lluvia. Hoy se vio."',
+    '"Para esto entreno con lluvia y con frío. Hoy se vio."',
     '"Figura, bárbaro. A mí lo que me importa son los dos puntos."',
   ],
   social: [
@@ -650,7 +650,7 @@ const DECEPCIONADO: VoicePools = {
   ],
   cumplidor: [
     '"No hay excusa. Entrené igual que siempre y no me salió nada."',
-    '"El martes voy a estar primero en el gimnasio. Es lo único que sé hacer."',
+    '"En el próximo entrenamiento voy a ser el primero en llegar. Es lo único que sé hacer."',
   ],
   veterano: [
     '"Estos días le avisan cosas a uno. Mejor no escuchar todavía."',

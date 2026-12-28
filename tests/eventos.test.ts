@@ -1320,3 +1320,28 @@ describe('los eventos dicen el día de partido de la liga, no "el lunes" (dic 20
     expect(torneo.text(martes, { defId: 'torneo_relampago' })).toMatch(/torneo relámpago el domingo/);
   });
 });
+
+describe('la cita y la llamada no caen el día del partido (ene 2027)', () => {
+  it('en la liga de los martes, la comisión cita y el delegado llama otro día; en la del lunes, el martes', () => {
+    const base = partidaNueva(4);
+    const conFecha = (fecha: string): GameState => {
+      const t: GameState = structuredClone(base);
+      userFixtureOfWeek(t.world, t.week)!.date = fecha;
+      return t;
+    };
+    const lunes = conFecha('2026-04-06');
+    const martes = conFecha('2026-04-07');
+    expect(userGameDay(lunes)).toBe('lunes');
+    expect(userGameDay(martes)).toBe('martes');
+    const comision = getEvent('comision_aprieta');
+    const conDerrotas = (t: GameState): GameState => ({
+      ...t,
+      history: [1, 2, 3].map((w) => ({ week: w, won: false, scoreFor: 60, scoreAgainst: 70, forfeit: false }) as unknown as MatchResult),
+    });
+    expect(comision.text(conDerrotas(lunes), { defId: 'comision_aprieta' })).toMatch(/^Te citan un martes a las nueve/);
+    expect(comision.text(conDerrotas(martes), { defId: 'comision_aprieta' })).toMatch(/^Te citan un miércoles a las nueve/);
+    const cambio = getEvent('cambio_de_dia');
+    expect(cambio.text(lunes, { defId: 'cambio_de_dia' })).toMatch(/te llama un martes a la noche: "El lunes/);
+    expect(cambio.text(martes, { defId: 'cambio_de_dia' })).toMatch(/te llama un miércoles a la noche: "El martes/);
+  });
+});
