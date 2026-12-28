@@ -675,6 +675,12 @@ export interface RiesgoPendiente {
   /** 'roja': la expulsión directa, sin técnica previa en el partido (dic 2026). */
   kind: 'expulsion' | 'roja' | 'tecnica' | 'quinta';
   chance: number;
+  /**
+   * Sigue en pie el resto del partido: se tira en cada cuarto que arranca con
+   * él en cancha hasta que se cumpla (dic 2026: las cuatro faltas no se borran
+   * en el descanso). Sin el campo, se tira una vez y se olvida.
+   */
+  persiste?: boolean;
 }
 
 export interface MatchResult {

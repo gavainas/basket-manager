@@ -60,8 +60,11 @@ describe('las incidencias del partido (sep 2026)', () => {
         const igual = paso(s, { type: 'SUBSTITUTE', outId: entra, inId: p });
         expect(igual.live!.onCourt).not.toContain(p);
       }
-      // El riesgo se consumió: no queda colgado para el cuarto siguiente.
-      expect(s.live!.riesgos).toBeUndefined();
+      // Desde dic 2026 la quinta no se borra en el descanso: si se cumplió, ya
+      // no queda; si no, sigue en pie para el cuarto que viene (antes se
+      // consumía en el primer cuarto y este test pedía que no quedara nada).
+      const quedo = (s.live!.riesgos ?? []).some((r) => r.playerId === p && r.kind === 'quinta' && r.persiste);
+      expect(quedo).toBe(!nota);
     }
     expect(quintas).toBeGreaterThan(0);
   });
@@ -473,3 +476,64 @@ describe('el que dejás en cancha en la incidencia juega el cuarto que viene (di
     expect(s.live!.quarters[1].onCourt).not.toContain(p);
   });
 });
+
+/**
+ * Las cuatro faltas no se borran en el descanso (dic 2026, decidido por
+ * Gabi): el riesgo de la quinta se tiraba una vez en el cuarto siguiente y
+ * después el jugador quedaba limpio para el resto del partido.
+ */
+describe('con cuatro faltas, la quinta acecha el resto del partido (dic 2026)', () => {
+  it('el riesgo que no se cumplió sigue para el cuarto siguiente, y se cumple ahí', () => {
+    let s = paso(hastaElPartido(11), { type: 'SET_MATCH_PLAN', plan: 'manual' });
+    s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+    const p = s.live!.onCourt[0];
+    s = { ...s, live: { ...s.live!, riesgos: [{ playerId: p, kind: 'quinta', chance: 0, persiste: true }] } };
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    expect(s.live!.riesgos?.some((r) => r.playerId === p && r.kind === 'quinta')).toBe(true);
+    s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 1 }) : s;
+    if (!s.live!.onCourt.includes(p)) return;
+    s = { ...s, live: { ...s.live!, riesgos: (s.live!.riesgos ?? []).map((r) => (r.playerId === p ? { ...r, chance: 1 } : r)) } };
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    expect(s.live!.fueraDelPartido).toContain(p);
+    expect(s.live!.riesgos?.some((r) => r.playerId === p) ?? false).toBe(false);
+  });
+
+  it('jugando a full desde el 2° cuarto, la quinta cae también en el 4° y no sólo en el 3°', () => {
+    const porCuarto: Record<number, number> = {};
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = paso(hastaElPartido(seed), { type: 'SET_MATCH_PLAN', plan: 'manual' });
+      s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+      s = paso(s, { type: 'PLAY_QUARTER' });
+      s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+      s = paso(s, { type: 'PLAY_QUARTER' });
+      const p = s.live!.onCourt[0];
+      s = conIncidenciaSinJugar(s, { kind: 'cuatro_faltas', playerId: p });
+      s = paso(s, { type: 'INCIDENT_CHOICE', index: 2 });
+      for (let q = 2; q < 4 && !s.live!.finished; q++) {
+        s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+        s = paso(s, { type: 'PLAY_QUARTER' });
+        const cuarto = s.live!.quarters[q];
+        if ((cuarto.tramos ?? []).some((t) => (t.notes ?? []).some((n) => tipoNota(n) === 'roja' && /quinta/.test(textoNota(n))))) {
+          porCuarto[q] = (porCuarto[q] ?? 0) + 1;
+          break;
+        }
+      }
+    }
+    expect(porCuarto[2] ?? 0).toBeGreaterThan(0);
+    expect(porCuarto[3] ?? 0).toBeGreaterThan(0);
+  });
+
+  it('guardarlo para el final no le borra las faltas: si lo volvés a meter, la quinta sigue en pie', () => {
+    let s = hastaElPartido(11);
+    const p = s.live!.onCourt[0];
+    s = conIncidencia(s, { kind: 'cuatro_faltas', playerId: p });
+    s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+    expect(s.live!.onCourt).not.toContain(p);
+    expect(s.live!.riesgos?.some((r) => r.playerId === p && r.kind === 'quinta' && r.persiste)).toBe(true);
+  });
+});
+
+/** Como `conIncidencia`, pero sin jugar otro cuarto antes. */
+function conIncidenciaSinJugar(s: GameState, inc: Omit<PendingRefIncident, 'text' | 'options'>): GameState {
+  return { ...s, live: { ...s.live!, pendingIncident: { ...inc, text: 'prueba', options: [] } } };
+}

@@ -373,12 +373,15 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
       options: [
         // El plan y el DT no lo devuelven (ver `heldOut`): vuelve sólo con un
         // cambio a mano, y simulando no vuelve. La pista lo dice (dic 2026).
-        { label: 'Sacarlo y guardarlo para el final', hint: 'Descansa ahora y vuelve cuando lo metas vos: el plan de cambios no lo pone.' },
+        {
+          label: 'Sacarlo y guardarlo para el final',
+          hint: 'Descansa ahora y vuelve cuando lo metas vos: el plan de cambios no lo pone. Las cuatro faltas lo esperan a la vuelta.',
+        },
         {
           label: 'Dejarlo, que juegue con cuidado',
-          hint: `Defiende más blando: el rival anota un poco más. La quinta puede caer igual. ${sigueEnCancha(qIndex)}`,
+          hint: `Defiende más blando: el rival anota un poco más. La quinta puede caer igual, en cualquier cuarto que juegue. ${sigueEnCancha(qIndex)}`,
         },
-        { label: 'Dejarlo a full', hint: `Rinde entero, pero la quinta está a un manotazo. ${sigueEnCancha(qIndex)}` },
+        { label: 'Dejarlo a full', hint: `Rinde entero, pero la quinta está a un manotazo todo el partido. ${sigueEnCancha(qIndex)}` },
       ],
     };
     return `${p.name} llegó a cuatro faltas.`;
@@ -440,8 +443,10 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   const onCourt = live.onCourt.map(byId).filter((p): p is Player => !!p);
   const ref = refNombre(live);
   const severo = refSevero(live);
-  const riesgo = (playerId: string, kind: RiesgoPendiente['kind'], chance: number) => {
-    live.riesgos = [...(live.riesgos ?? []), { playerId, kind, chance }];
+  const riesgo = (playerId: string, kind: RiesgoPendiente['kind'], chance: number, persiste = false) => {
+    // Uno solo por jugador y clase: la quinta que ya estaba en pie se reemplaza por la nueva.
+    const otros = (live.riesgos ?? []).filter((r) => !(r.playerId === playerId && r.kind === kind));
+    live.riesgos = [...otros, { playerId, kind, chance, ...(persiste ? { persiste: true } : {}) }];
   };
   // El que dejás en cancha juega el cuarto que viene entero: el plan y el DT
   // no lo sientan (ver `sostenerEnCancha` en match.ts). Así el riesgo y lo que
@@ -552,15 +557,19 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     }
   } else if (inc.kind === 'cuatro_faltas' && jugador) {
     if (choice === 0) {
+      // Guardado no borra las faltas: si lo volvés a meter, juega con cuatro.
+      riesgo(jugador.id, 'quinta', 0.25, true);
       note(sacar(jugador, `Guardaste a ${jugador.name} con cuatro faltas para el final.`));
     } else if (choice === 1) {
       live.defModNext = 1.03;
       sostener(jugador.id);
-      riesgo(jugador.id, 'quinta', 0.25);
+      // Las cuatro faltas no se borran en el descanso: el riesgo de la quinta
+      // sigue cada cuarto que arranque en cancha (dic 2026, decidido por Gabi).
+      riesgo(jugador.id, 'quinta', 0.25, true);
       note(`${jugador.name} sigue con cuatro, defendiendo con las manos atrás.`);
     } else {
       sostener(jugador.id);
-      riesgo(jugador.id, 'quinta', 0.5);
+      riesgo(jugador.id, 'quinta', 0.5, true);
       note(`${jugador.name} sigue a full con cuatro faltas. Todos contienen la respiración en cada rebote.`);
     }
   } else if (inc.kind === 'resentido' && jugador) {

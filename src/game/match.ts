@@ -1978,6 +1978,13 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     );
   }
 
+  // Los riesgos que dejó la incidencia del descanso: se tiran ahora y, si se
+  // cumplen, caen en un tramo al azar del cuarto. El que persiste (la quinta
+  // con cuatro faltas) y no se cumplió queda para el cuarto que siga.
+  const riesgosAhora = live.riesgos ?? [];
+  const cumplidos = riesgosAhora.filter((r) => rng.chance(r.chance) && live.onCourt.includes(r.playerId));
+  const siguen = riesgosAhora.filter((r) => r.persiste && !cumplidos.includes(r));
+
   const ctx: QuarterContext = {
     rivalDay,
     rivalEff: rivalEffAhora(live, rival, rivalDay),
@@ -1997,11 +2004,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     rage: !!live.rageBoost,
     atkMod: live.atkModNext ?? 1,
     defMod: live.defModNext ?? 1,
-    // Los riesgos que dejó la incidencia del descanso: se tiran ahora y, si
-    // se cumplen, caen en un tramo al azar del cuarto.
-    eventos: (live.riesgos ?? [])
-      .filter((r) => rng.chance(r.chance) && live.onCourt.includes(r.playerId))
-      .map((r) => ({ k: rng.int(0, TRAMOS_POR_CUARTO - 1), playerId: r.playerId, kind: r.kind })),
+    eventos: cumplidos.map((r) => ({ k: rng.int(0, TRAMOS_POR_CUARTO - 1), playerId: r.playerId, kind: r.kind })),
     injured: false,
     rivalTimeout: false,
     ourTimeoutAt: -1,
@@ -2013,7 +2016,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
   live.rageBoost = false;
   live.atkModNext = undefined;
   live.defModNext = undefined;
-  live.riesgos = undefined;
+  live.riesgos = siguen.length > 0 ? siguen : undefined;
   // Lo de dejarlo en cancha vale para este cuarto: ya arrancó con él.
   live.sostener = undefined;
 
