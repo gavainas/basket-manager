@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { eventTitle, getEvent } from '../src/game/events';
 import { loreOf } from '../src/data/clubLore';
-import { buildWorld, horariosQueLePisan, llegaALaHora, userFixtureOfWeek } from '../src/game/world';
+import { buildWorld, clubIdentity, coloresSinChoque, horariosQueLePisan, llegaALaHora, userFixtureOfWeek } from '../src/game/world';
+import { createNewGame } from '../src/game/week';
+import { CLUB_COLORS, RIVAL_COLORS } from '../src/data/worldData';
 import { scheduleFor, semillaDelFixture } from '../src/game/pyramid';
 import { SCHEDULE_ORDER } from '../src/data/rivals';
 import { Rng } from '../src/game/rng';
@@ -597,5 +599,65 @@ describe('las opciones que no convenían nunca, segunda tanda (dic 2026)', () =>
     }
     expect(volvio).toBeGreaterThan(0);
     expect(volvio).toBeLessThan(40);
+  });
+});
+
+describe('ninguna divisional con dos camisetas iguales (P1-09, dic 2026)', () => {
+  const key = (c: [string, string]) => c.join('|').toLowerCase();
+  function porDivision(s: GameState): Map<string, { name: string; colors: [string, string]; isUser?: boolean }[]> {
+    const out = new Map<string, { name: string; colors: [string, string]; isUser?: boolean }[]>();
+    for (const e of s.world.entries) {
+      const t = s.world.teams.find((x) => x.id === e.teamId)!;
+      const c = s.world.clubs.find((x) => x.id === t.clubId)!;
+      (out.get(e.divisionId) ?? out.set(e.divisionId, []).get(e.divisionId)!).push(c);
+    }
+    return out;
+  }
+
+  it('en todas las divisionales del mundo, cada club con su par; el del usuario, intacto', () => {
+    for (const par of CLUB_COLORS) {
+      for (const seed of [1, 2, 3, 4]) {
+        const s = createNewGame(seed);
+        s.club.colors = par;
+        s.world = buildWorld(s, new Rng(seed));
+        for (const [div, clubes] of porDivision(s)) {
+          const pares = clubes.map((c) => key(c.colors));
+          expect(new Set(pares).size, `${div}: ${pares.join(', ')}`).toBe(pares.length);
+          const user = clubes.find((c) => c.isUser);
+          if (user) expect(user.colors).toEqual(par);
+          // Y nadie choca con el usuario (P1-16 sigue valiendo).
+          for (const c of clubes) {
+            if (c.isUser) continue;
+            expect(c.colors[0].toLowerCase()).not.toBe(par[0].toLowerCase());
+          }
+        }
+      }
+    }
+  });
+
+  it('el que no repetía se queda con su camiseta de siempre', () => {
+    const s = createNewGame(5);
+    const antes = new Map(s.world.clubs.map((c) => [c.name, key(coloresSinChoque(clubIdentity(c.name).colors, s.club.colors ?? CLUB_COLORS[0]))]));
+    let iguales = 0;
+    let cambiados = 0;
+    for (const clubes of porDivision(s).values()) {
+      const cuenta = new Map<string, number>();
+      for (const c of clubes) if (!c.isUser) cuenta.set(antes.get(c.name)!, (cuenta.get(antes.get(c.name)!) ?? 0) + 1);
+      for (const c of clubes) {
+        if (c.isUser) continue;
+        const original = antes.get(c.name)!;
+        if (cuenta.get(original) === 1) {
+          expect(key(c.colors)).toBe(original);
+          iguales++;
+        } else if (key(c.colors) !== original) cambiados++;
+      }
+    }
+    expect(iguales).toBeGreaterThan(0);
+    expect(cambiados).toBeGreaterThan(0);
+    // Las camisetas nuevas son sólo para los rivales: la fundación sigue ofreciendo las diez.
+    expect(RIVAL_COLORS.slice(0, CLUB_COLORS.length)).toEqual(CLUB_COLORS);
+    expect(RIVAL_COLORS.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(RIVAL_COLORS.map(key)).size).toBe(RIVAL_COLORS.length);
+    expect(RIVAL_COLORS.flat().map((c) => c.toLowerCase())).not.toContain('#e07a2a');
   });
 });

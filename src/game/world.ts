@@ -4,7 +4,7 @@
 // del usuario, y el mundo los espeja con entidades completas.
 
 import { BALANCE } from './balance';
-import { CLUB_COLORS, DIVISIONS, LEAGUES, USER_LEAGUE_ID, WORLD_DIVISION_IDS } from '../data/worldData';
+import { CLUB_COLORS, DIVISIONS, LEAGUES, RIVAL_COLORS, USER_LEAGUE_ID, WORLD_DIVISION_IDS } from '../data/worldData';
 import { loreOf, venueNameFor } from '../data/clubLore';
 import { DELEGATE_NAMES, FIRST_NAMES, INTERIOR_CITIES, LAST_NAMES, NEIGHBORHOODS } from '../data/names';
 import { RECRUIT_NAMES } from '../data/recruits';
@@ -367,11 +367,15 @@ export function clubIdentity(name: string): ClubIdentity {
  * de la lista que no choque. Determinista: el mismo rival se viste igual todas
  * las temporadas de la misma carrera.
  */
+function chocaCon(user: [string, string]): (c: [string, string]) => boolean {
+  const norm = (c: string) => c.toLowerCase();
+  return (c) => norm(c[0]) === norm(user[0]) || (norm(c[0]) === norm(user[1]) && norm(c[1]) === norm(user[0]));
+}
+
 export function coloresSinChoque(colors: [string, string], user: [string, string] | undefined): [string, string] {
   if (!user) return colors;
   const norm = (c: string) => c.toLowerCase();
-  const choca = (c: [string, string]) =>
-    norm(c[0]) === norm(user[0]) || (norm(c[0]) === norm(user[1]) && norm(c[1]) === norm(user[0]));
+  const choca = chocaCon(user);
   if (!choca(colors)) return colors;
   const i = Math.max(0, CLUB_COLORS.findIndex((c) => norm(c[0]) === norm(colors[0]) && norm(c[1]) === norm(colors[1])));
   for (let k = 1; k < CLUB_COLORS.length; k++) {
@@ -379,6 +383,46 @@ export function coloresSinChoque(colors: [string, string], user: [string, string
     if (!choca(alt)) return alt;
   }
   return colors;
+}
+
+/**
+ * Que dos clubes de la misma divisional no salgan a la cancha con la misma
+ * camiseta (P1-09, dic 2026): con diez pares sorteados por nombre, en una
+ * divisional de diez se repetían de a tres. Dentro de cada divisional, por
+ * orden alfabético, el primero de cada par se queda con el suyo (el de
+ * siempre: el que no repite no cambia nunca); a los que repetirían se les da
+ * otro par de `RIVAL_COLORS` que nadie de la divisional use y que no choque
+ * con el club del usuario, elegido por su nombre. Los colores del usuario
+ * nunca se tocan, y el usuario cuenta como ocupante de su par.
+ */
+export function coloresSinRepetir(world: Pick<WorldState, 'clubs' | 'teams' | 'entries'>, user: [string, string]): void {
+  const key = (c: [string, string]) => `${c[0].toLowerCase()}|${c[1].toLowerCase()}`;
+  const choca = chocaCon(user);
+  const clubDe = new Map(world.teams.map((t) => [t.id, t.clubId]));
+  const porDivision = new Map<string, Set<string>>();
+  for (const e of world.entries) {
+    const clubId = clubDe.get(e.teamId);
+    if (clubId) (porDivision.get(e.divisionId) ?? porDivision.set(e.divisionId, new Set()).get(e.divisionId)!).add(clubId);
+  }
+  for (const ids of porDivision.values()) {
+    const clubes = world.clubs.filter((c) => ids.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+    const usados = new Set<string>();
+    const usuario = clubes.find((c) => c.isUser);
+    if (usuario) usados.add(key(usuario.colors));
+    const repetidos: typeof clubes = [];
+    for (const c of clubes) {
+      if (c.isUser) continue;
+      if (usados.has(key(c.colors))) repetidos.push(c);
+      else usados.add(key(c.colors));
+    }
+    for (const c of repetidos) {
+      const libres = RIVAL_COLORS.filter((par) => !usados.has(key(par)) && !choca(par));
+      if (libres.length === 0) continue; // más clubes que camisetas: se repite
+      const par = libres[seedFromString(`camiseta_${c.name}`) % libres.length];
+      c.colors = par;
+      usados.add(key(par));
+    }
+  }
 }
 
 /** Edad con pirámide: el grueso en 22-31, colas de pibes y veteranos. */
@@ -838,6 +882,9 @@ export function buildWorld(state: GameState, rng: Rng): WorldState {
       }
     }
   }
+
+  // Ninguna divisional con dos camisetas iguales (P1-09).
+  coloresSinRepetir(world, state.club.colors ?? CLUB_COLORS[0]);
 
   // Fichas del plantel del usuario (regla central incluida).
   const tempState = { ...state, world };

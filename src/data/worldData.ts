@@ -471,6 +471,30 @@ export const CLUB_COLORS: [string, string][] = [
   ['#356b6b', '#eef0e8'], // verde agua y blanco
 ];
 
+/**
+ * Más camisetas para los rivales (P1-09, dic 2026): con diez pares, en una
+ * divisional de diez clubes se repetían tres o cuatro veces el mismo. Estos
+ * no los elige el club al fundar (`CLUB_COLORS` queda como está, y con él el
+ * color de siempre de cada rival): sólo se usan para vestir al que repetiría
+ * camiseta dentro de su divisional (`coloresSinRepetir`, world.ts). Tampoco
+ * gastan el naranja de acción.
+ */
+export const RIVAL_EXTRA_COLORS: [string, string][] = [
+  ['#6fa8dc', '#1f2a44'], // celeste y azul marino
+  ['#e8e4dc', '#2d5c8a'], // blanco y azul
+  ['#1f2a44', '#e8e4dc'], // azul marino y blanco
+  ['#b23a48', '#e8e4dc'], // rojo y blanco
+  ['#5a7d3a', '#e8ddcf'], // oliva y hueso
+  ['#d4b483', '#3a2a1f'], // arena y marrón
+  ['#a8a9ad', '#2b2b2b'], // gris y negro
+  ['#2b2b2b', '#e8e4dc'], // negro y blanco
+  ['#c25b7a', '#f0e6d2'], // rosa viejo y crema
+  ['#8fbc5a', '#2b2b2b'], // verde manzana y negro
+];
+
+/** Todas las camisetas que puede llevar un rival: las de siempre primero. */
+export const RIVAL_COLORS: [string, string][] = [...CLUB_COLORS, ...RIVAL_EXTRA_COLORS];
+
 /** El nombre de cada par de `CLUB_COLORS`, en el mismo orden (la fundación los muestra). */
 export const CLUB_COLOR_NAMES: string[] = [
   'Azul y blanco',
