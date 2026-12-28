@@ -1389,6 +1389,13 @@ export interface GameState {
    * próximo verano, y la temporada en juego no se toca.
    */
   worldSeed?: number;
+  /**
+   * Lo que se arregló con el juez antes del partido (`arbitro_de_la_fecha`,
+   * dic 2026): el que prometió "ni una palabra" no se come una técnica ese
+   * partido, y el saludo al juez baja un poco las técnicas del equipo. Vale
+   * sólo para la fecha en que se decidió.
+   */
+  juezDeLaFecha?: { season: number; week: number; bocaCerrada?: string; saludo?: boolean } | null;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

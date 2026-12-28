@@ -9,7 +9,8 @@ import { scheduleFor, semillaDelFixture } from '../src/game/pyramid';
 import { SCHEDULE_ORDER } from '../src/data/rivals';
 import { Rng } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
-import { jugarTemporada, partidaNueva, paso } from './jugar';
+import { resolveIncident, rollRefIncident } from '../src/game/narrative';
+import { jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 describe('el clásico del barrio existe en la Partida directa (dic 2026)', () => {
   it('Bohemios del Parque es de Parque Batlle, como el club', () => {
@@ -82,5 +83,84 @@ describe('cada partida tiene su mundo (P1-17, dic 2026)', () => {
     // Y la misma partida vota igual si se relee.
     const s = { ...partidaNueva(3), week: 4 };
     expect(ev.resolve(structuredClone(s), { defId: 'asamblea_liga' }, 0, new Rng(1))).toBe(ev.resolve(structuredClone(s), { defId: 'asamblea_liga' }, 0, new Rng(1)));
+  });
+});
+
+describe('lo que se arregla con el juez de la fecha se cumple en el partido (dic 2026)', () => {
+  function enElPartido(seed = 11): GameState {
+    let s = resolverEventos(partidaNueva(seed));
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    s = paso(s, { type: 'START_MATCH' });
+    // Todos los de la cancha, calentones; el juez, de los que sacan la técnica fácil.
+    for (const id of s.live!.onCourt) s.players.find((p) => p.id === id)!.personality = 'competitivo';
+    return { ...s, live: { ...s.live!, refStyle: 'estricto', pendingIncident: null } };
+  }
+
+  /** Sortea muchas incidencias del 2° cuarto y cuenta técnicas (las de todos y las del callado). */
+  function sortear(s: GameState, callado: string, n = 250): { tecnicas: number; delCallado: number; roces: number } {
+    let tecnicas = 0, delCallado = 0, roces = 0;
+    for (let seed = 1; seed <= n; seed++) {
+      const c = structuredClone(s);
+      const live = c.live!;
+      const onCourt = live.onCourt.map((id) => c.players.find((p) => p.id === id)!);
+      rollRefIncident(c, live, onCourt, 1, new Rng(seed));
+      const inc = live.pendingIncident;
+      if (inc?.kind === 'tecnica') tecnicas++;
+      if ((live.tecnicasHoy ?? []).includes(callado)) delCallado++;
+      if (inc?.kind === 'roce' && inc.playerId === callado) roces++;
+    }
+    return { tecnicas, delCallado, roces };
+  }
+
+  it('"ni una palabra con el juez": ese partido no se come una técnica ni se cruza con nadie', () => {
+    const s = enElPartido();
+    const callado = s.live!.onCourt[0];
+    const sinArreglo = sortear(s, callado);
+    expect(sinArreglo.delCallado).toBeGreaterThan(0);
+    const conArreglo = sortear({ ...s, juezDeLaFecha: { season: s.seasonNumber, week: s.week, bocaCerrada: callado } }, callado);
+    expect(conArreglo.delCallado).toBe(0);
+    expect(conArreglo.roces).toBe(0);
+    // Los demás siguen protestando: la técnica sale igual, para otro.
+    expect(conArreglo.tecnicas).toBeGreaterThan(0);
+    // La fecha siguiente ya no vale.
+    const otraFecha = sortear({ ...s, juezDeLaFecha: { season: s.seasonNumber, week: s.week - 1, bocaCerrada: callado } }, callado);
+    expect(otraFecha.delCallado).toBeGreaterThan(0);
+  });
+
+  it('el que prometió callarse tampoco es "el que más gritaba" cuando se respalda la protesta', () => {
+    const s = enElPartido();
+    const callado = s.live!.onCourt[0];
+    const base: GameState = {
+      ...s,
+      juezDeLaFecha: { season: s.seasonNumber, week: s.week, bocaCerrada: callado },
+      live: { ...s.live!, pendingIncident: { kind: 'falta_dudosa', text: 'prueba', options: [] } },
+    };
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = resolveIncident(base, 1, new Rng(seed));
+      expect(r.live!.tecnicasHoy ?? []).not.toContain(callado);
+    }
+  });
+
+  it('saludar al juez baja las técnicas de ese partido', () => {
+    const s = enElPartido();
+    const callado = s.live!.onCourt[0];
+    const sinSaludo = sortear(s, callado, 400);
+    const conSaludo = sortear({ ...s, juezDeLaFecha: { season: s.seasonNumber, week: s.week, saludo: true } }, callado, 400);
+    expect(conSaludo.tecnicas).toBeLessThan(sinSaludo.tecnicas * 0.8);
+    expect(conSaludo.tecnicas).toBeGreaterThan(0);
+  });
+
+  it('el evento deja anotado el arreglo para esta fecha', () => {
+    const ev = getEvent('arbitro_de_la_fecha');
+    const s = partidaNueva(4);
+    const p = s.players[0];
+    const callado = structuredClone(s);
+    ev.resolve(callado, { defId: 'arbitro_de_la_fecha', playerId: p.id }, 0, new Rng(1));
+    expect(callado.juezDeLaFecha).toEqual({ season: s.seasonNumber, week: s.week, bocaCerrada: p.id });
+    const saludo = structuredClone(s);
+    ev.resolve(saludo, { defId: 'arbitro_de_la_fecha', playerId: p.id }, 2, new Rng(1));
+    expect(saludo.juezDeLaFecha).toEqual({ season: s.seasonNumber, week: s.week, saludo: true });
   });
 });

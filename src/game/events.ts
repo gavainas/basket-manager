@@ -2747,14 +2747,17 @@ export const EVENTS: EventDef[] = [
       return `Esta fecha dirige ${ref.name}: ${ref.blurb}. ${p.name} ${ella ? 'la tiene atravesada' : 'lo tiene atravesado'} desde la última técnica y ya avisó en el grupo que "hoy no se calla".`;
     },
     options: (s) => [
-      { label: '"Hoy ni una palabra con el juez"', hint: 'Se guarda la bronca; no es gratis' },
+      { label: '"Hoy ni una palabra con el juez"', hint: 'Hoy no se come una técnica; se guarda la bronca, y no es gratis' },
       { label: 'Que juegue como siempre', hint: refereeOfWeek(s).name.startsWith('la ') ? 'Con esta jueza, la técnica sale fácil' : 'Con este juez, la técnica sale fácil' },
-      { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'A veces afloja el clima; a veces se nota demasiado' },
+      { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'Hoy cobra menos técnicas; a veces se nota demasiado' },
     ],
     resolve: (s, ev, opt, rng) => {
       const ref = refereeOfWeek(s);
       const p = byId(s, ev.playerId);
+      // Lo que se arregla acá lo mira el partido de esta fecha (narrative.ts):
+      // la boca cerrada lo saca de las protestas; el saludo afloja al juez.
       if (opt === 0) {
+        s.juezDeLaFecha = { season: s.seasonNumber, week: s.week, bocaCerrada: p.id };
         p.commitment = clamp(p.commitment + 2);
         p.motivation = clamp(p.motivation - 2);
         return `${p.name} asintió con la mandíbula apretada. Va a jugar con la boca cerrada, y eso, en él, es trabajo.`;
@@ -2763,6 +2766,8 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 2);
         return `"Que juegue como siempre". ${p.name} sonrió. ${mayus(ref.name)} también va a dirigir como siempre.`;
       }
+      // Salga bien o mal la foto, el juez ya habló con vos: hoy tiene la tarjeta más guardada.
+      s.juezDeLaFecha = { season: s.seasonNumber, week: s.week, saludo: true };
       if (rng.chance(0.5)) {
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
         return `Fuiste a saludar ${al(ref.name)} con un café. Se rió, te preguntó por el plantel y dijo "veremos". El grupo vio la escena y se relajó.`;
