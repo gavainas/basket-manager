@@ -179,6 +179,12 @@ export interface Player {
   feeStatus: FeeStatus;
   /** Semanas seguidas sin pagar (solo si feeStatus = pendiente). */
   weeksUnpaid: number;
+  /**
+   * El moroso que se está poniendo al día (dic 2026): cada semana paga la
+   * cuota y lo atrasado que toca, hasta saldarlo. Sin el dato (saves viejos),
+   * no viene pagando.
+   */
+  saldandoCuotas?: boolean;
   expectedRole: ExpectedRole;
   status: PlayerStatus;
   /** Semanas restantes de lesión. */

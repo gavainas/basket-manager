@@ -78,6 +78,12 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
   const income: { concept: string; amount: number }[] = [
     { concept: `Cuotas (${cuotasTxt(active)})`, amount: fees },
   ];
+  // El que se está poniendo al día paga cada semana (dic 2026): la cuota y lo
+  // atrasado que toca. Es seguro, como las cuotas: la cuenta lo ve venir.
+  for (const p of active) {
+    const pone = pagoDelQueSeEstaPoniendoAlDia(p);
+    if (pone > 0) income.push({ concept: `${p.name} se está poniendo al día (debe ${p.weeksUnpaid === 1 ? '1 semana' : `${p.weeksUnpaid} semanas`})`, amount: pone });
+  }
   if (state.sponsor) {
     income.push({ concept: `${state.sponsor.name} (${state.sponsor.weeksLeft} sem. · pide ${condicionTexto(state.sponsor)})`, amount: state.sponsor.weekly });
   } else if (state.sponsorWeeks > 0) {
@@ -165,13 +171,22 @@ export function projectedWeekClose(state: GameState): { close: number; income: n
 
 /**
  * El renglón del libro cuando un moroso paga solo. Paga como mucho
- * `morosoPagaMaxSemanas` y queda al día: decía "se puso al día con la cuota"
- * con $30 en la caja y cinco semanas de deuda borradas (dic 2026). Ahora dice
- * cuánto pagó de lo que debía y que el resto se le perdonó.
+ * `morosoPagaMaxSemanas` de lo atrasado por semana, y lo que falta lo sigue
+ * debiendo (dic 2026, decidido por Gabi: antes se le perdonaba el resto). Si
+ * todavía debe, también pone la cuota de esa semana: el que se está poniendo
+ * al día no suma deuda nueva.
  */
-export function textoMorosoAlDia(nombre: string, pagadas: number, debia: number): string {
+export function textoMorosoPaga(nombre: string, pagadas: number, debia: number, yaVenia = false): string {
   if (pagadas >= debia) return `${nombre} se puso al día con la cuota`;
-  return `${nombre} pagó ${pagadas === 1 ? 'una' : pagadas} de las ${debia} cuotas que debía; el resto se le perdonó`;
+  const quedan = debia - pagadas;
+  const cuantas = pagadas === 1 ? 'una' : String(pagadas);
+  return `${nombre} ${yaVenia ? 'sigue poniéndose al día' : 'empezó a ponerse al día'}: pagó la cuota de la semana y ${cuantas} de las ${debia} que debía (le ${quedan === 1 ? 'queda una' : `quedan ${quedan}`})`;
+}
+
+/** Lo que pone esta semana el que se está poniendo al día (la cuota y lo atrasado que toca). */
+export function pagoDelQueSeEstaPoniendoAlDia(p: Player): number {
+  if (p.feeStatus !== 'pendiente' || !p.saldandoCuotas || p.weeksUnpaid < 1) return 0;
+  return BALANCE.economy.feeWeekly * (Math.min(p.weeksUnpaid, BALANCE.economy.morosoPagaMaxSemanas) + 1);
 }
 
 /**
@@ -184,26 +199,41 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
   const D = BALANCE.absenceDifficulty[s.absenceDifficulty ?? 'medio'];
 
   // Algunos jugadores dejan de pagar según compromiso. Y algunos morosos se
-  // ponen al día solos (cobraron, les dio vergüenza): pagan hasta
-  // `morosoPagaMaxSemanas` semanas y el resto de la deuda se da por perdido.
+  // ponen al día solos (cobraron, les dio vergüenza): desde esa semana pagan
+  // la cuota y hasta `morosoPagaMaxSemanas` de lo atrasado por semana, hasta
+  // saldarlo. Lo que falta lo siguen debiendo (dic 2026, decidido por Gabi:
+  // antes pagaban una y el resto se les perdonaba).
   for (const p of active) {
+    let pagoEstaSemana = false;
     if (p.feeStatus === 'pagada') {
       const skipChance = p.commitment < 45 ? 0.3 : p.commitment < 65 ? 0.12 : 0.03;
       if (rng.chance(skipChance)) {
         p.feeStatus = 'pendiente';
         p.weeksUnpaid = 0;
+        delete p.saldandoCuotas;
       }
-    } else if (p.feeStatus === 'pendiente' && p.weeksUnpaid >= 1 && rng.chance(E.morosoPagaSolo)) {
-      const semanas = Math.min(p.weeksUnpaid, E.morosoPagaMaxSemanas);
-      const owed = E.feeWeekly * semanas;
-      s.club.money += owed;
-      s.ledger.push({ week: s.week, concept: textoMorosoAlDia(p.name, semanas, p.weeksUnpaid), amount: owed });
-      p.feeStatus = 'pagada';
-      p.weeksUnpaid = 0;
+    } else if (p.feeStatus === 'pendiente' && p.weeksUnpaid >= 1 && (p.saldandoCuotas || rng.chance(E.morosoPagaSolo))) {
+      const yaVenia = !!p.saldandoCuotas;
+      const debia = p.weeksUnpaid;
+      const semanas = Math.min(debia, E.morosoPagaMaxSemanas);
+      p.weeksUnpaid = debia - semanas;
+      let pone = E.feeWeekly * semanas;
+      if (p.weeksUnpaid > 0) {
+        // Sigue debiendo: pone también la de esta semana, y la que viene sigue.
+        pone += E.feeWeekly;
+        pagoEstaSemana = true;
+        p.saldandoCuotas = true;
+      } else {
+        // Al día: la de esta semana entra con las cuotas, como la de todos.
+        p.feeStatus = 'pagada';
+        delete p.saldandoCuotas;
+      }
+      s.club.money += pone;
+      s.ledger.push({ week: s.week, concept: textoMorosoPaga(p.name, semanas, debia, yaVenia), amount: pone });
     }
-    if (p.feeStatus === 'pendiente') p.weeksUnpaid += 1;
+    if (p.feeStatus === 'pendiente' && !pagoEstaSemana) p.weeksUnpaid += 1;
     // La ficha de conducta: pagó en fecha o debe (los becados no juegan esto).
-    if (p.feeStatus === 'pagada') recordFee(p, true);
+    if (p.feeStatus === 'pagada' || pagoEstaSemana) recordFee(p, true);
     else if (p.feeStatus === 'pendiente') recordFee(p, false);
   }
 

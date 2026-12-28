@@ -797,6 +797,7 @@ export function startPreseason(state: GameState): GameState {
       np.feeStatus = 'pagada';
       np.weeksUnpaid = 0;
     }
+    delete np.saldandoCuotas;
     return np;
   });
 

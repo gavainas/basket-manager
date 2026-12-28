@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getAction } from '../src/game/actions';
 import { BALANCE } from '../src/game/balance';
-import { applyWeeklyEconomy, projectedWeekClose, textoMorosoAlDia, weeklyEstimate } from '../src/game/economy';
+import { applyWeeklyEconomy, projectedWeekClose, textoMorosoPaga, weeklyEstimate } from '../src/game/economy';
 import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
@@ -169,17 +169,20 @@ describe('la economía con arco (sep 2026)', () => {
       const pagoEl = s.ledger.find((e) => e.concept.startsWith(p.name) && e.amount > 0);
       if (pagoEl) {
         pago += 1;
-        expect(pagoEl.amount).toBe(BALANCE.economy.feeWeekly * BALANCE.economy.morosoPagaMaxSemanas);
-        // Debía 3 y pagó menos: el libro no dice "se puso al día" como si hubiera pagado todo.
-        expect(pagoEl.concept).toBe(`${p.name} pagó una de las 3 cuotas que debía; el resto se le perdonó`);
-        expect(s.players.find((x) => x.id === moroso.id)!.feeStatus).toBe('pagada');
+        // Dic 2026 (decidido por Gabi): lo que no paga lo sigue debiendo. Pone
+        // una de las atrasadas y la de la semana; le quedan dos.
+        expect(pagoEl.amount).toBe(BALANCE.economy.feeWeekly * (BALANCE.economy.morosoPagaMaxSemanas + 1));
+        expect(pagoEl.concept).toBe(`${p.name} empezó a ponerse al día: pagó la cuota de la semana y una de las 3 que debía (le quedan 2)`);
+        const despues = s.players.find((x) => x.id === moroso.id)!;
+        expect(despues.feeStatus).toBe('pendiente');
+        expect(despues.weeksUnpaid).toBe(2);
       }
     }
     expect(pago).toBeGreaterThan(0);
     expect(pago).toBeLessThan(60);
     // El que debía una sola semana sí se pone al día de verdad.
-    expect(textoMorosoAlDia('Juan', 1, 1)).toBe('Juan se puso al día con la cuota');
-    expect(textoMorosoAlDia('Juan', 2, 5)).toBe('Juan pagó 2 de las 5 cuotas que debía; el resto se le perdonó');
+    expect(textoMorosoPaga('Juan', 1, 1)).toBe('Juan se puso al día con la cuota');
+    expect(textoMorosoPaga('Juan', 1, 2, true)).toBe('Juan sigue poniéndose al día: pagó la cuota de la semana y una de las 2 que debía (le queda una)');
 
     // Sin caja, el imprevisto no quiebra al club: cuesta organización.
     let alambres = 0;
@@ -856,5 +859,50 @@ describe('la quiebra en el cierre (P0-03, D-04 decidido por Gabi: un aporte por 
   it('la temporada que cierra en positivo no deja aviso para el verano', () => {
     const verano = paso(cierre(300, 1), { type: 'NEW_SEASON' });
     expect(verano.semanasEnRojo).toBeUndefined();
+  });
+});
+
+describe('el moroso que paga sigue debiendo lo que falta (dic 2026, decidido por Gabi)', () => {
+  it('desde que arranca, paga la cuota y una atrasada por semana hasta quedar al día; la cuenta lo ve venir', () => {
+    const base = partidaNueva(11);
+    const id = base.players.find((p) => !p.leftClub && p.feeStatus === 'pagada')!.id;
+    // Una semilla en la que se pone a pagar en la primera semana.
+    let s: GameState | null = null;
+    for (let seed = 1; seed <= 200 && !s; seed++) {
+      const t: GameState = structuredClone(base);
+      const p = t.players.find((x) => x.id === id)!;
+      p.feeStatus = 'pendiente';
+      p.weeksUnpaid = 4;
+      applyWeeklyEconomy(t, new Rng(seed));
+      if (t.players.find((x) => x.id === id)!.saldandoCuotas) s = t;
+    }
+    expect(s).not.toBeNull();
+    let t = s!;
+    const nombre = t.players.find((x) => x.id === id)!.name;
+    expect(t.players.find((x) => x.id === id)!.weeksUnpaid).toBe(3);
+    const fee = BALANCE.economy.feeWeekly;
+    for (const quedan of [2, 1]) {
+      const p = t.players.find((x) => x.id === id)!;
+      // La cuenta de la semana lo anota como un ingreso seguro.
+      expect(weeklyEstimate(t).income.find((l) => l.concept.startsWith(nombre))?.amount).toBe(2 * fee);
+      t = structuredClone(t);
+      t.ledger = [];
+      applyWeeklyEconomy(t, new Rng(1000 + quedan));
+      const q = t.players.find((x) => x.id === id)!;
+      if (q.feeStatus !== 'pendiente' || p.feeStatus !== 'pendiente') break;
+      expect(q.weeksUnpaid).toBe(quedan);
+      const renglon = t.ledger.find((e) => e.concept.startsWith(nombre))!;
+      expect(renglon.amount).toBe(2 * fee);
+      expect(renglon.concept).toMatch(/sigue poniéndose al día/);
+    }
+    // La última atrasada: queda al día, y esa semana paga como todos.
+    t = structuredClone(t);
+    t.ledger = [];
+    applyWeeklyEconomy(t, new Rng(7));
+    const fin = t.players.find((x) => x.id === id)!;
+    expect(fin.feeStatus).toBe('pagada');
+    expect(fin.weeksUnpaid).toBe(0);
+    expect(fin.saldandoCuotas).toBeUndefined();
+    expect(t.ledger.find((e) => e.concept.startsWith(nombre))!.concept).toBe(`${nombre} se puso al día con la cuota`);
   });
 });

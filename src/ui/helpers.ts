@@ -70,6 +70,8 @@ export function feeChip(p: Player): Chip | null {
     case 'pagada':
       return null;
     case 'pendiente':
+      // El que se está poniendo al día sigue debiendo, pero paga cada semana.
+      if (p.saldandoCuotas) return { label: `Debe ${Math.max(p.weeksUnpaid, 1)} sem. · paga`, cls: 'warn' };
       return { label: `Debe ${Math.max(p.weeksUnpaid, 1)} sem.`, cls: 'bad' };
     case 'beca_total':
       return { label: 'Beca total', cls: 'accent' };
