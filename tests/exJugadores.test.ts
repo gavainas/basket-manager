@@ -214,7 +214,7 @@ describe('el ex en el mercado (dic 2026)', () => {
     exesAlMercado(s);
     const mp = s.preseason!.market.find((m) => m.worldPlayerId === wpId)!;
     expect(mp.ex).toBe(true);
-    expect(mp.knowledgeSource).toContain('Jugó una temporada en el club');
+    expect(mp.knowledgeSource).toContain('Jugó una temporada con nosotros');
     // Que entre en el plantel.
     for (const p of s.players.filter((x) => !x.leftClub).slice(10)) p.leftClub = true;
     const antes = s.preseason!.gestionesLeft;
@@ -290,7 +290,7 @@ describe('el reencuentro (dic 2026)', () => {
     const nombre = `${wp.firstName} ${wp.lastName}`;
     const otro = s.players.find((p) => p.id === otroId)!;
     const view = buildScoutView(s)!;
-    expect(view.teamLines.some((l) => l.startsWith(`Juega ${nombre}, ex del club: una temporada en el club, se fue después de la T1 porque no se bancaba a ${otro.name}`))).toBe(true);
+    expect(view.teamLines.some((l) => l.startsWith(`Juega ${nombre}, ex del club: una temporada con nosotros, se fue después de la T1 porque no se bancaba a ${otro.name}`))).toBe(true);
 
     let m = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
     m = paso(m, { type: 'PROCEED_TO_LINEUP' });
@@ -298,7 +298,7 @@ describe('el reencuentro (dic 2026)', () => {
     m = paso(m, { type: 'START_MATCH' });
     expect(m.live?.exRival?.id).toBe(wpId);
     const previa = (m.live!.previa ?? []).map(textoNota);
-    expect(previa.some((t) => t.startsWith(`Del otro lado juega ${nombre}, el ex: una temporada en el club`))).toBe(true);
+    expect(previa.some((t) => t.startsWith(`Del otro lado juega ${nombre}, el ex: una temporada con nosotros`))).toBe(true);
     // Se fue sin bronca (el compañero, no la baja): no hay empujón.
     expect(m.live!.exRival!.bronca).toBe(false);
 

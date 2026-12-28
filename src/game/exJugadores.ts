@@ -150,6 +150,8 @@ export function hablarConElEx(s: GameState, mp: MarketPlayer): boolean {
   if (!esExConFicha(wp)) return true;
   const l = leerAlEx(s, wp);
   mp.charla = { disposicion: l.disposicion, texto: l.texto };
+  // Ya se habló: el aviso de la ficha del mercado queda viejo.
+  mp.knowledgeSource = mp.knowledgeSource.replace(' Para ficharlo, primero hay que hablar con él.', '');
   // Al ex se lo conoce: jugó acá.
   mp.knowledge = 'muy_conocido';
   mp.estTechnique = Math.round(mp.technique);
@@ -296,7 +298,7 @@ function marcarEx(s: GameState, mp: MarketPlayer, wp: WorldPlayer): void {
     mp.estPhysical = Math.round(mp.physical);
   }
   const cuando = tramo?.hasta !== undefined ? ` Se fue después de la T${tramo.hasta}.` : '';
-  mp.knowledgeSource = `Jugó ${temporadasEnFrase(Math.max(1, n))} en el club.${cuando} Para ficharlo, primero hay que hablar con él.`;
+  mp.knowledgeSource = `Jugó ${temporadasEnFrase(Math.max(1, n))} con nosotros.${cuando} Para ficharlo, primero hay que hablar con él.`;
 }
 
 // ---------- El reencuentro (dic 2026) ----------
@@ -310,7 +312,7 @@ function marcarEx(s: GameState, mp: MarketPlayer, wp: WorldPlayer): void {
 
 export type ExEnElRival = NonNullable<LiveMatchState['exRival']>;
 
-/** "4 temporadas en el club, se fue después de la T6 porque no se bancaba a X". null si no tiene paso por el club. */
+/** "4 temporadas con nosotros, se fue después de la T6 porque no se bancaba a X". null si no tiene paso por el club. */
 export function historiaDelEx(wp: Pick<WorldPlayer, 'trayectoria'>, season: number): string | null {
   const tramo = ultimoPasoPorElClub(wp);
   if (!tramo) return null;
@@ -319,7 +321,7 @@ export function historiaDelEx(wp: Pick<WorldPlayer, 'trayectoria'>, season: numb
     tramo.hasta === undefined ? '' : tramo.hasta >= season ? ', se fue esta misma temporada' : `, se fue después de la T${tramo.hasta}`;
   const frase = motivoEnFrase(tramo);
   const porque = frase && cuando ? ` porque ${frase}` : '';
-  return `${temporadasEnFrase(n)} en el club${cuando}${porque}`;
+  return `${temporadasEnFrase(n)} con nosotros${cuando}${porque}`;
 }
 
 /** ¿Se fue mal? La baja, una promesa rota o la queja en ruptura. */
@@ -376,7 +378,7 @@ export function previaDelEx(s: GameState, ex: ExEnElRival, squad: readonly strin
   return `${quien}${saludo}${cruce}`;
 }
 
-/** Lo que el scouting cuenta del ex que tiene el rival ("Juega Fulano: 4 temporadas en el club…"). */
+/** Lo que el scouting cuenta del ex que tiene el rival ("Juega Fulano: 4 temporadas con nosotros…"). */
 export function scoutingDelEx(s: GameState, roster: readonly WorldPlayer[]): string[] {
   const out: string[] = [];
   for (const wp of roster) {
