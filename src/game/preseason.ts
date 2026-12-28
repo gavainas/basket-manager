@@ -75,6 +75,18 @@ export const DEMAND_LABELS: Record<DemandType, string> = {
   sin_entrenar: 'No entrenar regularmente',
 };
 
+/**
+ * Lo que se le promete, dicho entero (dic 2026, decidido por Gabi: la beca y
+ * la media beca duran la temporada; en el verano vuelve a pagar y puede volver
+ * a pedirla). La etiqueta corta de arriba va en la fila del mercado; ésta, en
+ * la promesa, el diario y el diálogo de la negociación.
+ */
+export function promesaDe(demand: DemandType): string {
+  if (demand === 'beca') return 'No pagar cuota por esta temporada (beca total)';
+  if (demand === 'beca_parcial') return 'Pagar media cuota por esta temporada';
+  return DEMAND_LABELS[demand];
+}
+
 /** Contraoferta disponible para cada exigencia (si existe). */
 export const COUNTER_OFFERS: Partial<Record<DemandType, { label: string; result: string }>> = {
   beca: { label: 'Ofrecerle media beca', result: 'beca_parcial' },
@@ -766,6 +778,7 @@ export function startPreseason(state: GameState): GameState {
   const titulo: Titulo =
     champions.oro === 'club' || champions.plata === 'club' ? 'titulo' : promo.userMoved === 'ascenso' ? 'ascenso' : false;
 
+  const becasQueTerminan: { np: Player; media: boolean }[] = [];
   const players = survivors.map((p) => {
     const np = structuredClone(p);
     np.age += 1;
@@ -798,6 +811,13 @@ export function startPreseason(state: GameState): GameState {
       np.weeksUnpaid = 0;
     }
     delete np.saldandoCuotas;
+    // La beca dura la temporada (dic 2026, decidido por Gabi): en el verano
+    // vuelve a pagar la cuota entera, y si la quiere de nuevo la pide.
+    if (np.feeStatus === 'beca_total' || np.feeStatus === 'beca_parcial') {
+      becasQueTerminan.push({ np, media: np.feeStatus === 'beca_parcial' });
+      np.feeStatus = 'pagada';
+      np.weeksUnpaid = 0;
+    }
     return np;
   });
 
@@ -813,7 +833,7 @@ export function startPreseason(state: GameState): GameState {
       return { np, antes: antes.visibleRating, ahora: np.visibleRating };
     })
     .filter((c) => Math.abs(c.ahora - c.antes) >= 2);
-  const contarVerano = (retirados: ReadonlySet<string>): { despedida: string[]; cambios: string[] } => {
+  const contarVerano = (retirados: ReadonlySet<string>): { despedida: string[]; cambios: string[]; becas: string[] } => {
     const vuelven = cambioDeVerano.filter((c) => !retirados.has(c.np.id));
     for (const c of vuelven) {
       logPlayerEvent(
@@ -831,7 +851,24 @@ export function startPreseason(state: GameState): GameState {
     const enLista = (cs: typeof cambioDeVerano) => listaY(cs.map((c) => `${c.np.name} (≈${c.antes} → ≈${c.ahora})`));
     // (Su ficha lo dice al cerrar la lista: "Colgó las zapatillas antes de la temporada N".)
     const colgaron = players.filter((p) => retirados.has(p.id));
+    // Las becas que se terminaron, de los que vuelven (el que cuelga las
+    // zapatillas no "vuelve a pagar").
+    const becas = becasQueTerminan.filter((b) => !retirados.has(b.np.id));
+    for (const b of becas) {
+      logPlayerEvent(b.np, seasonNumberNuevo(state), 0, 'hito', `Se terminó su ${b.media ? 'media beca' : 'beca'} de la temporada ${state.seasonNumber}: vuelve a pagar la cuota.`);
+    }
+    const textoBecas = (bs: typeof becas, media: boolean): string[] => {
+      const nombres = bs.filter((b) => b.media === media).map((b) => b.np.name);
+      if (nombres.length === 0) return [];
+      const que = media ? 'media beca' : 'beca';
+      return [
+        nombres.length === 1
+          ? `Se terminó la ${que} de ${nombres[0]}: vuelve a pagar la cuota entera. Si la quiere de nuevo, la va a pedir.`
+          : `Se terminaron las ${media ? 'medias becas' : 'becas'} de ${listaY(nombres)}: vuelven a pagar la cuota entera. El que la quiera de nuevo la va a pedir.`,
+      ];
+    };
     return {
+      becas: [...textoBecas(becas, false), ...textoBecas(becas, true)],
       despedida: colgaron.length > 0
         ? [`${colgaron.length === 1 ? 'Colgó' : 'Colgaron'} las zapatillas: ${listaY(colgaron.map((p) => `${p.name} (${p.age} años)`))}.`]
         : [],
@@ -1050,7 +1087,7 @@ export function startPreseason(state: GameState): GameState {
   const verano = contarVerano(new Set(players.filter((p) => continuidad[p.id] === 'retirado').map((p) => p.id)));
   // La despedida arriba de todo: en las noticias va primera y el diario de la
   // pretemporada se lee del último renglón al primero.
-  const veranoNews = [...verano.despedida, ...verano.cambios];
+  const veranoNews = [...verano.despedida, ...verano.cambios, ...verano.becas];
   // Van en las noticias donde iban antes: justo antes de las del sponsor.
   const antesDelSponsor = sponsorNews.length > 0 ? next.news.indexOf(sponsorNews[0]) : -1;
   next.news.splice(
@@ -1059,7 +1096,7 @@ export function startPreseason(state: GameState): GameState {
     ...veranoNews.map((text) => ({ week: 0, text, tone: 'neutral' as NewsTone }))
   );
   // El sponsor que sigue y cómo volvió el plantel se cuentan donde se mira en el verano.
-  for (const t of [...verano.cambios, ...verano.despedida]) psLog(next, t);
+  for (const t of [...verano.becas, ...verano.cambios, ...verano.despedida]) psLog(next, t);
   for (const n of sponsorNews) psLog(next, n.text);
   next.seed = rng.nextSeed();
   return next;
@@ -1107,7 +1144,7 @@ export function talkToPlayer(state: GameState, playerId: string): GameState {
       const demand: DemandType = pedidoDePlata(player, rng.chance(0.5) ? 'beca' : 'beca_parcial')!;
       p.continuity[playerId] = 'pide_condicion';
       p.playerDemands[playerId] = demand;
-      p.actionOutcome = `${player.name} lo piensa, pero pone una condición: ${DEMAND_LABELS[demand].toLowerCase()}.`;
+      p.actionOutcome = `${player.name} lo piensa, pero pone una condición: ${promesaDe(demand).toLowerCase()}.`;
     } else {
       p.actionOutcome = `${player.name} está decidido: "No es contra vos, pero necesito un cambio".`;
     }
@@ -1212,7 +1249,7 @@ export function signMarketPlayer(
 
   let extra = '';
   if (terms.demandApplied) {
-    addPromise(s, player.id, player.name, terms.demandApplied, terms.promiseLabel ?? DEMAND_LABELS[terms.demandApplied]);
+    addPromise(s, player.id, player.name, terms.demandApplied, terms.promiseLabel ?? promesaDe(terms.demandApplied));
   }
   if (terms.demandApplied === 'amigo') {
     const friend = createRecruit(rng, {
@@ -1304,7 +1341,7 @@ export function resolveNegotiation(
       p.actionOutcome = signMarketPlayer(s, mp, rng, {
         demandApplied: mp.demand,
         cost,
-        promiseLabel: mp.demand ? `${mp.name}: ${DEMAND_LABELS[mp.demand]}` : undefined,
+        promiseLabel: mp.demand ? `${mp.name}: ${promesaDe(mp.demand)}` : undefined,
       }).text;
     } else if (decision === 'reject') {
       if (!mp.demand) return state;
@@ -1359,7 +1396,7 @@ export function resolveNegotiation(
           const result = signMarketPlayer(s, mp, rng, {
             demandApplied: newDemand,
             cost: mp.signingCost,
-            promiseLabel: `${mp.name}: ${DEMAND_LABELS[newDemand]}`,
+            promiseLabel: `${mp.name}: ${promesaDe(newDemand)}`,
           });
           p.actionOutcome = result.ok ? `Aceptó la contraoferta. ${result.text}` : result.text;
         }
@@ -1379,16 +1416,16 @@ export function resolveNegotiation(
 
     if (decision === 'accept') {
       applyDemandToPlayer(player, demand);
-      addPromise(s, player.id, player.name, demand, `${player.name}: ${DEMAND_LABELS[demand]}`);
+      addPromise(s, player.id, player.name, demand, `${player.name}: ${promesaDe(demand)}`);
       p.continuity[player.id] = 'confirmado';
       player.motivation = clamp(player.motivation + 8);
       if (hasGrudge) {
         player.grudge = null;
-        p.actionOutcome = `${player.name} confirmó: le prometiste ${DEMAND_LABELS[demand].toLowerCase()}. "Esta vez cumplí", te dijo mirándote fijo. La deuda del año pasado quedó saldada… si cumplís.`;
+        p.actionOutcome = `${player.name} confirmó: le prometiste ${promesaDe(demand).toLowerCase()}. "Esta vez cumplí", te dijo mirándote fijo. La deuda del año pasado quedó saldada… si cumplís.`;
       } else {
-        p.actionOutcome = `${player.name} confirmó: le prometiste ${DEMAND_LABELS[demand].toLowerCase()}.`;
+        p.actionOutcome = `${player.name} confirmó: le prometiste ${promesaDe(demand).toLowerCase()}.`;
       }
-      psLog(s, `${player.name} sigue en el club (promesa: ${DEMAND_LABELS[demand].toLowerCase()}).`);
+      psLog(s, `${player.name} sigue en el club (promesa: ${promesaDe(demand).toLowerCase()}).`);
     } else if (decision === 'reject') {
       // Con rencor encima, negarse es casi un portazo asegurado.
       const flexibility = hasGrudge
@@ -1419,10 +1456,10 @@ export function resolveNegotiation(
       const newDemand = counter.result as DemandType;
       if (rng.chance(0.55 + player.commitment / 400)) {
         applyDemandToPlayer(player, newDemand);
-        addPromise(s, player.id, player.name, newDemand, `${player.name}: ${DEMAND_LABELS[newDemand]}`);
+        addPromise(s, player.id, player.name, newDemand, `${player.name}: ${promesaDe(newDemand)}`);
         p.continuity[player.id] = 'confirmado';
-        p.actionOutcome = `${player.name} aceptó la contraoferta (${DEMAND_LABELS[newDemand].toLowerCase()}) y confirmó.`;
-        psLog(s, `${player.name} sigue en el club (promesa: ${DEMAND_LABELS[newDemand].toLowerCase()}).`);
+        p.actionOutcome = `${player.name} aceptó la contraoferta (${promesaDe(newDemand).toLowerCase()}) y confirmó.`;
+        psLog(s, `${player.name} sigue en el club (promesa: ${promesaDe(newDemand).toLowerCase()}).`);
       } else {
         p.counterUsed[player.id] = true;
         p.actionOutcome = `${player.name} no aceptó: "Lo que pedí no es un capricho". Mantiene su condición.`;

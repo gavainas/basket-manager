@@ -5,7 +5,7 @@ import { activePlayers } from '../src/game/match';
 import { computeSeasonEvaluation, figuraDeLaTemporada } from '../src/game/evaluation';
 import { applyPromotionRelegation, userSeasonFate } from '../src/game/pyramid';
 import { rivalryWith } from '../src/game/leagueLife';
-import { closePreseason, confirmedPlayers, createPreseasonNewGame, inscriptionOffer, signMarketPlayer, startSeasonFromPreseason } from '../src/game/preseason';
+import { closePreseason, confirmedPlayers, createPreseasonNewGame, inscriptionOffer, promesaDe, signMarketPlayer, startSeasonFromPreseason } from '../src/game/preseason';
 import { PRESEASON_EVENTS } from '../src/game/preseasonEvents';
 import type { GameState } from '../src/game/types';
 import { buildMarket, MARKET_SEED_NAMES, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../src/data/market';
@@ -964,5 +964,63 @@ describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
     for (const p of [a, b, c]) expect(aviso).toContain(ap(p.name));
     expect(aviso).not.toContain(ap(d.name));
     expect(resumen.promises).toHaveLength(4);
+  });
+});
+
+describe('la beca dura la temporada (dic 2026, decidido por Gabi)', () => {
+  const finConBecas = (): { fin: GameState; total: string; media: string } => {
+    const fin = jugarTemporada(partidaNueva(31));
+    expect(fin.phase).toBe('seasonEnd');
+    const vivos = fin.players.filter((p) => !p.leftClub && p.age < 33);
+    const [a, b] = vivos;
+    const players = fin.players.map((p) =>
+      p.id === a.id ? { ...p, feeStatus: 'beca_total' as const } : p.id === b.id ? { ...p, feeStatus: 'beca_parcial' as const } : p
+    );
+    return { fin: { ...fin, players }, total: a.id, media: b.id };
+  };
+
+  it('en el verano el becado y el de media beca vuelven a pagar la cuota entera, y se dice', () => {
+    const { fin, total, media } = finConBecas();
+    const verano = paso(fin, { type: 'NEW_SEASON' });
+    const a = verano.players.find((p) => p.id === total)!;
+    const b = verano.players.find((p) => p.id === media)!;
+    const sigue = (id: string) => verano.preseason!.continuity[id] !== 'retirado';
+    if (sigue(total)) {
+      expect(a.feeStatus).toBe('pagada');
+      expect(verano.news.some((n) => n.text.startsWith(`Se terminó la beca de ${a.name}: vuelve a pagar la cuota entera`))).toBe(true);
+      expect(verano.preseason!.log.some((l) => l.includes(`Se terminó la beca de ${a.name}`))).toBe(true);
+      expect(a.timeline!.some((e) => /Se terminó su beca de la temporada 1: vuelve a pagar la cuota/.test(e.text))).toBe(true);
+    }
+    if (sigue(media)) {
+      expect(b.feeStatus).toBe('pagada');
+      // (El plantel de arranque ya trae uno con media beca: pueden ser dos.)
+      expect(verano.news.some((n) => /^Se terminó la media beca de |^Se terminaron las medias becas de /.test(n.text) && n.text.includes(b.name))).toBe(true);
+    }
+    // La cuota que se proyecta en la pretemporada ya es la entera.
+    expect(weeklyFee(a)).toBe(BALANCE.economy.feeWeekly);
+  });
+
+  it('el que quería la beca puede volver a pedirla: el pedido ya no se da por cumplido', () => {
+    // El mercenario pide beca o media beca casi siempre; con la beca de antes,
+    // el pedido de media beca se daba por cumplido (no había qué negociar).
+    let pidieron = 0;
+    for (const seed of [31, 32, 33, 34, 35, 36]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const players = fin.players.map((p) => (!p.leftClub ? { ...p, personality: 'mercenario' as const, feeStatus: 'beca_total' as const } : p));
+      const verano = paso({ ...fin, players }, { type: 'NEW_SEASON' });
+      const ps = verano.preseason!;
+      for (const p of verano.players.filter((x) => !x.leftClub)) {
+        const d = ps.playerDemands[p.id];
+        if (d === 'beca' || d === 'beca_parcial') pidieron++;
+      }
+    }
+    expect(pidieron).toBeGreaterThan(0);
+  });
+
+  it('la promesa y el diario dicen "por esta temporada"', () => {
+    expect(promesaDe('beca')).toBe('No pagar cuota por esta temporada (beca total)');
+    expect(promesaDe('beca_parcial')).toBe('Pagar media cuota por esta temporada');
+    expect(promesaDe('titularidad')).toBe('Ser titular');
   });
 });

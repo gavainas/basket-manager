@@ -2,7 +2,7 @@ import { BALANCE, clamp } from './balance';
 import { apellido, listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
-import { inscriptionOffer } from './preseason';
+import { inscriptionOffer, promesaDe } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
 import type { GameState, MarketPlayer, Player, PreseasonEventState } from './types';
@@ -123,10 +123,10 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       if (opt === 0) {
         p.feeStatus = 'beca_total';
         p.motivation = clamp(p.motivation + 10);
-        s.promises.push({ playerId: p.id, playerName: p.name, type: 'beca', label: `${p.name}: No pagar cuota (beca total)`, season: s.seasonNumber });
+        s.promises.push({ playerId: p.id, playerName: p.name, type: 'beca', label: `${p.name}: ${promesaDe('beca')}`, season: s.seasonNumber });
         for (const c of confirmed(s).filter((x) => x.personality === 'cumplidor')) c.motivation = clamp(c.motivation - 3);
-        log(s, `Becaste a ${p.name} para retenerlo.`);
-        return `${p.name} queda becado y confirmado. Algún cumplidor ya murmuró: "¿Y yo por qué pago?".`;
+        log(s, `Becaste a ${p.name} por esta temporada para retenerlo.`);
+        return `${p.name} queda becado por esta temporada y confirmado. Algún cumplidor ya murmuró: "¿Y yo por qué pago?".`;
       }
       if (rng.chance(0.6)) {
         s.preseason!.continuity[p.id] = 'dudando';

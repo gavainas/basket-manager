@@ -142,14 +142,27 @@ export function playerNotes(state: GameState, p: Player): HumanNote[] {
     });
   }
 
-  if (p.feeStatus === 'pendiente') {
+  if (p.feeStatus === 'pendiente' && p.saldandoCuotas && p.weeksUnpaid > 0) {
+    notes.push({
+      kind: 'plata',
+      text: `Se está poniendo al día: paga la cuota y una atrasada por semana (le ${p.weeksUnpaid === 1 ? 'queda una' : `quedan ${p.weeksUnpaid}`}).`,
+      tone: 'warn',
+    });
+  } else if (p.feeStatus === 'pendiente') {
     notes.push(
       p.weeksUnpaid >= 3
         ? { kind: 'plata', text: `Debe ${p.weeksUnpaid} semanas de cuota: ${sinComision(state) ? 'entre los que pusieron plata' : 'en la comisión'} ya se comenta.`, tone: 'bad' }
         : { kind: 'plata', text: 'Cuota atrasada: dice que la semana que viene se pone al día.', tone: 'warn' }
     );
   } else if (p.feeStatus === 'beca_total' || p.feeStatus === 'beca_parcial') {
-    notes.push({ kind: 'plata', text: 'Juega con beca: el club lo banca para que esté.', tone: 'neutral' });
+    // La beca dura la temporada (dic 2026): en el verano vuelve a pagar.
+    notes.push({
+      kind: 'plata',
+      text: p.feeStatus === 'beca_total'
+        ? 'Juega con beca por esta temporada: el club lo banca para que esté. En el verano vuelve a pagar.'
+        : 'Paga media cuota por esta temporada. En el verano vuelve a pagar la entera.',
+      tone: 'neutral',
+    });
   }
 
   if (p.agenda && p.agenda.notes.length > 0) {

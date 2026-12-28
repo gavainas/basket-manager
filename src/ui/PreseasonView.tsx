@@ -8,6 +8,7 @@ import {
   CONTINUITY_LABELS,
   COUNTER_OFFERS,
   DEMAND_LABELS,
+  promesaDe,
   broncaQueCruza,
   confirmedPlayers,
   inscriptionOffer,
@@ -1473,7 +1474,7 @@ function NegotiationModal({ state, dispatch }: Props) {
             )}
             {mp.demand ? (
               <strong>
-                {contacto ? 'Lo que pide a cambio' : 'Su condición para venir'}: {DEMAND_LABELS[mp.demand].toLowerCase()}.
+                {contacto ? 'Lo que pide a cambio' : 'Su condición para venir'}: {promesaDe(mp.demand).toLowerCase()}.
               </strong>
             ) : (
               <strong>{contacto ? 'No pide nada a cambio.' : 'No pone condiciones: quiere venir.'}</strong>
@@ -1556,7 +1557,7 @@ function NegotiationModal({ state, dispatch }: Props) {
         <h2><PlayerLink id={player.id}>{player.name}</PlayerLink> pide una condición</h2>
         <p className="event-text">
           {player.name} ({player.position}, {player.age} años) quiere seguir en el club, pero pide:{' '}
-          <strong>{DEMAND_LABELS[demand].toLowerCase()}</strong>.
+          <strong>{promesaDe(demand).toLowerCase()}</strong>.
           {hasGrudge && (
             <>
               {' '}

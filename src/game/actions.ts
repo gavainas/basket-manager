@@ -458,7 +458,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'scholarship',
     name: 'Becar a un jugador importante',
-    description: 'Eximir de la cuota a la figura del equipo para retenerlo. Los cumplidores, que pagan siempre, pueden molestarse.',
+    description: 'Eximir de la cuota a la figura del equipo, por esta temporada, para retenerlo. Los cumplidores, que pagan siempre, pueden molestarse.',
     costLabel: 'Resigna su cuota semanal',
     available: (s) =>
       actives(s).some((p) => p.feeStatus !== 'beca_total')
@@ -499,7 +499,7 @@ export const ACTIONS: ActionDef[] = [
         s.news.unshift({ week: s.week, text: `Murmullos en el grupo: "¿Así que ${apodoOApellido(star.name)} no paga y yo sí?"`, tone: 'bad' });
       }
       const perdon = debia > 0 ? ` y se le perdona${debia === 1 ? ' la semana que debía' : `n las ${debia} semanas que debía`}` : '';
-      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga más cuota${perdon ? `${perdon},` : ''} y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
+      return `${star.name} ${teniaMedia ? 'pasa de media beca a beca total' : 'queda becado'}: no paga cuota por esta temporada${perdon ? `${perdon},` : ''} y está mucho más motivado. Algunos cumplidores fruncieron el ceño.`;
     },
   },
   {

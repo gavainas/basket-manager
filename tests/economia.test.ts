@@ -600,7 +600,8 @@ describe('becar al que debe cuotas dice que se le perdonan (dic 2026)', () => {
     expect(accion.objetivo!(s)).toBe(`Sería para ${star.name} (debe 3 semanas: se le perdonan)`);
     const texto = accion.apply(s, new Rng(1));
     expect(star.weeksUnpaid).toBe(0);
-    expect(texto).toContain('no paga más cuota y se le perdonan las 3 semanas que debía, y está');
+    // Dic 2026: la beca dura la temporada (decidido por Gabi), y el texto lo dice.
+    expect(texto).toContain('no paga cuota por esta temporada y se le perdonan las 3 semanas que debía, y está');
   });
 
   it('con una sola semana, en singular: "debe una semana: se le perdona"', () => {
