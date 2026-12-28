@@ -24,6 +24,7 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { amigosDe, eraQuerido, esMarginal, puedeLiberar } from '../game/plantel';
 import { listaY } from '../game/nombres';
 import { trayectoriaDeJugador } from '../game/trayectoria';
+import { motivoEnFrase } from '../game/motivoSalida';
 import { TrayectoriaSeccion, type TramoConNota } from './Trayectoria';
 import type { GameAction } from '../state/gameReducer';
 /** El ícono de la durabilidad en la ficha. */
@@ -126,6 +127,10 @@ function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Play
   // club lo banca para que esté" en la ficha del que no siguió).
   const notes = p.leftClub ? [] : playerNotes(state, p);
   const cuando = cuandoSeFue(p);
+  // Por qué se fue (dic 2026). La baja, el retiro y la prueba ya los dice la
+  // etiqueta; el resto, en una frase ("No se bancaba a Fulano.").
+  const frase = p.salida && !['baja', 'retiro', 'prueba'].includes(p.salida.motivo ?? '') ? motivoEnFrase(p.salida) : null;
+  const porque = frase ? `${frase.charAt(0).toUpperCase()}${frase.slice(1)}.` : null;
   return (
     <>
       {notes.length > 0 && (
@@ -151,6 +156,7 @@ function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Play
                 <span className="v1-est bad">{etiquetaDeSalida(p)}</span>
                 {cuando && <> {cuando}</>}
               </Renglon>
+              {porque && <Renglon label="Por qué">{porque}</Renglon>}
             </>
           ) : (
             <>

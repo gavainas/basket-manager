@@ -49,7 +49,34 @@ export interface SalidaDelClub {
    * 'baja' (dic 2026): le diste la baja desde la ficha (ver `plantel.ts`).
    */
   como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro' | 'baja';
+  /**
+   * Por qué se fue (dic 2026, pedido de Gabi: "capaz se fue porque no puede
+   * por horarios, por trabajo o porque no se banca a fulano, y cuando querés
+   * que vuelva fulano ya no está"). Sale del estado real al irse (la queja,
+   * el rencor, la agenda contra el horario del club, la oferta). Opcional:
+   * los saves viejos no lo tienen, y ahí no se inventa.
+   */
+  motivo?: MotivoSalida;
+  /** Con quién no se bancaba (si el motivo es 'companero'): el id y el nombre, por si después se va él también. */
+  conQuien?: { id: string; name: string };
+  /** Se fue caliente: con la queja en ruptura o el rencor de una promesa rota. */
+  enojado?: boolean;
 }
+
+/** Por qué alguien dejó el club (ver `SalidaDelClub.motivo`). */
+export type MotivoSalida =
+  | 'horarios'
+  | 'trabajo'
+  | 'companero'
+  | 'minutos'
+  | 'promesa'
+  | 'plata'
+  | 'proyecto'
+  | 'baja'
+  | 'oferta'
+  | 'retiro'
+  | 'prueba'
+  | 'otro';
 
 /**
  * Un tramo de la carrera de una persona: un club, de qué temporada a cuál, y
@@ -81,6 +108,17 @@ export interface TramoTrayectoria {
   titulos?: string[];
   /** El tramo es en tu club. */
   tuClub?: boolean;
+  /** Por qué se fue de tu club (sólo en los tramos en tu club; ver `SalidaDelClub`). */
+  motivo?: MotivoSalida;
+  conQuien?: { id: string; name: string };
+  /** Se fue caliente: con la queja en ruptura o el rencor de una promesa rota. */
+  enojado?: boolean;
+  /**
+   * Los clubes de antes de este tramo no se guardan: se rearman de la semilla
+   * de la persona con este nivel (ver `trayectoriaCompleta`). Sólo en el
+   * primer tramo de los que nacieron en el mundo.
+   */
+  pre?: number;
 }
 
 /** Un momento en la historia de un jugador (o del club). */

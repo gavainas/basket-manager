@@ -21,6 +21,7 @@ import {
   sumarTemporada,
   sumarTitulo,
   trayectoriaAlFichar,
+  trayectoriaCompleta,
   trayectoriaDeJugador,
   tramoAbierto,
 } from './trayectoria';
@@ -570,7 +571,7 @@ export function mudarAlClub(world: WorldState, mp: { worldPlayerId?: string }, l
   // Su carrera viene con él (dic 2026): el tramo del club de donde viene se
   // cierra el verano anterior a su llegada.
   const wp = world.players.find((x) => x.id === mp.worldPlayerId);
-  if (llega && wp?.trayectoria) llega.trayectoria = trayectoriaAlFichar(wp.trayectoria, llega.joinedSeason);
+  if (llega && wp?.trayectoria) llega.trayectoria = trayectoriaAlFichar(trayectoriaCompleta(wp, llega.joinedSeason), llega.joinedSeason);
   world.players = world.players.filter((wp) => wp.id !== mp.worldPlayerId);
 }
 
@@ -600,8 +601,8 @@ export function titulosDelClub(state: GameState, ascendio: boolean): string[] {
 }
 
 /** A los del mundo que no tienen trayectoria (recién nacidos o de un save viejo) se les arma la prehistoria. */
-export function darTrayectoria(players: WorldPlayer[], clubes: readonly string[], season: number): void {
-  for (const p of players) if (!p.trayectoria) p.trayectoria = prehistoria(p, clubes, season);
+export function darTrayectoria(players: WorldPlayer[], season: number): void {
+  for (const p of players) if (!p.trayectoria) p.trayectoria = prehistoria(p, season);
 }
 
 /** Plantel entero desde cero (club nuevo en el mundo, o primer arranque). */
@@ -937,7 +938,7 @@ export function buildWorld(state: GameState, rng: Rng): WorldState {
   // La trayectoria de los que todavía no la tienen (dic 2026): los recién
   // llegados al mundo y la gente de los saves de antes. Al final y con azar
   // propio: no mueve nada de lo de arriba.
-  darTrayectoria(world.players, world.clubs.filter((c) => !c.isUser).map((c) => c.name), state.seasonNumber);
+  darTrayectoria(world.players, state.seasonNumber);
 
   // Fichas del plantel del usuario (regla central incluida).
   const tempState = { ...state, world };
@@ -1048,8 +1049,7 @@ function campeonesDelMundo(state: GameState): Map<string, string> {
  */
 function anotarTemporadaDelMundo(state: GameState, pool: WorldPlayer[]): void {
   const season = state.seasonNumber;
-  const clubes = state.world.clubs.filter((c) => !c.isUser).map((c) => c.name);
-  darTrayectoria(pool, clubes, season);
+  darTrayectoria(pool, season);
   const campeones = campeonesDelMundo(state);
   // Lo que cada uno nos hizo esta temporada, y cuántas veces jugamos contra su club.
   const contra = new Map<string, { pj: number; pts: number }>();

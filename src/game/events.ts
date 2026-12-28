@@ -16,7 +16,7 @@ import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos
 import { momentById, userGameDay } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
-import type { ActiveEvent, DelayedNote, GameState, MatchResult, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
+import type { ActiveEvent, DelayedNote, GameState, MatchResult, MotivoSalida, Player, Rival, ScheduledEvent, Team, TrialCandidate, WeekDay, WorldPlayer } from './types';
 import type { Rng } from './rng';
 import { deSponsor, sponsorEnFrase } from './sponsors';
 import { plantelCompleto } from './plantel';
@@ -288,10 +288,20 @@ function conLaCaja(s: GameState): string {
   return s.club.money > 0 ? `con $${s.club.money} en caja` : 'con la caja vacía';
 }
 
-function makeLeave(s: GameState, p: Player, reason: string): void {
+function makeLeave(s: GameState, p: Player, reason: string, motivo?: MotivoSalida, conQuien?: Player): void {
   // Su ficha y la historia del club lo cuentan (dic 2026: el que se iba por un
-  // evento desaparecía sin una línea en ninguna de las dos).
-  marcarSalida(p, s, 'se_fue', `Dejó el club. ${reason}`);
+  // evento desaparecía sin una línea en ninguna de las dos). El evento sabe por
+  // qué se va: lo pasa (y con quién, si es por una interna).
+  marcarSalida(p, s, 'se_fue', `Dejó el club. ${reason}`, motivo);
+  if (conQuien && p.salida) {
+    p.salida.motivo = 'companero';
+    p.salida.conQuien = { id: conQuien.id, name: conQuien.name };
+    const tramo = p.trayectoria?.[p.trayectoria.length - 1];
+    if (tramo?.tuClub) {
+      tramo.motivo = 'companero';
+      tramo.conQuien = p.salida.conQuien;
+    }
+  }
   logClubEvent(s, 'salida', `${p.name} dejó el club. ${reason}`);
   s.playersLeftCount += 1;
   s.club.socialPrestige = clamp(s.club.socialPrestige - 3);
@@ -864,7 +874,7 @@ export const EVENTS: EventDef[] = [
         return `${p.name} rechazó la oferta solo: "Yo de acá no me muevo". La lealtad existe.`;
       }
       const club = clubQueLoTienta(s, p.id);
-      makeLeave(s, p, club ? `Se fue a ${club}, que lo tentó con la titularidad y la cuota.` : 'Se fue al club rival que lo tentó.');
+      makeLeave(s, p, club ? `Se fue a ${club}, que lo tentó con la titularidad y la cuota.` : 'Se fue al club rival que lo tentó.', 'oferta');
       if (club) p.seFueA = club;
       s.club.sportPrestige = clamp(s.club.sportPrestige - 3);
       return club
@@ -1030,18 +1040,18 @@ export const EVENTS: EventDef[] = [
       const p = byId(s, ev.playerId);
       if (opt === 0) {
         if (!pagar(s, 40, `Despedida de ${p.name}`)) {
-          makeLeave(s, p, 'Se mudó por trabajo.');
+          makeLeave(s, p, 'Se mudó por trabajo.', 'trabajo');
           return `El asado no se pudo hacer: ${conLaCaja(s)} no alcanzaba para la carne. ${p.name} pasó a saludar por el entrenamiento y se fue con abrazos, sin parrilla.`;
         }
         s.club.socialClimate = clamp(s.club.socialClimate + 6);
         s.club.socialPrestige = clamp(s.club.socialPrestige + 3);
-        makeLeave(s, p, 'Se mudó por trabajo, despedido como se debe.');
+        makeLeave(s, p, 'Se mudó por trabajo, despedido como se debe.', 'trabajo');
         if (rng.chance(0.4)) {
           s.memorableMoments.push(`${fechaLabel(s)}: la despedida de ${p.name}, con discurso y camiseta firmada por todos.`);
         }
         return `La despedida de ${p.name} terminó con camiseta firmada y algún lagrimón. Así se despide a los que hacen club.`;
       }
-      makeLeave(s, p, 'Se mudó por trabajo.');
+      makeLeave(s, p, 'Se mudó por trabajo.', 'trabajo');
       s.club.socialClimate = clamp(s.club.socialClimate - 3);
       return `${p.name} se fue con un simple "suerte muchachos" en el grupo. Quedó un sabor amargo.`;
     },
@@ -2442,7 +2452,7 @@ export const EVENTS: EventDef[] = [
           return 'El ultimátum los ordenó: prefieren aguantarse antes que irse. Tensa calma, pero calma al fin.';
         }
         const goes = rng.pick([a, b]);
-        makeLeave(s, goes, 'Se fue tras la interna que nunca se arregló.');
+        makeLeave(s, goes, 'Se fue tras la interna que nunca se arregló.', 'companero', goes === a ? b : a);
         s.club.socialClimate = clamp(s.club.socialClimate - 3);
         return `${goes.name} agarró el bolso: "Así no juego más". La interna se cobró una baja.`;
       }
@@ -2691,7 +2701,7 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 2);
         return `${p.name} le contestó solo: "Gracias, pero acá estoy bien". Lo contó en el grupo con captura y todo.`;
       }
-      makeLeave(s, p, `Se fue a ${r.rival.name}: el DT de ellos le ofreció la ficha y los cuarenta minutos.`);
+      makeLeave(s, p, `Se fue a ${r.rival.name}: el DT de ellos le ofreció la ficha y los cuarenta minutos.`, 'oferta');
       p.seFueA = r.rival.name;
       s.club.sportPrestige = clamp(s.club.sportPrestige - 3);
       // Los planteles del mundo se rearman en el verano: el año que viene juega

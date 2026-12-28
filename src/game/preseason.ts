@@ -1661,7 +1661,10 @@ export function closePreseason(state: GameState): GameState {
         st === 'retirado' ? 'retiro' : 'no_siguio',
         st === 'retirado'
           ? `${TEXTO_RETIRO} antes de la temporada ${s.seasonNumber}.`
-          : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`
+          : `No siguió en el club para la temporada ${s.seasonNumber}: no confirmó antes de cerrar la lista.`,
+        undefined,
+        // Lo que pidió y no se le dio es el porqué (dic 2026).
+        st === 'pide_condicion' ? p.playerDemands[player.id] : undefined
       );
       lostEntries.push({ id: player.id, label: `${player.name} (${CONTINUITY_LABELS[st].label.toLowerCase()})` });
     }

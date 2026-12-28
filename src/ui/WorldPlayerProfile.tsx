@@ -15,6 +15,7 @@ import { LeagueLink } from './LeagueLink';
 import { RivalLink } from './RivalLink';
 import { useTeclasModal } from './teclas';
 import { TrayectoriaSeccion } from './Trayectoria';
+import { trayectoriaCompleta } from '../game/trayectoria';
 
 interface Props {
   state: GameState;
@@ -167,7 +168,7 @@ export function WorldPlayerProfile({ state, playerId, onClose }: Props) {
 
       {/* Dónde jugó (dic 2026): el mundo le arma la prehistoria al nacer y
           cada verano le anota la temporada. */}
-      <TrayectoriaSeccion tramos={[...(p.trayectoria ?? [])].reverse()} />
+      <TrayectoriaSeccion tramos={trayectoriaCompleta(p, state.seasonNumber).reverse()} />
 
       <Seccion titulo="Cómo es">
         {knowsWell ? (

@@ -1,5 +1,6 @@
 import type { TramoTrayectoria } from '../game/types';
 import { temporadasDelTramo } from '../game/trayectoria';
+import { motivoEnFrase } from '../game/motivoSalida';
 import { decimal } from './helpers';
 import { Seccion } from './Ficha';
 
@@ -32,6 +33,14 @@ function Numeros({ t }: { t: TramoTrayectoria }) {
       <td className="num">≈{Math.round(pts / t.pj)}</td>
     </>
   );
+}
+
+/** "Se fue en la T4: no se bancaba a Fulano." (el tramo cerrado en tu club, con su motivo). */
+function notaDeSalida(t: TramoTrayectoria): string | null {
+  if (!t.tuClub || t.hasta === undefined || !t.motivo) return null;
+  const frase = motivoEnFrase(t);
+  if (!frase) return null;
+  return t.motivo === 'retiro' ? `Colgó las zapatillas después de la T${t.hasta}.` : `Se fue después de la T${t.hasta}: ${frase}.`;
 }
 
 export interface TramoConNota extends TramoTrayectoria {
@@ -81,7 +90,7 @@ export function TrayectoriaSeccion({ tramos, vacio }: { tramos: TramoConNota[]; 
                     {t.vs[0] === 1 ? 'un partido' : `${t.vs[0]} partidos`}
                   </small>
                 )}
-                {t.nota && <small className="tray-nota">{t.nota}</small>}
+                {(t.nota ?? notaDeSalida(t)) && <small className="tray-nota">{t.nota ?? notaDeSalida(t)}</small>}
               </td>
               <Numeros t={t} />
               <td className="tray-titulos">{t.titulos && t.titulos.length > 0 ? t.titulos.join(' · ') : <span className="dim">—</span>}</td>

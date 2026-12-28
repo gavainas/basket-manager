@@ -60,7 +60,9 @@ describe('las salidas de la temporada', () => {
   it('los que no confirmaron en la pretemporada no siguieron, y no cuentan como idos en la temporada', () => {
     const fuera = inicio.players.filter((p) => p.leftClub);
     for (const p of fuera) {
-      expect(p.salida).toEqual({ season: inicio.seasonNumber, week: 0, como: 'no_siguio' });
+      // Con su motivo (dic 2026: por qué se fue, ver motivoSalida.ts).
+      expect(p.salida).toMatchObject({ season: inicio.seasonNumber, week: 0, como: 'no_siguio' });
+      expect(p.salida?.motivo).toBeTruthy();
       expect(p.timeline.some((t) => t.kind === 'salida' && t.week === 0)).toBe(true);
     }
     const sal = salidasDeLaTemporada(inicio);

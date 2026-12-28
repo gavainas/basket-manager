@@ -13,6 +13,7 @@
 // contra nosotros, que salen de los informes. La pantalla muestra lo estimado
 // redondo y con "≈"; lo nuestro, con su número.
 
+import { DIVISION_SEEDS } from '../data/worldData';
 import { Rng, seedFromString } from './rng';
 import type { Player, TramoTrayectoria, WorldPlayer } from './types';
 
@@ -166,58 +167,108 @@ export function sumarContraNosotros(t: TramoTrayectoria, pj: number, pts: number
  * arranca en su llegada si el juego la vio (`joinedSeason` mayor a 1) o en
  * algún verano de antes si es del mundo que nació con la partida.
  */
-export function prehistoria(p: WorldPlayer, clubes: readonly string[], season: number): TramoTrayectoria[] {
-  const rng = new Rng(seedFromString(`tray_${p.id}_${p.firstName}_${p.lastName}_${p.age}_${season}`));
-  const edadInicio = Math.min(p.age, rng.int(18, 20));
-  const inicio = season - (p.age - edadInicio);
-  const llegoDeVerdad = p.joinedSeason !== undefined && p.joinedSeason > 1 && p.joinedSeason <= season;
-  const desdeActual = p.clubName
-    ? llegoDeVerdad
-      ? p.joinedSeason!
-      : season - rng.int(0, Math.max(0, Math.min(6, season - inicio)))
-    : season;
-  const nivelA = (s: number) => {
-    const edad = p.age - (season - s);
-    return Math.max(28, p.level - (edad < 25 ? (25 - edad) * 1.5 : 0));
-  };
-  const rankPara = (lvl: number) => (lvl >= 68 ? 0 : lvl >= 60 ? 2 : lvl >= 50 ? 4 : 6);
-  const temporadasEstimadas = (t: TramoTrayectoria, desde: number, hasta: number) => {
-    for (let s = desde; s <= hasta; s++) {
-      const lvl = nivelA(s);
-      const e = estimarTemporada(lvl, rankPara(lvl), rng.int(6, 9), 0.85, `tray_${p.id}_${s}`);
-      sumarTemporada(t, e.pj, e.pts);
-    }
-  };
+/*
+ * La prehistoria no se guarda (dic 2026): son cientos de personas con dos o
+ * tres clubes cada una, y el guardado crecía un 20% por algo que se puede
+ * rearmar. Se guarda el primer tramo que el juego conoce, con el nivel que
+ * tenía al nacer (`pre`), y los clubes de antes se recalculan cada vez de la
+ * misma semilla (su id, su nombre y su año de nacimiento, que no cambian).
+ */
 
-  const out: TramoTrayectoria[] = [];
-  const largo = desdeActual - inicio;
-  const otros = clubes.filter((c) => c !== p.clubName);
-  if (largo > 0 && otros.length > 0) {
-    const n = Math.max(1, Math.min(4, largo, Math.ceil(largo / 3) + rng.int(-1, 1)));
-    // Los cortes entre tramos, ordenados y sin repetirse.
-    const cortes = new Set<number>();
-    while (cortes.size < n - 1) cortes.add(inicio + rng.int(1, largo - 1));
-    const bordes = [inicio, ...[...cortes].sort((a, b) => a - b), desdeActual];
-    let anterior = '';
-    for (let i = 0; i < n; i++) {
-      const desde = bordes[i];
-      const hasta = bordes[i + 1] - 1;
-      const posibles = otros.filter((c) => c !== anterior);
-      const club = rng.pick(posibles.length > 0 ? posibles : otros);
-      anterior = club;
-      const t: TramoTrayectoria = { club, desde, hasta };
-      temporadasEstimadas(t, desde, hasta);
-      // Un título de vez en cuando: más chance cuanto más largo el tramo.
-      if (rng.chance(Math.min(0.3, 0.07 * (hasta - desde + 1)))) sumarTitulo(t, `Campeón de la divisional ${anioDe(rng.int(desde, hasta))}`);
-      out.push(t);
-    }
+/** Los clubes del mundo por nombre (los de todas las divisionales): de ahí sale la prehistoria. */
+const CLUBES_DEL_MUNDO: readonly string[] = [...new Set(Object.values(DIVISION_SEEDS).flat().map((r) => r.name))];
+
+type Persona = Pick<WorldPlayer, 'id' | 'firstName' | 'lastName'>;
+
+function semillaDePersona(p: Persona, nacio: number, que: string): Rng {
+  return new Rng(seedFromString(`tray_${que}_${p.id}_${p.firstName}_${p.lastName}_${nacio}`));
+}
+
+/** El nivel de una temporada vieja: el joven todavía no era lo que es. */
+function nivelEn(nivel: number, edad: number): number {
+  return Math.max(28, nivel - (edad < 25 ? (25 - edad) * 1.5 : 0));
+}
+
+function rankPara(lvl: number): number {
+  return lvl >= 68 ? 0 : lvl >= 60 ? 2 : lvl >= 50 ? 4 : 6;
+}
+
+function temporadasEstimadas(t: TramoTrayectoria, p: Persona, nacio: number, nivel: number, desde: number, hasta: number): void {
+  for (let s = desde; s <= hasta; s++) {
+    const lvl = nivelEn(nivel, s - nacio);
+    const r = new Rng(seedFromString(`tray_pj_${p.id}_${s}`));
+    const e = estimarTemporada(lvl, rankPara(lvl), r.int(6, 9), 0.85, `tray_${p.id}_${s}`);
+    sumarTemporada(t, e.pj, e.pts);
   }
-  if (p.clubName) {
-    const t: TramoTrayectoria = { club: p.clubName, desde: desdeActual };
-    if (desdeActual < season) temporadasEstimadas(t, desdeActual, season - 1);
+}
+
+/** La temporada en que arrancó a jugar (entre los 18 y los 20). */
+function inicioDeCarrera(p: Persona, nacio: number, edadHoy: number, hoy: number): number {
+  const edadInicio = Math.min(edadHoy, semillaDePersona(p, nacio, 'inicio').int(18, 20));
+  return Math.min(hoy, nacio + edadInicio);
+}
+
+/** Los clubes de antes del primer tramo conocido (`hasta` excluido). */
+function tramosDeAntes(p: Persona, nacio: number, nivel: number, inicio: number, hasta: number, clubDeHoy: string | undefined): TramoTrayectoria[] {
+  const largo = hasta - inicio;
+  const otros = CLUBES_DEL_MUNDO.filter((c) => c !== clubDeHoy);
+  if (largo <= 0 || otros.length === 0) return [];
+  const rng = semillaDePersona(p, nacio, 'tramos');
+  // Hasta tres clubes antes: más es una lista que nadie lee.
+  const n = Math.max(1, Math.min(3, largo, Math.ceil(largo / 3) + rng.int(-1, 1)));
+  const cortes = new Set<number>();
+  while (cortes.size < n - 1) cortes.add(inicio + rng.int(1, largo - 1));
+  const bordes = [inicio, ...[...cortes].sort((a, b) => a - b), hasta];
+  const out: TramoTrayectoria[] = [];
+  let anterior = '';
+  for (let i = 0; i < n; i++) {
+    const desde = bordes[i];
+    const fin = bordes[i + 1] - 1;
+    const posibles = otros.filter((c) => c !== anterior);
+    const club = rng.pick(posibles.length > 0 ? posibles : otros);
+    anterior = club;
+    const t: TramoTrayectoria = { club, desde, hasta: fin };
+    temporadasEstimadas(t, p, nacio, nivel, desde, fin);
+    // Un título de vez en cuando: más chance cuanto más largo el tramo.
+    if (rng.chance(Math.min(0.3, 0.07 * (fin - desde + 1)))) sumarTitulo(t, `Campeón de la divisional ${anioDe(rng.int(desde, fin))}`);
     out.push(t);
   }
   return out;
+}
+
+/**
+ * La trayectoria con la que nace alguien del mundo: su club de hoy (desde su
+ * llegada si el juego la vio, o desde algún verano de antes si nació con la
+ * partida), con la marca `pre` para rearmar los clubes de antes. El libre que
+ * nace sin club guarda la prehistoria entera (son pocos).
+ */
+export function prehistoria(p: WorldPlayer, season: number): TramoTrayectoria[] {
+  const nacio = season - p.age;
+  const inicio = inicioDeCarrera(p, nacio, p.age, season);
+  const nivel = Math.round(p.level);
+  if (!p.clubName) return tramosDeAntes(p, nacio, nivel, inicio, season, undefined);
+  const llegoDeVerdad = p.joinedSeason !== undefined && p.joinedSeason > 1 && p.joinedSeason <= season;
+  const desdeActual = llegoDeVerdad
+    ? p.joinedSeason!
+    : season - semillaDePersona(p, nacio, 'llegada').int(0, Math.max(0, Math.min(6, season - inicio)));
+  const t: TramoTrayectoria = { club: p.clubName, desde: desdeActual, pre: nivel };
+  if (desdeActual < season) temporadasEstimadas(t, p, nacio, nivel, desdeActual, season - 1);
+  return [t];
+}
+
+/**
+ * La trayectoria entera para mostrar o para llevársela: los clubes de antes
+ * rearmados de la semilla (si el primer tramo tiene la marca) y lo guardado.
+ * `season` y `edad` son los de hoy (el año de nacimiento sale de los dos).
+ */
+export function trayectoriaCompleta(p: Persona & { age: number; trayectoria?: TramoTrayectoria[] }, season: number): TramoTrayectoria[] {
+  const tray = p.trayectoria ?? [];
+  const primero = tray[0];
+  if (!primero || primero.pre === undefined) return structuredClone(tray);
+  const nacio = season - p.age;
+  const inicio = inicioDeCarrera(p, nacio, p.age, season);
+  const { pre, ...resto } = primero;
+  return [...tramosDeAntes(p, nacio, pre, inicio, primero.desde, primero.club), structuredClone(resto), ...structuredClone(tray.slice(1))];
 }
 
 /**

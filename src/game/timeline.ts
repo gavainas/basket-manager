@@ -1,7 +1,8 @@
 // Historias del juego: la de cada jugador y la del club.
 
+import { leerMotivo } from './motivoSalida';
 import { cerrarTramoEnElClub } from './trayectoria';
-import type { GameState, Player, SalidaDelClub, TimelineEvent, TimelineKind } from './types';
+import type { DemandType, GameState, MotivoSalida, Player, SalidaDelClub, TimelineEvent, TimelineKind } from './types';
 
 /** Registra un momento en la historia de un jugador. */
 export function logPlayerEvent(p: Player, season: number, week: number, kind: TimelineKind, text: string): void {
@@ -65,17 +66,27 @@ export function fechaLabel(s: Pick<GameState, 'week' | 'seasonLength'>): string 
  */
 export function marcarSalida(
   p: Player,
-  s: Pick<GameState, 'seasonNumber' | 'week' | 'preseason'> & { club?: { name: string } },
+  s: Pick<GameState, 'seasonNumber' | 'week' | 'preseason' | 'players' | 'affinityBonus' | 'divisionId'> & { club?: { name: string } },
   como: SalidaDelClub['como'],
-  texto: string
+  texto: string,
+  /** El motivo, si el que llama lo sabe (un evento); si no, se lee del estado. */
+  motivo?: MotivoSalida,
+  /** La condición que pidió y no se le cumplió (la pretemporada). */
+  pedido?: DemandType
 ): void {
   const week = como === 'no_siguio' || como === 'retiro' || s.preseason ? 0 : s.week;
+  // El motivo se lee antes de marcarlo: con él todavía en el plantel (dic 2026).
+  const leido = leerMotivo(s, p, como, motivo, pedido);
   p.leftClub = true;
-  p.salida = { season: s.seasonNumber, week, como };
+  p.salida = { season: s.seasonNumber, week, como, ...leido };
   logPlayerEvent(p, s.seasonNumber, week, 'salida', texto);
   // Su tramo en el club se cierra con lo que jugó (dic 2026): el que se va en
-  // la pretemporada no jugó la temporada que arranca.
-  if (s.club) cerrarTramoEnElClub(p, s.club.name, week === 0 ? s.seasonNumber - 1 : s.seasonNumber);
+  // la pretemporada no jugó la temporada que arranca. Con el motivo: el que
+  // vuelve a cruzarlo se acuerda.
+  if (s.club) {
+    const tramo = cerrarTramoEnElClub(p, s.club.name, week === 0 ? s.seasonNumber - 1 : s.seasonNumber);
+    if (tramo) Object.assign(tramo, leido);
+  }
 }
 
 /** Los que dejaron el club esta temporada, separados por cómo se fueron. */
