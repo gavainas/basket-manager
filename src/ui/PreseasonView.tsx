@@ -223,11 +223,21 @@ export function closingRisks(state: GameState): ClosingRisk[] {
   const risks: ClosingRisk[] = [];
   const carrera = state.mode === 'carrera' && !!ps.libreta;
   const c = comision(state);
+  // Con el aviso del cierre de la temporada encima, cerrar en rojo es el
+  // segundo rojo seguido: no hay aporte, no hay inscripción (P0-03).
+  const avisada = (state.semanasEnRojo ?? 0) > 0;
   if (state.club.money < 0)
-    risks.push({
-      short: `Caja en rojo (${formatMoney(state.club.money)})`,
-      long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, ${c.la} ${c.v('va', 'van')} a tener que tapar el agujero, y eso cuesta prestigio.`,
-    });
+    risks.push(
+      avisada
+        ? {
+            short: `Caja en rojo (${formatMoney(state.club.money)}): no hay inscripción`,
+            long: `La caja está en rojo (${pesos(state.club.money)}) y la temporada ya había cerrado en rojo. Si cerrás así, es el segundo rojo seguido: nadie tapa el agujero y el club no se inscribe. Cada semana más de pretemporada cuesta $${BALANCE.preseason.weeklyUpkeep}.`,
+          }
+        : {
+            short: `Caja en rojo (${formatMoney(state.club.money)})`,
+            long: `La caja está en rojo (${pesos(state.club.money)}). Si cerrás así, ${c.la} ${c.v('va', 'van')} a tener que tapar el agujero, y eso cuesta prestigio.`,
+          }
+    );
   if (confirmed.length < min) {
     const faltan = min - confirmed.length;
     // Con siete de ocho, "Faltan 1 jugadores" era lo más común de leer.
@@ -454,7 +464,8 @@ function PreseasonRecursos({ state, dispatch }: Props) {
       return;
     }
     const carrera = state.mode === 'carrera' && !!ps.libreta;
-    const sinTemporada = carrera && confirmed.length < min;
+    // La caja en rojo con el aviso encima también deja sin temporada (P0-03).
+    const sinTemporada = (carrera && confirmed.length < min) || ((state.semanasEnRojo ?? 0) > 0 && state.club.money < 0);
     setConfirmReq({
       title: sinTemporada ? 'Si cerrás así, no hay temporada' : '¿Cerrar la lista así?',
       // Un riesgo por renglón: con cuatro, el párrafo era una pared de texto.

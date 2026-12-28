@@ -6,6 +6,7 @@ import { computeSeasonEvaluation } from '../src/game/evaluation';
 import { hireCoach } from '../src/game/coach';
 import { multaConSeisDeLaFecha, presentesEnLaPlanilla } from '../src/game/match';
 import { watchItems } from '../src/ui/watch';
+import { closingRisks } from '../src/ui/PreseasonView';
 import { Rng } from '../src/game/rng';
 import { condicionCumplida, loQuePideParaRenovar, renovacionAlAlcance, SPONSORS } from '../src/game/sponsors';
 import { createNewGame } from '../src/game/week';
@@ -758,5 +759,102 @@ describe('lo último del fiado no se cobra "por semana" (dic 2026)', () => {
     expect(aviso(conDeuda(23))).toContain('es lo último');
     expect(aviso(conDeuda(23))).not.toMatch(/por semana/);
     expect(aviso(conDeuda(103))).toContain(`descuenta $${BALANCE.economy.debtInstallment} por semana`);
+  });
+});
+
+describe('la quiebra en el cierre (P0-03, D-04 decidido por Gabi: un aporte por temporada, y el segundo rojo seguido quiebra también en el cierre)', () => {
+  /** Sin cuotas, sin sponsor y con la caja dada: la semana cierra en caja − gastos. */
+  const conCaja = (s: GameState, money: number): GameState => ({
+    ...s,
+    club: { ...s.club, money },
+    players: s.players.map((p) => ({ ...p, feeStatus: 'beca_total' as const })),
+    sponsor: null,
+    sponsorWeeks: 0,
+    inscriptionDebt: null,
+    pendingEvent: null,
+  });
+  /** La planificación de la última fecha de la fase regular. */
+  const ultimaFecha = (seed: number): GameState => {
+    let s = partidaNueva(seed);
+    while (s.phase === 'planning' && s.week < s.seasonLength) s = jugarFecha(s);
+    expect(s.week).toBe(s.seasonLength);
+    return s;
+  };
+  /** El cierre de la temporada con la caja dada y el aviso (o no). */
+  const cierre = (money: number, semanasEnRojo: number): GameState => {
+    const fin = jugarTemporada(partidaNueva(21));
+    expect(fin.phase).toBe('seasonEnd');
+    return { ...fin, club: { ...fin.club, money }, semanasEnRojo, inscriptionDebt: null };
+  };
+  const aportes = (s: GameState) => s.ledger.filter((e) => /^Aporte extraordinario/.test(e.concept));
+  const closingRiskTexts = (s: GameState) => closingRisks(s).map((r) => r.long);
+
+  it('el segundo rojo seguido en la última fecha es la quiebra: no se pasa al cierre de la temporada', () => {
+    const s = ultimaFecha(21);
+    const tras = jugarFecha({ ...conCaja(s, 0), semanasEnRojo: 1 });
+    expect(tras.phase).toBe('gameOver');
+    expect(tras.gameOverReason).toMatch(/dos semanas seguidas en rojo/);
+  });
+
+  it('el primer rojo en la última fecha avisa que el próximo cierre es el de la lista', () => {
+    // La última semana de la temporada (la final, la semi o la última fecha).
+    let s = partidaNueva(21);
+    let ultima = s;
+    while (s.phase === 'planning') {
+      ultima = s;
+      s = jugarFecha(s);
+    }
+    expect(s.phase).toBe('seasonEnd');
+    const tras = jugarFecha(conCaja(ultima, 0));
+    expect(tras.phase).toBe('seasonEnd');
+    expect(tras.semanasEnRojo).toBe(1);
+    expect(tras.news.some((n) => n.tone === 'bad' && /si al cerrar la lista de la pretemporada la caja sigue en rojo, el club no se inscribe/.test(n.text))).toBe(true);
+  });
+
+  it('el aviso cruza el verano: si la lista se cierra en rojo, no hay aporte ni inscripción', () => {
+    const verano = paso(cierre(-100, 1), { type: 'NEW_SEASON' });
+    expect(verano.phase).toBe('preseason');
+    expect(verano.semanasEnRojo).toBe(1);
+    expect(verano.news.some((n) => /si al cerrar la lista la caja sigue en rojo/.test(n.text))).toBe(true);
+    expect(closingRiskTexts(verano).some((t) => /segundo rojo seguido/.test(t))).toBe(true);
+    const cerrado = paso(verano, { type: 'PS_CLOSE' });
+    expect(cerrado.phase).toBe('gameOver');
+    expect(cerrado.preseason!.summary!.sinTemporada).toBe('quiebra');
+    expect(cerrado.gameOverReason).toMatch(/llegó en rojo al cierre de la lista/);
+    expect(cerrado.gameOverReason).toMatch(/La comisión ya había avisado/);
+    expect(aportes(cerrado)).toHaveLength(0);
+    expect(cerrado.club.money).toBeLessThan(0);
+    expect(computeSeasonEvaluation(cerrado).outcomeTitle).toBe('Fracaso financiero');
+  });
+
+  it('sin aviso, la comisión tapa el rojo del verano una sola vez: un aporte en la temporada', () => {
+    const verano = paso(cierre(-100, 0), { type: 'NEW_SEASON' });
+    expect(verano.semanasEnRojo ?? 0).toBe(0);
+    const cerrado = paso(verano, { type: 'PS_CLOSE' });
+    expect(cerrado.phase).toBe('preseasonEnd');
+    expect(cerrado.club.money).toBeGreaterThanOrEqual(0);
+    expect(aportes(cerrado)).toHaveLength(1);
+    // Y en la temporada no hay otro: el primer rojo es el aviso (sin plata), el segundo la quiebra.
+    let s = paso(cerrado, { type: 'START_SEASON' });
+    s = jugarFecha(conCaja(s, 0));
+    expect(s.semanasEnRojo).toBe(1);
+    s = jugarFecha(conCaja(s, s.club.money));
+    expect(s.phase).toBe('gameOver');
+    expect(aportes(s)).toHaveLength(1);
+  });
+
+  it('si en el verano la caja sale del rojo, el aviso queda en el olvido', () => {
+    const verano = paso(cierre(-20, 1), { type: 'NEW_SEASON' });
+    expect(verano.semanasEnRojo).toBe(1);
+    const conPlata: GameState = { ...verano, club: { ...verano.club, money: 600 } };
+    const cerrado = paso(conPlata, { type: 'PS_CLOSE' });
+    expect(cerrado.phase).toBe('preseasonEnd');
+    expect(cerrado.semanasEnRojo).toBe(0);
+    expect(cerrado.preseason!.summary!.consequences.some((c) => /queda en el olvido/.test(c))).toBe(true);
+  });
+
+  it('la temporada que cierra en positivo no deja aviso para el verano', () => {
+    const verano = paso(cierre(300, 1), { type: 'NEW_SEASON' });
+    expect(verano.semanasEnRojo).toBeUndefined();
   });
 });

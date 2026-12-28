@@ -108,6 +108,9 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
   const personas: PersonaDePie[] = [...enLista.map((e) => persona(e, false)), ...summary.lost.map((e) => persona(e, true))];
 
   const perdida = state.phase === 'gameOver';
+  // No hubo temporada por la caja (la lista se cerró en rojo después del aviso
+  // del cierre de la temporada, P0-03), no porque faltaran fichas.
+  const quiebra = perdida && summary.sinTemporada === 'quiebra';
   const n = summary.roster.length;
   // La T1 de la Carrera se juega en el galpón del barrio (economy.ts): el
   // cierre dice por qué los gastos son menos que los de la liga.
@@ -134,9 +137,9 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
             <div className="cierre-cifras">
               <div className="v1-cifra">
                 {n}
-                <small>{perdida ? `${n === 1 ? 'dijo' : 'dijeron'} que sí` : n === 1 ? 'jugador en la lista' : 'jugadores en la lista'}</small>
+                <small>{perdida && !quiebra ? `${n === 1 ? 'dijo' : 'dijeron'} que sí` : n === 1 ? 'jugador en la lista' : 'jugadores en la lista'}</small>
               </div>
-              {!perdida && (
+              {(!perdida || quiebra) && (
                 <div className={`v1-cifra${state.club.money < 0 ? ' bad' : ''}`}>
                   {formatMoney(state.club.money)}
                   <small>quedan en caja</small>
@@ -191,7 +194,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
             <h2 className="v1-mano">
               {perdida ? (
                 <>
-                  Lo que pasó <span>en cuatro semanas</span>
+                  Lo que pasó <span>{quiebra ? 'en el verano' : 'en cuatro semanas'}</span>
                 </>
               ) : (
                 <>
@@ -250,9 +253,13 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
             )}
           </aside>
 
-          <section className="cierre-gente" aria-label={perdida ? 'Los que dijeron que sí' : 'La lista de buena fe'}>
+          <section className="cierre-gente" aria-label={perdida && !quiebra ? 'Los que dijeron que sí' : 'La lista de buena fe'}>
             <h2 className="cierre-gente-t">
-              {perdida ? 'Los que dijeron que sí' : `La lista de buena fe (${enLista.length})`}
+              {quiebra
+                ? `La lista que no llegó a inscribirse (${enLista.length})`
+                : perdida
+                  ? 'Los que dijeron que sí'
+                  : `La lista de buena fe (${enLista.length})`}
             </h2>
             {personas.length === 0 ? (
               <p className="v1-frase">Nadie. Ni tu amigo de toda la vida llegó a firmar.</p>
@@ -266,13 +273,15 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
       <footer className="cierre-pie">
         <div className="cierre-pie-in">
           <p className="cierre-pie-frase">
-            {perdida
-              ? 'Con menos de los que pide la liga no hay club: la partida termina acá.'
-              : `La temporada ${state.seasonNumber} arranca con la primera fecha.`}
+            {quiebra
+              ? 'Sin caja no hay inscripción: la partida termina acá.'
+              : perdida
+                ? 'Con menos de los que pide la liga no hay club: la partida termina acá.'
+                : `La temporada ${state.seasonNumber} arranca con la primera fecha.`}
           </p>
           {perdida ? (
             <button className="primary v1-cta" onClick={() => dispatch({ type: 'QUIT_TO_MENU', nueva: true })}>
-              Volver al menú y fundarlo de nuevo
+              {quiebra ? 'Volver al menú y empezar de cero' : 'Volver al menú y fundarlo de nuevo'}
             </button>
           ) : (
             <button className="primary v1-cta" title="Tecla Espacio" onClick={() => dispatch({ type: 'START_SEASON' })}>

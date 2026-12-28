@@ -944,6 +944,15 @@ export function startPreseason(state: GameState): GameState {
             tone: 'neutral' as NewsTone,
           }]
         : []),
+      // El aviso de la caja en rojo cruza el verano (P0-03): se dice qué pasa
+      // si la lista se cierra en rojo.
+      ...(inheritedMoney < 0 && state.club.money < 0 && (state.semanasEnRojo ?? 0) > 0
+        ? [{
+            week: 0,
+            text: `La temporada cerró en rojo y ${comision(state).la} ${comision(state).v('dejó', 'dejaron')} dicho: si al cerrar la lista la caja sigue en rojo (hoy ${pesos(inheritedMoney)}), no hay plata para la inscripción y el club no se anota. Cada semana de pretemporada cuesta $${BALANCE.preseason.weeklyUpkeep} de mantenimiento y cada pase sale de la caja: hay que salir del rojo antes de cerrar la lista.`,
+            tone: 'bad' as NewsTone,
+          }]
+        : []),
       // Se terminó el galpón del barrio (la T1 de la Carrera): la cuenta sube.
       // (Antes del sponsor y de las pendientes: el verano se inserta ahí.)
       ...(state.mode === 'carrera' && state.seasonNumber === 1
@@ -976,6 +985,12 @@ export function startPreseason(state: GameState): GameState {
       },
     ],
     playersLeftCount: 0,
+    // La quiebra en el cierre (P0-03, D-04 decidido por Gabi): si la temporada
+    // terminó con el aviso de la caja en rojo, el aviso cruza el verano. El
+    // próximo cierre es el de la lista: si la caja llega en rojo, es el
+    // segundo rojo seguido y el club no se inscribe (closePreseason). Antes el
+    // contador se perdía acá y la comisión tapaba cualquier agujero.
+    ...(state.club.money < 0 && (state.semanasEnRojo ?? 0) > 0 ? { semanasEnRojo: state.semanasEnRojo } : {}),
     sponsor,
     sponsorWeeks: sponsor ? sponsor.weeksLeft : state.sponsor ? 0 : state.sponsorWeeks,
     gameOverReason: null,
@@ -1555,6 +1570,14 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   return { strengths, risks };
 }
 
+/**
+ * Quién dio el aviso de la caja en rojo que cruzó el verano: los de la
+ * temporada que terminó (en la T2 de la Carrera, los que pusieron plata).
+ */
+function comisionDelAviso(s: GameState) {
+  return comision({ mode: s.mode, seasonNumber: Math.max(1, s.seasonNumber - 1) });
+}
+
 export function closePreseason(state: GameState): GameState {
   const s: GameState = structuredClone(state);
   const p = ps(s);
@@ -1615,6 +1638,46 @@ export function closePreseason(state: GameState): GameState {
     s.phase = 'gameOver';
     s.seed = rng.nextSeed();
     return s;
+  }
+
+  // El segundo rojo seguido, en el cierre (P0-03, D-04 decidido por Gabi): la
+  // temporada terminó con el aviso de la caja en rojo y la lista se cierra
+  // todavía en rojo. No hay aporte que tape el agujero: "una vez pasa; dos
+  // seguidas, no". Si en el verano la caja salió del rojo, el aviso se olvida,
+  // como cuando una semana cierra en positivo.
+  if ((s.semanasEnRojo ?? 0) > 0) {
+    if (s.club.money < 0) {
+      const c = comisionDelAviso(s);
+      p.summary = {
+        roster: roster.map((x) => ({ id: x.id, label: `${x.name} (${x.position})` })),
+        lost: lostEntries,
+        signed: p.market
+          .filter((m) => m.status === 'fichado')
+          .map((m) => ({ id: s.players.find((x) => !x.leftClub && x.name === m.name)?.id ?? '', label: m.name })),
+        emergency: [],
+        moneySpent: p.moneySpent,
+        projectedWeeklyFees: roster.reduce((sum, x) => sum + weeklyFee(x), 0),
+        projectedWeeklyCosts: gastosFijosDeLaFecha(s),
+        scholarships: 0,
+        promises: [],
+        strengths: [],
+        risks: [],
+        consequences: [
+          `La temporada ${s.seasonNumber - 1} cerró en rojo y ${c.la} ${c.v('avisó', 'avisaron')}: "una vez pasa; dos seguidas, no".`,
+          `La lista se cerró con la caja todavía en rojo (${pesos(s.club.money)}): sin plata no hay inscripción, y esta vez nadie tapa el agujero.`,
+        ],
+        sinTemporada: 'quiebra',
+      };
+      s.gameOverReason = `La caja llegó en rojo al cierre de la lista (${pesos(s.club.money)}), después del aviso del cierre de la temporada ${s.seasonNumber - 1}. ${c.La} ya ${c.v('había', 'habían')} avisado: sin caja no hay inscripción, ni cancha, ni liga. El club no se anota en la temporada ${s.seasonNumber}.`;
+      logClubEvent(s, 'salida', `La caja siguió en rojo en el verano, después del aviso ${c.de}: el club no pudo inscribirse.`, 0);
+      s.phase = 'gameOver';
+      s.seed = rng.nextSeed();
+      return s;
+    }
+    s.semanasEnRojo = 0;
+    consequences.push(
+      `La caja salió del rojo en el verano (${pesos(s.club.money)}): el aviso ${comisionDelAviso(s).de} queda en el olvido, mientras no se repita.`
+    );
   }
 
   // Plantel corto: jugadores de emergencia para poder inscribirse.

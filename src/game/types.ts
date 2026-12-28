@@ -930,6 +930,12 @@ export interface PreseasonSummaryData {
   strengths: string[];
   risks: string[];
   consequences: string[];
+  /**
+   * Por qué no hubo temporada, si no la hubo (dic 2026): 'quiebra' es la caja
+   * que llegó en rojo al cierre de la lista después del aviso del cierre de la
+   * temporada (P0-03). Sin el dato, la de siempre: la Carrera que no juntó ocho.
+   */
+  sinTemporada?: 'quiebra';
 }
 
 export interface PreseasonEventState {

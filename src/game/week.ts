@@ -598,6 +598,17 @@ export function advanceWeek(state: GameState): GameState {
     } else {
       s.trialCandidate = null; // terminó la fase regular: el amigo a prueba siguió su camino
       s.phase = 'seasonEnd';
+      // La temporada termina con el aviso de la caja en rojo (P0-03): el
+      // aviso no se pierde en el verano. El próximo cierre es el de la lista
+      // de la pretemporada, y si la caja llega en rojo no hay inscripción.
+      if (s.club.money < 0 && (s.semanasEnRojo ?? 0) > 0) {
+        const c = comision(s);
+        s.news.unshift({
+          week: semanaCerrada,
+          text: `La temporada termina con la caja en rojo (${pesos(s.club.money)}). ${c.La} lo ${c.v('dejó', 'dejaron')} claro: si al cerrar la lista de la pretemporada la caja sigue en rojo, el club no se inscribe.`,
+          tone: 'bad',
+        });
+      }
       // La comisión cobra: los objetivos se liquidan una sola vez, acá.
       // (En game over no: ahí ya se perdió todo lo que había que perder.)
       settleObjectives(s);
