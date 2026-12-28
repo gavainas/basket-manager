@@ -26,7 +26,7 @@ import {
 import { rollWeekBanter } from './banter';
 import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar, relacionEnFrase } from './carrera';
 import { rollWeekMoment } from './moments';
-import { weeklyFee } from './economy';
+import { gastosFijosDeLaFecha, weeklyFee } from './economy';
 import { CAUSE_SHORT } from './mood';
 import { generateObjectives } from './objectives';
 import { clubPosition, suggestRotation, suggestStarters } from './match';
@@ -944,6 +944,15 @@ export function startPreseason(state: GameState): GameState {
             tone: 'neutral' as NewsTone,
           }]
         : []),
+      // Se terminó el galpón del barrio (la T1 de la Carrera): la cuenta sube.
+      // (Antes del sponsor y de las pendientes: el verano se inserta ahí.)
+      ...(state.mode === 'carrera' && state.seasonNumber === 1
+        ? [{
+            week: 0,
+            text: `Se terminó el galpón del barrio: desde la temporada ${seasonNumber} el club alquila cancha de la liga, $${BALANCE.economy.courtRentWeekly} por semana en vez de $${BALANCE.carrera.canchaPrimeraTemporada}.`,
+            tone: 'neutral' as NewsTone,
+          }]
+        : []),
       ...sponsorNews,
       ...pendientes.map((d) => ({ week: 0, text: d.text, tone: d.tone })),
       { week: 0, text: `Termina la temporada ${state.seasonNumber}. Arranca la pretemporada: hay que rearmar el plantel.`, tone: 'neutral' as NewsTone },
@@ -1520,7 +1529,7 @@ function computeStrengthsAndRisks(s: GameState): { strengths: string[]; risks: s
   if (socialAvg >= 66) strengths.push('Grupo con buena pasta social: el vestuario se banca solo.');
 
   const fees = roster.reduce((sum, p) => sum + weeklyFee(p), 0);
-  const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+  const costs = gastosFijosDeLaFecha(s);
   if (fees >= costs) strengths.push('Las cuotas cubren los gastos fijos semanales.');
   else if (fees < costs * 0.6) risks.push('Las cuotas no cubren ni el 60% de los gastos: la caja se achica sola.');
   // Entre el 60% y el 100% no se decía nada: el cierre podía anotar "$240 por
@@ -1592,7 +1601,7 @@ export function closePreseason(state: GameState): GameState {
       emergency: [],
       moneySpent: p.moneySpent,
       projectedWeeklyFees: 0,
-      projectedWeeklyCosts: BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly,
+      projectedWeeklyCosts: gastosFijosDeLaFecha(s),
       scholarships: 0,
       promises: [],
       strengths: [],
@@ -1746,7 +1755,7 @@ export function closePreseason(state: GameState): GameState {
     emergency: emergencyEntries,
     moneySpent: p.moneySpent,
     projectedWeeklyFees: roster.reduce((sum, x) => sum + weeklyFee(x), 0),
-    projectedWeeklyCosts: BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly,
+    projectedWeeklyCosts: gastosFijosDeLaFecha(s),
     scholarships: roster.filter((x) => x.feeStatus === 'beca_total' || x.feeStatus === 'beca_parcial').length,
     promises: seasonPromises.map((pr) => pr.label),
     strengths,
@@ -1775,6 +1784,16 @@ export function startSeasonFromPreseason(state: GameState): GameState {
   s.startingMoney = s.club.money;
   s.starters = suggestStarters(s.players);
   s.rotation = suggestRotation(s.players, s.starters);
+  // El galpón del barrio (dic 2026): el club recién fundado no paga la cancha
+  // de la liga en su primera temporada. Se dice al arrancar, para que la
+  // cuenta de Finanzas no sorprenda (ni en la T1 ni cuando sube en la T2).
+  if (fundacion) {
+    s.news.unshift({
+      week: 1,
+      text: `Mientras el club no tenga cancha propia, se entrena y se juega de local en el galpón del barrio: $${BALANCE.carrera.canchaPrimeraTemporada} por semana en vez de los $${BALANCE.economy.courtRentWeekly} de una cancha de la liga. Desde la temporada que viene, cancha de verdad.`,
+      tone: 'neutral',
+    });
+  }
   s.news.unshift({
     week: 1,
     text: fundacion

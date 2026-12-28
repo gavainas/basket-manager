@@ -1,6 +1,8 @@
 import { useContext } from 'react';
 import type { GameState, Player, Position, PreseasonSummaryEntry } from '../game/types';
 import { comoSalio } from '../game/timeline';
+import { BALANCE } from '../game/balance';
+import { alquilerDeCancha } from '../game/economy';
 import { apodoOApellido, cortoEnPlantel } from '../game/nombres';
 import type { GameAction } from '../state/gameReducer';
 import { POS_CORTA } from './helpers';
@@ -107,6 +109,10 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
 
   const perdida = state.phase === 'gameOver';
   const n = summary.roster.length;
+  // La T1 de la Carrera se juega en el galpón del barrio (economy.ts): el
+  // cierre dice por qué los gastos son menos que los de la liga.
+  const cancha = alquilerDeCancha(state);
+  const galpon = cancha.monto !== BALANCE.economy.courtRentWeekly ? cancha.monto : 0;
 
   return (
     <div className={`cierre cierre-pretemporada${perdida ? ' perdida' : ''}`}>
@@ -145,6 +151,7 @@ export function PreseasonEndScreen({ state, dispatch }: Props) {
                   ${summary.projectedWeeklyFees}
                 </b>{' '}
                 por semana contra <b>${summary.projectedWeeklyCosts}</b> de gastos
+                {galpon && <> (la primera temporada se juega en el galpón del barrio: ${galpon} de cancha)</>}
                 {summary.scholarships > 0 && (
                   <>
                     , con <b>{summary.scholarships}</b> {summary.scholarships === 1 ? 'beca otorgada' : 'becas otorgadas'}

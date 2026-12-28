@@ -1,6 +1,6 @@
 import { BALANCE } from '../game/balance';
 import { marketReference } from '../game/conduct';
-import { weeklyFee } from '../game/economy';
+import { alquilerDeCancha, gastosFijosDeLaFecha, weeklyFee } from '../game/economy';
 import { CAUSE_SHORT } from '../game/mood';
 import { comision, sinComision } from '../game/comision';
 import { cortoEnPlantel, listaY, pesos } from '../game/nombres';
@@ -206,7 +206,7 @@ export function closingRisks(state: GameState): ClosingRisk[] {
   const confirmed = confirmedPlayers(state);
   const min = BALANCE.preseason.minPlayers;
   const fees = projectedWeeklyFees(state);
-  const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+  const costs = gastosFijosDeLaFecha(state);
   const offer = inscriptionOffer(state);
   const chosenOpt =
     ps.chosenDivisionId === undefined
@@ -437,7 +437,8 @@ function PreseasonRecursos({ state, dispatch }: Props) {
   const min = BALANCE.preseason.minPlayers;
   const weeksLeft = ps.totalWeeks - ps.week;
   const fees = projectedWeeklyFees(state);
-  const costs = BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+  const costs = gastosFijosDeLaFecha(state);
+  const galpon = alquilerDeCancha(state).monto !== BALANCE.economy.courtRentWeekly;
   const isLastWeek = ps.week >= ps.totalWeeks;
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
 
@@ -498,7 +499,12 @@ function PreseasonRecursos({ state, dispatch }: Props) {
             <Icon name="finanzas" size={14} /> Cuotas
           </span>
           <div className={`v ${fees >= costs ? 'good' : 'warn'}`}>${fees}</div>
-          <div className="s">por semana · gastos ${costs}</div>
+          {/* En la T1 de la Carrera la cancha es el galpón del barrio, más
+              barato: el número de gastos lo dice (dic 2026). */}
+          <div className="s" title={galpon ? `Cancha y árbitros por fecha: la primera temporada se juega en el galpón del barrio ($${alquilerDeCancha(state).monto} en vez de $${BALANCE.economy.courtRentWeekly}).` : undefined}>
+            por semana · gastos ${costs}
+            {galpon ? ' (galpón)' : ''}
+          </div>
         </div>
         <div className="recurso accion">
           {/* Pasar de semana tiene dos costos que no se veían: el

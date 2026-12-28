@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../game/balance';
+import { gastosFijosDeLaFecha } from '../game/economy';
 import {
   checkExpansion,
   eligibleForLeague,
@@ -133,7 +134,7 @@ function ExpansionPanel({
     const queda = state.club.money - check.fee;
     const nombre = league.minAge ? `${state.club.name} +35` : `${state.club.name} "B"`;
     const dia = check.gameDay ? ` los ${check.gameDay}` : '';
-    const justa = queda < BALANCE.economy.courtRentWeekly + BALANCE.economy.refereeWeekly;
+    const justa = queda < gastosFijosDeLaFecha(state);
     setConfirmReq({
       title: `¿Inscribir a ${nombre} en ${league.name}?`,
       message:

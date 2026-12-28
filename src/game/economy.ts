@@ -40,6 +40,25 @@ export function cuotaAlDia(p: Player): boolean {
   return p.feeStatus !== 'pendiente';
 }
 
+/**
+ * La cancha de la semana: lo que sale y cómo se llama en la cuenta. En la
+ * primera temporada de la Carrera el club recién fundado juega en el galpón
+ * del barrio, más barato que la cancha de la liga (dic 2026, decidido por
+ * Gabi); desde la T2, la cancha de todos. Es la única cuenta: la cobra la
+ * economía semanal y la muestran Finanzas, la pretemporada y su cierre.
+ */
+export function alquilerDeCancha(s: Pick<GameState, 'mode' | 'seasonNumber'>): { monto: number; concepto: string } {
+  if (s.mode === 'carrera' && s.seasonNumber === 1) {
+    return { monto: BALANCE.carrera.canchaPrimeraTemporada, concepto: 'Alquiler de cancha (el galpón del barrio)' };
+  }
+  return { monto: BALANCE.economy.courtRentWeekly, concepto: 'Alquiler de cancha' };
+}
+
+/** Cancha y árbitros: los gastos fijos de cada fecha (sin DT ni segundo equipo). */
+export function gastosFijosDeLaFecha(s: Pick<GameState, 'mode' | 'seasonNumber'>): number {
+  return alquilerDeCancha(s).monto + BALANCE.economy.refereeWeekly;
+}
+
 /** "1 jugador" / "N jugadores": en una Carrera corta se cobra a uno solo. */
 const plantelTxt = (n: number) => `${n} jugador${n === 1 ? '' : 'es'}`;
 
@@ -64,8 +83,9 @@ export function weeklyEstimate(state: GameState): { income: { concept: string; a
   } else if (state.sponsorWeeks > 0) {
     income.push({ concept: `Sponsor (${state.sponsorWeeks} sem. restantes)`, amount: BALANCE.economy.sponsorWeekly });
   }
+  const cancha = alquilerDeCancha(state);
   const expenses = [
-    { concept: 'Alquiler de cancha', amount: -BALANCE.economy.courtRentWeekly },
+    { concept: cancha.concepto, amount: -cancha.monto },
     { concept: 'Árbitros y planilla', amount: -BALANCE.economy.refereeWeekly },
   ];
   // El sueldo del DT es un gasto fijo más: sin él, Finanzas decía "+$10" de
@@ -208,8 +228,9 @@ export function applyWeeklyEconomy(s: GameState, rng: Rng): void {
     }
   }
 
-  s.club.money -= BALANCE.economy.courtRentWeekly;
-  s.ledger.push({ week: s.week, concept: 'Alquiler de cancha', amount: -BALANCE.economy.courtRentWeekly });
+  const cancha = alquilerDeCancha(s);
+  s.club.money -= cancha.monto;
+  s.ledger.push({ week: s.week, concept: cancha.concepto, amount: -cancha.monto });
   s.club.money -= BALANCE.economy.refereeWeekly;
   s.ledger.push({ week: s.week, concept: 'Árbitros y planilla', amount: -BALANCE.economy.refereeWeekly });
 

@@ -629,3 +629,40 @@ describe('la beca que pide la figura en la primera pretemporada (dic 2026)', () 
     expect(ev.text(enMarcha, [q.id])).toMatch(/Acá pago cuota como cualquiera/);
   });
 });
+
+describe('el galpón del barrio: la cancha de la primera temporada (dic 2026, decidido por Gabi)', () => {
+  function temporadaUno(): GameState {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = jugarLibreta(fundar(seed), seed);
+      if (s.phase === 'preseasonEnd') return paso(s, { type: 'START_SEASON' });
+    }
+    throw new Error('ninguna Carrera llegó a la temporada');
+  }
+
+  it('en la T1 la cancha sale lo del galpón, y la cuenta, el libro y la noticia lo dicen', async () => {
+    const { weeklyEstimate, gastosFijosDeLaFecha } = await import('../src/game/economy');
+    const s = temporadaUno();
+    expect(gastosFijosDeLaFecha(s)).toBe(C.canchaPrimeraTemporada + BALANCE.economy.refereeWeekly);
+    const cancha = weeklyEstimate(s).expenses.find((e) => /cancha/i.test(e.concept))!;
+    expect(cancha.concept).toMatch(/galpón del barrio/);
+    expect(cancha.amount).toBe(-C.canchaPrimeraTemporada);
+    expect(s.news.some((n) => /galpón del barrio/.test(n.text))).toBe(true);
+    const tras = jugarFecha(resolverEventos(s));
+    const renglon = tras.ledger.filter((e) => /Alquiler de cancha/.test(e.concept)).at(-1)!;
+    expect(renglon.concept).toMatch(/galpón del barrio/);
+    expect(renglon.amount).toBe(-C.canchaPrimeraTemporada);
+  });
+
+  it('desde la T2 se paga la cancha de la liga (y el verano lo avisa); el club en marcha nunca tiene galpón', async () => {
+    const { weeklyEstimate } = await import('../src/game/economy');
+    const t1 = temporadaUno();
+    const verano = startPreseason({ ...t1, phase: 'seasonEnd' });
+    expect(verano.seasonNumber).toBe(2);
+    expect(verano.news.some((n) => /Se terminó el galpón del barrio/.test(n.text))).toBe(true);
+    const cancha2 = weeklyEstimate(verano).expenses.find((e) => /cancha/i.test(e.concept))!;
+    expect(cancha2.concept).toBe('Alquiler de cancha');
+    expect(cancha2.amount).toBe(-BALANCE.economy.courtRentWeekly);
+    const club = partidaNueva(4);
+    expect(weeklyEstimate(club).expenses.find((e) => /cancha/i.test(e.concept))!.amount).toBe(-BALANCE.economy.courtRentWeekly);
+  });
+});
