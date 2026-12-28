@@ -8,9 +8,12 @@ import { leerMotivo, motivoEnFrase, peorCompanero } from '../src/game/motivoSali
 import { marcarSalida } from '../src/game/timeline';
 import { liberarJugador } from '../src/game/plantel';
 import { trayectoriaCompleta, trayectoriaDeJugador } from '../src/game/trayectoria';
-import { exesAlMercado, leerAlEx, ultimoPasoPorElClub } from '../src/game/exJugadores';
+import { exEnElRival, exesAlMercado, leerAlEx, reencuentroDespues, ultimoPasoPorElClub } from '../src/game/exJugadores';
+import { buildScoutView } from '../src/game/scouting';
+import { jugadasDelCuarto } from '../src/game/relato';
+import { textoNota } from '../src/game/notas';
 import { PlayerProfile } from '../src/ui/PlayerProfile';
-import { jugarTemporada, partidaNueva, paso } from './jugar';
+import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /*
  * Los ex del club (dic 2026, pedido de Gabi): cada persona guarda su
@@ -256,5 +259,148 @@ describe('el ex en el mercado (dic 2026)', () => {
     expect(s.preseason!.negotiation).toBeNull();
     expect(s.preseason!.market.find((m) => m.id === mp.id)!.status).toBe('rechazo');
     expect(s.preseason!.actionOutcome).toContain('no vuelvo');
+  });
+});
+
+describe('el reencuentro (dic 2026)', () => {
+  const { s: verano, exId, otroId } = veranoConUnEx();
+  const wpId = `wp_x_${exId}`;
+
+  /** La temporada nueva, con el ex anotado en el rival de la fecha y sin faltar. */
+  function fechaContraElEx(): GameState {
+    let s = cerrarSinGestionar(structuredClone(verano));
+    s = resolverEventos(s);
+    const rivalId = s.schedule[s.week - 1];
+    const team = s.world.teams.find((t) => t.legacyRivalId === rivalId)!;
+    const wp = s.world.players.find((w) => w.id === wpId)!;
+    wp.injuryWeeks = 0;
+    wp.availability = { ...wp.availability, baseChance: 1, blockedDays: [], distanceKm: 0 };
+    const reg = s.world.registrations.find((r) => r.playerId === wpId && r.status === 'activa');
+    if (reg) reg.teamId = team.id;
+    else s.world.registrations.push({ ...s.world.registrations.find((r) => r.teamId === team.id)!, playerId: wpId });
+    wp.clubName = team.name;
+    // Que sea de los que juegan: el mejor del rival.
+    wp.level = Math.max(...s.world.players.map((w) => w.level)) + 5;
+    return s;
+  }
+
+  it('el scouting y la previa cuentan quién es y por qué se fue', () => {
+    const s = fechaContraElEx();
+    const wp = s.world.players.find((w) => w.id === wpId)!;
+    const nombre = `${wp.firstName} ${wp.lastName}`;
+    const otro = s.players.find((p) => p.id === otroId)!;
+    const view = buildScoutView(s)!;
+    expect(view.teamLines.some((l) => l.startsWith(`Juega ${nombre}, ex del club: una temporada en el club, se fue después de la T1 porque no se bancaba a ${otro.name}`))).toBe(true);
+
+    let m = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    m = paso(m, { type: 'PROCEED_TO_LINEUP' });
+    m = paso(m, { type: 'AUTO_LINEUP' });
+    m = paso(m, { type: 'START_MATCH' });
+    expect(m.live?.exRival?.id).toBe(wpId);
+    const previa = (m.live!.previa ?? []).map(textoNota);
+    expect(previa.some((t) => t.startsWith(`Del otro lado juega ${nombre}, el ex: una temporada en el club`))).toBe(true);
+    // Se fue sin bronca (el compañero, no la baja): no hay empujón.
+    expect(m.live!.exRival!.bronca).toBe(false);
+
+    m = jugarPartidoEntero(m);
+    // El relato lo nombra una vez en su primera canasta (si anotó).
+    const jugadas = m.live!.quarters.flatMap((_, q) => jugadasDelCuarto(m, m.live!, q));
+    const suyas = jugadas.filter((j) => j.quienId === wpId);
+    const nombrado = jugadas.filter((j) => /Primera del ex|El ex abre su cuenta/.test(j.texto));
+    expect(suyas.length).toBeGreaterThan(0);
+    expect(nombrado.length).toBe(1);
+    expect(nombrado[0]).toBe(suyas[0]);
+    expect(jugadas.filter((j) => /Justo él/.test(j.texto)).length).toBeLessThanOrEqual(1);
+    // Hoy el que no se bancaba no vino: no hay cruce.
+    expect(m.live!.squad.includes(otroId)).toBe(false);
+    expect(jugadas.some((j) => /en la cara de/.test(j.texto))).toBe(false);
+    // Si el que no se bancaba estuvo en cancha toda la tarde, el cruce sale una vez.
+    const enCancha = m.live!.quarters.flatMap((q) => (q.tramos ?? []).map((t) => t.onCourt));
+    const siempre = m.live!.squad.find((id) => enCancha.every((c) => c.includes(id)));
+    const fijo = siempre ?? m.live!.squad.find((id) => enCancha.some((c) => c.includes(id)))!;
+    const conElOtro = structuredClone(m);
+    conElOtro.live!.exRival!.conQuien = { id: fijo, name: conElOtro.players.find((p) => p.id === fijo)!.name };
+    const duelos = conElOtro.live!.quarters.flatMap((_, q) => jugadasDelCuarto(conElOtro, conElOtro.live!, q)).filter((j) => /en la cara de/.test(j.texto));
+    expect(duelos.length).toBeLessThanOrEqual(1);
+    if (siempre) expect(duelos.length).toBe(1);
+    // El partido cierra con el ex en la planilla de ellos.
+    const fin = paso(m, { type: 'FINISH_MATCH' });
+    const ultimo = fin.history[fin.history.length - 1];
+    expect(ultimo.rivalBox?.some((l) => l.playerId === wpId)).toBe(true);
+  });
+
+  it('el que se fue con la baja viene con bronca: le quiere ganar, y el rival juega un poco mejor', () => {
+    const s = fechaContraElEx();
+    const wp = s.world.players.find((w) => w.id === wpId)!;
+    const tramo = ultimoPasoPorElClub(wp)!;
+    tramo.motivo = 'baja';
+    tramo.enojado = true;
+    delete tramo.conQuien;
+    const ir = (x: GameState) => {
+      let m = paso(x, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      m = paso(m, { type: 'PROCEED_TO_LINEUP' });
+      m = paso(m, { type: 'AUTO_LINEUP' });
+      return paso(m, { type: 'START_MATCH' });
+    };
+    const conBronca = ir(s);
+    expect(conBronca.live!.exRival!.bronca).toBe(true);
+    expect((conBronca.live!.previa ?? []).map(textoNota).some((t) => t.includes('Viene con bronca: le quiere ganar.'))).toBe(true);
+    const sinEl = structuredClone(s);
+    sinEl.world.registrations = sinEl.world.registrations.filter((r) => r.playerId !== wpId);
+    const normal = ir(sinEl);
+    expect(normal.live!.exRival).toBeUndefined();
+  });
+
+  it('después del partido, a veces se queda charlando y queda con la puerta abierta para el verano', () => {
+    const s = fechaContraElEx();
+    const wp = s.world.players.find((w) => w.id === wpId)!;
+    const ex = exEnElRival(s, [wpId])!;
+    // Con el compañero que no se bancaba en el club, no dice "vengo".
+    let charlas = 0;
+    for (let week = 1; week <= 30; week++) {
+      const x = structuredClone(s);
+      x.week = week;
+      const t = reencuentroDespues(x, ex, 4, true);
+      if (t?.includes('si lo llamás, viene')) charlas += 1;
+    }
+    expect(charlas).toBe(0);
+    // Sin él, sí: y lo deja marcado.
+    s.players.find((p) => p.id === otroId)!.leftClub = true;
+    let marcado = false;
+    for (let week = 1; week <= 30 && !marcado; week++) {
+      s.week = week;
+      const t = reencuentroDespues(s, ex, 4, true);
+      if (t?.includes(`${wp.firstName} ${wp.lastName} se quedó charlando con los pibes: dice que si lo llamás, viene.`)) marcado = true;
+    }
+    expect(marcado).toBe(true);
+    expect(wp.puertaAbierta).toBe(s.seasonNumber);
+    // Y el que se fue mal, si nos hizo muchos y perdimos:
+    const broncudo = { ...ex, bronca: true };
+    expect(reencuentroDespues(s, broncudo, 22, false)).toBe('"Nos hizo 22 el desagradecido", se escuchó en el vestuario.');
+  });
+
+  it('una partida guardada sin trayectoria ni ex carga y juega una fecha', () => {
+    const viejo = structuredClone(verano);
+    for (const p of viejo.players) {
+      delete p.trayectoria;
+      if (p.salida) {
+        delete p.salida.motivo;
+        delete p.salida.conQuien;
+      }
+    }
+    for (const w of viejo.world.players) {
+      delete w.trayectoria;
+      delete w.ficha;
+      delete w.puertaAbierta;
+    }
+    for (const m of viejo.preseason!.market) {
+      delete m.ex;
+      delete m.charla;
+    }
+    let s = paso(null as unknown as GameState, { type: 'LOAD', state: JSON.parse(JSON.stringify(viejo)) });
+    s = cerrarSinGestionar(s);
+    s = jugarFecha(s);
+    expect(s.phase === 'planning' || s.phase === 'event' || s.phase === 'seasonEnd').toBe(true);
+    expect(JSON.stringify(s)).not.toContain('NaN');
   });
 });

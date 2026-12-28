@@ -101,6 +101,46 @@ const REPITE = ['Otra vez {n}.', '{n} de nuevo.', 'Insiste {n}: {p} más.'];
 interface MemoDelMarcador {
   arriba: boolean;
   abajo: boolean;
+  /** El ex del club (dic 2026): ya se nombró su primera canasta, la que les dio la ventaja, el cruce con el que no se bancaba. */
+  exPrimera?: boolean;
+  exGrande?: boolean;
+  exDuelo?: boolean;
+}
+
+/** La primera canasta del ex del club: se nombra una vez por partido. */
+const EX_PRIMERA = {
+  bronca: ['El ex abre su cuenta y la grita mirando a nuestro banco.', 'Primera del ex: vino a esto.'],
+  bien: ['El ex abre su cuenta contra nosotros: ni la festeja.', 'Primera del ex: nos conoce de memoria.'],
+};
+
+/**
+ * Lo que el relato dice del ex cuando anota (dic 2026), a lo sumo una vez cada
+ * cosa: su primera canasta, la que les da la ventaja ("justo él") y, si el
+ * que no se bancaba está en cancha, el cruce. La elección sale del orden de la
+ * canasta (no toca el azar del relato).
+ */
+function notaDelEx(
+  ex: NonNullable<LiveMatchState['exRival']>,
+  e: { quien: string; orden: number },
+  antes: number,
+  ahora: number,
+  onCourt: readonly string[],
+  memo: MemoDelMarcador
+): string {
+  const partes: string[] = [];
+  if (!memo.exPrimera) {
+    memo.exPrimera = true;
+    const frases = ex.bronca ? EX_PRIMERA.bronca : EX_PRIMERA.bien;
+    partes.push(frases[Math.floor(e.orden * frases.length) % frases.length]);
+  } else if (!memo.exGrande && antes >= 0 && ahora < 0) {
+    memo.exGrande = true;
+    partes.push(ex.hasta !== undefined ? `Justo él: ${e.quien}, el que se fue en la T${ex.hasta}.` : `Justo él: ${e.quien}, el ex.`);
+  }
+  if (!memo.exDuelo && ex.conQuien && onCourt.includes(ex.conQuien.id)) {
+    memo.exDuelo = true;
+    partes.push(`Y se la hizo en la cara de ${apellido(ex.conQuien.name)}: lo de ellos dos no se arregló.`);
+  }
+  return partes.join(' ');
 }
 
 /** Hasta cuánto tiene que achicarse la diferencia para volver a cantar los diez. */
@@ -269,7 +309,8 @@ function jugadasDelReparto(
     const texto = contra ? contra + (frase.startsWith(e.quien) ? frase : frase[0].toLowerCase() + frase.slice(1)) : frase;
     const sub = notaDelMarcador(antes, f - a, racha, e.lado, f, a, rng, memo);
     ultimoAutor = autor;
-    jugadas.push({ minuto: `${minutoDe(t)}'`, t, marcador: `${f}-${a}`, f, a, lado: e.lado, pts: e.pts, quienId: e.quienId, texto, sub });
+    const delEx = live.exRival && e.lado === 'rival' && e.quienId === live.exRival.id ? notaDelEx(live.exRival, e, antes, f - a, r.onCourt, memo) : '';
+    jugadas.push({ minuto: `${minutoDe(t)}'`, t, marcador: `${f}-${a}`, f, a, lado: e.lado, pts: e.pts, quienId: e.quienId, texto: delEx ? `${texto} ${delEx}` : texto, sub });
   });
   lesion.forEach((n, i) => jugadas.push(filaDeNota(n, t0 + largo - 0.03 + i * 0.005, minutoDe(t0 + largo - 0.03), f, a)));
   return { jugadas, f, a };

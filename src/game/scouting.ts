@@ -4,6 +4,7 @@
 
 import { Rng, seedFromString } from './rng';
 import { attendChance, divisionOfTeam, timeClashes, teamByLegacyRival, teamRoster, userFixtureOfWeek, worldPlayerName } from './world';
+import { scoutingDelEx } from './exJugadores';
 import type { GameState, WeekDay, WorldPlayer } from './types';
 
 /** Interruptor de desarrollo: true = ver toda la información del rival. */
@@ -115,6 +116,8 @@ export function buildScoutView(state: GameState): ScoutView | null {
   view.teamLines.push(STYLE_READS[rival.style] ?? 'No hay demasiada información disponible.');
   const avgAttend = roster.reduce((t, p) => t + p.availability.baseChance, 0) / Math.max(1, roster.length);
   view.teamLines.push(avgAttend >= 0.75 ? 'Suelen llevar bastante gente.' : 'Más de una vez llegaron cortos de banco.');
+  // El ex del club se sabe siempre, aunque del rival no se sepa nada (dic 2026).
+  view.teamLines.push(...scoutingDelEx(state, roster));
 
   if (knowledge <= 1 && !DEBUG_FULL_SCOUTING) {
     // Básico: apenas el nombre que suena y algún rumor.

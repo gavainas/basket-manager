@@ -609,6 +609,12 @@ export interface LiveMatchState {
    *  `presentIds` (sep 2026) son las personas del mundo que vinieron: con eso la
    *  pantalla muestra el quinteto rival con nombre y apellido. */
   rivalSquad?: { presentIds?: string[]; presentCount: number; mod: number; notes: string[] };
+  /**
+   * El ex del club que vino a jugar para el rival (dic 2026): uno por partido.
+   * `bronca` si se fue mal (la baja, una promesa rota, la queja en ruptura):
+   * juega con ganas de ganarnos. `conQuien`, el que no se bancaba.
+   */
+  exRival?: { id: string; name: string; hasta?: number; bronca: boolean; conQuien?: { id: string; name: string } };
   /** La referencia del ataque la elegiste vos: no se recalcula en cada cambio mientras siga en cancha. */
   starLocked?: boolean;
   /** Tensión con los jueces (0-5): percepción del equipo, afecta concentración. */

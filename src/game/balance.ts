@@ -172,6 +172,10 @@ export const BALANCE = {
     pushDeficit: 8, // si el rival pierde por esto en el último cuarto, presiona
     pushFreshCost: 5,
     pushRivalBoost: 1.05,
+    // El ex que se fue mal y vuelve a jugarnos en contra (dic 2026): le quiere
+    // ganar. Un empujoncito al rival de ese partido, no un refuerzo: se nota
+    // en un partido parejo y no mueve la temporada.
+    exConBronca: 1.015,
     hombreWearPerQuarter: 1, // desgaste físico extra post partido por cuarto en hombre
     // Planilla: reparto de puntos/rebotes/asistencias por cuarto.
     boxRebMin: 7,

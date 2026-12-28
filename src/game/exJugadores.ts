@@ -14,13 +14,14 @@
 import { clamp } from './balance';
 import { worldToMarket } from '../data/market';
 import { DIVISIONS } from '../data/worldData';
-import { agendaChocaConElClub } from './motivoSalida';
+import { agendaChocaConElClub, motivoEnFrase } from './motivoSalida';
+import { listaY } from './nombres';
 import { logPlayerEvent } from './timeline';
 import { Rng, seedFromString } from './rng';
 import { desarchivarFicha, temporadasEnTuClub, titulosEnTuClub, trayectoriaAlFichar, trayectoriaCompleta } from './trayectoria';
 import { amigosDe } from './plantel';
 import { dayLabel } from './world';
-import type { DemandType, DisposicionDelEx, ExpectedRole, FeeStatus, GameState, MarketPlayer, Player, TramoTrayectoria, WorldPlayer } from './types';
+import type { DemandType, DisposicionDelEx, ExpectedRole, FeeStatus, GameState, LiveMatchState, MarketPlayer, Player, TramoTrayectoria, WorldPlayer } from './types';
 
 /** El último paso del ex por el club (su tramo en tu club, con el motivo). */
 export function ultimoPasoPorElClub(wp: Pick<WorldPlayer, 'trayectoria'>): TramoTrayectoria | undefined {
@@ -296,4 +297,117 @@ function marcarEx(s: GameState, mp: MarketPlayer, wp: WorldPlayer): void {
   }
   const cuando = tramo?.hasta !== undefined ? ` Se fue después de la T${tramo.hasta}.` : '';
   mp.knowledgeSource = `Jugó ${temporadasEnFrase(Math.max(1, n))} en el club.${cuando} Para ficharlo, primero hay que hablar con él.`;
+}
+
+// ---------- El reencuentro (dic 2026) ----------
+// Pedido de Gabi: "me gusta lo del reencuentro, que tenga un condimento
+// adicional". Cuando el rival trae a un ex del club se dice en la previa y
+// en el scouting, el relato lo nombra (su primera canasta y la que les da la
+// ventaja, una vez cada una), el que se fue mal juega con ganas de ganarnos,
+// el que no se bancaba lo tiene enfrente, y después del partido el vestuario
+// lo comenta: los puntos que nos hizo, o que se quedó charlando y si lo
+// llamás, viene.
+
+export type ExEnElRival = NonNullable<LiveMatchState['exRival']>;
+
+/** "4 temporadas en el club, se fue después de la T6 porque no se bancaba a X". null si no tiene paso por el club. */
+export function historiaDelEx(wp: Pick<WorldPlayer, 'trayectoria'>, season: number): string | null {
+  const tramo = ultimoPasoPorElClub(wp);
+  if (!tramo) return null;
+  const n = Math.max(1, temporadasEnTuClub(wp.trayectoria, season));
+  const cuando =
+    tramo.hasta === undefined ? '' : tramo.hasta >= season ? ', se fue esta misma temporada' : `, se fue después de la T${tramo.hasta}`;
+  const frase = motivoEnFrase(tramo);
+  const porque = frase && cuando ? ` porque ${frase}` : '';
+  return `${temporadasEnFrase(n)} en el club${cuando}${porque}`;
+}
+
+/** ¿Se fue mal? La baja, una promesa rota o la queja en ruptura. */
+function seFueMal(t: TramoTrayectoria | undefined): boolean {
+  return !!t && (t.motivo === 'baja' || t.motivo === 'promesa' || !!t.enojado);
+}
+
+/** El ex del club que vino a jugar para el rival hoy (a lo sumo uno: el que más tiempo estuvo). */
+export function exEnElRival(s: GameState, presentIds: readonly string[] | undefined): ExEnElRival | null {
+  let mejor: { wp: WorldPlayer; tramo: TramoTrayectoria; n: number } | null = null;
+  for (const id of presentIds ?? []) {
+    const wp = s.world.players.find((x) => x.id === id);
+    if (!wp?.exUserClub) continue;
+    const tramo = ultimoPasoPorElClub(wp);
+    if (!tramo) continue;
+    const n = temporadasEnTuClub(wp.trayectoria, s.seasonNumber);
+    if (!mejor || n > mejor.n) mejor = { wp, tramo, n };
+  }
+  if (!mejor) return null;
+  const { wp, tramo } = mejor;
+  return {
+    id: wp.id,
+    name: `${wp.firstName} ${wp.lastName}`,
+    ...(tramo.hasta !== undefined ? { hasta: tramo.hasta } : {}),
+    bronca: seFueMal(tramo),
+    ...(tramo.conQuien ? { conQuien: tramo.conQuien } : {}),
+  };
+}
+
+/** Los amigos de antes que hoy están en la convocatoria. */
+function amigosEnLaConvocatoria(s: GameState, ex: ExEnElRival, squad: readonly string[]): Player[] {
+  const wp = s.world.players.find((x) => x.id === ex.id);
+  if (!wp?.ficha) return [];
+  return amigosDe(s, desarchivarFicha(wp.ficha)).filter((a) => squad.includes(a.id));
+}
+
+/**
+ * La línea de la previa: quién es, cuánto estuvo y por qué se fue; si viene
+ * con bronca o pasó a saludar a los de siempre; y si el que no se bancaba
+ * está en la convocatoria, que ni se saludaron.
+ */
+export function previaDelEx(s: GameState, ex: ExEnElRival, squad: readonly string[]): string {
+  const wp = s.world.players.find((x) => x.id === ex.id);
+  const historia = wp ? historiaDelEx(wp, s.seasonNumber) : null;
+  const quien = `Del otro lado juega ${ex.name}, el ex${historia ? `: ${historia}` : ''}.`;
+  const elOtro = ex.conQuien && squad.includes(ex.conQuien.id) ? ex.conQuien : undefined;
+  const cruce = elOtro ? ` Con ${elOtro.name} ni se saludaron.` : '';
+  if (ex.bronca) return `${quien} Viene con bronca: le quiere ganar.${cruce}`;
+  const amigos = amigosEnLaConvocatoria(s, ex, squad).filter((a) => a.id !== elOtro?.id);
+  const saludo =
+    amigos.length > 0
+      ? ` Antes del salto pasó a saludar a ${listaY(amigos.slice(0, 3).map((a) => a.name))}.`
+      : ' Antes del salto pasó a saludar a nuestro banco.';
+  return `${quien}${saludo}${cruce}`;
+}
+
+/** Lo que el scouting cuenta del ex que tiene el rival ("Juega Fulano: 4 temporadas en el club…"). */
+export function scoutingDelEx(s: GameState, roster: readonly WorldPlayer[]): string[] {
+  const out: string[] = [];
+  for (const wp of roster) {
+    if (!wp.exUserClub) continue;
+    const historia = historiaDelEx(wp, s.seasonNumber);
+    if (!historia) continue;
+    out.push(`Juega ${wp.firstName} ${wp.lastName}, ex del club: ${historia}.`);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+/**
+ * Después del partido, lo que el vestuario dice del ex (una línea, o nada).
+ * El que se fue bien y no tiene a nadie que lo espante a veces se queda
+ * charlando: dice que si lo llamás, viene (queda marcado para el verano).
+ */
+export function reencuentroDespues(s: GameState, ex: ExEnElRival, puntos: number, won: boolean): string | null {
+  const wp = s.world.players.find((x) => x.id === ex.id);
+  const corto = ex.name.split(' ').slice(1).join(' ') || ex.name;
+  const rng = new Rng(seedFromString(`reencuentro_${ex.id}_${s.seasonNumber}_${s.week}`));
+  const sigueElOtro = ex.conQuien && s.players.some((p) => p.id === ex.conQuien!.id && !p.leftClub);
+  if (!ex.bronca && !sigueElOtro && wp && rng.chance(0.35)) {
+    wp.puertaAbierta = s.seasonNumber;
+    return `${ex.name} se quedó charlando con los pibes: dice que si lo llamás, viene.`;
+  }
+  if (puntos >= 15) {
+    if (!won && ex.bronca) return `"Nos hizo ${puntos} el desagradecido", se escuchó en el vestuario.`;
+    if (!won) return `"Nos hizo ${puntos} ${corto}: lo conocemos de memoria y no lo pudimos parar", se lamentó uno de los que jugó con él.`;
+    return `${ex.name} nos hizo ${puntos}, pero el partido fue nuestro.`;
+  }
+  if (won && ex.bronca) return `Le ganamos al ex: ${ex.name} se fue sin saludar.`;
+  return null;
 }

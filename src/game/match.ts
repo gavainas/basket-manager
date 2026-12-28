@@ -15,6 +15,7 @@ import { cansancioDelRival, momentById, PIERNAS_DEL_MOMENTO } from './moments';
 import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
+import { exEnElRival, previaDelEx, reencuentroDespues } from './exJugadores';
 import type {
   AttackTactic,
   BoxScoreLine,
@@ -928,6 +929,10 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   const prematchNotes: Nota[] = [...rivalSquad.notes, `Dirige ${ref.name}: ${ref.blurb}.`];
   const rivalry = rivalryWith(s, rivalId);
   if (rivalry) prematchNotes.push(nota('rivalidad', rivalry.text));
+  // El reencuentro (dic 2026): si el rival trae a un ex del club, se dice
+  // quién es y cómo se fue. El que se fue mal le quiere ganar.
+  const exRival = exEnElRival(s, rivalSquad.presentIds);
+  if (exRival) prematchNotes.push(nota('rivalidad', previaDelEx(s, exRival, squad.map((p) => p.id))));
 
   // Los que avisaron que llegan al segundo tiempo: citados, pero sin pisar la
   // cancha hasta el 3er cuarto. Si el arranque queda corto por ellos, se avisa.
@@ -960,9 +965,10 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     rivalSquad: {
       presentIds: rivalSquad.presentIds,
       presentCount: rivalSquad.presentCount,
-      mod: rivalSquad.mod,
+      mod: exRival?.bronca ? rivalSquad.mod * M.exConBronca : rivalSquad.mod,
       notes: rivalSquad.notes,
     },
+    ...(exRival ? { exRival } : {}),
     refTension: 0,
     rageBoost: false,
     pendingIncident: null,
@@ -3154,6 +3160,12 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   );
   if (!won && absentOnes.length > 0 && lockerRoom.length < 2) {
     lockerRoom.push(`"Para el picado nunca falta", tiró uno del grupo cuando se habló de la ausencia de ${absentOnes[0].playerName}.`);
+  }
+  // El reencuentro, en el vestuario (dic 2026): los puntos que nos hizo el
+  // ex, o que se quedó charlando y si lo llamás, viene. Una línea, a lo sumo.
+  if (live.exRival) {
+    const delEx = reencuentroDespues(s, live.exRival, rivalBox.find((l) => l.playerId === live.exRival!.id)?.points ?? 0, won);
+    if (delEx) lockerRoom.push(delEx);
   }
 
   const statsOf = (id: string) => live.stats[id] ?? { pts: 0, reb: 0, ast: 0 };
