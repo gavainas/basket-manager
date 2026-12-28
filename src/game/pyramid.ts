@@ -102,13 +102,48 @@ export function reslot(teams: Rival[], divisionId: string, isUserDivision: boole
  * altibajos. Con 9 rivales es el orden histórico escrito a mano; con otra
  * cantidad (las ligas de torneo corto) se arma con la misma idea.
  */
-export function scheduleFor(rivals: Rival[]): string[] {
+export function scheduleFor(rivals: Rival[], semilla?: string): string[] {
   const n = rivals.length;
+  if (semilla !== undefined) return fixtureDeLaPartida(rivals, semilla);
   if (n === 9) return ['r2', 'r1', 'r5', 'r3', 'r7', 'r4', 'r8', 'r6', 'r9'];
   // Los índices se ordenan por fuerza (r1 el más flojo) y se intercalan:
   // dos fáciles, uno duro, y los dos más bravos al final.
   const easy = rivals.slice(0, Math.ceil(n / 2)).map((r) => r.id);
   const hard = rivals.slice(Math.ceil(n / 2)).map((r) => r.id);
+  return intercalar(easy, hard);
+}
+
+/**
+ * El fixture de esta partida (dic 2026, P1-17): la misma idea —arranca
+ * accesible, termina bravo, con altibajos— pero cada partida sortea el orden
+ * dentro de cada mitad con su propia semilla. Antes todas las partidas
+ * arrancaban contra Unión Vecinal y terminaban contra Círculo Sportivo, en el
+ * mismo orden. La mitad floja se sortea entera; de la brava, los dos más
+ * fuertes siguen cerrando la temporada (en el orden que toque).
+ */
+function fixtureDeLaPartida(rivals: Rival[], semilla: string): string[] {
+  const rng = new Rng(seedFromString(`fixture|${semilla}`));
+  const ids = [...rivals].sort((a, b) => a.strength - b.strength || a.id.localeCompare(b.id)).map((r) => r.id);
+  const mitad = Math.ceil(ids.length / 2);
+  const easy = rng.shuffle(ids.slice(0, mitad));
+  const hard = ids.slice(mitad);
+  const cierre = rng.shuffle(hard.slice(-2));
+  return intercalar(easy, [...rng.shuffle(hard.slice(0, -2)), ...cierre]);
+}
+
+/**
+ * La semilla del fixture de una temporada: la del mundo de la partida, la
+ * temporada y la divisional. Sin semilla del mundo (un save de antes de
+ * P1-17, hasta su próximo verano), el orden histórico.
+ */
+export function semillaDelFixture(worldSeed: number | undefined, season: number, divisionId: string): string | undefined {
+  return worldSeed === undefined ? undefined : `${worldSeed}|s${season}|${divisionId}`;
+}
+
+/** Uno flojo, uno bravo mientras queden más de dos bravos; los dos últimos, al final. */
+function intercalar(easyIds: string[], hardIds: string[]): string[] {
+  const easy = [...easyIds];
+  const hard = [...hardIds];
   const out: string[] = [];
   while (easy.length || hard.length) {
     if (easy.length) out.push(easy.shift()!);
@@ -162,7 +197,7 @@ export function joinDivision(state: GameState, divisionId: string): JoinResult {
   state.divisionId = divisionId;
   state.rivals = incoming;
   state.seasonLength = incoming.length;
-  state.schedule = scheduleFor(incoming);
+  state.schedule = scheduleFor(incoming, semillaDelFixture(state.worldSeed, state.seasonNumber, divisionId));
   state.standings = [
     { teamId: 'club', wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 },
     ...incoming.map((r) => ({ teamId: r.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })),

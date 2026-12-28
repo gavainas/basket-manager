@@ -157,6 +157,18 @@ function refSevero(live: LiveMatchState): boolean {
   return live.refStyle === 'estricto' || live.refStyle === 'protagonista';
 }
 
+/**
+ * Lo que se arregló con el juez antes del partido (`arbitro_de_la_fecha`, dic
+ * 2026): el que prometió "ni una palabra" no protesta, así que no se come una
+ * técnica; el saludo al juez baja un poco la chance de técnica del equipo.
+ * Sólo la fecha en que se decidió (el evento decía "va a jugar con la boca
+ * cerrada" y el sorteo de técnicas no lo miraba).
+ */
+function arregloConElJuez(s: GameState): { bocaCerrada?: string; saludo?: boolean } {
+  const j = s.juezDeLaFecha;
+  return j && j.season === s.seasonNumber && j.week === s.week ? j : {};
+}
+
 function refNombre(live: LiveMatchState): string {
   return live.refName ?? 'el árbitro';
 }
@@ -210,8 +222,11 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
 
   // Entre los calentones en cancha se sortea: que no sea siempre el mismo el
   // que acumula todas las técnicas de la temporada.
-  const hotheads = onCourt.filter(esCalenton);
-  let hothead = hotheads.length > 0 ? rng.pick(hotheads) : rng.pick(onCourt);
+  // El que prometió la boca cerrada no entra en el sorteo de los que protestan.
+  const arreglo = arregloConElJuez(s);
+  const hablan = onCourt.filter((p) => p.id !== arreglo.bocaCerrada);
+  const hotheads = hablan.filter(esCalenton);
+  let hothead = hotheads.length > 0 ? rng.pick(hotheads) : rng.pick(hablan.length > 0 ? hablan : onCourt);
   const aggressive = live.defense === 'hombre' || live.defense === 'presion';
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
   const fragil = onCourt.filter((p) => fragilityOf(p) >= 45 || freshOf(p.id) < 40);
@@ -225,7 +240,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   // un casero hay fallos en contra, con alguien fundido o frágil hay tirones.
   const opciones: { kind: PendingRefIncident['kind']; w: number }[] = [
     { kind: 'falta_dudosa', w: 3 },
-    { kind: 'tecnica', w: 2.5 },
+    { kind: 'tecnica', w: arreglo.saludo ? 1.5 : 2.5 },
     { kind: 'roce', w: 2 },
     { kind: 'cuatro_faltas', w: qIndex >= 1 ? (aggressive ? 3 : 1.5) : 0 },
     { kind: 'resentido', w: fragil.length > 0 ? 1.8 : 0.6 },
@@ -248,7 +263,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   // 2026): la técnica le toca a otro que esté protestando; si no hay otro,
   // el fallo queda en falta dudosa.
   if (kind === 'tecnica' && (live.tecnicasHoy ?? []).includes(hothead.id)) {
-    const sinTecnica = onCourt.filter((p) => !(live.tecnicasHoy ?? []).includes(p.id));
+    const sinTecnica = hablan.filter((p) => !(live.tecnicasHoy ?? []).includes(p.id));
     const otros = sinTecnica.filter(esCalenton);
     if (sinTecnica.length > 0) hothead = otros.length > 0 ? rng.pick(otros) : rng.pick(sinTecnica);
     else kind = 'falta_dudosa';
@@ -456,7 +471,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
 
   if (inc.kind === 'falta_dudosa') {
     // El que protesta más fuerte, entre los que todavía no tienen técnica hoy.
-    const calenton = onCourt.find((p) => esCalenton(p) && !(live.tecnicasHoy ?? []).includes(p.id));
+    const calenton = onCourt.find((p) => esCalenton(p) && !(live.tecnicasHoy ?? []).includes(p.id) && p.id !== arregloConElJuez(s).bocaCerrada);
     if (choice === 0) {
       live.refTension = Math.max(0, (live.refTension ?? 0) - 2);
       if (calenton && rng.chance(0.4)) {

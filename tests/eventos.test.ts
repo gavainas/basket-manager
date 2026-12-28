@@ -846,6 +846,14 @@ describe('los eventos del historial pasan adelante (dic 2026)', () => {
   it('con tres derrotas al hilo, la comisión es el evento de la semana casi la mitad de las veces', async () => {
     const { rollEvent } = await import('../src/game/events');
     const s = conHistorial([true, false, false, false]);
+    // La semana del clásico del barrio también pasa adelante (dic 2026): con el
+    // fixture de cada partida, la fecha 5 de esta puede ser contra el vecino.
+    // Acá se mide la comisión sola: si toca el clásico, la fecha es contra otro.
+    if (getEvent('clasico_barrio').canFire(s)) {
+      const otra = s.schedule.findIndex((id, i) => i !== s.week - 1 && !getEvent('clasico_barrio').canFire({ ...s, schedule: s.schedule.map((x, j) => (j === s.week - 1 ? id : j === i ? s.schedule[s.week - 1] : x)) }));
+      s.schedule = s.schedule.map((x, j) => (j === s.week - 1 ? s.schedule[otra] : j === otra ? s.schedule[s.week - 1] : x));
+    }
+    expect(getEvent('clasico_barrio').canFire(s)).toBe(false);
     let comision = 0;
     const N = 300;
     for (let seed = 1; seed <= N; seed++) {

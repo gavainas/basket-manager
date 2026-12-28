@@ -254,7 +254,8 @@ describe('la agenda dice que el turno es entre semana (dic 2026)', () => {
       const a = genAvailability(60, 60, new Rng(seed));
       if (a.onlyTimes.length === 0) continue;
       conTurno += 1;
-      expect(a.notes).toContain('Por el trabajo, entre semana solo llega a los partidos de 22:00.');
+      // Dic 2026: llega a los de las 22:00 y a los más tarde (la nota lo dice).
+      expect(a.notes).toContain('Por el trabajo, entre semana solo llega a los partidos de las 22:00 en adelante.');
       expect(horariosQueLePisan(a.onlyTimes, 'domingo', ['10:00', '11:30'])).toEqual([]);
       expect(horariosQueLePisan(a.onlyTimes, 'lunes', ['20:00', '22:00'])).toEqual(['20:00']);
     }

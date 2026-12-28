@@ -347,6 +347,12 @@ export interface CallUpEntry {
   playingExhausted?: boolean;
   /** Se cayó DESPUÉS de largar la lista: baja de último momento, sin gestión posible. */
   lastMinute?: boolean;
+  /**
+   * Viene, pero con menos piernas por el momento de la semana (dic 2026: los
+   * parciales, "cara de no haber dormido"; el Día de la Madre, "la siesta
+   * encima"). Arranca el partido con menos frescura.
+   */
+  cansado?: boolean;
 }
 
 export type DefenseTactic = 'hombre' | 'zona' | 'presion';
@@ -839,7 +845,12 @@ export interface MarketPlayer {
   availability: 'libre' | 'escuchando_ofertas';
   /** Agenda personal (días bloqueados, horarios, interior). Se conoce al contactarlo. */
   agenda?: AvailabilityProfile;
-  status: 'disponible' | 'fichado' | 'rechazo' | 'perdido';
+  /**
+   * `descartado` (dic 2026): lo bajó el manager de la lista por las malas
+   * referencias. No es un "no" del jugador: la libreta no lo trae de vuelta
+   * como "el que en el verano te dijo que no".
+   */
+  status: 'disponible' | 'fichado' | 'rechazo' | 'perdido' | 'descartado';
   /** Estimaciones que ve el usuario (ruido según conocimiento). */
   estTechnique: number;
   estPhysical: number;
@@ -1393,6 +1404,26 @@ export interface GameState {
   multaConSeis?: number;
   /** Desde qué fecha corre esa multa: la que sigue a la asamblea (sin él, desde el arranque). */
   multaConSeisDesde?: number;
+  /**
+   * La semilla del mundo de esta partida (dic 2026, P1-17): se fija al crearla
+   * y no cambia. De ella salen el orden del fixture del club y cómo vota cada
+   * delegado en la asamblea: dos partidas distintas no arrancan contra el mismo
+   * rival ni votan igual. Opcional: un save viejo la toma de `seed` en su
+   * próximo verano, y la temporada en juego no se toca.
+   */
+  worldSeed?: number;
+  /**
+   * Lo que se arregló con el juez antes del partido (`arbitro_de_la_fecha`,
+   * dic 2026): el que prometió "ni una palabra" no se come una técnica ese
+   * partido, y el saludo al juez baja un poco las técnicas del equipo. Vale
+   * sólo para la fecha en que se decidió.
+   */
+  juezDeLaFecha?: { season: number; week: number; bocaCerrada?: string; saludo?: boolean } | null;
+  /**
+   * La asamblea aprobó la cuota extra para árbitros pagos (dic 2026): desde la
+   * fecha `desde` y hasta el fin de esa temporada, el juez casero no dirige.
+   */
+  arbitrosPagos?: { season: number; desde: number };
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;

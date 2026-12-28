@@ -1182,6 +1182,8 @@ function MarketSection({ state, dispatch }: Props) {
             <span className="v1-est good">{contacto ? 'Dijo que sí' : 'Fichado'}</span>
           ) : mp.status === 'perdido' ? (
             <span className="v1-est bad">Arregló con otro club</span>
+          ) : mp.status === 'descartado' ? (
+            <span className="v1-est bad">Lo bajaste de la lista</span>
           ) : (
             <span className="v1-est bad">{contacto ? 'Dijo que no' : 'La negociación se cayó'}</span>
           )}
@@ -1305,6 +1307,7 @@ function MarketProfile({
               {mp.status === 'fichado' && <span className="chip good">Fichado ✔</span>}
               {mp.status === 'perdido' && <span className="chip bad">Arregló con otro club</span>}
               {mp.status === 'rechazo' && <span className="chip bad">La negociación se cayó</span>}
+              {mp.status === 'descartado' && <span className="chip bad">Lo bajaste de la lista</span>}
             </div>
           </div>
           <div className="rating">

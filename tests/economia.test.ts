@@ -803,15 +803,21 @@ describe('la quiebra en el cierre (P0-03, D-04 decidido por Gabi: un aporte por 
 
   it('el primer rojo en la última fecha avisa que el próximo cierre es el de la lista', () => {
     // La última semana de la temporada (la final, la semi o la última fecha).
-    let s = partidaNueva(21);
-    let ultima = s;
-    while (s.phase === 'planning') {
-      ultima = s;
-      s = jugarFecha(s);
+    // Con la caja tocada el partido puede salir distinto (una semi ganada pasa
+    // a la final): se busca una semilla donde esa semana siga siendo la última.
+    let tras: GameState | null = null;
+    for (let seed = 21; seed <= 40 && !tras; seed++) {
+      let s = partidaNueva(seed);
+      let ultima = s;
+      while (s.phase === 'planning') {
+        ultima = s;
+        s = jugarFecha(s);
+      }
+      if (s.phase !== 'seasonEnd') continue;
+      const t = jugarFecha(conCaja(ultima, 0));
+      if (t.phase === 'seasonEnd') tras = t;
     }
-    expect(s.phase).toBe('seasonEnd');
-    const tras = jugarFecha(conCaja(ultima, 0));
-    expect(tras.phase).toBe('seasonEnd');
+    if (!tras) throw new Error('ninguna semilla cerró la temporada en la misma semana');
     expect(tras.semanasEnRojo).toBe(1);
     expect(tras.news.some((n) => n.tone === 'bad' && /si al cerrar la lista de la pretemporada la caja sigue en rojo, el club no se inscribe/.test(n.text))).toBe(true);
   });

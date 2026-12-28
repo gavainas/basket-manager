@@ -1095,7 +1095,8 @@ describe('el pase lo paga el jugador, salvo que pida que lo pague el club (dic 2
           becas++;
           expect(m.feeAttitude).toBe('completa');
         }
-        if (m.demand === 'fichaje_pagado' && m.personality === 'mercenario') expect(m.feeAttitude).toBe('beca');
+        // El del mundo no paga cuota ('beca'); Rolando Núñez, el fichable fijo, paga media ('parcial').
+        if (m.demand === 'fichaje_pagado' && m.personality === 'mercenario') expect(m.feeAttitude).not.toBe('completa');
       }
     }
     expect(becas).toBeGreaterThan(0);

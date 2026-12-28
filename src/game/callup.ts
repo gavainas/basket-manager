@@ -8,7 +8,7 @@ import { fragilityOf, rollInjuryWeeks } from './injuries';
 import { isSelectable } from './match';
 import { momentById, tituloEnFrase } from './moments';
 import { logPlayerEvent } from './timeline';
-import { dayLabel, timeMattersOn, userFixtureOfWeek } from './world';
+import { dayLabel, llegaALaHora, timeMattersOn, userFixtureOfWeek } from './world';
 import type { CallUpEntry, GameState, Player, WeekDay } from './types';
 import type { Rng } from './rng';
 
@@ -99,8 +99,7 @@ export function rollCallUp(s: GameState, rng: Rng): void {
     if (
       p.agenda &&
       matchTime &&
-      ((p.agenda.onlyTimes.length > 0 &&
-        !p.agenda.onlyTimes.includes(matchTime) &&
+      ((!llegaALaHora(p.agenda.onlyTimes, matchTime) &&
         (!matchDay || timeMattersOn(matchDay)) &&
         rng.chance(0.7)) ||
         rng.chance(p.agenda.lateChance * 0.5))
@@ -160,6 +159,17 @@ export function rollCallUp(s: GameState, rng: Rng): void {
       });
     } else {
       entries.push({ playerId: p.id, playerName: p.name, status: 'confirmado', note: null });
+    }
+  }
+
+  // El que viene igual en una semana de parciales o el Día de la Madre llega
+  // con menos piernas (dic 2026): el anuncio lo decía y llegaban frescos.
+  if (moment?.cansa) {
+    for (const e of entries) {
+      const p = s.players.find((x) => x.id === e.playerId);
+      if (e.status !== 'confirmado' || e.lateArrival || !p || !moment.cansa(p.age)) continue;
+      e.cansado = true;
+      if (!e.note && moment.cansadoNotes) e.note = freshPick(moment.cansadoNotes);
     }
   }
 

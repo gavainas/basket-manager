@@ -159,6 +159,11 @@ export function addPairBonus(s: GameState, aId: string, bId: string, amount: num
  * definen a último momento y siempre puede caer un sorpresa. Aplica todos los
  * efectos (clima, prestigio, motivación, afinidades) y devuelve el reporte.
  */
+/** ¿El asado juntó a más de la mitad de los invitados? Es lo que cuenta para el encargo. */
+export function asadoConMasDeLaMitad(ratio: number): boolean {
+  return ratio > 0.5;
+}
+
 export function resolveAsado(s: GameState, rng: Rng): AsadoReport {
   const squad = actives(s);
   const plan = s.asadoPlan && s.asadoPlan.week === s.week ? s.asadoPlan : planAsado(s, rng);
@@ -276,7 +281,9 @@ export function resolveAsado(s: GameState, rng: Rng): AsadoReport {
   };
   s.lastAsado = report;
   if (!s.asadoHistory) s.asadoHistory = [];
-  s.asadoHistory.push({ week: s.week, ratio, good: ratio >= 0.55, attended: report.attended });
+  // El encargo dice "más de la mitad del grupo" (dic 2026): contaba desde el
+  // 55%, y 7 de 13 no le servía al que leyó el encargo.
+  s.asadoHistory.push({ week: s.week, ratio, good: asadoConMasDeLaMitad(ratio), attended: report.attended });
   s.asadoPlan = null;
   return report;
 }

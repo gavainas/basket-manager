@@ -9,7 +9,8 @@ import { marketToPlayer, worldToMarket } from '../data/market';
 import { createRecruit } from '../data/recruits';
 import { loreOf, RASGOS, type ClubLore } from '../data/clubLore';
 import { DIVISIONS } from '../data/worldData';
-import { refereeOfWeek } from './leagueLife';
+import { juezCasero, refereeOfWeek } from './leagueLife';
+import { comision, sinComision } from './comision';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
 import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById, userGameDay } from './moments';
@@ -30,6 +31,8 @@ export interface EventOptionDef {
 export interface EventDef {
   id: string;
   title: string;
+  /** Título que depende del club (dic 2026: sin comisión, el título no la nombra). Si falta, `title`. */
+  titulo?: (state: GameState) => string;
   weight: number;
   canFire: (state: GameState) => boolean;
   /** Si es true, no entra en el sorteo semanal: solo se dispara encadenado. */
@@ -47,6 +50,11 @@ export interface EventDef {
   options: (state: GameState, ev: ActiveEvent) => EventOptionDef[];
   /** Muta el estado (ya clonado) y devuelve el desenlace. */
   resolve: (state: GameState, ev: ActiveEvent, optionIndex: number, rng: Rng) => string;
+}
+
+/** El título del evento para este club. */
+export function eventTitle(def: EventDef, s: GameState): string {
+  return def.titulo ? def.titulo(s) : def.title;
 }
 
 function actives(s: GameState): Player[] {
@@ -205,6 +213,12 @@ function promesaCumplida(s: GameState, ev: ActiveEvent): boolean {
  * semana que juegan todos los que entraron a los playoffs). Cero si ya no
  * queda fecha donde cobrarla.
  */
+/** Anduvo el plan que se le mostró a la comisión: se ganó al menos la mitad de lo jugado desde la charla. */
+function planDeLaComisionAnduvo(s: GameState, ev: ActiveEvent): boolean {
+  const desde = partidosDesdeLaNota(s, ev);
+  return desde.length > 0 && desde.filter((m) => m.won).length * 2 >= desde.length;
+}
+
 function semanasHastaLaFactura(s: GameState): number {
   return Math.max(0, Math.min(3, s.seasonLength + 1 - s.week));
 }
@@ -528,7 +542,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) => `${byId(s, ev.playerId).name} trae un dato: "Tengo un amigo que jugó federado y anda buscando equipo. ¿Le digo que venga a probarse?"`,
     options: () => [
       { label: 'Que venga a probarse', hint: 'Entrena una semana y después decidís' },
-      { label: 'Decir que no hay lugar', hint: 'El que invita se desilusiona' },
+      { label: 'Decir que no hay lugar', hint: 'El que invita se desilusiona; los suplentes respiran' },
     ],
     resolve: (s, ev, opt, rng) => {
       const inviter = byId(s, ev.playerId);
@@ -548,8 +562,12 @@ export const EVENTS: EventDef[] = [
         s.news.unshift({ week: s.week, text: `Un amigo de ${inviter.name} se suma a entrenar para probarse.`, tone: 'neutral' });
         return `Le dijiste que se sume a la práctica. La semana que viene vas a ver cómo anduvo y ahí decidís si lo sumás.`;
       }
-      inviter.motivation = clamp(inviter.motivation - 6);
-      return `${inviter.name} quedó desilusionado: "Era buenísimo, te aviso". Ojalá no lo tome a mal.`;
+      // "No hay lugar" también es una promesa para los de abajo (dic 2026: era
+      // sólo la desilusión, y la prueba no costaba nada).
+      inviter.motivation = clamp(inviter.motivation - 4);
+      const deAbajo = actives(s).filter((p) => p.id !== inviter.id && p.expectedRole !== 'titular');
+      for (const p of deAbajo) p.motivation = clamp(p.motivation + 2);
+      return `${inviter.name} quedó desilusionado: "Era buenísimo, te aviso". En el banco, en cambio, nadie se quejó: los minutos siguen siendo de los que están.`;
     },
   },
   {
@@ -641,7 +659,7 @@ export const EVENTS: EventDef[] = [
     text: (s, ev) => `${byId(s, ev.playerId).name} te manda un mensaje largo: no se está divirtiendo, siente que no aporta y está pensando en dejar.`,
     options: () => [
       { label: 'Convencerlo con una charla', hint: 'Depende del ambiente del club' },
-      { label: 'Dejarlo ir sin vueltas', hint: 'Un jugador menos, y el grupo lo siente' },
+      { label: 'Dejarlo ir sin vueltas', hint: 'Un jugador menos; se va bien y a los de su puesto se les abren minutos' },
       { label: 'Ofrecerle beca para que se quede', hint: 'Se queda, pero deja de pagar cuota' },
     ],
     resolve: (s, ev, opt, rng) => {
@@ -657,9 +675,15 @@ export const EVENTS: EventDef[] = [
         return `Lo intentaste, pero ${p.name} ya tenía la decisión tomada. Se fue en buenos términos.`;
       }
       if (opt === 1) {
-        makeLeave(s, p, 'Nadie lo retuvo.');
-        s.club.socialClimate = clamp(s.club.socialClimate - 4);
-        return `${p.name} dejó el grupo esa misma noche. Algunos sintieron que el club no pelea por su gente.`;
+        // Dejarlo ir es respetar lo que pidió (dic 2026: costaba más que una
+        // charla fallida y no daba nada). Se va bien, sin desgaste, y su lugar
+        // queda para otro.
+        makeLeave(s, p, 'Pidió irse y se lo respetaron.');
+        s.club.socialPrestige = clamp(s.club.socialPrestige + 2);
+        s.club.socialClimate = clamp(s.club.socialClimate - 1);
+        const delPuesto = actives(s).filter((x) => x.position === p.position);
+        for (const x of delPuesto) x.motivation = clamp(x.motivation + 4);
+        return `${p.name} dejó el grupo esa misma noche, con un abrazo y sin portazo.${delPuesto.length ? ` ${listaY(delPuesto.map((x) => x.name))} ya ${delPuesto.length > 1 ? 'saben' : 'sabe'} que hay minutos para repartir.` : ''}`;
       }
       p.feeStatus = 'beca_total';
       p.weeksUnpaid = 0;
@@ -799,8 +823,12 @@ export const EVENTS: EventDef[] = [
       const cands = figuras(s).filter((p) => p.technique >= 68 && p.motivation < 60);
       return cands.length ? { playerId: rng.pick(cands).id } : null;
     },
-    text: (s, ev) =>
-      `Te llega el rumor: un club rival le ofreció a ${byId(s, ev.playerId).name} camiseta titular asegurada y cuota gratis. Él todavía no dijo nada.`,
+    // El club tiene nombre (dic 2026): si se va, juega ahí la temporada que
+    // viene (`seFueA`, como el que tienta el DT de enfrente).
+    text: (s, ev) => {
+      const club = clubQueLoTienta(s, ev.playerId!);
+      return `Te llega el rumor: ${club ? `${club} le ofreció` : 'un club rival le ofreció'} a ${byId(s, ev.playerId).name} camiseta titular asegurada y cuota gratis. Él todavía no dijo nada.`;
+    },
     options: () => [
       { label: 'Encararlo y prometerle protagonismo', hint: 'Puede retenerlo… o apurarlo' },
       { label: 'Becarlo para igualar la oferta', hint: 'Se queda, pero deja de pagar' },
@@ -831,9 +859,13 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 3);
         return `${p.name} rechazó la oferta solo: "Yo de acá no me muevo". La lealtad existe.`;
       }
-      makeLeave(s, p, 'Se fue al club rival que lo tentó.');
+      const club = clubQueLoTienta(s, p.id);
+      makeLeave(s, p, club ? `Se fue a ${club}, que lo tentó con la titularidad y la cuota.` : 'Se fue al club rival que lo tentó.');
+      if (club) p.seFueA = club;
       s.club.sportPrestige = clamp(s.club.sportPrestige - 3);
-      return `${p.name} se fue al rival sin siquiera avisar en persona. Golpe duro para el grupo.`;
+      return club
+        ? `${p.name} se fue a ${club} sin siquiera avisar en persona: desde la temporada que viene lo vas a tener enfrente. Golpe duro para el grupo.`
+        : `${p.name} se fue al rival sin siquiera avisar en persona. Golpe duro para el grupo.`;
     },
   },
   {
@@ -1055,7 +1087,7 @@ export const EVENTS: EventDef[] = [
       `${listaY([byId(s, ev.playerId).name, byId(s, ev.playerId2).name])} te encaran juntos: "Los que rendimos deberíamos tener la cuota bonificada. Si no, cada uno verá dónde le conviene jugar".`,
     options: () => [
       { label: 'Becar parcialmente a los dos', hint: 'Se quedan tranquilos; la caja lo siente' },
-      { label: '"Acá nadie está por encima del club"', hint: 'Firme, pero pueden calentarse' },
+      { label: '"Acá nadie está por encima del club"', hint: 'Ordena el club y el vestuario lo banca; ellos se calientan' },
       { label: 'Ofrecerles reconocimiento en vez de plata', hint: 'Ni beca ni portazo: si rinden, se dice; la caja no pone nada' },
     ],
     resolve: (s, ev, opt, rng) => {
@@ -1082,7 +1114,12 @@ export const EVENTS: EventDef[] = [
           tone: 'bad',
           motivation: -2,
         });
-        return 'Les marcaste la cancha. Asintieron sin ganas: la relación quedó fría y calculadora.';
+        // La regla vale para todos (dic 2026): el que paga y no pide nada lo
+        // escuchó, y el club queda más ordenado. Antes era sólo la bronca.
+        s.club.organization = clamp(s.club.organization + 4);
+        const delClub = actives(s).filter((p) => p.personality === 'cumplidor' || p.personality === 'veterano' || p.personality === 'leal');
+        for (const p of delClub) p.motivation = clamp(p.motivation + 3);
+        return `Les marcaste la cancha. Asintieron sin ganas: la relación quedó fría y calculadora.${delClub.length ? ' En el resto del vestuario, en cambio, la frase corrió como una buena noticia: acá se paga igual.' : ''}`;
       }
       for (const p of [a, b]) p.motivation = clamp(p.motivation + 4);
       s.club.socialClimate = clamp(s.club.socialClimate + 2);
@@ -1232,7 +1269,7 @@ export const EVENTS: EventDef[] = [
       'Alguien mandó un audio de política al grupo del equipo y se armó. Tres se pelearon, dos amenazaron con salirse y el resto pide silencio.',
     options: () => [
       { label: 'Poner orden: solo temas del club', hint: 'Los cumplidores lo agradecen' },
-      { label: 'Dejar que se desahoguen', hint: 'El clima puede seguir caldeado' },
+      { label: 'Dejar que se desahoguen', hint: 'Si lo hablan a fondo, quedan más unidos; si no, sigue caldeado' },
       { label: 'Cortar con un meme', hint: 'A veces la risa desactiva todo… o no' },
     ],
     resolve: (s, _ev, opt, rng) => {
@@ -1243,6 +1280,14 @@ export const EVENTS: EventDef[] = [
         return 'Pusiste la regla: el grupo es para el club. Bajó la espuma y los ordenados respiraron.';
       }
       if (opt === 1) {
+        // Desahogarse puede salir bien (dic 2026: salía siempre mal, y la regla
+        // siempre bien): a veces lo hablan de frente y el grupo queda mejor que
+        // con un reglamento.
+        if (rng.chance(0.45)) {
+          s.club.socialClimate = clamp(s.club.socialClimate + 5);
+          for (const p of actives(s).filter((x) => x.personality === 'social' || x.personality === 'leal')) p.motivation = clamp(p.motivation + 3);
+          return 'Los dejaste discutir. Terminaron a las dos de la mañana con un audio largo pidiendo perdón y un "el sábado asado". Quedaron más unidos que antes.';
+        }
         s.club.socialClimate = clamp(s.club.socialClimate - 5);
         return 'Los dejaste discutir y se fue de las manos: quedaron heridas que no eran de básquet.';
       }
@@ -1350,39 +1395,56 @@ export const EVENTS: EventDef[] = [
     id: 'comision_aprieta',
     situacional: true,
     title: 'La comisión pide explicaciones',
+    titulo: (s) => `${comision(s).La} ${comision(s).v('pide', 'piden')} explicaciones`,
     weight: 9,
     canFire: (s) => {
       if (s.week > s.seasonLength) return false; // en playoffs se habla de otra cosa
+      // Si ya quedaron en volver a hablar, esperan esa charla (`comision_vuelve`).
+      if ((s.scheduledEvents ?? []).some((e) => e.defId === 'comision_vuelve' && e.season === s.seasonNumber)) return false;
       const jugados = s.history.filter((m) => !m.forfeit);
       return jugados.length >= 3 && jugados.slice(-3).every((m) => !m.won);
     },
     text: (s) => {
       const ultimas = s.history.filter((m) => !m.forfeit).slice(-3);
       const marcadores = ultimas.map((m) => `${m.scoreFor}-${m.scoreAgainst}`).join(', ');
+      // En la primera temporada de la Carrera no hay comisión ni sede: están
+      // los que pusieron plata para arrancar (comision.ts, dic 2026).
+      if (sinComision(s)) {
+        return `Te juntan un martes a las nueve en el bar de la esquina: los que pusieron plata para arrancar, el mate y un cuaderno abierto. "Tres al hilo (${marcadores}). La plata la pusimos nosotros y la cara en el barrio también, así que preguntamos: ¿qué está pasando?"`;
+      }
       return `Te citan un martes a las nueve en la sede: los tres de la comisión (${PERSONAJES.comisionLarga}), el mate y una carpeta abierta. "Tres al hilo (${marcadores}). Nosotros ponemos la cara en el barrio, así que preguntamos: ¿qué está pasando?"`;
     },
-    options: (s) => [
-      { label: 'Dar la cara: mostrarles el plan y los números', hint: 'Ordena el club; la comisión te da tiempo' },
-      {
-        label: 'Bancar al plantel: "el equipo está, falta que entre"',
-        hint: s.players.some((p) => !p.leftClub) ? 'El vestuario se entera y lo agradece; la comisión no' : 'La comisión no se va a conformar',
-      },
-      { label: 'Cargarle el muerto al plantel', hint: 'Te sacás la presión de encima; el grupo se entera igual' },
-    ],
+    options: (s) => {
+      const c = comision(s);
+      return [
+        { label: 'Dar la cara: mostrarles el plan y los números', hint: `Ordena el club; ${c.la} te ${c.v('da', 'dan')} tiempo y ${c.v('vuelve', 'vuelven')} a preguntar` },
+        {
+          label: 'Bancar al plantel: "el equipo está, falta que entre"',
+          hint: s.players.some((p) => !p.leftClub) ? `El vestuario se entera y lo agradece; ${c.la}, no` : `${c.La} no se ${c.v('va', 'van')} a conformar`,
+        },
+        { label: 'Cargarle el muerto al plantel', hint: 'Te sacás la presión de encima; el grupo se entera igual' },
+      ];
+    },
     resolve: (s, _ev, opt) => {
+      const c = comision(s);
       if (opt === 0) {
         s.club.organization = clamp(s.club.organization + 7);
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
-        logClubEvent(s, 'hito', 'La comisión pidió explicaciones por la racha y se fue con un plan sobre la mesa.');
-        return 'Planilla, minutos, lesionados y lo que viene. Se fueron sin aplaudir, pero se fueron tranquilos: "Seguimos hablando en dos fechas".';
+        // "Seguimos hablando en dos fechas" (dic 2026): y vuelven, con los
+        // resultados de esas fechas en la mano. Si la fase regular se termina
+        // antes, vuelven después de la última.
+        const semanas = Math.min(2, semanasHastaLaFactura(s));
+        if (semanas > 0) chain(s, semanas, { defId: 'comision_vuelve', fromWeek: s.week });
+        logClubEvent(s, 'hito', `${c.La} ${c.v('pidió', 'pidieron')} explicaciones por la racha y se ${c.v('fue', 'fueron')} con un plan sobre la mesa.`);
+        return `Planilla, minutos, lesionados y lo que viene. Se fueron sin aplaudir, pero se fueron tranquilos: "Seguimos hablando ${semanas >= 2 ? 'en dos fechas' : 'después de la última fecha'}".`;
       }
       if (opt === 1) {
         for (const p of actives(s)) p.motivation = clamp(p.motivation + 4);
         s.club.socialClimate = clamp(s.club.socialClimate + 5);
         s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
-        s.news.unshift({ week: s.week, text: 'El manager bancó al plantel delante de la comisión. En el grupo se enteraron en diez minutos.', tone: 'good' });
-        logClubEvent(s, 'animo', 'Ante la comisión, el manager se puso al plantel al hombro en plena racha negativa.');
-        return 'No diste un nombre. A los diez minutos ya estaba en el grupo del club: "Así da gusto". La comisión, en cambio, te miró de costado.';
+        s.news.unshift({ week: s.week, text: `El manager bancó al plantel delante ${c.de}. En el grupo se enteraron en diez minutos.`, tone: 'good' });
+        logClubEvent(s, 'animo', `Ante ${c.la}, el manager se puso al plantel al hombro en plena racha negativa.`);
+        return `No diste un nombre. A los diez minutos ya estaba en el grupo del club: "Así da gusto". ${c.La}, en cambio, te ${c.v('miró', 'miraron')} de costado.`;
       }
       // La salida cómoda: la comisión se conforma, el vestuario se entera.
       s.club.organization = clamp(s.club.organization + 3);
@@ -1391,9 +1453,71 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation - 6);
         upset(p);
       }
-      s.news.unshift({ week: s.week, text: 'Se filtró lo que el manager dijo en la comisión: que el plantel no está a la altura.', tone: 'bad' });
-      logClubEvent(s, 'animo', 'El manager le cargó la racha al plantel delante de la comisión, y el vestuario se enteró.');
-      return 'La comisión se fue conforme. El problema es que en un club de barrio todo se sabe: para el jueves, el vestuario ya lo había leído en el grupo.';
+      s.news.unshift({ week: s.week, text: `Se filtró lo que el manager les dijo a ${c.la.replace(/^la /, 'los de la ')}: que el plantel no está a la altura.`, tone: 'bad' });
+      logClubEvent(s, 'animo', `El manager le cargó la racha al plantel delante ${c.de}, y el vestuario se enteró.`);
+      return `${c.La} se ${c.v('fue', 'fueron')} ${c.v('conforme', 'conformes')}. El problema es que en un club de barrio todo se sabe: para el jueves, el vestuario ya lo había leído en el grupo.`;
+    },
+  },
+
+  {
+    /* La comisión vuelve (dic 2026): "Seguimos hablando en dos fechas" era
+       una promesa que nadie cumplía. Dos fechas después de dar la cara, la
+       comisión (o los que pusieron plata, en la primera temporada de la
+       Carrera) vuelve con los resultados de esas fechas: si se ganó al menos
+       la mitad, el plan anduvo; si no, aprieta de nuevo. */
+    id: 'comision_vuelve',
+    title: 'La comisión vuelve a preguntar',
+    titulo: (s) => `${comision(s).La} ${comision(s).v('vuelve', 'vuelven')} a preguntar`,
+    weight: 0,
+    chained: true,
+    canFire: () => false,
+    text: (s, ev) => {
+      const c = comision(s);
+      const desde = partidosDesdeLaNota(s, ev);
+      const ganados = desde.filter((m) => m.won).length;
+      const marcadores = desde.length > 0 ? ` (${desde.map((m) => `${m.scoreFor}-${m.scoreAgainst}`).join(', ')})` : '';
+      if (planDeLaComisionAnduvo(s, ev)) {
+        return `${c.La} ${c.v('cumple', 'cumplen')} con lo dicho y te ${c.v('cita', 'citan')} de nuevo. La carpeta, esta vez, viene con otra cara${marcadores}: "${ganados} de ${desde.length}. El plan que nos mostraste parece que anda".`;
+      }
+      return `${c.La} ${c.v('cumple', 'cumplen')} con lo dicho y te ${c.v('cita', 'citan')} de nuevo. Nadie ceba el primer mate${marcadores}: "${ganados === 0 ? 'Ni una' : `${ganados} de ${desde.length}`}. Nos mostraste un plan. ¿Dónde está?"`;
+    },
+    options: (s, ev) =>
+      planDeLaComisionAnduvo(s, ev)
+        ? [
+            { label: 'Agradecer el tiempo y seguir con el plan', hint: 'Queda en confianza; se cierra acá' },
+            { label: 'Pedir algo a cambio: "ahora bánquenme con la plata"', hint: '$50 para el plantel; la paciencia se gasta' },
+          ]
+        : [
+            { label: 'Reconocerlo y ajustar el plan', hint: 'Ordena el club; el vestuario siente la presión' },
+            { label: 'Pedir más tiempo', hint: 'El grupo respira; la confianza de arriba baja' },
+          ],
+    resolve: (s, ev, opt) => {
+      const c = comision(s);
+      if (planDeLaComisionAnduvo(s, ev)) {
+        if (opt === 0) {
+          s.club.organization = clamp(s.club.organization + 3);
+          s.club.socialClimate = clamp(s.club.socialClimate + 3);
+          logClubEvent(s, 'hito', `${c.La} ${c.v('volvió', 'volvieron')} a las dos fechas y el plan estaba andando.`);
+          return 'Te dieron la mano antes de irse. Para un martes a la noche, en un club de barrio, es casi una medalla.';
+        }
+        s.club.money += 50;
+        s.ledger.push({ week: s.week, concept: `Aporte ${c.de}`, amount: 50 });
+        s.club.organization = clamp(s.club.organization - 2);
+        for (const p of actives(s)) p.motivation = clamp(p.motivation + 2);
+        return `Pusieron $50 para el plantel, "por esta vez". Te lo dieron, pero con cara de que la próxima la vas a tener que justificar el doble.`;
+      }
+      if (opt === 0) {
+        s.club.organization = clamp(s.club.organization + 4);
+        s.club.socialClimate = clamp(s.club.socialClimate - 3);
+        for (const p of actives(s)) p.motivation = clamp(p.motivation - 2);
+        logClubEvent(s, 'animo', `${c.La} ${c.v('volvió', 'volvieron')} a las dos fechas, el plan no había andado y el manager lo reconoció.`);
+        return 'Lo reconociste sin vueltas y salieron tres cambios anotados en la carpeta. El plantel se enteró de que arriba miran: se entrena con otra cara, y con otra tensión.';
+      }
+      s.club.organization = clamp(s.club.organization - 4);
+      s.club.socialClimate = clamp(s.club.socialClimate + 2);
+      s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
+      s.news.unshift({ week: s.week, text: `${c.La} ${c.v('salió', 'salieron')} de la segunda charla con el manager sin nada nuevo en la carpeta.`, tone: 'bad' });
+      return `"Más tiempo", pediste. Te lo dieron, porque no hay otro, pero se fueron sin saludar. En el barrio ya se comenta que ${c.la} no ${c.v('está', 'están')} conforme${c.v('', 's')}.`;
     },
   },
 
@@ -1814,9 +1938,9 @@ export const EVENTS: EventDef[] = [
           ]
         : [
             { label: 'Dar la cara en el grupo del barrio: "nos agrandamos de más"', hint: 'Cuesta algo de imagen; ordena el club' },
-            { label: 'Hacerse el distraído', hint: 'El barrio se ríe y el vestuario lo escucha' },
+            { label: 'Hacerse el distraído', hint: 'Capaz el barrio se olvida; si no, se ríe y el vestuario lo escucha' },
           ],
-    resolve: (s, ev, opt) => {
+    resolve: (s, ev, opt, rng) => {
       if (promesaCumplida(s, ev)) {
         if (opt === 0 || semanasHastaLaFactura(s) === 0) {
           s.club.socialPrestige = clamp(s.club.socialPrestige + 4);
@@ -1836,6 +1960,11 @@ export const EVENTS: EventDef[] = [
         s.club.organization = clamp(s.club.organization + 2);
         logClubEvent(s, 'animo', 'El club no cumplió lo que prometió en el barrio, y el manager dio la cara.');
         return 'Escribiste en el grupo del barrio: "Nos agrandamos de más. Seguimos laburando". Te cargaron un rato y después te dejaron en paz: dar la cara, en el barrio, vale.';
+      }
+      // Hacerse el distraído es apostar a que el barrio se olvide (dic 2026:
+      // salía siempre peor que dar la cara). A veces se olvida.
+      if (rng.chance(0.4)) {
+        return 'No dijiste nada, y esta vez alcanzó: a la semana, al lado de la caja del almacén, tu nota quedó tapada por el afiche de la rifa de la escuela. El barrio tiene otros temas.';
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige - 5);
       s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
@@ -2261,6 +2390,14 @@ export const EVENTS: EventDef[] = [
         chain(s, 2, { defId: 'bronca_secuela', playerId: a.id, playerId2: b.id });
         return 'La reunión no alcanzó: se dijeron las cosas, pero el clima quedó pesado. Esto no terminó acá.';
       }
+      // "Cosas del calor del momento… o una bomba de tiempo" (dic 2026: era
+      // siempre la bomba, peor que la reunión fallida). A veces de verdad fue
+      // el calor: nadie sancionado, nadie expuesto, y se arreglan solos.
+      if (rng.chance(0.45)) {
+        addPairBonus(s, a.id, b.id, -2);
+        for (const p of [a, b]) p.motivation = clamp(p.motivation + 2);
+        return 'Hiciste la vista gorda y, esta vez, fue el calor del momento: al otro día compartieron el mate como si nada. Nadie quedó sancionado ni expuesto.';
+      }
       s.club.socialClimate = clamp(s.club.socialClimate - 4);
       for (const p of [a, b]) bumpGrievance(s, p, 'grupo');
       addPairBonus(s, a.id, b.id, -5);
@@ -2572,14 +2709,18 @@ export const EVENTS: EventDef[] = [
       `La liga cita a asamblea de delegados en la sede, con mate y un orden del día en tres puntos: adelantar el horario de la fecha una hora, una cuota extra de $40 por club para pagar mejores árbitros, y multar al que presente la planilla con seis. Sos uno de los ${s.rivals.length + 1} votos.`,
     options: () => [
       { label: 'Votar el horario más temprano', hint: 'Los que solo llegan a los de 22:00 lo van a sufrir si sale' },
-      { label: 'Votar los árbitros pagos', hint: 'Cuesta $40 si sale; la liga se pone seria' },
+      { label: 'Votar los árbitros pagos', hint: 'Cuesta $40 si sale; se termina el juez casero' },
       { label: 'Votar la multa al que juega con seis', hint: 'Ordena la liga; a vos te conviene si tenés banco' },
     ],
     resolve: (s, _ev, opt) => {
       const mociones = ['horario', 'arbitros', 'seis'] as const;
       const total = s.rivals.length + 1;
+      // Cada delegado vota según su club, la temporada y el mundo de esta
+      // partida (P1-17): sin la semilla del mundo, todas las partidas votaban
+      // igual. Los saves de antes la toman en su próximo verano.
+      const mundo = s.worldSeed === undefined ? '' : `|m${s.worldSeed}`;
       const resultados = mociones.map((m, i) => {
-        const aFavor = s.rivals.filter((r) => hashVoto(`${r.name}|${m}|s${s.seasonNumber}`) < 0.5);
+        const aFavor = s.rivals.filter((r) => hashVoto(`${r.name}|${m}|s${s.seasonNumber}${mundo}`) < 0.5);
         const votos = aFavor.length + (i === opt ? 1 : 0);
         return { m, votos, pasa: votos * 2 > total, clubes: aFavor.map((r) => r.name), aliados: aFavor.map((r) => teamByLegacyRival(s.world, r.id)?.delegate ?? r.name) };
       });
@@ -2604,7 +2745,9 @@ export const EVENTS: EventDef[] = [
         } else if (res.m === 'arbitros') {
           s.club.money -= 40;
           s.ledger.push({ week: s.week, concept: 'Cuota extra de la liga: árbitros', amount: -40 });
-          partes.push('Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche.');
+          // Lo que se paga se ve (dic 2026): el casero no dirige más esta temporada.
+          s.arbitrosPagos = { season: s.seasonNumber, desde: s.week + 1 };
+          partes.push(`Hay cuota extra para los árbitros: $40 que salieron de la caja esa misma noche. Desde la fecha que viene, ${juezCasero()} no dirige más en la liga: lo de "el local nunca pierde con él" se terminó.`);
         } else {
           s.club.organization = clamp(s.club.organization + 2);
           s.multaConSeis = s.seasonNumber;
@@ -2670,6 +2813,10 @@ export const EVENTS: EventDef[] = [
   },
   {
     id: 'clasico_barrio',
+    // La semana del clásico, el barrio no habla de otra cosa (dic 2026): con
+    // peso común contra cuarenta eventos salía en 1 de cada 100 temporadas
+    // aunque ya hubiera vecino en la liga. Pasa adelante como los del historial.
+    situacional: true,
     title: 'El clásico del barrio',
     weight: 9,
     canFire: (s) => {
@@ -2739,14 +2886,17 @@ export const EVENTS: EventDef[] = [
       return `Esta fecha dirige ${ref.name}: ${ref.blurb}. ${p.name} ${ella ? 'la tiene atravesada' : 'lo tiene atravesado'} desde la última técnica y ya avisó en el grupo que "hoy no se calla".`;
     },
     options: (s) => [
-      { label: '"Hoy ni una palabra con el juez"', hint: 'Se guarda la bronca; no es gratis' },
+      { label: '"Hoy ni una palabra con el juez"', hint: 'Hoy no se come una técnica; se guarda la bronca, y no es gratis' },
       { label: 'Que juegue como siempre', hint: refereeOfWeek(s).name.startsWith('la ') ? 'Con esta jueza, la técnica sale fácil' : 'Con este juez, la técnica sale fácil' },
-      { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'A veces afloja el clima; a veces se nota demasiado' },
+      { label: `Ir a saludar ${al(refereeOfWeek(s).name)} antes del partido`, hint: 'Hoy cobra menos técnicas; a veces se nota demasiado' },
     ],
     resolve: (s, ev, opt, rng) => {
       const ref = refereeOfWeek(s);
       const p = byId(s, ev.playerId);
+      // Lo que se arregla acá lo mira el partido de esta fecha (narrative.ts):
+      // la boca cerrada lo saca de las protestas; el saludo afloja al juez.
       if (opt === 0) {
+        s.juezDeLaFecha = { season: s.seasonNumber, week: s.week, bocaCerrada: p.id };
         p.commitment = clamp(p.commitment + 2);
         p.motivation = clamp(p.motivation - 2);
         return `${p.name} asintió con la mandíbula apretada. Va a jugar con la boca cerrada, y eso, en él, es trabajo.`;
@@ -2755,6 +2905,8 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 2);
         return `"Que juegue como siempre". ${p.name} sonrió. ${mayus(ref.name)} también va a dirigir como siempre.`;
       }
+      // Salga bien o mal la foto, el juez ya habló con vos: hoy tiene la tarjeta más guardada.
+      s.juezDeLaFecha = { season: s.seasonNumber, week: s.week, saludo: true };
       if (rng.chance(0.5)) {
         s.club.socialClimate = clamp(s.club.socialClimate + 2);
         return `Fuiste a saludar ${al(ref.name)} con un café. Se rió, te preguntó por el plantel y dijo "veremos". El grupo vio la escena y se relajó.`;
@@ -2864,7 +3016,7 @@ export const EVENTS: EventDef[] = [
             : 'El sponsor pone más; alguno cuenta minutos',
       },
       { label: 'Que entrene con el grupo, sin ficha', hint: 'Queda bien con todos y no compromete nada' },
-      { label: 'Decir que no', hint: 'El sponsor puede tomárselo a mal' },
+      { label: 'Decir que no', hint: 'En el club se juega por mérito y el plantel lo nota; el sponsor puede tomárselo a mal' },
     ],
     resolve: (s, _ev, opt, rng) => {
       const sp = s.sponsor!;
@@ -2896,7 +3048,11 @@ export const EVENTS: EventDef[] = [
         });
         return 'Entrenó con el grupo el martes y el jueves. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.';
       }
-      if (rng.chance(0.4)) {
+      // El "no" también dice algo del club (dic 2026: era sólo el riesgo, y
+      // "que entrene sin ficha" no costaba nada): acá la camiseta no se compra.
+      s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
+      for (const p of actives(s).filter((x) => x.personality === 'protagonista' || x.personality === 'competitivo')) p.motivation = clamp(p.motivation + 3);
+      if (rng.chance(0.25)) {
         s.sponsor = null;
         s.sponsorWeeks = 0;
         s.news.unshift({ week: s.week, text: `El dueño ${deSponsor(sp.name)} cortó el aporte: "Si no hay lugar para mi hijo, no hay lugar para mi plata". Se fue el sponsor.`, tone: 'bad' });
@@ -3020,7 +3176,7 @@ export const EVENTS: EventDef[] = [
     options: () => [
       { label: 'Pagar y ordenar la planilla', hint: 'Cuesta $20; el club se ordena un poco', cost: 20 },
       { label: 'Apelar por escrito', hint: 'A veces la liga afloja; a veces quedás de llorón' },
-      { label: 'No pagar', hint: 'La multa no se olvida: crece' },
+      { label: 'No pagar', hint: 'A veces el secretario la traspapela; si no, crece' },
     ],
     resolve: (s, _ev, opt, rng) => {
       if (opt === 0) {
@@ -3046,6 +3202,11 @@ export const EVENTS: EventDef[] = [
         return `La apelación volvió rechazada en un renglón, y en la liga circuló tu carta de dos carillas. Pagaste los $20 y un poco de cartel.`;
       }
       s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+      // La apuesta del que no paga (dic 2026: era peor que apelar en todo):
+      // la liga de barrio pierde papeles, y a veces la multa se pierde con ellos.
+      if (rng.chance(0.35)) {
+        return `No pagaste. ${SECRETARIO_LIGA} no volvió a escribir: en la reunión de delegados se supo que se le mezclaron las planillas del mes. La multa se perdió entre los papeles.`;
+      }
       chain(s, 2, { defId: 'multa_duplicada' });
       return `No pagaste. ${SECRETARIO_LIGA} no contestó, que es lo que hace antes de volver a escribir.`;
     },
@@ -3059,7 +3220,7 @@ export const EVENTS: EventDef[] = [
     text: () => `Segundo mail de ${SECRETARIO_LIGA}, en mayúsculas en el asunto: la multa impaga se duplicó a $40. "Sin más avisos", y abajo el número de cuenta de la liga.`,
     options: () => [
       { label: 'Pagar los $40 ahora', hint: 'Se termina acá', cost: 40 },
-      { label: 'Que lo descuenten de donde quieran', hint: 'Lo descuentan con $20 de recargo ($60), y la liga se acuerda', cost: 60 },
+      { label: 'Que lo descuenten de donde quieran', hint: 'Descuentan $50 aunque la caja no llegue; no te anotan entre los deudores' },
     ],
     resolve: (s, _ev, opt) => {
       // Sin caja no se cobra a medias (revisión del 20/12: las dos opciones
@@ -3076,9 +3237,15 @@ export const EVENTS: EventDef[] = [
         s.club.organization = clamp(s.club.organization + 1);
         return `Pagaste los $40 con la cara que se paga una multa duplicada. ${SECRETARIO_LIGA} contestó "recibido", esta vez con punto.`;
       }
-      if (!pagar(s, 60, 'Multa de la liga descontada con recargo')) return sinCaja(60);
-      s.club.sportPrestige = clamp(s.club.sportPrestige - 2);
-      return `La liga lo descontó de la ficha con $20 de recargo: $60. ${SECRETARIO_LIGA} lo anunció en el grupo de delegados, con nombre del club.`;
+      // Que lo descuenten (dic 2026: costaba más que pagar y daba lo mismo sin
+      // caja): la liga lo cobra de la ficha con $10 de recargo, alcance o no la
+      // caja, y el club no entra en la lista de deudores.
+      s.club.money -= 50;
+      s.ledger.push({ week: s.week, concept: 'Multa de la liga descontada con recargo', amount: -50 });
+      s.club.sportPrestige = clamp(s.club.sportPrestige - 1);
+      return s.club.money < 0
+        ? `La liga lo descontó de la ficha con $10 de recargo: $50, y la caja quedó en ${pesos(s.club.money)}. Por lo menos el club no está en la lista de deudores.`
+        : `La liga lo descontó de la ficha con $10 de recargo: $50. ${SECRETARIO_LIGA} lo anotó como "regularizado", con comillas.`;
     },
   },
 ];
@@ -3115,6 +3282,17 @@ function mayus(nombre: string): string {
 /** "a" más un nombre con artículo, contraído: "al Flaco Umpiérrez", "a la Colo Fernández", "a Tito Barrios". */
 function al(nombre: string): string {
   return nombre.startsWith('el ') ? `al ${nombre.slice(3)}` : `a ${nombre}`;
+}
+
+/**
+ * El club que tienta a tu figura (`oferta_rival`): uno de los tres más
+ * fuertes de la liga, fijo para ese jugador en la temporada (el texto, el
+ * desenlace y el verano nombran el mismo).
+ */
+function clubQueLoTienta(s: GameState, playerId: string): string | null {
+  const fuertes = [...s.rivals].sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name)).slice(0, 3);
+  if (fuertes.length === 0) return null;
+  return fuertes[Math.floor(hashVoto(`tienta|${playerId}|s${s.seasonNumber}`) * fuertes.length)].name;
 }
 
 /** Hash estable a [0, 1): los votos de la asamblea no cambian al releer el evento. */

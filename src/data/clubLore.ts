@@ -150,7 +150,10 @@ export const CLUB_LORE: Record<string, ClubLore> = {
     rasgos: ['tercer_tiempo', 'cancha_abierta'],
   },
   'Bohemios del Parque': {
-    cancha: 'Gimnasio Bohemios', barrio: 'Parque Rodó', delegado: 'el Profe Núñez',
+    // Parque Batlle (dic 2026, decidido por Gabi): "del Parque", como el club
+    // de la Partida directa. Era de Parque Rodó y la Divisional B no tenía
+    // ningún vecino del club: el clásico del barrio no salía nunca.
+    cancha: 'Gimnasio Bohemios', barrio: 'Parque Batlle', delegado: 'el Profe Núñez',
     blurb: 'Club de los que juegan bien y entrenan poco. El Profe les hace la charla técnica en la vereda, con un café en la mano.',
     rasgos: ['llegan_tarde', 'tablero_viejo'],
   },

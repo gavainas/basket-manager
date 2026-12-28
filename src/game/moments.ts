@@ -46,6 +46,32 @@ export interface WeekMomentDef {
    * (dic 2026: le decían eso al que faltó por rendir un parcial).
    */
   porGusto?: boolean;
+  /**
+   * A quién deja con menos piernas el momento, si viene igual (dic 2026: el
+   * anuncio decía "el que viene, viene con cara de no haber dormido" y llegaban
+   * frescos). Le pasa al de los dos equipos: el mundo es parejo.
+   */
+  cansa?: (age: number) => boolean;
+  /** Cómo llega el que viene cansado (se sortean sin repetir en la lista). */
+  cansadoNotes?: string[];
+}
+
+/**
+ * Con cuánta frescura arranca el que llega cansado por el momento de la
+ * semana: un poco menos que el que llega para el segundo tiempo (0,88).
+ */
+export const PIERNAS_DEL_MOMENTO = 0.93;
+
+/**
+ * Cuánto le baja la frescura de arranque al rival el mismo momento: la parte
+ * de su convocatoria a la que le toca, por lo que pierde cada uno.
+ */
+export function cansancioDelRival(s: GameState, presentIds: string[], frescuraDeArranque: number): number {
+  const moment = momentById(s.weekMoment?.id);
+  if (!moment?.cansa || presentIds.length === 0) return 0;
+  const edades = presentIds.map((id) => s.world.players.find((x) => x.id === id)?.age).filter((a): a is number => a !== undefined);
+  const tocados = edades.filter((a) => moment.cansa!(a)).length;
+  return Math.round((tocados / presentIds.length) * frescuraDeArranque * (1 - PIERNAS_DEL_MOMENTO));
 }
 
 export const WEEK_MOMENTS: WeekMomentDef[] = [
@@ -176,6 +202,12 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     announce: () =>
       'Arrancaron los parciales en la facultad. Los más pibes de todos los planteles están encerrados con los apuntes, y el que viene, viene con cara de no haber dormido.',
     userChance: (p) => (p.age <= 24 ? 0.24 : 0.02),
+    cansa: (age) => age <= 24,
+    cansadoNotes: [
+      'Viene, con cara de no haber dormido: estudió hasta las cuatro.',
+      'Confirmó desde la biblioteca. Llega con los apuntes en el bolso y las piernas pesadas.',
+      'Viene, pero rindió esta mañana y durmió tres horas. Se nota.',
+    ],
     excuses: [
       'Rinde un parcial a las ocho de la mañana siguiente y está "en modo biblioteca". Mandó foto del resumen, por si no le creían.',
       'Tiene dos parciales en la semana y los padres lo amenazaron con el auto. Eligió el auto.',
@@ -233,6 +265,12 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     announce: () =>
       'Toca el almuerzo con la vieja, y ese no se negocia. Los de más de treinta llegan con la siesta encima, si llegan: pasa en todos los clubes.',
     userChance: (p) => (p.age >= 30 ? 0.17 : 0.04),
+    cansa: (age) => age >= 30,
+    cansadoNotes: [
+      'Viene, con la siesta encima y el almuerzo de la vieja todavía haciendo efecto.',
+      'Confirmó desde la sobremesa: "llego, llego". Con la tira de asado adentro, las piernas no son las mismas.',
+      'Viene directo del almuerzo familiar, con los ravioles a cuestas.',
+    ],
     excuses: [
       'Almuerzo del Día de la Madre con las dos familias. Terminó a las siete y él terminó en el sillón.',
       '"Es el día de mi vieja", dijo, y colgó. Nadie se animó a volver a llamar.',

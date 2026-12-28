@@ -471,10 +471,16 @@ describe('el que no entra en el grupo no sale igual dos veces (dic 2026)', () =>
   it('con el mismo jugador, la noticia cambia de una vez a la otra', () => {
     // Medido en 24 temporadas: "Nico Sanguinetti no termina de entrar en el
     // grupo: llega, entrena y se va…" salía tres veces igual en una temporada.
-    const fin = jugarTemporada({ ...partidaNueva(15), club: { ...partidaNueva(15).club, money: 5000 } });
-    const grupo = fin.news.map((n) => n.text).filter((t) => /no termina de entrar en el grupo|sigue afuera del grupo|solo en un rincón del vestuario/.test(t));
-    expect(grupo.length).toBeGreaterThan(1);
-    expect(new Set(grupo).size).toBe(grupo.length);
+    // Dic 2026: con el fixture de cada partida (P1-17), la semilla 15 ya no da
+    // dos noticias del grupo; se buscan temporadas que tengan dos o más.
+    let conVarias = 0;
+    for (let seed = 1; seed <= 30 && conVarias < 2; seed++) {
+      const fin = jugarTemporada({ ...partidaNueva(seed), club: { ...partidaNueva(seed).club, money: 5000 } });
+      const grupo = fin.news.map((n) => n.text).filter((t) => /no termina de entrar en el grupo|sigue afuera del grupo|solo en un rincón del vestuario/.test(t));
+      if (grupo.length > 1) conVarias++;
+      expect(new Set(grupo).size).toBe(grupo.length);
+    }
+    expect(conVarias).toBeGreaterThan(0);
   });
 });
 
