@@ -2,7 +2,7 @@ import { BALANCE, clamp } from './balance';
 import { apellido, listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
-import { inscriptionOffer } from './preseason';
+import { inscriptionOffer, isMarketFigure, plazaBound } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
 import type { GameState, MarketPlayer, Player, PreseasonEventState } from './types';
@@ -96,6 +96,16 @@ function upkeepHastaElCierre(s: GameState): number {
   return Math.max(0, p.totalWeeks - p.week) * BALANCE.preseason.weeklyUpkeep;
 }
 
+/**
+ * Los que pueden venir de a dos: disponibles y sin pedido. Con el club
+ * rumbo a la plaza, ninguna figura (dic 2026: el dúo ofrecía una figura que,
+ * llamada de a una, cortaba el teléfono al escuchar "Liga de la Plaza").
+ */
+function candidatosDelDuo(s: GameState): MarketPlayer[] {
+  const enLaPlaza = plazaBound(s);
+  return s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand && !(enLaPlaza && isMarketFigure(m)));
+}
+
 // ---------- Eventos ----------
 
 export const PRESEASON_EVENTS: PreseasonEventDef[] = [
@@ -140,9 +150,9 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     id: 'ps_duo_amigos',
     title: 'Vienen juntos o no viene ninguno',
     weight: 8,
-    canFire: (s) => s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand).length >= 2,
+    canFire: (s) => candidatosDelDuo(s).length >= 2,
     pickTargets: (s, rng) => {
-      const cands = s.preseason!.market.filter((m) => m.status === 'disponible' && !m.demand);
+      const cands = candidatosDelDuo(s);
       if (cands.length < 2) return null;
       const shuffled = rng.shuffle(cands);
       return [shuffled[0].id, shuffled[1].id];
@@ -157,7 +167,10 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       const cost = marketById(s, ids[0]).signingCost + marketById(s, ids[1]).signingCost;
       return [
         cost > 0
-          ? { label: `Fichar a los dos ($${cost})`, hint: 'Dos refuerzos de un saque, si alcanza la caja' }
+          ? {
+              label: `Fichar a los dos ($${cost})`,
+              hint: s.club.money < cost ? 'No alcanza la caja: si no hay plata, se van juntos a otro club' : 'Dos refuerzos de un saque',
+            }
           : { label: 'Fichar a los dos (pase libre)', hint: 'Dos refuerzos de un saque, sin poner un peso' },
         { label: 'Dejarlo pasar', hint: 'Se pierden las dos opciones' },
       ];
@@ -172,8 +185,13 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
       }
       const cost = a.signingCost + b.signingCost;
       // El pase libre no pide caja: con la caja en rojo decía "No te alcanza… ($0)" (P0-24).
+      // Sin plata la oferta se cierra (dic 2026): "vienen juntos o no viene
+      // ninguno" y no quedaban esperando para ficharlos de a uno.
       if (cost > 0 && s.club.money < cost) {
-        return `No te alcanza la caja para los dos ($${cost}). El dúo sigue esperando… por ahora.`;
+        a.status = 'perdido';
+        b.status = 'perdido';
+        log(s, `${listaY([a.name, b.name])} arreglaron juntos con otro club: no alcanzó la caja.`);
+        return `No te alcanza la caja para los dos ($${cost}). Esperaron una semana y arreglaron juntos con otro club: "Vienen juntos o no viene ninguno" era en serio.`;
       }
       if (cost > 0) spend(s, `Fichaje doble: ${listaY([a.name, b.name])}`, cost);
       for (const mp of [a, b]) {
@@ -250,7 +268,8 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     resolve: (s, ids, opt, rng) => {
       const mp = marketById(s, ids[0]);
       if (opt === 0) {
-        mp.status = 'rechazo';
+        // Lo bajaste vos: no es que te dijo que no (la libreta no lo trae de vuelta).
+        mp.status = 'descartado';
         const quien = quienAvisa(s, mp.name);
         return `Listo: ${mp.name} queda descartado. ${quien ? `${quien} te manda` : 'Te mandan'} un pulgar arriba.`;
       }

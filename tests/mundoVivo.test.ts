@@ -12,6 +12,11 @@ import type { GameState } from '../src/game/types';
 import { resolveIncident, rollRefIncident } from '../src/game/narrative';
 import { refereeOfWeek } from '../src/game/leagueLife';
 import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
+import { getPreseasonEvent } from '../src/game/preseasonEvents';
+import { isMarketFigure, startPreseason } from '../src/game/preseason';
+import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../src/data/worldData';
+import { BALANCE } from '../src/game/balance';
+import { libretaPendienteAlCerrar } from '../src/game/carrera';
 
 describe('el clásico del barrio existe en la Partida directa (dic 2026)', () => {
   it('Bohemios del Parque es de Parque Batlle, como el club', () => {
@@ -289,5 +294,64 @@ describe('la comisión vuelve a las dos fechas (dic 2026)', () => {
     expect(sinComision.scheduledEvents?.some((e) => e.defId === 'comision_vuelve')).toBe(true);
     // Fuera de la T1 de la Carrera, la comisión sigue siendo la comisión.
     expect(aprieta.text(base, { defId: 'comision_aprieta' })).toMatch(/los tres de la comisión/);
+  });
+});
+
+describe('el que bajaste de la libreta no vuelve como "el que te dijo que no" (dic 2026)', () => {
+  it('"Bajarlo de la lista" lo deja descartado, y la libreta de la temporada no lo guarda', () => {
+    const ev = getPreseasonEvent('ps_malas_referencias');
+    const s = startPreseason(jugarTemporada(partidaNueva(3)));
+    const mp = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    const texto = ev.resolve(s, [mp.id], 0, new Rng(1));
+    expect(texto).toMatch(/queda descartado/);
+    expect(mp.status).toBe('descartado');
+    expect(libretaPendienteAlCerrar(s.preseason!.market).map((m) => m.id)).not.toContain(mp.id);
+    // El "no" del jugador sí queda en la libreta: ése puede volver.
+    const otro = s.preseason!.market.find((m) => m.status === 'disponible')!;
+    otro.status = 'rechazo';
+    expect(libretaPendienteAlCerrar(s.preseason!.market).map((m) => m.id)).toContain(otro.id);
+  });
+});
+
+describe('el dúo de amigos respeta la plaza y la caja (dic 2026)', () => {
+  const duo = getPreseasonEvent('ps_duo_amigos');
+  function verano(): GameState {
+    return startPreseason(jugarTemporada(partidaNueva(3)));
+  }
+
+  it('con el club rumbo a la plaza no ofrece una figura', () => {
+    const s = verano();
+    s.preseason!.chosenDivisionId = PLAZA_DIVISION_ID;
+    const disponibles = s.preseason!.market.filter((m) => m.status === 'disponible');
+    // Todos sin pedido, y la mitad figuras: el dúo sólo puede salir de los otros.
+    disponibles.forEach((m, i) => {
+      m.demand = undefined;
+      m.sportRep = i % 2 === 0 ? BALANCE.plaza.figureRep + 5 : BALANCE.plaza.figureRep - 10;
+    });
+    for (let seed = 1; seed <= 40; seed++) {
+      const ids = duo.pickTargets!(s, new Rng(seed))!;
+      for (const id of ids) expect(isMarketFigure(s.preseason!.market.find((m) => m.id === id)!)).toBe(false);
+    }
+    // Con una sola no figura, no hay dúo.
+    disponibles.forEach((m, i) => (m.sportRep = i === 1 ? BALANCE.plaza.figureRep - 10 : BALANCE.plaza.figureRep + 5));
+    expect(duo.canFire(s)).toBe(false);
+    // Fuera de la plaza, las figuras sí vienen de a dos.
+    s.preseason!.chosenDivisionId = undefined;
+    s.divisionId = USER_DIVISION_ID;
+    expect(duo.canFire(s)).toBe(true);
+  });
+
+  it('sin plata para los dos, la oferta se cierra: arreglan juntos con otro club', () => {
+    const s = verano();
+    const [a, b] = s.preseason!.market.filter((m) => m.status === 'disponible');
+    a.signingCost = 60;
+    b.signingCost = 60;
+    s.club.money = 50;
+    expect(duo.options(s, [a.id, b.id])[0].hint).toMatch(/se van juntos a otro club/);
+    const texto = duo.resolve(s, [a.id, b.id], 0, new Rng(1));
+    expect(texto).toMatch(/arreglaron juntos con otro club/);
+    expect(a.status).toBe('perdido');
+    expect(b.status).toBe('perdido');
+    expect(s.club.money).toBe(50);
   });
 });

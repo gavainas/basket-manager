@@ -833,7 +833,12 @@ export interface MarketPlayer {
   availability: 'libre' | 'escuchando_ofertas';
   /** Agenda personal (días bloqueados, horarios, interior). Se conoce al contactarlo. */
   agenda?: AvailabilityProfile;
-  status: 'disponible' | 'fichado' | 'rechazo' | 'perdido';
+  /**
+   * `descartado` (dic 2026): lo bajó el manager de la lista por las malas
+   * referencias. No es un "no" del jugador: la libreta no lo trae de vuelta
+   * como "el que en el verano te dijo que no".
+   */
+  status: 'disponible' | 'fichado' | 'rechazo' | 'perdido' | 'descartado';
   /** Estimaciones que ve el usuario (ruido según conocimiento). */
   estTechnique: number;
   estPhysical: number;

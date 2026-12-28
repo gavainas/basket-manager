@@ -275,7 +275,8 @@ describe('ocho en cuatro semanas', () => {
       const s = jugarLibreta(fundar(seed), seed);
       if (s.phase === 'preseasonEnd') llego = s;
     }
-    const noFirmaron = llego!.preseason!.market.filter((m) => m.status !== 'fichado');
+    // Dic 2026: el que bajaste de la lista por malas referencias (`descartado`) no se guarda.
+    const noFirmaron = llego!.preseason!.market.filter((m) => m.status !== 'fichado' && m.status !== 'descartado');
     expect(noFirmaron.length).toBeGreaterThan(0);
     let s = paso(llego!, { type: 'START_SEASON' });
     expect(s.preseason).toBeNull();
