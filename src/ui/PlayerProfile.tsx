@@ -125,7 +125,7 @@ function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Play
           </div>
         </Seccion>
       )}
-      <Seccion titulo="La ficha" extra={baja}>
+      <Seccion titulo="La ficha">
         <div className="data-grid">
           <Renglon label="Mano hábil">{p.hand === 'zurda' ? 'Zurda' : 'Derecha'}</Renglon>
           <Renglon label="Profesión">{p.profession}</Renglon>
@@ -166,6 +166,8 @@ function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Play
             </Renglon>
           )}
         </div>
+        {/* Los "extra" del título de sección están ocultos en la ficha: la baja va abajo, a la derecha. */}
+        {baja && <div className="ficha-baja-fila">{baja}</div>}
       </Seccion>
       {p.timeline.length > 0 && (
         <Seccion
