@@ -8,12 +8,15 @@ import { Crest } from './Crest';
 import { FilaDePie, type PersonaDePie } from './Busto';
 import { Icon, type IconName } from './Icon';
 import { OpenProfileContext } from './PlayerLink';
-import { formatMoney, POS_CORTA, weekShort } from './helpers';
+import { decimal, formatMoney, POS_CORTA, weekShort } from './helpers';
 import { largoDeTemporada } from './Timeline';
 import { apodoOApellido } from '../game/nombres';
 import { Planilla, plural, RenglonNoticia } from './bloqueD';
 import { FraseSalidas } from './Salidas';
+import { Ranking, type Row } from './RankingsView';
+import { carinoDelBarrio, historicosDelClub, topHistorico, type Historico } from '../game/historicos';
 import './club.css';
+import './liga.css';
 
 const KIND_ICONS: Record<TimelineKind, IconName> = {
   llegada: 'plantel',
@@ -56,6 +59,85 @@ function porTemporada(events: TimelineEvent[]): [number, TimelineEvent[]][] {
  * historia del club como una línea de tiempo (la planilla protagonista) y la
  * crónica de la temporada al lado.
  */
+/** "T2–T7 · se retiró": de cuándo a cuándo estuvo, y cómo se fue si ya no está. */
+const COMO_SE_FUE: Record<NonNullable<Historico['salida']>, string> = {
+  retiro: 'se retiró',
+  baja: 'le diste la baja',
+  se_fue: 'se fue',
+  no_siguio: 'no siguió',
+  prueba: 'a prueba',
+};
+
+function subHistorico(h: Historico): string | undefined {
+  const tramo = h.desde === h.hasta ? `T${h.desde}` : `T${h.desde}–T${h.hasta}`;
+  if (h.sigue) return h.temp > 1 ? `${tramo} · sigue` : undefined;
+  return `${tramo} · ${h.salida ? COMO_SE_FUE[h.salida] : 'ya no está'}`;
+}
+
+/**
+ * Los históricos del club (dic 2026): los que más jugaron, más anotaron y más
+ * asados comieron con la camiseta del club, estén o no. Los rankings de la
+ * Liga son del plantel de hoy; éstos, de toda la historia.
+ */
+function Historicos({ state }: { state: GameState }) {
+  const lista = historicosDelClub(state);
+  const filas = (valor: (h: Historico) => number, fmt: (v: number, h: Historico) => string): Row[] =>
+    topHistorico(lista, valor).map((h) => ({ id: h.id, name: h.name, value: fmt(valor(h), h), sub: subHistorico(h), fuera: !h.sigue }));
+  const vacio = 'Se llena jugando: acá queda todo el que pase por el club.';
+  return (
+    <Planilla titulo="Los históricos" nota="de toda la historia del club" className="hi-historicos">
+      <div className="lg-rk-grilla c5">
+        <Ranking
+          title="El más querido del barrio"
+          icon="corazon"
+          rows={filas(
+            (h) => carinoDelBarrio(h),
+            (_v, h) =>
+              [plural(h.temp, 'temp.', 'temp.'), h.asados > 0 && plural(h.asados, 'asado', 'asados'), h.titulos > 0 && plural(h.titulos, 'título', 'títulos')]
+                .filter(Boolean)
+                .join(' · ')
+          )}
+          empty={vacio}
+        />
+        <Ranking
+          title="Más temporadas seguidas"
+          icon="reloj"
+          rows={filas((h) => h.racha ?? 0, (v) => `${v} temp.`)}
+          empty={vacio}
+        />
+        <Ranking title="Más partidos" icon="cancha" rows={filas((h) => h.pj, (v) => `${v} PJ`)} empty={vacio} />
+        <Ranking
+          title="Más puntos"
+          icon="tiradores"
+          rows={filas((h) => h.pts, (v, h) => `${v} pts${h.pj >= 5 ? ` · ${decimal(v / h.pj)}` : ''}`)}
+          empty={vacio}
+        />
+        <Ranking title="Más rebotes" icon="interior" rows={filas((h) => h.reb, (v) => `${v} reb`)} empty={vacio} />
+        <Ranking title="Más asistencias" icon="social" rows={filas((h) => h.ast, (v) => `${v} ast`)} empty={vacio} />
+        <Ranking title="Más veces figura" icon="estrella" rows={filas((h) => h.mvp, (v) => `${v} ${v === 1 ? 'vez' : 'veces'}`)} empty={vacio} />
+        <Ranking
+          title="Más temporadas"
+          icon="agenda"
+          rows={filas((h) => h.temp, (v) => `${v} temp.`)}
+          empty={vacio}
+        />
+        <Ranking
+          title="Más títulos"
+          icon="liga"
+          rows={filas((h) => h.titulos, (v) => plural(v, 'título', 'títulos'))}
+          empty="Todavía no hay vuelta olímpica: el primero que la dé, queda acá."
+        />
+        <Ranking
+          title="Más asados"
+          icon="asado"
+          rows={filas((h) => h.asados, (v) => plural(v, 'asado', 'asados'))}
+          empty="Todavía no hubo asado del plantel. ¿Qué esperan?"
+        />
+      </div>
+    </Planilla>
+  );
+}
+
 /** Cuántas noticias muestra la crónica antes de "ver las anteriores". */
 const CRONICA_VISIBLE = 15;
 
@@ -162,6 +244,8 @@ export function HistoryView({ state }: { state: GameState }) {
           </div>
         </Planilla>
       )}
+
+      <Historicos state={state} />
 
       <Planilla mano titulo="Lo que vivimos" nota="la historia del club" className="hi-archivo">
         {state.clubTimeline.length === 0 ? (

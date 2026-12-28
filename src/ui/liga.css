@@ -357,15 +357,18 @@
 .liga .lg-rk-frase { max-width: 64ch; padding: 0 0 0.2rem 1.5rem; border-left: 1px solid rgba(174, 188, 196, 0.35); }
 .liga .lg-rk-hero-txt > .lg-rk-frase { border-left: 0; padding-left: 0; margin-top: 0.8rem; }
 
-.liga .lg-rk-grilla { display: grid; }
-.liga .lg-rk-grilla.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.liga .lg-rk-grilla.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.liga .lg-rk { min-width: 0; padding: 0.7rem var(--bd-pad) 0.8rem; border-left: 1px dashed var(--linea-suave); border-top: 1px dashed var(--linea-suave); }
-.liga .lg-rk-grilla.c4 .lg-rk:nth-child(4n + 1),
-.liga .lg-rk-grilla.c3 .lg-rk:nth-child(3n + 1) { border-left: 0; }
-.liga .lg-rk-grilla.c4 .lg-rk:nth-child(-n + 4),
-.liga .lg-rk-grilla.c3 .lg-rk:nth-child(-n + 3) { border-top: 0; }
-.liga .lg-rk-tit {
+:is(.liga, .historia) .lg-rk-grilla { display: grid; }
+:is(.liga, .historia) .lg-rk-grilla.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:is(.liga, .historia) .lg-rk-grilla.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.liga, .historia) .lg-rk-grilla.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+:is(.liga, .historia) .lg-rk { min-width: 0; padding: 0.7rem var(--bd-pad) 0.8rem; border-left: 1px dashed var(--linea-suave); border-top: 1px dashed var(--linea-suave); }
+:is(.liga, .historia) .lg-rk-grilla.c4 .lg-rk:nth-child(4n + 1),
+:is(.liga, .historia) .lg-rk-grilla.c5 .lg-rk:nth-child(5n + 1),
+:is(.liga, .historia) .lg-rk-grilla.c3 .lg-rk:nth-child(3n + 1) { border-left: 0; }
+:is(.liga, .historia) .lg-rk-grilla.c4 .lg-rk:nth-child(-n + 4),
+:is(.liga, .historia) .lg-rk-grilla.c5 .lg-rk:nth-child(-n + 5),
+:is(.liga, .historia) .lg-rk-grilla.c3 .lg-rk:nth-child(-n + 3) { border-top: 0; }
+:is(.liga, .historia) .lg-rk-tit {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -375,8 +378,8 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.liga .lg-rk-lista { list-style: none; margin: 0; padding: 0; }
-.liga .lg-rk-lista li {
+:is(.liga, .historia) .lg-rk-lista { list-style: none; margin: 0; padding: 0; }
+:is(.liga, .historia) .lg-rk-lista li {
   display: grid;
   grid-template-columns: 1.1rem minmax(0, 1fr) auto;
   gap: 0.5rem;
@@ -384,23 +387,23 @@
   padding: 0.2rem 0;
   font-size: 0.9rem;
 }
-.liga .lg-rk-pos { font: 700 0.85rem var(--font-display); color: var(--text-dim); }
-.liga .lg-rk-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.liga .lg-rk-nom small { color: var(--text-dim); font-size: 0.8rem; }
-.liga .lg-rk-nom .lg-rk-sub { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.liga .lg-rk-val { font: 600 0.9rem var(--font-display); letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; }
-.liga .lg-rk-lista li.primero { font-size: 1rem; padding: 0.15rem 0 0.3rem; }
-.liga .lg-rk-lista li.primero .lg-rk-pos { color: var(--warn); font-size: 1rem; }
-.liga .lg-rk-lista li.primero .lg-rk-nom { font-weight: 600; }
-.liga .lg-rk-lista li.primero .lg-rk-val { font-size: 1.15rem; font-weight: 700; color: var(--text); }
-.liga .lg-rk-vacio { margin: 0.2rem 0 0; font-size: 0.86rem; color: var(--text-dim); line-height: 1.4; }
+:is(.liga, .historia) .lg-rk-pos { font: 700 0.85rem var(--font-display); color: var(--text-dim); }
+:is(.liga, .historia) .lg-rk-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.liga, .historia) .lg-rk-nom small { color: var(--text-dim); font-size: 0.8rem; }
+:is(.liga, .historia) .lg-rk-nom .lg-rk-sub { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+:is(.liga, .historia) .lg-rk-val { font: 600 0.9rem var(--font-display); letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; }
+:is(.liga, .historia) .lg-rk-lista li.primero { font-size: 1rem; padding: 0.15rem 0 0.3rem; }
+:is(.liga, .historia) .lg-rk-lista li.primero .lg-rk-pos { color: var(--warn); font-size: 1rem; }
+:is(.liga, .historia) .lg-rk-lista li.primero .lg-rk-nom { font-weight: 600; }
+:is(.liga, .historia) .lg-rk-lista li.primero .lg-rk-val { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+:is(.liga, .historia) .lg-rk-vacio { margin: 0.2rem 0 0; font-size: 0.86rem; color: var(--text-dim); line-height: 1.4; }
 @media (max-height: 820px) {
   .liga .lg-rankings { gap: 0.8rem; }
-  .liga .lg-rk-busto { --busto-ancho: 104px; --busto-alto: 126px; }
-  .liga .lg-rk-hero-cifras .v1-cifra { font-size: 2.6rem; }
-  .liga .lg-rk-hero-cifras .lg-rk-chica { font-size: 1.9rem; }
-  .liga .lg-rk { padding: 0.55rem var(--bd-pad) 0.6rem; }
-  .liga .lg-rk-lista li { padding: 0.12rem 0; }
+  :is(.liga, .historia) .lg-rk-busto { --busto-ancho: 104px; --busto-alto: 126px; }
+  :is(.liga, .historia) .lg-rk-hero-cifras .v1-cifra { font-size: 2.6rem; }
+  :is(.liga, .historia) .lg-rk-hero-cifras .lg-rk-chica { font-size: 1.9rem; }
+  :is(.liga, .historia) .lg-rk { padding: 0.55rem var(--bd-pad) 0.6rem; }
+  :is(.liga, .historia) .lg-rk-lista li { padding: 0.12rem 0; }
 }
 
 /* ---------- Pantalla chica (el celular de Gabi): una columna (dic 2026) ----------
@@ -413,7 +416,7 @@
   .liga .lg-tabs { overflow-x: auto; scrollbar-width: none; }
   .liga .lg-tabs button { flex: none; }
   /* El goleador del Rankings: la frase debajo de las cifras, no al costado. */
-  .liga .lg-rk-hero-fila { flex-wrap: wrap; gap: 0.8rem 2rem; }
+  :is(.liga, .historia) .lg-rk-hero-fila { flex-wrap: wrap; gap: 0.8rem 2rem; }
   /* El estilo del rival (está en su ficha) le dejaba sin lugar a P y DIF. */
   .liga .lg-estilo { display: none; }
   .liga .lg-tabla-pantalla {
@@ -428,8 +431,9 @@
   .liga .lg-copas,
   .liga .lg-cal-meses,
   .liga .lg-liga { grid-template-columns: minmax(0, 1fr); }
-  .liga .lg-rk-grilla.c4,
-  .liga .lg-rk-grilla.c3 { grid-template-columns: minmax(0, 1fr); }
+  :is(.liga, .historia) .lg-rk-grilla.c4,
+  :is(.liga, .historia) .lg-rk-grilla.c3,
+  :is(.liga, .historia) .lg-rk-grilla.c5 { grid-template-columns: minmax(0, 1fr); }
   /* El Calendario: el resultado ("G 74-60", "ESTA SEMANA") se salía unos 20 px
      a la derecha. Menos aire entre columnas, la fecha en dos renglones y los
      nombres que bajan de línea si hace falta (dic 2026). */

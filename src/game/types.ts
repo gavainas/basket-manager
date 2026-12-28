@@ -88,6 +88,35 @@ export type MotivoSalida =
  * T1 son cero o negativas (la prehistoria que el mundo le inventa al nacer) y
  * se muestran como año (2025 + temporada).
  */
+/**
+ * Lo que un jugador dejó en el club, sumado (dic 2026): la fila de "Los
+ * históricos". Corto a propósito: queda guardado para siempre.
+ */
+export interface HistoricoDelClub {
+  name: string;
+  personality: Personality;
+  /** Primera y última temporada con el club. */
+  desde: number;
+  hasta: number;
+  /** Temporadas con al menos un partido o en el plantel. */
+  temp: number;
+  /** La racha más larga de temporadas seguidas en el club (el que se fue y volvió la corta). */
+  racha?: number;
+  /** Movidas del grupo que armó o en las que estuvo (pizzas, juntadas, el asadazo). */
+  movidas?: number;
+  pj: number;
+  pts: number;
+  reb: number;
+  ast: number;
+  min: number;
+  mvp: number;
+  /** Asados a los que fue. */
+  asados: number;
+  titulos: number;
+  /** Cómo se fue, si se fue. */
+  salida?: SalidaDelClub['como'];
+}
+
 export interface TramoTrayectoria {
   club: string;
   desde: number;
@@ -1391,6 +1420,13 @@ export interface GameState {
    * guardados de antes arrancan sin memoria.
    */
   exNombres?: string[];
+  /**
+   * Los históricos del club (dic 2026): los números de cada uno que jugó acá,
+   * guardados cada verano antes de que el plantel suelte a los que se fueron.
+   * Los que siguen se cuentan en vivo desde su ficha. Opcional: los saves
+   * viejos arrancan con lo que tenga el plantel de hoy.
+   */
+  historicos?: Record<string, HistoricoDelClub>;
   rivals: Rival[];
   /** rivalId que enfrenta el club cada semana (índice = semana - 1). */
   schedule: string[];

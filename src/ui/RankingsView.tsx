@@ -10,7 +10,7 @@ import { WorldPlayerLink } from './WorldPlayerLink';
 import { Planilla } from './bloqueD';
 import './liga.css';
 
-interface Row {
+export interface Row {
   id: string;
   name: string;
   value: string;
@@ -18,13 +18,15 @@ interface Row {
   sub?: string;
   /** Es una persona del mundo (un rival), no uno de los nuestros: abre la otra ficha. */
   rival?: boolean;
+  /** Ya no está en el club (los históricos): su ficha no se abre, va el nombre solo. */
+  fuera?: boolean;
 }
 
 /**
  * Un ranking: un bloque de la planilla, no una card. Los bloques se separan
  * con la línea punteada y el primero de cada uno va en negrita display.
  */
-function Ranking({ title, icon, rows, empty }: { title: string; icon: IconName; rows: Row[]; empty?: string }) {
+export function Ranking({ title, icon, rows, empty }: { title: string; icon: IconName; rows: Row[]; empty?: string }) {
   return (
     <div className="lg-rk">
       <h4 className="lg-rk-tit">
@@ -38,7 +40,13 @@ function Ranking({ title, icon, rows, empty }: { title: string; icon: IconName; 
             <li key={r.id} className={i === 0 ? 'primero' : ''}>
               <span className="lg-rk-pos">{i + 1}</span>
               <span className="lg-rk-nom">
-                {r.rival ? <WorldPlayerLink id={r.id}>{r.name}</WorldPlayerLink> : <PlayerLink id={r.id}>{r.name}</PlayerLink>}
+                {r.fuera ? (
+                  <span>{r.name}</span>
+                ) : r.rival ? (
+                  <WorldPlayerLink id={r.id}>{r.name}</WorldPlayerLink>
+                ) : (
+                  <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                )}
                 {/* El club del rival va en su renglón: al lado del nombre se
                     cortaba ("Ignacio Dos Santos · La…", dic 2026). */}
                 {r.sub && <small className="lg-rk-sub">{r.sub}</small>}

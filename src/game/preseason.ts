@@ -4,6 +4,7 @@ import { buildMarket, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '.
 import { createInitialRoster } from '../data/players';
 import { createRecruit } from '../data/recruits';
 import { RIVALS } from '../data/rivals';
+import { guardarHistoricos } from './historicos';
 import {
   LEAGUES,
   LEAGUE_ENTRIES,
@@ -958,6 +959,8 @@ export function startPreseason(state: GameState): GameState {
     // Los que se fueron salen de `players` acá; su nombre queda en la memoria
     // del club para que nadie nuevo llegue llamándose igual.
     exNombres: [...new Set([...(state.exNombres ?? []), ...state.players.filter((p) => p.leftClub).map((p) => p.name)])],
+    // Y sus números, para "Los históricos" (dic 2026): se guardan antes de soltarlos.
+    historicos: guardarHistoricos(state),
     rivals,
     // La semilla del mundo cruza el verano; un save de antes de P1-17 la toma acá.
     schedule: scheduleFor(rivals, semillaDelFixture(state.worldSeed ?? state.seed, seasonNumber, promo.nextDivisionId)),

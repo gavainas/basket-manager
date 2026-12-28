@@ -190,6 +190,8 @@
 .historia .hi-figuras .fila-depie-gente { justify-content: flex-start; gap: 1.4rem; }
 
 .historia .hi-vitrina { grid-column: 1 / -1; }
+/* Los históricos (dic 2026): a todo el ancho, con los rankings de la Liga adentro. */
+.historia .hi-historicos { grid-column: 1 / -1; margin-top: 0.8rem; }
 .historia .hi-placas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .historia .hi-placa { padding: 0.8rem var(--bd-pad) 0.9rem; border-left: 1px dashed var(--linea-suave); min-width: 0; }
 .historia .hi-placa:first-child { border-left: 0; }
