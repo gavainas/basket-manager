@@ -43,7 +43,7 @@ export interface EmotionContext {
 }
 
 /** Frases que dan por hecho que hay otro partido enseguida. */
-const HAY_PROXIMO = /semana que viene|en el entrenamiento|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el jueves|y rápido/i;
+const HAY_PROXIMO = /semana que viene|en el entrenamiento|el martes|el jueves|el lunes|la próxima|el próximo|próxima fecha|nos vemos|todas las semanas|mañana laburo|hasta el entrenamiento|y rápido/i;
 
 const LABELS: Record<PlayerEmotion, string> = {
   euforico: 'Eufórico',
@@ -341,7 +341,7 @@ function moodText(
         return pick([
           '"Así no. Algo tenemos que cambiar, y rápido."',
           '"Perder se pierde, pero así duele el doble."',
-          '"Me voy caliente. Mejor no me hablen hasta el jueves."',
+          '"Me voy caliente. Mejor no me hablen hasta el entrenamiento."',
           '"Hoy no me consuela nadie. Mañana sí, hoy no."',
           ...(ctx.margin >= 12 ? ['"¿Alguien anotó la patente del camión que nos pasó por arriba?"'] : []),
           '"Esto no se arregla hablando, se arregla entrenando."',
@@ -578,7 +578,7 @@ const EUFORICO: VoicePools = {
 
 const EUFORICO_GRANDE: VoicePools = {
   competitivo: ['"Para esto entreno. Que venga el que sigue."'],
-  social: ['"Esto se festeja hasta el domingo. Organizo yo, ¿alguien discute?"'],
+  social: ['"Esto se festeja toda la semana. Organizo yo, ¿alguien discute?"'],
   protagonista: ['"Los partidos grandes son míos. Alguien tenía que agarrarla."'],
   leal: ['"Toda una vida en el club para un partido así. Toda una vida."'],
   mercenario: ['"Hasta yo me emocioné, mirá lo que te digo."'],
