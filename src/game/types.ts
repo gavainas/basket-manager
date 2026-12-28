@@ -46,8 +46,9 @@ export interface SalidaDelClub {
    * como 'no_siguio' y El club, Historia y el Plantel lo contaban entre los
    * que "no siguieron" mientras la crónica decía "colgó las zapatillas". Los
    * saves de antes se reconocen por su historia (ver `comoSalio`).
+   * 'baja' (dic 2026): le diste la baja desde la ficha (ver `plantel.ts`).
    */
-  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro';
+  como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro' | 'baja';
 }
 
 /** Un momento en la historia de un jugador (o del club). */
@@ -200,7 +201,7 @@ export interface Player {
   lastExcuse?: string;
   /** Rendimiento del último partido jugado (1-10), null si no jugó. */
   lastRating: number | null;
-  /** Semanas seguidas sin ser titular. */
+  /** Fechas seguidas sin jugar un minuto (no "sin ser titular": el que entra desde el banco las corta). */
   weeksBenched: number;
   /** Entrenamientos a los que asistió esta temporada. */
   seasonTrainings: number;
@@ -543,6 +544,12 @@ export interface LiveMatchState {
   defModNext?: number;
   /** Riesgos que dejó una decisión, a resolver en el próximo cuarto. */
   riesgos?: RiesgoPendiente[];
+  /**
+   * Los que decidiste dejar en cancha en la incidencia del descanso: juegan el
+   * cuarto que viene entero, el plan y el DT no los sientan (dic 2026). Se
+   * borra al arrancar el cuarto. Opcional: partidos guardados antes.
+   */
+  sostener?: string[];
   /** Multiplicador de la chance de lesión de cada uno por lo que resta del partido (el resentido que siguió). */
   riesgoLesion?: Record<string, number>;
   /** Los que no vuelven a entrar en este partido: expulsados, la quinta falta, el que sacaste resentido. */
@@ -597,6 +604,12 @@ export interface LiveMatchState {
   /** Pediste minuto: corre en el próximo tramo. */
   minutoPedido?: boolean;
   eval: TeamEval;
+  /**
+   * La fuerza en cancha de los dos al salto inicial, en la misma escala (dic
+   * 2026): de acá lee el informe "la diferencia de nivel". Opcional: los
+   * partidos guardados antes no la tienen y el informe usa la cuenta vieja.
+   */
+  fuerzaAlSalto?: { nuestra: number; rival: number };
 }
 
 /** Quintetos predefinidos, estilo unidades de NBA. */
@@ -681,6 +694,12 @@ export interface RiesgoPendiente {
   /** 'roja': la expulsión directa, sin técnica previa en el partido (dic 2026). */
   kind: 'expulsion' | 'roja' | 'tecnica' | 'quinta';
   chance: number;
+  /**
+   * Sigue en pie el resto del partido: se tira en cada cuarto que arranca con
+   * él en cancha hasta que se cumpla (dic 2026: las cuatro faltas no se borran
+   * en el descanso). Sin el campo, se tira una vez y se olvida.
+   */
+  persiste?: boolean;
 }
 
 export interface MatchResult {

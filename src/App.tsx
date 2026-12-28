@@ -353,7 +353,7 @@ export default function App() {
     <CamisetaDelClub.Provider value={(state.club.colors ?? state.world.clubs.find((c) => c.id === USER_CLUB_ID)?.colors)?.[0]}>
       <Fondo escena={escenaDe(state, tab)} />
       {screen}
-      {profileId && <PlayerProfile state={state} playerId={profileId} onClose={() => setProfileId(null)} />}
+      {profileId && <PlayerProfile state={state} playerId={profileId} onClose={() => setProfileId(null)} dispatch={dispatch} />}
       {rivalProfileId && (
         <RivalProfile state={state} rivalId={rivalProfileId} onClose={() => setRivalProfileId(null)} />
       )}

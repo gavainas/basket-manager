@@ -2,6 +2,7 @@ import type { GameState, Player } from '../game/types';
 import { decimal } from './helpers';
 import { apodoOApellido } from '../game/nombres';
 import { affinity, RIVALRY_THRESHOLD } from '../game/relations';
+import { ausenciasReales, movidasDelGrupo } from '../game/humanState';
 import { Busto } from './Busto';
 import { Icon, type IconName } from './Icon';
 import { PlayerLink } from './PlayerLink';
@@ -264,7 +265,7 @@ export function RankingsView({ state }: { state: GameState }) {
             title="Alma de la fiesta"
             icon="asado"
             rows={top(
-              (p) => countTimeline(p, (k) => k === 'social'),
+              (p) => movidasDelGrupo(p),
               (v) => `${v} movida${v > 1 ? 's' : ''}`
             )}
             empty="Nadie organizó nada todavía. ¿Un asado?"
@@ -276,7 +277,7 @@ export function RankingsView({ state }: { state: GameState }) {
             title="Más ausencias"
             icon="cruz"
             rows={top(
-              (p) => countTimeline(p, (k) => k === 'ausencia'),
+              (p) => ausenciasReales(p),
               (v) => `${v} ausencia${v > 1 ? 's' : ''}`
             )}
             empty="Por ahora vinieron todos, siempre."

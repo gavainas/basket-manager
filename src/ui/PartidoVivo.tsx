@@ -31,7 +31,10 @@ import {
   cuartosDe,
   MINUTOS_POR_PARTIDO,
   cincoDelDT,
+  fuerzaEnCancha,
   planDelProximoCuarto,
+  rindeEnCancha,
+  rindeRival,
   posicionesSinCubrir,
   PRESET_LABELS,
   RIVAL_DEFENSE_LABELS,
@@ -48,6 +51,7 @@ import { claveNota, textoNota, tipoNota } from '../game/notas';
 import { nombraAlJuez } from '../game/narrative';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
+import { zoomDe } from './zoom';
 import { Cara } from './Busto';
 import { Crest } from './Crest';
 import { Icon, TextoConIcono } from './Icon';
@@ -287,7 +291,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       if (cuerpo) cuerpo.style.paddingBottom = '';
       return;
     }
-    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
+    const libre = Math.floor((pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top) / zoomDe(el));
     // Con la página arriba, el relato llega hasta la consola aunque las
     // planillas de los costados terminen antes (dic 2026: desde que los mandos
     // entran en la notebook, a 1536x864 quedaba un hueco de 60 px). Se mide
@@ -337,9 +341,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const c = { top: caja.top, height: caja.height, bottom: Math.min(caja.bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity) };
     // Si la fila no entra entera en el panel, se alinea arriba (y no se mueve
     // ida y vuelta entre un render y otro).
-    if (r.height >= c.height - 6) panel.scrollTop += r.top - c.top;
-    else if (r.bottom > c.bottom) panel.scrollTop += r.bottom - c.bottom + 6;
-    else if (r.top < c.top) panel.scrollTop -= c.top - r.top + 6;
+    const z = zoomDe(panel);
+    if (r.height >= c.height - 6) panel.scrollTop += (r.top - c.top) / z;
+    else if (r.bottom > c.bottom) panel.scrollTop += (r.bottom - c.bottom) / z + 6;
+    else if (r.top < c.top) panel.scrollTop -= (c.top - r.top) / z + 6;
   });
 
   // Sin reloj (Simular el partido, Saltar el cuarto, "reducir movimiento") el
@@ -388,7 +393,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       // que el panel no llega al final y el borde de abajo se funde (2.2rem):
       // se deja ese margen para que la última línea no quede en el degradé.
       const margen = ultima.classList.contains('vivo-pendientes') ? 40 : 6;
-      panel.scrollTop += ultima.getBoundingClientRect().bottom + margen - fondo;
+      panel.scrollTop += (ultima.getBoundingClientRect().bottom - fondo) / zoomDe(panel) + margen;
     };
     alinear();
     const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
@@ -525,6 +530,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const minsOf = (id: string) => Math.floor((vitals.minutes[id] ?? 0) + 1e-6);
   const ptsOf = (id: string) => (live.stats[id]?.pts ?? 0) - ptsOcultos(id);
   const legsCls = (v: number) => (v >= 65 ? 'good' : v >= 40 ? 'warn' : 'bad');
+  // Las dos fuerzas en la escala con que se juega (dic 2026): lo que rinden
+  // ahora, con piernas y ánimo. El "nivel" del rival y el ≈ de los nuestros
+  // iban en escalas distintas (≈55 contra ≈75 en un partido parejo).
+  const fuerzas = fuerzaEnCancha(state, { ...live, onCourt: vitals.onCourt, playerFresh: vitals.playerFresh, rivalFreshness: vitals.rivalFreshness }, rival);
 
   const rivalCinco = rivalLineup(state, live);
   // En la cancha, el rival que se apellida como uno de los nuestros lleva la inicial.
@@ -790,7 +799,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
           )}
         </span>
         <span className="vivo-j-pts">{ptsOf(p.id)}</span>
-        <span className="vivo-j-piernas" title={`Piernas ${fresh}`}>
+        <span className="vivo-j-piernas" title={`Piernas ${fresh} · rinde ≈${Math.round(rindeEnCancha(p, fresh))} (la misma escala que el rival)`}>
           <span className="mini-medidor"><i className={legsCls(fresh)} style={{ width: `${fresh}%` }} /></span>
           <b className={legsCls(fresh)}>{fresh}</b>
         </span>
@@ -819,13 +828,15 @@ export function PartidoVivo({ state, dispatch }: Props) {
         </WorldPlayerLink>
       </span>
       <span className="vivo-j-pts">{enCancha ? (rivalPts[p.id] ?? 0) : '–'}</span>
-      <span className="vivo-j-nivel" title="Nivel estimado desde afuera">≈{p.level}</span>
+      <span className="vivo-j-nivel" title={`Rinde ahora, con las piernas de su equipo (nivel ≈${p.level}). Misma escala que la fuerza nuestra.`}>
+        ≈{Math.round(rindeRival(p.level, vitals.rivalFreshness))}
+      </span>
     </div>
   );
 
   const nuestrosSlots = bySlots(onCourt);
   const rivalSlots = bySlots(rivalCinco.court);
-  const dificultad = rivalDifficulty(rival);
+  const dificultad = rivalDifficulty(rival, live.fuerzaAlSalto ?? fuerzas);
   // El cuarto que se está jugando (o el que quedó en una pelota muerta), para marcarlo en los parciales.
   const cuartoActual = reloj ? reloj.q : live.enCurso ? cuartosCerrados : -1;
   const parcial = (i: number) => {
@@ -1137,7 +1148,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
                   key={p.id}
                   className={`vivo-ficha rival${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}`}
                   style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
-                  title={`${p.firstName} ${p.lastName} · ${p.position} · nivel ≈${p.level}`}
+                  title={`${p.firstName} ${p.lastName} · ${p.position} · rinde ≈${Math.round(rindeRival(p.level, vitals.rivalFreshness))}`}
                 >
                   <Cara clase="vivo-ficha-cara" persona={p} camiseta={camisetaRival} />
                   <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
@@ -1312,7 +1323,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
           <p className="v1-frase vivo-defensa" title="Cómo están defendiendo. Cambian durante el partido, sin mirar tu pizarra: te enterás por el relato.">
             Defienden en <b>{RIVAL_DEFENSE_LABELS[defensaVista]}</b>. {PISTA_DEFENSA_RIVAL[defensaVista]}
           </p>
-          <div className="vivo-grupo"><span>En cancha</span><span>Pts</span><span>Nivel</span></div>
+          <div className="vivo-grupo"><span>En cancha</span><span>Pts</span><span>Rinde</span></div>
           {rivalCinco.court.length > 0 ? (
             rivalCinco.court.map((p) => filaRival(p, true))
           ) : (
@@ -1323,6 +1334,12 @@ export function PartidoVivo({ state, dispatch }: Props) {
             <span className="mini-medidor"><i className={legsCls(vitals.rivalFreshness)} style={{ width: `${vitals.rivalFreshness}%` }} /></span>
             <b className={legsCls(vitals.rivalFreshness)}>{Math.round(vitals.rivalFreshness)}</b>
           </div>
+          <p
+            className="v1-frase vivo-fuerzas"
+            title="Fuerza en cancha: lo que rinden los cinco ahora, con piernas y ánimo (sin el azar del día ni la táctica). La misma escala para los dos."
+          >
+            En cancha: <b>≈{fuerzas.rival}</b> contra <b>≈{fuerzas.nuestra}</b> nuestro.
+          </p>
           {rivalCinco.bench.length > 0 && (
             <>
               <button className="vivo-mas" onClick={() => setVerSuplentesRival((v) => !v)}>

@@ -6,7 +6,7 @@ import { friendshipsOf } from '../game/friendsAbroad';
 import { buildSocialMap } from '../game/socialMap';
 import { worldPlayerName } from '../game/world';
 import { fragilityHint, fragilityOf, type NivelFragilidad } from '../game/injuries';
-import { playerNotes } from '../game/humanState';
+import { ausenciasReales, movidasDelGrupo, playerNotes } from '../game/humanState';
 import { ORIGIN_SITUATIONS } from '../data/market';
 import { esUnClub } from '../data/backgrounds';
 import { Bar } from './Bar';
@@ -20,6 +20,10 @@ import { Tip, TIPS } from './Tip';
 import { decimal, feeChip, feeChipAlways, roleLabel, statusChip, statusChipAlways, weekShort } from './helpers';
 import { Icon, type IconName } from './Icon';
 import { useTeclasModal } from './teclas';
+import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { amigosDe, eraQuerido, esMarginal, puedeLiberar } from '../game/plantel';
+import { listaY } from '../game/nombres';
+import type { GameAction } from '../state/gameReducer';
 /** El ícono de la durabilidad en la ficha. */
 const ICONO_FRAGILIDAD: Record<NivelFragilidad, IconName> = { cristal: 'enfermeria', resiente: 'alerta', noble: 'fisico', confiable: 'fisico' };
 
@@ -37,6 +41,8 @@ interface Props {
   state: GameState;
   playerId: string;
   onClose: () => void;
+  /** Para darle la baja desde la ficha (sin él, la ficha es sólo de lectura). */
+  dispatch?: (action: GameAction) => void;
 }
 
 function seasonsAtClub(p: Player, currentSeason: number): string {
@@ -58,7 +64,48 @@ function Estado({ chip, normal }: { chip: { cls: string; label: string }; normal
   return normal ? <>{chip.label}</> : <span className={`v1-est ${chip.cls}`}>{chip.label}</span>;
 }
 
-function GeneralTab({ state, p, verHistoria }: { state: GameState; p: Player; verHistoria: () => void }) {
+/** Lo que va a pasar si le das la baja, dicho antes de confirmar. */
+function costoDeLaBaja(state: GameState, p: Player): string {
+  if (esMarginal(state, p)) return 'Llegó esta temporada y todavía no hizo migas con nadie: en el grupo no se va a notar.';
+  const amigos = amigosDe(state, p).map((a) => a.name);
+  const querido = eraQuerido(state, p);
+  if (amigos.length === 0) return querido ? 'Es de la casa: en el vestuario se va a hablar del tema.' : 'No tiene amigos cercanos en el plantel: no debería doler mucho.';
+  return `A ${listaY(amigos)} no ${amigos.length === 1 ? 'le' : 'les'} va a caer bien${querido ? ', y el vestuario lo va a sentir: es de la casa' : ''}.`;
+}
+
+function BotonBaja({ state, p, dispatch, onClose }: { state: GameState; p: Player; dispatch: (a: GameAction) => void; onClose: () => void }) {
+  const [req, setReq] = useState<ConfirmRequest | null>(null);
+  if (p.leftClub || (state.phase !== 'planning' && state.phase !== 'preseason')) return null;
+  const puede = puedeLiberar(state, p.id);
+  return (
+    <>
+      <button
+        className="ficha-mas ficha-baja"
+        disabled={!puede.ok}
+        title={puede.ok ? 'Deja el club: se libera su ficha' : puede.reason}
+        onClick={() =>
+          setReq({
+            title: `¿Darle la baja a ${p.name}?`,
+            message: 'Deja el club y libera su ficha. No hay vuelta atrás.',
+            items: [costoDeLaBaja(state, p)],
+            confirmLabel: 'Darle la baja',
+            danger: true,
+            icon: 'alerta',
+            onConfirm: () => {
+              dispatch({ type: 'RELEASE_PLAYER', playerId: p.id });
+              onClose();
+            },
+          })
+        }
+      >
+        Darle la baja
+      </button>
+      <ConfirmDialog req={req} onClose={() => setReq(null)} />
+    </>
+  );
+}
+
+function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Player; verHistoria: () => void; baja?: ReactNode }) {
   const status = statusChipAlways(p);
   const fee = feeChipAlways(p);
   const promises = state.promises.filter((pr) => pr.playerId === p.id && pr.season === state.seasonNumber);
@@ -119,6 +166,8 @@ function GeneralTab({ state, p, verHistoria }: { state: GameState; p: Player; ve
             </Renglon>
           )}
         </div>
+        {/* Los "extra" del título de sección están ocultos en la ficha: la baja va abajo, a la derecha. */}
+        {baja && <div className="ficha-baja-fila">{baja}</div>}
       </Seccion>
       {p.timeline.length > 0 && (
         <Seccion
@@ -401,8 +450,10 @@ function RelacionesTab({ state, p }: { state: GameState; p: Player }) {
 }
 
 function SocialTab({ state, p }: { state: GameState; p: Player }) {
-  const socialCount = p.timeline.filter((e) => e.kind === 'social').length;
-  const absences = p.timeline.filter((e) => e.kind === 'ausencia').length;
+  // Sólo las juntadas y asados, no las peleas ni las mediaciones; y las fechas
+  // que faltó de verdad, no las que una gestión dio vuelta (dic 2026).
+  const socialCount = movidasDelGrupo(p);
+  const absences = ausenciasReales(p);
   const standing = groupStanding(p, state.players, state.seasonNumber, state.affinityBonus);
   return (
     <>
@@ -424,7 +475,7 @@ function SocialTab({ state, p }: { state: GameState; p: Player }) {
         <div className="data-grid">
           <Renglon label="Vida social">
             {socialCount > 0
-              ? `Organizó o encabezó ${socialCount} movida${socialCount > 1 ? 's' : ''} del grupo (asados, pizzas, festejos).`
+              ? `Organizó o estuvo en ${socialCount} movida${socialCount > 1 ? 's' : ''} del grupo (asados, pizzas, festejos).`
               : p.leftClub
                 ? 'No organizó ninguna movida para el grupo.'
                 : 'Por ahora no organizó ninguna movida para el grupo.'}
@@ -443,7 +494,7 @@ function SocialTab({ state, p }: { state: GameState; p: Player }) {
   );
 }
 
-export function PlayerProfile({ state, playerId, onClose }: Props) {
+export function PlayerProfile({ state, playerId, onClose, dispatch }: Props) {
   const [tab, setTab] = useState<ProfileTab>('general');
   useTeclasModal({ onClose });
   const p = state.players.find((x) => x.id === playerId);
@@ -522,7 +573,14 @@ export function PlayerProfile({ state, playerId, onClose }: Props) {
 
   return (
     <Ficha onClose={onClose} label={p.name} heroe={heroe} pestanas={pestanas} clase="ficha-jugador">
-      {tab === 'general' && <GeneralTab state={state} p={p} verHistoria={() => setTab('historia')} />}
+      {tab === 'general' && (
+        <GeneralTab
+          state={state}
+          p={p}
+          verHistoria={() => setTab('historia')}
+          baja={dispatch ? <BotonBaja state={state} p={p} dispatch={dispatch} onClose={onClose} /> : undefined}
+        />
+      )}
       {tab === 'deportiva' && <DeportivaTab p={p} largo={largoDeTemporada(state)} />}
       {tab === 'relaciones' && <RelacionesTab state={state} p={p} />}
       {tab === 'historia' && (

@@ -5,6 +5,7 @@
 
 import { BALANCE, clamp } from './balance';
 import { logClubEvent, logPlayerEvent } from './timeline';
+import { easeGrievance } from './mood';
 import { userSeasonFate } from './pyramid';
 import { addCupFixture } from './world';
 import { standingsOrder } from './standings';
@@ -151,7 +152,21 @@ function closeCups(s: GameState): void {
       logClubEvent(s, 'hito', `¡Campeones de la ${CUP_LABELS[cup]}!`, final.week);
       s.memorableMoments.push(`¡Campeones de la ${CUP_LABELS[cup]} de la temporada ${s.seasonNumber}!`);
       for (const p of s.players) {
-        if (!p.leftClub) logPlayerEvent(p, s.seasonNumber, final.week, 'hito', `¡Campeón de la ${CUP_LABELS[cup]} con el club!`);
+        if (p.leftClub) continue;
+        logPlayerEvent(p, s.seasonNumber, final.week, 'hito', `¡Campeón de la ${CUP_LABELS[cup]} con el club!`);
+        // Con la copa en la mano, lo de los minutos pesa menos (dic 2026): la
+        // bronca por minutos baja un escalón (la molestia se apaga). Las otras
+        // (la plata, la promesa rota) no se arreglan con una vuelta olímpica.
+        if (p.grievance?.cause === 'minutos') {
+          easeGrievance(p);
+          logPlayerEvent(
+            p,
+            s.seasonNumber,
+            final.week,
+            'animo',
+            p.grievance ? 'Con la copa en la mano, lo de los minutos pesa menos: la bronca bajó un cambio.' : 'Con la copa en la mano, se le pasó lo de los minutos: "Valió la pena".'
+          );
+        }
       }
       s.news.unshift({ week: final.week, text: `¡CAMPEONES de la ${CUP_LABELS[cup]}!`, tone: 'good' });
     } else if (final.isUserMatch) {

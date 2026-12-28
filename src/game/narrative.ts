@@ -329,10 +329,13 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         {
           label: 'Bancarlo y calmarlo',
           hint: esCalenton(hothead)
-            ? 'Es calentón: si vuelve a protestar es la segunda técnica, y afuera.'
-            : 'Con él suele alcanzar: sigue en cancha, más frío.',
+            ? `Es calentón: si vuelve a protestar es la segunda técnica, y afuera. ${sigueEnCancha(qIndex)}`
+            : `Con él suele alcanzar: más frío. ${sigueEnCancha(qIndex)}`,
         },
-        { label: 'Usar la bronca', hint: `Más intensidad este cuarto. Con ${ref} ${severo ? 'es jugar con fuego' : 'puede pasar'}.` },
+        {
+          label: 'Usar la bronca',
+          hint: `Más intensidad este cuarto. Con ${ref} ${severo ? 'es jugar con fuego' : 'puede pasar'}. ${sigueEnCancha(qIndex)}`,
+        },
       ],
     };
     return nth >= 2 ? `Técnica para ${hothead.name} por protestar (${nth}ª de la temporada).` : `Técnica para ${hothead.name} por protestar.`;
@@ -358,11 +361,13 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         { label: 'Cambiarlo hasta que se enfríe', hint: 'Sale ahora; lo volvés a poner cuando quieras.' },
         {
           label: 'Hablarle desde el banco',
-          hint: escucha(hothead) ? 'Lo escucha: sigue en cancha y a otra cosa.' : 'Es calentón: puede volver a cruzarse, y eso es técnica.',
+          hint: escucha(hothead)
+            ? `Lo escucha: a otra cosa. ${sigueEnCancha(qIndex)}`
+            : `Es calentón: puede volver a cruzarse, y eso es técnica. ${sigueEnCancha(qIndex)}`,
         },
         {
           label: 'Dejar que se calienten',
-          hint: `El equipo sale a morder (más intensidad). Si sigue, ${severo ? `con ${ref} es roja directa` : 'es técnica'}.`,
+          hint: `El equipo sale a morder (más intensidad). Si sigue, ${severo ? `con ${ref} es roja directa` : 'es técnica'}. ${sigueEnCancha(qIndex)}`,
         },
       ],
     };
@@ -383,9 +388,15 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
       options: [
         // El plan y el DT no lo devuelven (ver `heldOut`): vuelve sólo con un
         // cambio a mano, y simulando no vuelve. La pista lo dice (dic 2026).
-        { label: 'Sacarlo y guardarlo para el final', hint: 'Descansa ahora y vuelve cuando lo metas vos: el plan de cambios no lo pone.' },
-        { label: 'Dejarlo, que juegue con cuidado', hint: 'Defiende más blando: el rival anota un poco más. La quinta puede caer igual.' },
-        { label: 'Dejarlo a full', hint: 'Rinde entero, pero la quinta está a un manotazo.' },
+        {
+          label: 'Sacarlo y guardarlo para el final',
+          hint: 'Descansa ahora y vuelve cuando lo metas vos: el plan de cambios no lo pone. Las cuatro faltas lo esperan a la vuelta.',
+        },
+        {
+          label: 'Dejarlo, que juegue con cuidado',
+          hint: `Defiende más blando: el rival anota un poco más. La quinta puede caer igual, en cualquier cuarto que juegue. ${sigueEnCancha(qIndex)}`,
+        },
+        { label: 'Dejarlo a full', hint: `Rinde entero, pero la quinta está a un manotazo todo el partido. ${sigueEnCancha(qIndex)}` },
       ],
     };
     return `${p.name} llegó a cuatro faltas.`;
@@ -404,7 +415,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         { label: 'Sacarlo ya, no arriesgar', hint: 'Se queda afuera lo que resta del partido y no vuelve a entrar. Sin lesión.' },
         {
           label: 'Que siga si aguanta',
-          hint: frag >= 45 ? 'Con su historial, es probable que termine en el kinesiólogo.' : 'Probablemente aguante. Probablemente.',
+          hint: `${frag >= 45 ? 'Con su historial, es probable que termine en el kinesiólogo.' : 'Probablemente aguante. Probablemente.'} ${sigueEnCancha(qIndex)}`,
         },
       ],
     };
@@ -425,6 +436,15 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
   return `${mayus(ref)} cobra en contra y el equipo lo siente.`;
 }
 
+/**
+ * La pista de las opciones que lo dejan en cancha: juega el cuarto que viene
+ * entero, el plan de cambios y el DT no lo sientan (dic 2026). `qIndex` es el
+ * cuarto que terminó (0 = el 1°).
+ */
+function sigueEnCancha(qIndex: number): string {
+  return qIndex >= 2 ? 'Juega todo el último cuarto.' : `Juega todo el ${qIndex + 2}° cuarto.`;
+}
+
 /** Resuelve la decisión del manager ante la incidencia pendiente. */
 export function resolveIncident(state: GameState, choice: number, rng: Rng): GameState {
   const s: GameState = structuredClone(state);
@@ -438,8 +458,16 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
   const onCourt = live.onCourt.map(byId).filter((p): p is Player => !!p);
   const ref = refNombre(live);
   const severo = refSevero(live);
-  const riesgo = (playerId: string, kind: RiesgoPendiente['kind'], chance: number) => {
-    live.riesgos = [...(live.riesgos ?? []), { playerId, kind, chance }];
+  const riesgo = (playerId: string, kind: RiesgoPendiente['kind'], chance: number, persiste = false) => {
+    // Uno solo por jugador y clase: la quinta que ya estaba en pie se reemplaza por la nueva.
+    const otros = (live.riesgos ?? []).filter((r) => !(r.playerId === playerId && r.kind === kind));
+    live.riesgos = [...otros, { playerId, kind, chance, ...(persiste ? { persiste: true } : {}) }];
+  };
+  // El que dejás en cancha juega el cuarto que viene entero: el plan y el DT
+  // no lo sientan (ver `sostenerEnCancha` en match.ts). Así el riesgo y lo que
+  // se gana con dejarlo son de verdad (dic 2026, decidido por Gabi).
+  const sostener = (playerId: string) => {
+    if (live.onCourt.includes(playerId)) live.sostener = [...new Set([...(live.sostener ?? []), playerId])];
   };
   // En el descanso, el que entra es uno de los que el plan de cambios pone en
   // el cuarto que viene: si no, la nota decía "entró Diego Núñez", el plan lo
@@ -513,11 +541,13 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       }
     } else if (choice === 1) {
       live.refTension = Math.max(0, (live.refTension ?? 0) - 1);
+      sostener(jugador.id);
       if (esCalenton(jugador)) riesgo(jugador.id, 'expulsion', 0.35);
       note(`Hablaste con ${jugador.name}: sigue en cancha, ${esCalenton(jugador) ? 'jurando que se calla, y marcado por los jueces' : 'más frío y a otra cosa'}.`);
     } else {
       live.rageBoost = true;
       live.refTension = clamp((live.refTension ?? 0) + 1, 0, 5);
+      sostener(jugador.id);
       riesgo(jugador.id, 'expulsion', severo ? 0.35 : 0.15);
       note(`La bronca como combustible: el equipo sale a morder, con ${ref} mirando de cerca a ${jugador.name}.`);
     }
@@ -525,6 +555,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     if (choice === 0) {
       note(sacar(jugador, `Sacaste a ${jugador.name} hasta que se enfríe.`));
     } else if (choice === 1) {
+      sostener(jugador.id);
       if (escucha(jugador)) note(`${jugador.name} escuchó desde el banco, asintió y siguió jugando.`);
       else {
         riesgo(jugador.id, 'tecnica', 0.3);
@@ -532,6 +563,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       }
     } else {
       live.rageBoost = true;
+      sostener(jugador.id);
       // Un roce no es una técnica: con el juez severo, si sigue, es roja
       // directa (antes salía "segunda técnica" sin que hubiera una primera).
       if (severo) riesgo(jugador.id, 'roja', 0.3);
@@ -540,13 +572,19 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
     }
   } else if (inc.kind === 'cuatro_faltas' && jugador) {
     if (choice === 0) {
+      // Guardado no borra las faltas: si lo volvés a meter, juega con cuatro.
+      riesgo(jugador.id, 'quinta', 0.25, true);
       note(sacar(jugador, `Guardaste a ${jugador.name} con cuatro faltas para el final.`));
     } else if (choice === 1) {
       live.defModNext = 1.03;
-      riesgo(jugador.id, 'quinta', 0.25);
+      sostener(jugador.id);
+      // Las cuatro faltas no se borran en el descanso: el riesgo de la quinta
+      // sigue cada cuarto que arranque en cancha (dic 2026, decidido por Gabi).
+      riesgo(jugador.id, 'quinta', 0.25, true);
       note(`${jugador.name} sigue con cuatro, defendiendo con las manos atrás.`);
     } else {
-      riesgo(jugador.id, 'quinta', 0.5);
+      sostener(jugador.id);
+      riesgo(jugador.id, 'quinta', 0.5, true);
       note(`${jugador.name} sigue a full con cuatro faltas. Todos contienen la respiración en cada rebote.`);
     }
   } else if (inc.kind === 'resentido' && jugador) {
@@ -555,6 +593,7 @@ export function resolveIncident(state: GameState, choice: number, rng: Rng): Gam
       note(sacar(jugador, `Sacaste a ${jugador.name} resentido: no vuelve hoy, pero mañana está entero.`));
     } else {
       const frag = fragilityOf(jugador);
+      sostener(jugador.id);
       live.riesgoLesion = { ...(live.riesgoLesion ?? {}), [jugador.id]: frag >= 45 ? 6 : 3 };
       note(`${jugador.name} siguió en cancha, resentido. Cada corrida es una apuesta.`);
     }

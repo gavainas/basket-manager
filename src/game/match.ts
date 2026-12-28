@@ -315,7 +315,8 @@ function buildReasons(
   won: boolean,
   extra: Reason[] = [],
   margin = 0,
-  cuartos: { for: number; against: number }[] = []
+  cuartos: { for: number; against: number }[] = [],
+  fuerzaAlSalto?: { nuestra: number; rival: number }
 ): string[] {
   const reasons: Reason[] = [...extra];
   // Las de piernas y ánimo salen de cómo llegaron, pero dicen algo de un
@@ -325,7 +326,11 @@ function buildReasons(
   const ultimo = cuartos[cuartos.length - 1];
   const ganoElPrimero = !primero || primero.for >= primero.against;
   const ganoElUltimo = !ultimo || ultimo.for >= ultimo.against;
-  const gap = evalTeam.baseSkill - rivalStrength;
+  // La diferencia de nivel va en la escala con que se juega (dic 2026): la
+  // fuerza del equipo (técnica con físico y ánimo, química, puestos) contra la
+  // del rival. Con la técnica pura (≈70 contra ≈55) el informe decía "la
+  // diferencia de nivel estuvo a favor nuestro" contra rivales parejos.
+  const gap = fuerzaAlSalto ? fuerzaAlSalto.nuestra - fuerzaAlSalto.rival : evalTeam.strength - rivalStrength;
 
   if (gap > 7) reasons.push({ weight: gap, text: 'La diferencia de nivel estuvo a favor nuestro.', sign: 'pro' });
   if (gap < -7) reasons.push({ weight: -gap, text: 'El rival tenía un equipo superior en los papeles.', sign: 'contra' });
@@ -981,6 +986,7 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
     rivalPush: false,
     eval: evalTeam,
   };
+  s.live.fuerzaAlSalto = fuerzaEnCancha(s, s.live, rival);
   s.phase = 'match';
   return s;
 }
@@ -1017,6 +1023,8 @@ export function substitute(state: GameState, outId: string, inId: string): GameS
       // se jugó ese cuarto, y la unidad del siguiente entra como estaba previsto.
       manualBreak: !!live.manualBreak || !live.enCurso,
       heldOut: (live.heldOut ?? []).filter((id) => id !== inId),
+      // Si lo sacás vos, lo que decidiste en la incidencia queda sin efecto.
+      ...(live.sostener ? { sostener: live.sostener.filter((id) => id !== outId) } : {}),
       pendingSubNotes: [...live.pendingSubNotes, `Cambio: entra ${inP.name} por ${outP.name}.`],
     },
   };
@@ -1076,6 +1084,10 @@ function applyMatchPlan(s: GameState, live: LiveMatchState): void {
       ? `, con ${listaY(recienLlegados.map((id) => s.players.find((p) => p.id === id)?.name ?? ''))}, que ${recienLlegados.length === 1 ? 'recién llegó' : 'recién llegaron'}`
       : '';
   live.pendingSubNotes.push(`↺ Plan de cambios: ${why}${conLlegados}.`);
+  const sigue = (plan.sostenidos ?? []).map((id) => s.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
+  if (sigue.length > 0) {
+    live.pendingSubNotes.push(`${listaY(sigue)} ${sigue.length === 1 ? 'sigue' : 'siguen'} en cancha, como lo decidiste en el descanso.`);
+  }
 }
 
 /** Lo que el plan "Rota solo" va a hacer al arrancar el próximo cuarto. */
@@ -1089,6 +1101,8 @@ export interface PlanProximoCuarto {
   five: string[];
   /** Los que llegaron para el segundo tiempo y el plan mete con los titulares. */
   recienLlegados: string[];
+  /** Los que el plan iba a sentar y siguen porque así lo decidiste en la incidencia. */
+  sostenidos?: string[];
 }
 
 /**
@@ -1131,7 +1145,39 @@ export function planDelProximoCuarto(s: GameState, live: LiveMatchState): PlanPr
       recienLlegados.push(id);
     }
   }
-  return { qIndex, preset, frenado: false, five, recienLlegados };
+  const sostenidos = sostenerEnCancha(s, live, five, recienLlegados);
+  return { qIndex, preset, frenado: false, five, recienLlegados, ...(sostenidos.length > 0 ? { sostenidos } : {}) };
+}
+
+/**
+ * Los que decidiste dejar en cancha en una incidencia del descanso ("Bancarlo
+ * y calmarlo", "Dejarlo, que juegue con cuidado"…) juegan el cuarto que viene
+ * entero: ni el plan ni el DT los sientan (dic 2026, decidido por Gabi). Antes
+ * el plan "Rota solo" los mandaba al banco la mitad de las veces (66 de 134
+ * medidos) y el riesgo, que sólo se tira con él en cancha, no se corría: la
+ * decisión salía gratis. Si quedó afuera del partido (quinta, roja, lesión) no
+ * vuelve. Muta `five`: entra por uno de los que el plan iba a meter, del mismo
+ * puesto si hay; nunca por uno recién llegado del trabajo.
+ */
+function sostenerEnCancha(s: GameState, live: LiveMatchState, five: string[], protegidos: string[] = []): string[] {
+  const kept: string[] = [];
+  const byId = (id: string) => s.players.find((p) => p.id === id);
+  for (const id of live.sostener ?? []) {
+    const p = byId(id);
+    if (!p || five.includes(id) || !live.onCourt.includes(id) || !live.squad.includes(id)) continue;
+    if (!canEnterCourt(live, id) || !isSelectable(p)) continue;
+    const candidatos = five.filter((x) => !protegidos.includes(x) && !(live.sostener ?? []).includes(x));
+    const nuevos = candidatos.filter((x) => !live.onCourt.includes(x));
+    const sale =
+      nuevos.find((x) => byId(x)?.position === p.position) ??
+      nuevos[0] ??
+      candidatos.find((x) => byId(x)?.position === p.position) ??
+      candidatos[candidatos.length - 1];
+    if (!sale) continue;
+    five[five.indexOf(sale)] = id;
+    kept.push(id);
+  }
+  return kept;
 }
 
 /** Diferencia de puntos acumulada (positiva si vamos ganando). */
@@ -1249,6 +1295,7 @@ export function applyLineupPreset(state: GameState, preset: LineupPreset): GameS
   const five = presetFive(s, live, preset, true);
   if (five.length < 5) return s;
   live.heldOut = (live.heldOut ?? []).filter((id) => !five.includes(id));
+  if (live.sostener) live.sostener = live.sostener.filter((id) => five.includes(id));
   const changed = five.some((id) => !live.onCourt.includes(id));
   live.onCourt = five;
   // Como con un cambio suelto: sólo frena el plan si se eligió en el descanso.
@@ -1439,6 +1486,7 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
   const dtDe = s.coach ? `de ${s.coach.name}` : 'del DT';
   const dtA = s.coach ? `a ${s.coach.name}` : 'al DT';
   const notes: string[] = [];
+  const enCanchaAntes = [...live.onCourt];
 
   // Un DT con poca lectura de juego aguanta de más a los fundidos.
   const tiredThreshold = s.coach ? 30 + s.coach.tactics * 0.28 : 45;
@@ -1515,9 +1563,22 @@ function autoRotate(s: GameState, live: LiveMatchState): void {
     }
   }
 
-  if (notes.length > 0) {
+  // El que decidiste dejar en cancha en la incidencia juega el cuarto (ver
+  // `sostenerEnCancha`): el DT tampoco lo sienta. Se cuenta contra los que
+  // estaban al terminar el cuarto, no contra los que el DT ya movió.
+  let notaSigue: string | null = null;
+  if ((live.sostener ?? []).length > 0) {
+    const five = [...live.onCourt];
+    const sigue = sostenerEnCancha(s, { ...live, onCourt: enCanchaAntes }, five);
+    if (sigue.length > 0) {
+      live.onCourt = five;
+      notaSigue = `${listaY(sigue.map((id) => byId(id).name))} ${sigue.length === 1 ? 'sigue' : 'siguen'} en cancha, como lo decidiste en el descanso.`;
+    }
+  }
+
+  if (notes.length > 0 || notaSigue) {
     refreshStar(s, live);
-    live.pendingSubNotes.push(...notes.slice(0, 2));
+    live.pendingSubNotes.push(...notes.slice(0, 2), ...(notaSigue ? [notaSigue] : []));
   }
 }
 
@@ -1934,6 +1995,13 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     );
   }
 
+  // Los riesgos que dejó la incidencia del descanso: se tiran ahora y, si se
+  // cumplen, caen en un tramo al azar del cuarto. El que persiste (la quinta
+  // con cuatro faltas) y no se cumplió queda para el cuarto que siga.
+  const riesgosAhora = live.riesgos ?? [];
+  const cumplidos = riesgosAhora.filter((r) => rng.chance(r.chance) && live.onCourt.includes(r.playerId));
+  const siguen = riesgosAhora.filter((r) => r.persiste && !cumplidos.includes(r));
+
   const ctx: QuarterContext = {
     rivalDay,
     rivalEff: rivalEffAhora(live, rival, rivalDay),
@@ -1953,11 +2021,7 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     rage: !!live.rageBoost,
     atkMod: live.atkModNext ?? 1,
     defMod: live.defModNext ?? 1,
-    // Los riesgos que dejó la incidencia del descanso: se tiran ahora y, si
-    // se cumplen, caen en un tramo al azar del cuarto.
-    eventos: (live.riesgos ?? [])
-      .filter((r) => rng.chance(r.chance) && live.onCourt.includes(r.playerId))
-      .map((r) => ({ k: rng.int(0, TRAMOS_POR_CUARTO - 1), playerId: r.playerId, kind: r.kind })),
+    eventos: cumplidos.map((r) => ({ k: rng.int(0, TRAMOS_POR_CUARTO - 1), playerId: r.playerId, kind: r.kind })),
     injured: false,
     rivalTimeout: false,
     ourTimeoutAt: -1,
@@ -1969,7 +2033,9 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
   live.rageBoost = false;
   live.atkModNext = undefined;
   live.defModNext = undefined;
-  live.riesgos = undefined;
+  live.riesgos = siguen.length > 0 ? siguen : undefined;
+  // Lo de dejarlo en cancha vale para este cuarto: ya arrancó con él.
+  live.sostener = undefined;
 
   // Las notas de color del arranque: la táctica, el quinteto, la defensa.
   const onCourt = live.onCourt.map((id) => s.players.find((p) => p.id === id)!);
@@ -1987,6 +2053,63 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
     ...(overtime ? { overtime: true } : {}),
     ctx,
   };
+}
+
+/**
+ * La fuerza en cancha de los dos lados, en la misma escala con que el motor
+ * los enfrenta (dic 2026, sólo para mostrar). La técnica de los nuestros
+ * (≈70) y el nivel del rival (≈55) iban en escalas distintas: el rival
+ * "parejo" parecía regalado. Acá los dos llevan piernas y ánimo: lo nuestro
+ * es el rendimiento de los cinco en cancha (técnica con físico, ánimo,
+ * confianza y piernas del partido) con química, organización y puestos; lo
+ * del rival, su nivel con la gente que trajo y las piernas que le quedan.
+ * No entra el azar del día ni la táctica.
+ */
+export function fuerzaEnCancha(s: GameState, live: LiveMatchState, rival: Rival): { nuestra: number; rival: number } {
+  const M = BALANCE.liveMatch;
+  const enCancha = s.players.filter((p) => live.onCourt.includes(p.id));
+  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+  const effAvg = avg(enCancha.map((p) => rindeEnCancha(p, live.playerFresh[p.id] ?? 70)));
+  const covered = new Set(enCancha.map((p) => p.position));
+  const missing = ALL_POSITIONS.filter((pos) => !covered.has(pos)).length;
+  const nuestra =
+    effAvg *
+    (0.94 + 0.12 * live.eval.chemistry01) *
+    (0.97 + 0.06 * (s.club.organization / 100)) *
+    (1 - missing * BALANCE.match.positionMissingPenalty);
+  const rivalFresh = M.freshFactorMin + M.freshFactorSpan * (live.rivalFreshness / 100);
+  return { nuestra: Math.round(nuestra), rival: Math.round(rival.strength * (live.rivalSquad?.mod ?? 1) * rivalFresh) };
+}
+
+/**
+ * La fuerza en cancha que se espera antes del partido (Quinteto, la semana):
+ * la misma cuenta que `fuerzaEnCancha` con las piernas con que llegan los
+ * cinco y el rival entero (su convocatoria se sabe recién el día del partido).
+ */
+export function fuerzaPrevia(s: GameState, starterIds: string[], rival: Rival): { nuestra: number; rival: number } {
+  const M = BALANCE.liveMatch;
+  const cinco = s.players.filter((p) => starterIds.includes(p.id) && isSelectable(p));
+  if (cinco.length === 0) return { nuestra: 0, rival: Math.round(rival.strength) };
+  const ev = evaluateTeam(s, cinco.map((p) => p.id));
+  const avg = cinco.reduce((t, p) => t + rindeEnCancha(p, clamp(M.freshStartBase + M.freshStartPhysical * p.physical)), 0) / cinco.length;
+  const nuestra =
+    avg *
+    (0.94 + 0.12 * ev.chemistry01) *
+    (0.97 + 0.06 * (s.club.organization / 100)) *
+    (1 - ev.missingPositions * BALANCE.match.positionMissingPenalty);
+  return { nuestra: Math.round(nuestra), rival: Math.round(rindeRival(rival.strength, M.rivalFreshStart)) };
+}
+
+/** Lo que rinde uno en cancha con las piernas que le quedan, en la escala de la fuerza del rival. */
+export function rindeEnCancha(p: Player, fresh: number): number {
+  const M = BALANCE.liveMatch;
+  return playerEffective(p) * (M.freshFactorMin + M.freshFactorSpan * (fresh / 100));
+}
+
+/** Lo que rinde un jugador rival con las piernas que le quedan a su equipo (misma escala). */
+export function rindeRival(level: number, rivalFreshness: number): number {
+  const M = BALANCE.liveMatch;
+  return level * (M.freshFactorMin + M.freshFactorSpan * (rivalFreshness / 100));
 }
 
 /** La fuerza del rival ahora: su nivel del día con las piernas que le quedan (y la presión del cierre, si la metió). */
@@ -2426,6 +2549,41 @@ export function playQuarter(state: GameState, rng: Rng): GameState {
 }
 
 
+/**
+ * Los minutos que jugó uno en un cuarto: tramo a tramo (cada tramo es la
+ * quinta parte del cuarto). Los cuartos sin tramos (partidos guardados antes
+ * de sep 2026) cuentan el cuarto entero para los cinco que lo jugaron.
+ */
+export function minutosEnElCuarto(q: LiveQuarter, id: string): number {
+  const largo = q.overtime ? BALANCE.liveMatch.otMinutes : BALANCE.liveMatch.quarterMinutes;
+  if (q.tramos && q.tramos.length > 0) {
+    return q.tramos.filter((t) => t.onCourt.includes(id)).length * (largo / TRAMOS_POR_CUARTO);
+  }
+  return (q.onCourt ?? []).includes(id) ? largo : 0;
+}
+
+/**
+ * El desgaste físico extra (post partido) que le dejó a uno la defensa
+ * agresiva: por cada cuarto en hombre (×1) o en presión (×2), la parte de
+ * los minutos de ese cuarto que estuvo en cancha. El suplementario no suma.
+ */
+export function desgasteDefensivo(live: LiveMatchState, id: string): number {
+  const M = BALANCE.liveMatch;
+  const porCuarto = (d: DefenseTactic | undefined) =>
+    d === 'presion' ? M.hombreWearPerQuarter * 2 : d === 'hombre' ? M.hombreWearPerQuarter : 0;
+  let extra = 0;
+  for (const q of live.quarters) {
+    if (q.overtime) continue;
+    if (q.tramos && q.tramos.length > 0) {
+      // Tramo a tramo, con la defensa de ese tramo (se puede cambiar en una pelota muerta).
+      for (const t of q.tramos) if (t.onCourt.includes(id)) extra += porCuarto(t.defense ?? q.defense) / TRAMOS_POR_CUARTO;
+    } else {
+      extra += porCuarto(q.defense) * (minutosEnElCuarto(q, id) / M.quarterMinutes);
+    }
+  }
+  return extra;
+}
+
 /** Cierra el partido jugado: efectos sobre jugadores y club, tabla e informe. */
 export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const s: GameState = structuredClone(state);
@@ -2452,10 +2610,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   const totalMinutes = 40 + live.quarters.filter((q) => q.overtime).length * M.otMinutes;
   const hombreQ = live.quarters.filter((q) => !q.overtime && q.defense === 'hombre').length;
   const presionQ = live.quarters.filter((q) => !q.overtime && q.defense === 'presion').length;
-  const extraWear = hombreQ * M.hombreWearPerQuarter + presionQ * M.hombreWearPerQuarter * 2;
   const minutesOf = (id: string) => live.minutes[id] ?? 0;
-  const wearFor = (mins: number) =>
-    Math.round(mins * BALANCE.rotation.wearPerMinute + (extraWear * mins) / totalMinutes);
+  // El desgaste extra de la defensa agresiva lo pagan los que la corrieron
+  // (dic 2026): cada cuarto en hombre o en presión se le cobra a los que
+  // estuvieron en cancha ese cuarto, por los minutos que jugaron en él. Antes
+  // se contaban los cuartos y se repartía entre todos por sus minutos del
+  // partido: el que jugó el 1° en zona pagaba la presión del 4°.
+  const wearFor = (id: string, mins: number) => Math.round(mins * BALANCE.rotation.wearPerMinute + desgasteDefensivo(live, id));
 
   // Rendimiento individual y MVP: pesa el rendimiento del día por los minutos jugados.
   const played = s.players
@@ -2557,7 +2718,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     if (mins >= 20) {
       // Cargó con el peso del partido.
       np.lastRating = ratings[p.id]?.rating ?? 5;
-      np.physical = clamp(np.physical - wearFor(mins) + rng.range(-3, 3));
+      np.physical = clamp(np.physical - wearFor(p.id, mins) + rng.range(-3, 3));
       np.weeksBenched = 0;
       // Con la nota recalibrada, el 7 es buen partido y el 4 noche floja: la
       // confianza sube con lo bueno pero deja de ser un trinquete (las noches
@@ -2566,7 +2727,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     } else if (mins > 0) {
       // Sumó minutos desde el banco.
       np.lastRating = ratings[p.id]?.rating ?? 5;
-      np.physical = clamp(np.physical - wearFor(mins) + rng.range(-2, 2));
+      np.physical = clamp(np.physical - wearFor(p.id, mins) + rng.range(-2, 2));
       np.weeksBenched = 0;
       // La vara del banco es la de su rol: con pocos minutos la nota ancla más
       // abajo, así que un 6 ya es "cumplió y suma" (con la vara del titular,
@@ -2795,14 +2956,26 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     // así la bronca por minutos de abajo tiene su porqué arriba.
     const sinEntrar = s.players.filter((p) => live.squad.includes(p.id) && minutesOf(p.id) === 0 && isSelectable(p) && !absent.has(p.id));
     effects.push(
-      `Minutos: ${played.length} jugador${played.length > 1 ? 'es' : ''} sumaron cancha; el más exigido, ${mostUsed[0].p.name} (${mostUsed[0].mins}', desgaste -${wearFor(mostUsed[0].mins)} aprox.).${
+      `Minutos: ${played.length} jugador${played.length > 1 ? 'es' : ''} sumaron cancha; el más exigido, ${mostUsed[0].p.name} (${mostUsed[0].mins}', desgaste -${wearFor(mostUsed[0].p.id, mostUsed[0].mins)} aprox.).${
         sinEntrar.length > 0 ? ` ${listaY(sinEntrar.map((p) => p.name))} no ${sinEntrar.length > 1 ? 'entraron' : 'entró'}.` : ''
       }`
     );
+    // "Terminó fundido" es el físico que le quedó, no los minutos (dic 2026):
+    // el que jugó los 40 con piernas de sobra no está fundido, y lo dice
+    // distinto. El umbral es el mismo con que la convocatoria lo avisa.
     const ironmen = mostUsed.filter((x) => x.mins >= totalMinutes);
-    if (ironmen.length > 0) {
+    const fisicoDespues = (id: string) => s.players.find((p) => p.id === id)?.physical ?? 100;
+    const fundidos = ironmen.filter((x) => fisicoDespues(x.p.id) <= BALANCE.callUp.exhaustedThreshold);
+    const enteros = ironmen.filter((x) => !fundidos.includes(x));
+    const losN = totalMinutes === 40 ? 'los 40' : `los ${totalMinutes}`;
+    if (fundidos.length > 0) {
       effects.push(
-        `${listaY(ironmen.map((x) => x.p.name))} ${ironmen.length > 1 ? 'jugaron todo el partido: terminaron fundidos' : 'jugó todo el partido: terminó fundido'}.`
+        `${listaY(fundidos.map((x) => x.p.name))} ${fundidos.length > 1 ? 'jugaron todo el partido: terminaron fundidos' : 'jugó todo el partido: terminó fundido'}.`
+      );
+    }
+    if (enteros.length > 0) {
+      effects.push(
+        `${listaY(enteros.map((x) => x.p.name))} ${enteros.length > 1 ? `jugaron ${losN}` : `jugó ${losN}`}, y ${enteros.length > 1 ? 'les quedan' : 'le quedan'} piernas.`
       );
     }
   }
@@ -3055,7 +3228,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     mvpId: mvp.id,
     mvpName: mvp.name,
     summary,
-    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters),
+    reasons: buildReasons(evalTeam, rival.strength, live.luckTotal, won, extraReasons, margin, live.quarters, live.fuerzaAlSalto),
     lockerRoom,
     effects,
     box,

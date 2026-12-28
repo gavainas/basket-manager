@@ -24,7 +24,7 @@
 .vivo .vivo-equipo .crest { flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
 .vivo .vivo-equipo > div { min-width: 0; }
 .vivo .vivo-nombre {
-  font: 700 clamp(1.35rem, 2vw, 1.9rem) / 0.95 var(--font-display);
+  font: 700 clamp(1.35rem, calc(2 * var(--vw)), 1.9rem) / 0.95 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.01em;
 }
@@ -32,7 +32,7 @@
 .vivo .vivo-nombre .plink:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .vivo .vivo-sub { font-size: 0.9rem; color: var(--text-dim); margin-top: 0.25rem; }
 .vivo .vivo-tanto {
-  font: 700 clamp(3.4rem, 5.6vw, 5rem) / 0.9 var(--font-display);
+  font: 700 clamp(3.4rem, calc(5.6 * var(--vw)), 5rem) / 0.9 var(--font-display);
   font-variant-numeric: tabular-nums;
   /* Dos cifras de las tabulares de Barlow miden un poco más que 2ch: con 2ch
      el tanto crecía 5 px al pasar de 9 a 10 y corría los nombres (dic 2026). */
@@ -105,7 +105,7 @@
 /* ---------- 2. El cuerpo ---------- */
 .vivo .vivo-cuerpo {
   display: grid;
-  grid-template-columns: minmax(300px, 24vw) minmax(0, 1fr) minmax(250px, 19vw);
+  grid-template-columns: minmax(300px, calc(24 * var(--vw))) minmax(0, 1fr) minmax(250px, calc(19 * var(--vw)));
   gap: 1rem;
   align-items: stretch;
   min-height: 0;
@@ -234,6 +234,9 @@
 }
 .vivo .vivo-piernas-rival .mini-medidor { margin: 0; }
 .vivo .vivo-piernas-rival b { font: 700 0.95rem var(--font-display); text-align: right; }
+/* La fuerza en cancha de los dos, en la misma escala (dic 2026). */
+.vivo .vivo-fuerzas { font-size: 0.82rem; line-height: 1.35; margin: 0.25rem 0 0.2rem; color: var(--text-dim); }
+.vivo .vivo-fuerzas b { font: 700 0.92rem var(--font-display); color: var(--text); }
 .vivo button.vivo-mas {
   all: unset;
   box-sizing: border-box;
@@ -256,7 +259,7 @@
 .vivo .vivo-cancha {
   position: relative;
   flex: none;
-  height: clamp(190px, 26vh, 320px);
+  height: clamp(190px, calc(26 * var(--vh)), 320px);
   border-radius: 4px;
   background:
     radial-gradient(ellipse at 50% 45%, rgba(255, 214, 160, 0.16), transparent 70%),
@@ -469,7 +472,7 @@
    abajo de la cancha ("Resolvé la incidencia… 1, 2 o 3 también eligen") se
    va: cada opción ya muestra su tecla y el botón del pie dice lo mismo. */
 .vivo .vivo-centro.con-incidencia .vivo-cancha {
-  height: clamp(100px, 13vh, 170px);
+  height: clamp(100px, calc(13 * var(--vh)), 170px);
   /* Sin nombre la ficha es sólo la cara (30 px): el margen contra el borde
      baja a media cara y un poco. Con el de la ficha entera (31 px arriba), en
      la notebook el escolta quedaba encima del ala-pívot y el alero encima del
@@ -532,7 +535,7 @@
   .vivo .vivo-equipo .crest { width: 50px; height: 50px; }
   .vivo .vivo-tanto { font-size: 3.4rem; }
   .vivo .vivo-momento { font-size: 0.92rem; padding: 0.2rem 0.6rem; }
-  .vivo .vivo-cancha { height: clamp(180px, 27vh, 230px); }
+  .vivo .vivo-cancha { height: clamp(180px, calc(27 * var(--vh)), 230px); }
   /* Filas un poco más bajas: la planilla nuestra es la que estira la fila del
      cuerpo, y cada píxel que se ahorra acá es relato a la vista. */
   .vivo .vivo-j { min-height: 1.6rem; }

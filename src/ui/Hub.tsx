@@ -17,7 +17,7 @@ import { RivalLink } from './RivalLink';
 import { NavigateTabContext, type AppFocus, type AppTab } from './nav';
 import { useEspacio } from './teclas';
 import { partirAviso, watchItems, type TileId, type WatchItem } from './watch';
-import { formatDateLong, POS_CORTA, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { formatDateLong, POS_CORTA, fuerzaContra, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
 import './Hub.css';
 
@@ -335,7 +335,7 @@ export function Hub({ state }: { state: GameState }) {
               </div>
             </div>
             <p className="tablero-clave">
-              <b>{rivalDifficulty(rival).label}.</b> {rivalStyleInfo(rival.style).label}: {rivalStyleInfo(rival.style).desc.split(':')[0].toLowerCase()}.
+              <b>{rivalDifficulty(rival, fuerzaContra(state, rival)).label}.</b> {rivalStyleInfo(rival.style).label}: {rivalStyleInfo(rival.style).desc.split(':')[0].toLowerCase()}.
             </p>
           </>
         )}

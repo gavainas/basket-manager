@@ -12,7 +12,7 @@ import { largoDeTemporada, Timeline } from './Timeline';
 import { Tip, TIPS } from './Tip';
 import { WorldPlayerLink } from './WorldPlayerLink';
 import { NavigateTabContext } from './nav';
-import { formatMoney, rivalDifficulty, rivalStyleInfo, starsFor } from './helpers';
+import { formatMoney, fuerzaContra, rivalDifficulty, rivalStyleInfo, starsFor } from './helpers';
 import { useTeclasModal } from './teclas';
 
 interface Props {
@@ -65,7 +65,7 @@ export function ClubProfile({ state, clubId, onClose }: Props) {
   const h2h = rival ? state.history.filter((m) => m.rivalId === rival.id) : [];
   const h2hWins = h2h.filter((m) => m.won).length;
 
-  const difficulty = rival ? rivalDifficulty(rival) : null;
+  const difficulty = rival ? rivalDifficulty(rival, fuerzaContra(state, rival)) : null;
   // Lo que se dice del club en la liga (clubLore.ts): el nuestro no tiene
   // frase hecha, su fama la escribe la temporada.
   const lore = isUser ? undefined : loreOf(club.name);

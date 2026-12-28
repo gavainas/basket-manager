@@ -1,3 +1,4 @@
+import { zoomDe } from './zoom';
 import { useEffect, useRef, useState } from 'react';
 import type { GameState } from '../game/types';
 import { Icon } from './Icon';
@@ -48,7 +49,7 @@ export function ScoutingCard({ state }: { state: GameState }) {
     const el = caja.current;
     const scroller = el?.closest<HTMLElement>('.app-shell');
     if (!el || !scroller) return;
-    const sube = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+    const sube = (el.getBoundingClientRect().top - scroller.getBoundingClientRect().top) / zoomDe(scroller) - 16;
     if (sube > 0) scroller.scrollBy({ top: sube, behavior: menosMovimiento() ? 'auto' : 'smooth' });
   }, [abierto]);
   const view = buildScoutView(state);

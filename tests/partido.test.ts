@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubGamesPlayed, clubPosition, clubRecord } from '../src/game/match';
+import { clubGamesPlayed, clubPosition, clubRecord, desgasteDefensivo } from '../src/game/match';
 import { aporteEnPlanilla } from '../src/game/rating';
 import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 import { textoNota, tipoNota } from '../src/game/notas';
@@ -387,7 +387,9 @@ describe('las piernas frescas no conviven con el que jugó los 40 (dic 2026)', (
     for (let seed = 1; seed <= 12; seed++) {
       const s = jugarTemporada(partidaNueva(seed));
       for (const m of s.history) {
-        const fundido = m.effects.some((e) => /jugó todo el partido|jugaron todo el partido/.test(e));
+        // Desde dic 2026 el que jugó los 40 con piernas lo dice distinto ("jugó
+        // los 40, y le quedan piernas"): el test mira las dos frases.
+        const fundido = m.effects.some((e) => /jugó todo el partido|jugaron todo el partido|jugó los \d+|jugaron los \d+/.test(e));
         if (!fundido) continue;
         fundidos++;
         expect(m.reasons.join(' '), `semilla ${seed}`).not.toMatch(/piernas frescas hasta el final/);
@@ -563,5 +565,59 @@ describe('la lesión de la última jugada no inventa un cambio (dic 2026)', () =
     }
     expect(malos).toEqual([]);
     expect(chicharra).toBeGreaterThan(0);
+  });
+});
+
+describe('"terminó fundido" es el físico que le quedó, no los minutos (dic 2026)', () => {
+  /** Un partido jugado entero, con uno que jugó los 40 y el físico que se le pida antes del cierre. */
+  function conUnoDe40(fisico: number) {
+    let s = jugarPartidoEntero(hastaElPartido(11));
+    const id = s.live!.onCourt[0];
+    s = {
+      ...s,
+      players: s.players.map((p) => (p.id === id ? { ...p, physical: fisico } : p)),
+      live: { ...s.live!, minutes: { ...s.live!.minutes, [id]: 40 } },
+    };
+    const name = s.players.find((p) => p.id === id)!.name;
+    const fin = paso(s, { type: 'FINISH_MATCH' });
+    // El renglón de los que jugaron todo, el que lo nombra (puede ir con otros).
+    const linea = fin.lastMatch!.effects.map((e) => textoNota(e)).filter((t) => !t.startsWith('Minutos:')).find((t) => t.includes(name)) ?? '';
+    return { linea, despues: fin.players.find((p) => p.id === id)!.physical };
+  }
+
+  it('con piernas de sobra jugó los 40, sin "fundido"', () => {
+    const { linea, despues } = conUnoDe40(95);
+    expect(despues).toBeGreaterThan(46);
+    expect(linea).toMatch(/jugaron? los 40, y les? quedan piernas/);
+    expect(linea).not.toMatch(/fundido/);
+  });
+
+  it('si el físico quedó en el umbral de la convocatoria o abajo, terminó fundido', () => {
+    const { linea, despues } = conUnoDe40(52);
+    expect(despues).toBeLessThanOrEqual(46);
+    expect(linea).toMatch(/todo el partido: (terminó fundido|terminaron fundidos)/);
+    expect(linea).not.toMatch(/los 40/);
+  });
+});
+
+describe('la defensa agresiva la pagan los que la corrieron (dic 2026)', () => {
+  it('presión en el 1° cuarto: el que jugó sólo los otros tres en zona no paga nada; el del 1° entero paga 2', () => {
+    let s = paso(hastaElPartido(11), { type: 'SET_MATCH_PLAN', plan: 'manual' });
+    s = paso(s, { type: 'SET_TACTIC', defense: 'presion' });
+    s = s.live!.pendingIncident ? paso(s, { type: 'INCIDENT_CHOICE', index: 0 }) : s;
+    s = paso(s, { type: 'PLAY_QUARTER' });
+    if (s.live!.pendingIncident) s = paso(s, { type: 'INCIDENT_CHOICE', index: 0 });
+    const delPrimero = s.live!.quarters[0].tramos!.filter((t) => t.onCourt.length > 0);
+    const entero = s.live!.onCourt.find((id) => delPrimero.every((t) => t.onCourt.includes(id)))!;
+    const entra = s.live!.squad.find((id) => !s.live!.onCourt.includes(id) && (s.live!.minutes[id] ?? 0) === 0 && !(s.live!.fueraDelPartido ?? []).includes(id))!;
+    s = paso(s, { type: 'SUBSTITUTE', outId: entero, inId: entra });
+    s = paso(s, { type: 'SET_TACTIC', defense: 'zona' });
+    s = jugarPartidoEntero(s);
+    expect(desgasteDefensivo(s.live!, entero)).toBeCloseTo(2, 5);
+    expect(desgasteDefensivo(s.live!, entra)).toBe(0);
+    // El total es el de un cuarto de presión para cinco: nadie paga lo que no corrió.
+    const total = s.live!.squad.reduce((t, id) => t + desgasteDefensivo(s.live!, id), 0);
+    const enCanchaQ1 = delPrimero.reduce((t, tr) => t + tr.onCourt.length, 0) / delPrimero.length;
+    expect(total).toBeCloseTo(2 * enCanchaQ1, 5);
   });
 });

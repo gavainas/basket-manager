@@ -13,6 +13,17 @@ export type PromiseHealth = 'en_pie' | 'en_riesgo' | 'rota' | 'cumplida';
 /** Promesas que se evalúan semana a semana (las demás se cumplen al firmar). */
 const EVALUATED = new Set(['titularidad', 'minutos', 'competitivo', 'ambiente']);
 
+/**
+ * ¿Arregló no entrenar? La promesa "No entrenar regularmente" (dic 2026) no
+ * era más que un renglón: ahora el que la tiene no viene a los
+ * entrenamientos que organiza el club (no suma físico ni técnica de ahí,
+ * nadie lo anota como faltazo y no corre el riesgo de lesionarse en la
+ * práctica). Vale la temporada en que se firmó, como las demás promesas.
+ */
+export function noEntrena(s: Pick<GameState, 'promises' | 'seasonNumber'>, playerId: string): boolean {
+  return s.promises.some((pr) => pr.playerId === playerId && pr.type === 'sin_entrenar' && pr.season === s.seasonNumber && !pr.broken);
+}
+
 /** ¿Esta promesa se puede romper durante la temporada? (las demás se cumplen al firmar). */
 export function promesaQueSeEvalua(type: string): boolean {
   return EVALUATED.has(type);

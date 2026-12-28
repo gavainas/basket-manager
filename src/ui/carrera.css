@@ -4,8 +4,8 @@
    `.menu-panel` de styles.css, que quedan sin uso. */
 .carrera-v1 {
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
+  min-height: calc(100 * var(--dvh));
   isolation: isolate;
   overflow: hidden;
   color: var(--text);
@@ -32,11 +32,11 @@
 .carrera-v1.cv1-escena {
   display: flex;
   align-items: flex-end;
-  padding: clamp(1.5rem, 6vh, 4.5rem) clamp(1.5rem, 6vw, 6rem);
+  padding: clamp(1.5rem, calc(6 * var(--vh)), 4.5rem) clamp(1.5rem, calc(6 * var(--vw)), 6rem);
 }
 .carrera-v1 .cv1-texto { max-width: 64ch; }
-.carrera-v1 .cv1-texto .v1-titulo { font-size: clamp(2.4rem, 4.2vw, 3.8rem); margin: 0.6rem 0 1rem; }
-.carrera-v1 .cv1-texto p { margin: 0 0 0.8rem; font-size: clamp(1.02rem, 1.25vw, 1.2rem); line-height: 1.55; color: #e4e8ea; }
+.carrera-v1 .cv1-texto .v1-titulo { font-size: clamp(2.4rem, calc(4.2 * var(--vw)), 3.8rem); margin: 0.6rem 0 1rem; }
+.carrera-v1 .cv1-texto p { margin: 0 0 0.8rem; font-size: clamp(1.02rem, calc(1.25 * var(--vw)), 1.2rem); line-height: 1.55; color: #e4e8ea; }
 .carrera-v1 .cv1-puntos { display: flex; gap: 6px; margin-top: 0.7rem; }
 .carrera-v1 .cv1-puntos i { display: block; width: 34px; height: 3px; background: rgba(239, 230, 210, 0.25); }
 .carrera-v1 .cv1-puntos i.hecho { background: rgba(239, 230, 210, 0.7); }
@@ -65,21 +65,21 @@
     linear-gradient(180deg, rgba(8, 29, 45, 0.4) 0%, rgba(8, 29, 45, 0.1) 30%, rgba(8, 29, 45, 0.55) 100%);
 }
 .carrera-v1 .cv1-fund-grid {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
+  min-height: calc(100 * var(--dvh));
   max-width: 1360px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
   align-items: center;
   gap: 2rem 4rem;
-  padding: 2rem clamp(1.5rem, 4vw, 3.5rem);
+  padding: 2rem clamp(1.5rem, calc(4 * var(--vw)), 3.5rem);
 }
-.carrera-v1 .cv1-fund-hero .v1-titulo { font-size: clamp(2.6rem, 4.4vw, 4rem); }
+.carrera-v1 .cv1-fund-hero .v1-titulo { font-size: clamp(2.6rem, calc(4.4 * var(--vw)), 4rem); }
 .carrera-v1 .cv1-club { display: flex; align-items: center; gap: 1.4rem; margin-top: 1.6rem; }
 .carrera-v1 .cv1-club .crest { flex: none; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)); }
 .carrera-v1 .cv1-club-nombre {
-  font: 700 clamp(2rem, 3.4vw, 3rem) / 0.95 var(--font-display);
+  font: 700 clamp(2rem, calc(3.4 * var(--vw)), 3rem) / 0.95 var(--font-display);
   text-transform: uppercase;
   max-width: 13ch;
   overflow-wrap: anywhere;

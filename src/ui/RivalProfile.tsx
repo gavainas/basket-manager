@@ -9,7 +9,7 @@ import { Jersey } from './ClubProfile';
 import { Crest } from './Crest';
 import { LeagueLink } from './LeagueLink';
 import { WorldPlayerLink } from './WorldPlayerLink';
-import { initials, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
+import { initials, fuerzaContra, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { useTeclasModal } from './teclas';
 import { listaY } from '../game/nombres';
 import { sortedStandings } from '../game/standings';
@@ -35,7 +35,7 @@ export function RivalProfile({ state, rivalId, onClose }: Props) {
   if (!rival) return null;
 
   const style = rivalStyleInfo(rival.style);
-  const difficulty = rivalDifficulty(rival);
+  const difficulty = rivalDifficulty(rival, fuerzaContra(state, rival));
   const row = state.standings.find((r) => r.teamId === rival.id);
   const sorted = sortedStandings(state);
   const position = sorted.findIndex((r) => r.teamId === rival.id) + 1;

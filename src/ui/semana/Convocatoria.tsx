@@ -8,6 +8,7 @@
 // que se puede hacer con cada una. Abajo, el plantel de pie sobre el parquet:
 // los que vienen adelante, los que no, en gris después del corte.
 
+import { zoomDe } from '../zoom';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { apellidoEnPlantel, conjuncionY, cortoEnPlantel, listaY } from '../../game/nombres';
 import type { CallUpEntry, GameState, Player } from '../../game/types';
@@ -168,7 +169,7 @@ function usePendientesTapadas(panel: RefObject<HTMLElement>, pie: RefObject<HTML
     const falta = botones.getBoundingClientRect().bottom - (bordeQueTapa(base) - 16);
     // Sin pasarle el foco a un botón: con Espacio, el segundo toque
     // elegiría esa gestión sin querer.
-    scroller.scrollBy({ top: falta, behavior: 'smooth' });
+    scroller.scrollBy({ top: falta / zoomDe(scroller), behavior: 'smooth' });
   };
   return { tapadas, mostrar };
 }

@@ -84,6 +84,8 @@ export interface SalidasDeLaTemporada {
   aPrueba: Player[];
   /** Colgaron las zapatillas en la pretemporada. */
   seRetiraron: Player[];
+  /** Les diste la baja (dic 2026). */
+  deBaja: Player[];
 }
 
 /** El texto con que la historia del jugador anota el retiro (ver `closePreseason`). */
@@ -106,7 +108,7 @@ export function comoSalio(p: Player): SalidaDelClub['como'] {
  * decía de ellos hasta entonces.
  */
 export function salidasDeLaTemporada(s: Pick<GameState, 'players' | 'seasonNumber'>): SalidasDeLaTemporada {
-  const r: SalidasDeLaTemporada = { seFueron: [], noSiguieron: [], aPrueba: [], seRetiraron: [] };
+  const r: SalidasDeLaTemporada = { seFueron: [], noSiguieron: [], aPrueba: [], seRetiraron: [], deBaja: [] };
   for (const p of s.players) {
     if (!p.leftClub) continue;
     if (p.salida && p.salida.season !== s.seasonNumber) continue;
@@ -114,6 +116,7 @@ export function salidasDeLaTemporada(s: Pick<GameState, 'players' | 'seasonNumbe
     if (como === 'no_siguio') r.noSiguieron.push(p);
     else if (como === 'retiro') r.seRetiraron.push(p);
     else if (como === 'prueba') r.aPrueba.push(p);
+    else if (como === 'baja') r.deBaja.push(p);
     else r.seFueron.push(p);
   }
   return r;
