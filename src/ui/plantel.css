@@ -9,8 +9,8 @@
 
 /* ---------- Las pestañas: texto display, no placas ---------- */
 .plantel-pantalla {
-  gap: clamp(0.7rem, 2vh, 1.2rem);
-  padding-top: clamp(0.3rem, 1.4vh, 1rem);
+  gap: clamp(0.7rem, calc(2 * var(--vh)), 1.2rem);
+  padding-top: clamp(0.3rem, calc(1.4 * var(--vh)), 1rem);
 }
 .plantel-pantalla .plantel-pestanas {
   display: flex;
@@ -39,8 +39,8 @@
    sobre la escena. El margen acompaña al scroll: la planilla es lo largo. */
 .plantel-pantalla .pl-hoja {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(250px, 21vw, 330px);
-  gap: 1.4rem clamp(1.6rem, 3vw, 3rem);
+  grid-template-columns: minmax(0, 1fr) clamp(250px, calc(21 * var(--vw)), 330px);
+  gap: 1.4rem clamp(1.6rem, calc(3 * var(--vw)), 3rem);
   align-items: start;
 }
 .plantel-pantalla .pl-margen {
@@ -238,10 +238,10 @@
 .plantel-pantalla .vs-hoja {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+  gap: 1.5rem clamp(2rem, calc(4 * var(--vw)), 3.5rem);
   align-items: start;
 }
-.plantel-pantalla .vs-principal { display: grid; gap: clamp(1rem, 3vh, 1.8rem); min-width: 0; }
+.plantel-pantalla .vs-principal { display: grid; gap: clamp(1rem, calc(3 * var(--vh)), 1.8rem); min-width: 0; }
 .plantel-pantalla .vs-hero { padding-left: 0.2rem; }
 .plantel-pantalla .vs-hero-fila { display: flex; align-items: flex-end; gap: 1.6rem; margin-top: 0.6rem; }
 .plantel-pantalla .vs-union { flex: none; }
@@ -302,7 +302,7 @@
 .plantel-pantalla .vs-pareja.roce .ico { color: var(--warn); }
 
 /* ---------- Cuerpo técnico ---------- */
-.plantel-pantalla .ct-hoja { display: grid; gap: clamp(1.2rem, 3.5vh, 2.2rem); max-width: 1180px; padding-left: 0.2rem; }
+.plantel-pantalla .ct-hoja { display: grid; gap: clamp(1.2rem, calc(3.5 * var(--vh)), 2.2rem); max-width: 1180px; padding-left: 0.2rem; }
 
 /* La cara del DT: de pie si es del plantel, en medallón si viene de afuera. */
 .plantel-pantalla .ct-cara { display: block; flex: none; }
@@ -324,7 +324,7 @@
 /* Con DT: la persona, sin caja. */
 .plantel-pantalla .ct-dt { display: flex; align-items: center; gap: 2rem; padding-top: 0.6rem; }
 .plantel-pantalla .ct-dt-datos { min-width: 0; display: grid; gap: 0.7rem; max-width: 62ch; }
-.plantel-pantalla .ct-dt .v1-titulo { margin: 0; font-size: clamp(2rem, 3.2vw, 2.9rem); }
+.plantel-pantalla .ct-dt .v1-titulo { margin: 0; font-size: clamp(2rem, calc(3.2 * var(--vw)), 2.9rem); }
 .plantel-pantalla .ct-dt .v1-titulo .plink { border-bottom: 0; color: inherit; }
 .plantel-pantalla .ct-dt .v1-titulo .plink:hover { color: var(--accent); }
 .plantel-pantalla .ct-perfil { margin: 0; font-size: 1.02rem; color: #dfe5e8; line-height: 1.45; }

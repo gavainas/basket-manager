@@ -14,7 +14,7 @@
   align-items: center;
   gap: 0;
   margin: 0;
-  padding: clamp(0.5rem, 1.6vh, 0.9rem) 1.5rem clamp(0.5rem, 1.4vh, 0.8rem);
+  padding: clamp(0.5rem, calc(1.6 * var(--vh)), 0.9rem) 1.5rem clamp(0.5rem, calc(1.4 * var(--vh)), 0.8rem);
   counter-reset: none;
 }
 .semana-v1 .sem-paso {
@@ -32,7 +32,7 @@
 .semana-v1 .sem-paso + .sem-paso::before {
   content: '';
   display: block;
-  width: clamp(1.4rem, 3vw, 3rem);
+  width: clamp(1.4rem, calc(3 * var(--vw)), 3rem);
   height: 1px;
   margin: 0 0.8rem 0 0.3rem;
   background: rgba(174, 188, 196, 0.35);
@@ -196,7 +196,7 @@
 /* ================= 1 · La semana ================= */
 .semana-v1 .sem-semana {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(440px, 43vw, 640px);
+  grid-template-columns: minmax(0, 1fr) clamp(440px, calc(43 * var(--vw)), 640px);
   gap: 1rem 2.5rem;
   align-items: start;
   padding-bottom: 1.2rem;
@@ -204,7 +204,7 @@
 .semana-v1 .sem-semana-hero { min-width: 0; padding-left: 1.5rem; padding-top: 0.4rem; }
 .semana-v1 .sem-versus { display: flex; align-items: center; gap: 1rem; margin-top: 0.7rem; }
 .semana-v1 .sem-versus .crest { flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
-.semana-v1 .sem-versus .v1-titulo { margin: 0; font-size: clamp(1.9rem, 2.9vw, 2.7rem); }
+.semana-v1 .sem-versus .v1-titulo { margin: 0; font-size: clamp(1.9rem, calc(2.9 * var(--vw)), 2.7rem); }
 .semana-v1 .sem-versus .v1-titulo small { font-size: 0.55em; color: var(--text-dim); margin-right: 0.2rem; }
 .semana-v1 .sem-versus .plink { text-decoration: none; }
 .semana-v1 .sem-versus .plink:hover { text-decoration: underline; text-decoration-thickness: 2px; }
@@ -391,8 +391,8 @@
    o 15: el busto se achica con la cantidad (--n la pone Convocatoria.tsx) y
    nunca pasa del tamaño del Tablero. */
 .semana-v1 .sem-convoca-base {
-  --busto-ancho: min(100px, calc((min(100vw, var(--ancho-app)) - 8rem) / var(--n, 12)));
-  --busto-alto: min(122px, 13.5vh, calc(var(--busto-ancho) * 1.22));
+  --busto-ancho: min(100px, calc((min(calc(100 * var(--vw)), var(--ancho-app)) - 8rem) / var(--n, 12)));
+  --busto-alto: min(122px, calc(13.5 * var(--vh)), calc(var(--busto-ancho) * 1.22));
   padding-top: 2.2rem;
   background: linear-gradient(
     to bottom,
@@ -521,7 +521,7 @@
 .semana-v1 .sem-court {
   position: relative;
   width: 100%;
-  height: clamp(300px, calc(100vh - 440px), 540px);
+  height: clamp(300px, calc(calc(100 * var(--vh)) - 440px), 540px);
   border-radius: 6px;
   overflow: hidden;
   background:
@@ -674,7 +674,7 @@
 /* ================= La notebook (1366×768, 1280×720) ================= */
 @media (max-height: 820px) {
   .semana-v1 .sem-versus .crest { width: 52px; height: 52px; }
-  .semana-v1 .sem-versus .v1-titulo { font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
+  .semana-v1 .sem-versus .v1-titulo { font-size: clamp(1.6rem, calc(2.4 * var(--vw)), 2.1rem); }
   .semana-v1 .sem-clave { margin-top: 0.5rem; font-size: 0.95rem; }
   .semana-v1 .sem-almanaque { margin-top: 0.8rem; }
   .semana-v1 .sem-decision { margin-top: 1rem; }

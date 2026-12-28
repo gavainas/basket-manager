@@ -9,8 +9,8 @@
    styles.css, que queda sin uso. */
 .portada-v1 {
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
+  min-height: calc(100 * var(--dvh));
   color: var(--text);
   isolation: isolate;
   overflow: hidden;
@@ -44,14 +44,14 @@
 }
 
 .portada-v1 .pv1-contenido {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
+  min-height: calc(100 * var(--dvh));
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   justify-items: center;
   align-content: start;
   gap: var(--sp-3);
-  padding: clamp(1rem, 3.2vh, 2.4rem) var(--sp-5) var(--sp-3);
+  padding: clamp(1rem, calc(3.2 * var(--vh)), 2.4rem) var(--sp-5) var(--sp-3);
   text-align: center;
 }
 
@@ -66,14 +66,14 @@
   line-height: 0.9;
   text-shadow: 0 3px 0 #04121c, 0 4px 0 #04121c, 0 10px 28px rgba(0, 0, 0, 0.65);
 }
-.portada-v1 .pv1-t1 { color: var(--tiza); font-size: clamp(2.2rem, 5.6vh, 4.4rem); letter-spacing: 0.14em; }
-.portada-v1 .pv1-t2 { color: var(--accent); font-size: clamp(3.4rem, 9.4vh, 7.2rem); letter-spacing: 0.03em; }
+.portada-v1 .pv1-t1 { color: var(--tiza); font-size: clamp(2.2rem, calc(5.6 * var(--vh)), 4.4rem); letter-spacing: 0.14em; }
+.portada-v1 .pv1-t2 { color: var(--accent); font-size: clamp(3.4rem, calc(9.4 * var(--vh)), 7.2rem); letter-spacing: 0.03em; }
 .portada-v1 .pv1-t3 {
   display: flex;
   align-items: center;
   gap: 0.6em;
   color: var(--tiza);
-  font-size: clamp(1.1rem, 2.6vh, 2rem);
+  font-size: clamp(1.1rem, calc(2.6 * var(--vh)), 2rem);
   letter-spacing: 0.5em;
   margin-top: 0.35em;
   padding-left: 0.5em;
@@ -87,16 +87,16 @@
   background: rgba(239, 230, 210, 0.7);
   box-shadow: 0 2px 0 #04121c;
 }
-.portada-v1.en-paso .pv1-t1 { font-size: clamp(1.4rem, 3.4vh, 2.4rem); }
-.portada-v1.en-paso .pv1-t2 { font-size: clamp(2.2rem, 5.6vh, 4rem); }
-.portada-v1.en-paso .pv1-t3 { font-size: clamp(0.8rem, 1.7vh, 1.2rem); }
+.portada-v1.en-paso .pv1-t1 { font-size: clamp(1.4rem, calc(3.4 * var(--vh)), 2.4rem); }
+.portada-v1.en-paso .pv1-t2 { font-size: clamp(2.2rem, calc(5.6 * var(--vh)), 4rem); }
+.portada-v1.en-paso .pv1-t3 { font-size: clamp(0.8rem, calc(1.7 * var(--vh)), 1.2rem); }
 
 /* ---------- Los accesos ---------- */
 .portada-v1 .pv1-accesos {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(1.5rem, 7vw, 7rem);
+  gap: clamp(1.5rem, calc(7 * var(--vw)), 7rem);
   align-self: center;
 }
 
@@ -115,19 +115,19 @@
 }
 .portada-v1 .pv1-acceso img {
   display: block;
-  height: clamp(140px, 31vh, 320px);
+  height: clamp(140px, calc(31 * var(--vh)), 320px);
   width: auto;
-  max-width: 40vw;
+  max-width: calc(40 * var(--vw));
   object-fit: contain;
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.6));
   transition: transform 0.15s, filter 0.15s;
 }
 .portada-v1 .pv1-acceso-chico { gap: 0.2rem; }
-.portada-v1 .pv1-acceso-chico img { height: clamp(58px, 10.5vh, 108px); }
+.portada-v1 .pv1-acceso-chico img { height: clamp(58px, calc(10.5 * var(--vh)), 108px); }
 
 .portada-v1 .pv1-etiqueta {
   position: relative;
-  font: 700 clamp(1.25rem, 2.7vh, 1.8rem) / 1 var(--font-display);
+  font: 700 clamp(1.25rem, calc(2.7 * var(--vh)), 1.8rem) / 1 var(--font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--tiza);
@@ -162,7 +162,7 @@
 }
 .portada-v1 .pv1-acceso.principal:hover .pv1-etiqueta { filter: brightness(1.1); }
 
-.portada-v1 .pv1-acceso-chico .pv1-etiqueta { font-size: clamp(0.9rem, 1.8vh, 1.1rem); letter-spacing: 0.14em; padding-top: 0.2rem; }
+.portada-v1 .pv1-acceso-chico .pv1-etiqueta { font-size: clamp(0.9rem, calc(1.8 * var(--vh)), 1.1rem); letter-spacing: 0.14em; padding-top: 0.2rem; }
 
 .portada-v1 .pv1-acceso:hover:not(:disabled) img {
   transform: translateY(-6px) scale(1.03);
@@ -348,7 +348,7 @@
    página scrollea. */
 @media (max-width: 700px) {
   .portada-v1 .pv1-accesos { flex-direction: column; align-items: center; }
-  .portada-v1 .pv1-acceso img { max-width: 70vw; }
+  .portada-v1 .pv1-acceso img { max-width: calc(70 * var(--vw)); }
   .portada-v1 .pv1-dificultad { grid-template-columns: 1fr; }
   .portada-v1 .pv1-respaldo { grid-template-columns: 1fr; }
 }
@@ -357,7 +357,7 @@
    Reglas acotadas a este paso para no alterar inicio ni gestionar. */
 .portada-v1.nueva-partida .pv1-contenido {
   grid-template-rows: auto 1fr auto;
-  gap: clamp(1rem, 3vh, 2rem);
+  gap: clamp(1rem, calc(3 * var(--vh)), 2rem);
 }
 .portada-v1.nueva-partida .np-panel {
   width: min(1100px, 100%);
@@ -368,7 +368,7 @@
 .nueva-partida .np-cabecera { text-align: center; margin-bottom: 1.6rem; }
 .nueva-partida .np-cabecera h2 {
   margin: 0;
-  font: 700 clamp(2rem, 4vw, 3rem)/1 var(--font-display);
+  font: 700 clamp(2rem, calc(4 * var(--vw)), 3rem)/1 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #f3f0e8;
@@ -428,7 +428,7 @@
   text-transform: uppercase;
 }
 .nueva-partida .np-titulo {
-  font: 700 clamp(1.5rem, 2.2vw, 2rem)/1.08 var(--font-display);
+  font: 700 clamp(1.5rem, calc(2.2 * var(--vw)), 2rem)/1.08 var(--font-display);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -522,8 +522,8 @@
    la barra del juego. Lo pone App, por fuera del menú central. */
 .portada-opciones {
   position: fixed;
-  top: clamp(0.8rem, 2vh, 1.4rem);
-  right: clamp(0.8rem, 2vw, 1.6rem);
+  top: clamp(0.8rem, calc(2 * var(--vh)), 1.4rem);
+  right: clamp(0.8rem, calc(2 * var(--vw)), 1.6rem);
   z-index: 20;
   display: inline-flex;
   align-items: center;

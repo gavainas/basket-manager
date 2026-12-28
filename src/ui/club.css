@@ -8,12 +8,12 @@
   grid-template-columns: minmax(0, 1fr) minmax(360px, 0.85fr);
   gap: 1.2rem 2.8rem;
   align-items: start;
-  padding: clamp(0.6rem, 2vh, 1.6rem) 0 0.5rem;
+  padding: clamp(0.6rem, calc(2 * var(--vh)), 1.6rem) 0 0.5rem;
 }
 .finanzas .fz-hero { padding: 0.4rem 0 0 1.5rem; min-width: 0; }
 .finanzas .fz-cuenta { display: flex; align-items: flex-end; gap: 1.4rem; margin-top: 1rem; flex-wrap: wrap; }
-.finanzas .fz-caja { font-size: clamp(3rem, 5.2vw, 4.6rem); }
-.finanzas .fz-cierre { font-size: clamp(2.2rem, 3.6vw, 3.2rem); color: var(--text); }
+.finanzas .fz-caja { font-size: clamp(3rem, calc(5.2 * var(--vw)), 4.6rem); }
+.finanzas .fz-cierre { font-size: clamp(2.2rem, calc(3.6 * var(--vw)), 3.2rem); color: var(--text); }
 .finanzas .v1-cifra.bad { color: #ff8a7e; }
 .finanzas .fz-flecha { font: 700 2rem var(--font-display); color: var(--text-dim); padding-bottom: 2rem; }
 .finanzas .fz-veredicto { margin: 1.1rem 0 0; font-size: 1.05rem; color: #dfe5e8; max-width: 52ch; }
@@ -89,11 +89,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(380px, 0.9fr);
   gap: 1.2rem 2.8rem;
   align-items: start;
-  padding: clamp(0.6rem, 2vh, 1.6rem) 0 0.5rem;
+  padding: clamp(0.6rem, calc(2 * var(--vh)), 1.6rem) 0 0.5rem;
 }
 .elclub .ec-hero { padding: 0.4rem 0 0 1.5rem; min-width: 0; }
 .elclub .ec-medidores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.2rem; max-width: 720px; }
-.elclub .ec-medidor-cifra { font: 700 clamp(2.2rem, 3.4vw, 3rem) / 0.9 var(--font-display); }
+.elclub .ec-medidor-cifra { font: 700 clamp(2.2rem, calc(3.4 * var(--vw)), 3rem) / 0.9 var(--font-display); }
 .elclub .ec-medidor.bad .ec-medidor-cifra { color: #ff8a7e; }
 .elclub .ec-medidor-barra { height: 4px; margin-top: 0.45rem; background: rgba(243, 240, 232, 0.14); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
 .elclub .ec-medidor-barra i { display: block; height: 100%; }
@@ -175,7 +175,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.2rem 2.8rem;
   align-items: start;
-  padding: clamp(0.6rem, 2vh, 1.6rem) 0 0.5rem;
+  padding: clamp(0.6rem, calc(2 * var(--vh)), 1.6rem) 0 0.5rem;
 }
 .historia .hi-hero { padding: 0.4rem 0 0 1.5rem; min-width: 0; }
 .historia .hi-club { display: flex; align-items: center; gap: 1.1rem; margin-top: 0.9rem; }

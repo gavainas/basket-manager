@@ -51,6 +51,7 @@ import { claveNota, textoNota, tipoNota } from '../game/notas';
 import { nombraAlJuez } from '../game/narrative';
 import type { GameAction } from '../state/gameReducer';
 import { MatchClockContext, visibleScore, visibleVitals } from './matchPresentation';
+import { zoomDe } from './zoom';
 import { Cara } from './Busto';
 import { Crest } from './Crest';
 import { Icon, TextoConIcono } from './Icon';
@@ -290,7 +291,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       if (cuerpo) cuerpo.style.paddingBottom = '';
       return;
     }
-    const libre = Math.floor(pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top);
+    const libre = Math.floor((pie.getBoundingClientRect().top - 10 - el.getBoundingClientRect().top) / zoomDe(el));
     // Con la página arriba, el relato llega hasta la consola aunque las
     // planillas de los costados terminen antes (dic 2026: desde que los mandos
     // entran en la notebook, a 1536x864 quedaba un hueco de 60 px). Se mide
@@ -340,9 +341,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const c = { top: caja.top, height: caja.height, bottom: Math.min(caja.bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity) };
     // Si la fila no entra entera en el panel, se alinea arriba (y no se mueve
     // ida y vuelta entre un render y otro).
-    if (r.height >= c.height - 6) panel.scrollTop += r.top - c.top;
-    else if (r.bottom > c.bottom) panel.scrollTop += r.bottom - c.bottom + 6;
-    else if (r.top < c.top) panel.scrollTop -= c.top - r.top + 6;
+    const z = zoomDe(panel);
+    if (r.height >= c.height - 6) panel.scrollTop += (r.top - c.top) / z;
+    else if (r.bottom > c.bottom) panel.scrollTop += (r.bottom - c.bottom) / z + 6;
+    else if (r.top < c.top) panel.scrollTop -= (c.top - r.top) / z + 6;
   });
 
   // Sin reloj (Simular el partido, Saltar el cuarto, "reducir movimiento") el
@@ -391,7 +393,7 @@ export function PartidoVivo({ state, dispatch }: Props) {
       // que el panel no llega al final y el borde de abajo se funde (2.2rem):
       // se deja ese margen para que la última línea no quede en el degradé.
       const margen = ultima.classList.contains('vivo-pendientes') ? 40 : 6;
-      panel.scrollTop += ultima.getBoundingClientRect().bottom + margen - fondo;
+      panel.scrollTop += (ultima.getBoundingClientRect().bottom - fondo) / zoomDe(panel) + margen;
     };
     alinear();
     const id = requestAnimationFrame(() => requestAnimationFrame(alinear));

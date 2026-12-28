@@ -13,7 +13,7 @@
     radial-gradient(ellipse at 50% 40%, rgba(8, 29, 45, 0.74), rgba(4, 14, 23, 0.93) 75%);
   -webkit-backdrop-filter: blur(3px) saturate(0.8);
   backdrop-filter: blur(3px) saturate(0.8);
-  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(1rem, calc(3 * var(--vh)), 2rem) clamp(1rem, calc(3 * var(--vw)), 2.5rem);
 }
 /* PRUEBA 19/10/2026: detrás de la ficha, el mundo se ve iluminado. El velo
    baja de 0.74/0.93 a 0.4/0.66 y el desenfoque sube para que lo que hay
@@ -39,7 +39,7 @@
   box-shadow: var(--relieve), 0 30px 80px rgba(0, 0, 0, 0.5);
   max-width: 560px;
   padding: 1.6rem 1.8rem 1.5rem;
-  max-height: calc(100vh - 2rem);
+  max-height: calc(calc(100 * var(--vh)) - 2rem);
   overflow-y: auto;
 }
 .modal > h2 {
@@ -257,14 +257,14 @@
    planilla a la derecha. La ficha mide la ventana (es un modal, no una
    página): lo único que scrollea es el cuerpo de la planilla. */
 .ficha {
-  --ficha-alto: min(800px, calc(100vh - 2 * clamp(1rem, 3vh, 2rem)));
+  --ficha-alto: min(800px, calc(calc(100 * var(--vh)) - 2 * clamp(1rem, calc(3 * var(--vh)), 2rem)));
   position: relative;
   width: min(1180px, 100%);
   height: var(--ficha-alto);
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: clamp(1.5rem, 3vw, 3rem);
+  gap: clamp(1.5rem, calc(3 * var(--vw)), 3rem);
 }
 /* Sin pestañas (rival, club, liga, jugador del mundo) la planilla mide lo
    que tiene adentro, con el alto de la ventana como techo: una ficha corta no
@@ -288,7 +288,7 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  padding: clamp(0.4rem, 2vh, 1.4rem) 0 0;
+  padding: clamp(0.4rem, calc(2 * var(--vh)), 1.4rem) 0 0;
 }
 .ficha-heroe-texto { flex: none; }
 /* PRUEBA 19/10/2026: la banda local del héroe de la ficha, como la del
@@ -306,7 +306,7 @@
 .ficha-heroe.v1-hero { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 16px rgba(0, 0, 0, 0.75), 0 0 36px rgba(20, 12, 6, 0.7); }
 .ficha-heroe .v1-frase { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 14px rgba(0, 0, 0, 0.7), 0 0 30px rgba(20, 12, 6, 0.7); }
 .ficha-nombre {
-  font: 700 clamp(2.1rem, 3vw, 2.9rem) / 0.95 var(--font-display);
+  font: 700 clamp(2.1rem, calc(3 * var(--vw)), 2.9rem) / 0.95 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.01em;
   margin: 0.4rem 0 0;
@@ -336,13 +336,13 @@
 /* La cifra: el dato que la ficha existe para mostrar. */
 .ficha-valor { display: flex; align-items: flex-end; gap: 0.9rem; margin-top: 1.1rem; }
 .ficha-cifra {
-  font: 700 clamp(3rem, 4.4vw, 4rem) / 0.82 var(--font-display);
+  font: 700 clamp(3rem, calc(4.4 * var(--vw)), 4rem) / 0.82 var(--font-display);
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 .ficha-cifra small { font-size: 0.5em; font-weight: 500; opacity: 0.75; margin-right: 0.05em; }
-.ficha-cifra.palabra { font-size: clamp(1.7rem, 2.3vw, 2.1rem); line-height: 0.95; text-transform: uppercase; color: var(--text); max-width: 11ch; }
-.ficha-cifra.palabra.dudosa { color: var(--text-dim); font-size: clamp(1.4rem, 1.9vw, 1.7rem); max-width: 14ch; }
+.ficha-cifra.palabra { font-size: clamp(1.7rem, calc(2.3 * var(--vw)), 2.1rem); line-height: 0.95; text-transform: uppercase; color: var(--text); max-width: 11ch; }
+.ficha-cifra.palabra.dudosa { color: var(--text-dim); font-size: clamp(1.4rem, calc(1.9 * var(--vw)), 1.7rem); max-width: 14ch; }
 .ficha-cifra-k {
   display: flex;
   flex-direction: column;
@@ -702,7 +702,7 @@
 /* ---------- La notebook (1366×768, 1280×720) ---------- */
 @media (max-height: 820px) {
   .ficha { grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); }
-  .ficha-nombre { font-size: clamp(1.8rem, 2.6vw, 2.3rem); }
+  .ficha-nombre { font-size: clamp(1.8rem, calc(2.6 * var(--vw)), 2.3rem); }
   .ficha-linea, .ficha-clave { font-size: 0.95rem; margin-top: 0.6rem; }
   .ficha-valor { margin-top: 0.8rem; }
   .ficha-cifra { font-size: 3rem; }
@@ -726,7 +726,7 @@
 @media (max-width: 900px) {
   .ficha {
     height: auto;
-    max-height: calc(100vh - 2rem);
+    max-height: calc(calc(100 * var(--vh)) - 2rem);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 1rem;

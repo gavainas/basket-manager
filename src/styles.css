@@ -10,6 +10,25 @@
    ve. Cada pantalla tiene su escena (ver `.fondo-app` y ESCENAS en App.tsx),
    los paneles son planillas azul noche translúcidas apoyadas sobre ella y la
    luz la pone la ilustración, no el panel. UI fría + mundo cálido. */
+/* Pantallas grandes (dic 2026): desde ~2400 px de ancho (1440p y más) la UI
+   entera se agranda un tercio con `zoom` en la raíz, así una pantalla de
+   2560×1440 se ve como una de 1920×1080 y no como una notebook en el medio de
+   un monitor. El zoom también agranda las unidades de viewport (100vh pasaba
+   a medir 1920 px en una pantalla de 1440 y rompía el marco fijo), por eso
+   todo el CSS usa var(--vh), var(--dvh) y var(--vw), que descuentan el zoom.
+   Regla: no escribir vh/vw/dvh sueltos; usar estas variables. */
+:root {
+  --ui-zoom: 1;
+  --vh: calc(1vh / var(--ui-zoom));
+  --dvh: calc(1dvh / var(--ui-zoom));
+  --vw: calc(1vw / var(--ui-zoom));
+}
+@media (min-width: 2400px) and (min-height: 1300px) {
+  :root {
+    --ui-zoom: 1.3333;
+    zoom: 1.3333;
+  }
+}
 :root {
   /* Paleta A (Art Bible §4). No agregar colores de UI fuera de acá. */
   --bm-bg-deep: #081d2d;
@@ -117,7 +136,7 @@
        1280x720  -> 12px (piso)      1366x768 -> 12.3px
        1920x1080 -> 17.2px           2560x1440 -> 19px (techo)
      Las tandas B a E expresan tipografía, gaps y alturas en múltiplos de `--u`. */
-  --u: clamp(12px, 1.15vh + 0.25vw, 19px);
+  --u: clamp(12px, calc(1.15 * var(--vh)) + calc(0.25 * var(--vw)), 19px);
 
   /* Ancho de la app. Lo comparten la barra superior, el contenido y la barra
      de recursos: si se desincronizan, el chrome deja de alinear con lo de
@@ -186,11 +205,11 @@ body {
   font-family: var(--font-ui);
   background: var(--bg);
   color: var(--text);
-  min-height: 100vh;
+  min-height: calc(100 * var(--vh));
 }
 
 #root {
-  min-height: 100vh;
+  min-height: calc(100 * var(--vh));
 }
 
 h1, h2, h3, h4 {
@@ -287,8 +306,8 @@ button:focus-visible,
 
    El formato objetivo es PC (Steam) con piso de diseño en 1280x720. */
 .marco {
-  height: 100vh; /* fallback para navegadores sin dvh */
-  height: 100dvh;
+  height: calc(100 * var(--vh)); /* fallback para navegadores sin dvh */
+  height: calc(100 * var(--dvh));
   display: grid;
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
@@ -1970,7 +1989,7 @@ button.mini.on {
   border-radius: var(--radius);
   width: 100%;
   max-width: 760px;
-  max-height: 90vh;
+  max-height: calc(90 * var(--vh));
   display: flex;
   flex-direction: column;
   box-shadow: var(--sombra-alta);
@@ -2472,8 +2491,8 @@ button.mini.on {
   --portada-velo: rgba(20, 16, 12, 0.5);
   --portada-crema: #f3e9d6;
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
+  min-height: calc(100 * var(--dvh));
   color: var(--portada-crema);
   isolation: isolate;
 }
@@ -2611,7 +2630,7 @@ button.mini.on {
   /* --- 1. El marco deja de ser una ventana --- */
   .marco {
     height: auto;
-    min-height: 100dvh;
+    min-height: calc(100 * var(--dvh));
     display: block;
     /* `clip` y no `hidden`: recorta lo que se pase de ancho sin convertir al
        marco en un contenedor de scroll (con `hidden` las barras sticky

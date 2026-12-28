@@ -53,7 +53,7 @@
 .liga .lg-col-fixture { grid-area: fix; display: grid; gap: 1.1rem; min-width: 0; }
 
 .liga .lg-puesto { display: flex; align-items: flex-end; gap: 1.6rem; margin-top: 0.9rem; }
-.liga .lg-puesto-num { font-size: clamp(3.4rem, 5.6vw, 5rem); }
+.liga .lg-puesto-num { font-size: clamp(3.4rem, calc(5.6 * var(--vw)), 5rem); }
 .liga .lg-puesto-num small { white-space: nowrap; }
 .liga .lg-puesto-num.oro { color: var(--text); }
 .liga .lg-puesto-num.descenso { color: #ff8a7e; }
@@ -75,7 +75,7 @@
 }
 .liga .lg-sigue-eq { display: flex; align-items: center; gap: 0.9rem; margin-top: 0.45rem; }
 .liga .lg-sigue-eq .crest { flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
-.liga .lg-sigue-nom { font: 700 clamp(1.5rem, 2.2vw, 2rem) / 0.95 var(--font-display); text-transform: uppercase; }
+.liga .lg-sigue-nom { font: 700 clamp(1.5rem, calc(2.2 * var(--vw)), 2rem) / 0.95 var(--font-display); text-transform: uppercase; }
 .liga .lg-sigue-nom .plink { color: inherit; text-decoration: none; }
 .liga .lg-sigue-nom .plink:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .liga .lg-sigue-sub { margin-top: 0.3rem; font-size: 0.95rem; color: var(--text-dim); }
@@ -265,12 +265,12 @@
 .liga .lg-cal-versus { display: flex; align-items: center; gap: 1.3rem; margin-top: 1rem; flex-wrap: wrap; }
 .liga .lg-cal-eq { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
 .liga .lg-cal-eq .crest { flex: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
-.liga .lg-cal-nom { font: 700 clamp(1.4rem, 2.2vw, 2rem) / 0.95 var(--font-display); text-transform: uppercase; max-width: 11ch; }
+.liga .lg-cal-nom { font: 700 clamp(1.4rem, calc(2.2 * var(--vw)), 2rem) / 0.95 var(--font-display); text-transform: uppercase; max-width: 11ch; }
 .liga .lg-cal-nom :is(.plink, strong) { color: inherit; text-decoration: none; font-weight: inherit; }
 .liga .lg-cal-nom .plink:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .liga .lg-cal-vs { font: 700 1.5rem var(--font-display); color: var(--text-dim); }
-.liga .lg-cal-marcador { font: 700 clamp(2.2rem, 3.6vw, 3.2rem) / 1 var(--font-display); }
-.liga .lg-cal-forfeit { display: grid; justify-items: center; gap: 0.25rem; font: 700 clamp(1.6rem, 2.6vw, 2.2rem) / 1 var(--font-display); text-transform: uppercase; color: var(--bad); }
+.liga .lg-cal-marcador { font: 700 clamp(2.2rem, calc(3.6 * var(--vw)), 3.2rem) / 1 var(--font-display); }
+.liga .lg-cal-forfeit { display: grid; justify-items: center; gap: 0.25rem; font: 700 clamp(1.6rem, calc(2.6 * var(--vw)), 2.2rem) / 1 var(--font-display); text-transform: uppercase; color: var(--bad); }
 .liga .lg-cal-forfeit small { font: 600 0.8rem var(--font-ui); letter-spacing: 0.08em; color: var(--text-dim); }
 .liga .lg-cal-cuando {
   display: flex;
