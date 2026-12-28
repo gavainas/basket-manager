@@ -1,7 +1,7 @@
 import { BALANCE, clamp } from './balance';
 import { apellido, apodoOApellido, pesos } from './nombres';
 import { createInitialRoster } from '../data/players';
-import { RIVALS, SCHEDULE_ORDER } from '../data/rivals';
+import { RIVALS } from '../data/rivals';
 import { PLAZA_DIVISION_ID, USER_DIVISION_ID } from '../data/worldData';
 import { getAction } from './actions';
 import { rollWeekBanter } from './banter';
@@ -22,7 +22,7 @@ import { secondTeamWeeklyTick } from './secondTeam';
 import { logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { comision, sinComision } from './comision';
 import { marcarSalida } from './timeline';
-import { initialWorldDivisions } from './pyramid';
+import { initialWorldDivisions, scheduleFor, semillaDelFixture } from './pyramid';
 import { buildWorld, emptyWorld, syncUserRegistrations } from './world';
 import { Rng } from './rng';
 import type { AbsenceDifficulty, ActiveEvent, GameState } from './types';
@@ -55,7 +55,9 @@ export function createNewGame(seed: number, difficulty: AbsenceDifficulty = 'med
     },
     players,
     rivals: RIVALS,
-    schedule: SCHEDULE_ORDER,
+    // El fixture de esta partida, con su semilla (P1-17): no todas arrancan contra el mismo.
+    schedule: scheduleFor(RIVALS, semillaDelFixture(seed, 1, USER_DIVISION_ID)),
+    worldSeed: seed,
     standings: [
       { teamId: 'club', wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 },
       ...RIVALS.map((r) => ({ teamId: r.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })),

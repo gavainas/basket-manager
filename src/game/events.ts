@@ -2578,8 +2578,12 @@ export const EVENTS: EventDef[] = [
     resolve: (s, _ev, opt) => {
       const mociones = ['horario', 'arbitros', 'seis'] as const;
       const total = s.rivals.length + 1;
+      // Cada delegado vota según su club, la temporada y el mundo de esta
+      // partida (P1-17): sin la semilla del mundo, todas las partidas votaban
+      // igual. Los saves de antes la toman en su próximo verano.
+      const mundo = s.worldSeed === undefined ? '' : `|m${s.worldSeed}`;
       const resultados = mociones.map((m, i) => {
-        const aFavor = s.rivals.filter((r) => hashVoto(`${r.name}|${m}|s${s.seasonNumber}`) < 0.5);
+        const aFavor = s.rivals.filter((r) => hashVoto(`${r.name}|${m}|s${s.seasonNumber}${mundo}`) < 0.5);
         const votos = aFavor.length + (i === opt ? 1 : 0);
         return { m, votos, pasa: votos * 2 > total, clubes: aFavor.map((r) => r.name), aliados: aFavor.map((r) => teamByLegacyRival(s.world, r.id)?.delegate ?? r.name) };
       });

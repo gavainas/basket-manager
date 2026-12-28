@@ -3,7 +3,7 @@ import { apellido, listaY, pesos } from './nombres';
 import { buildMarket, marketToPlayer, ORIGIN_SITUATIONS, worldToMarket } from '../data/market';
 import { createInitialRoster } from '../data/players';
 import { createRecruit } from '../data/recruits';
-import { RIVALS, SCHEDULE_ORDER } from '../data/rivals';
+import { RIVALS } from '../data/rivals';
 import {
   LEAGUES,
   LEAGUE_ENTRIES,
@@ -22,6 +22,7 @@ import {
   leaguePromotes,
   rivalsForDivision,
   scheduleFor,
+  semillaDelFixture,
 } from './pyramid';
 import { rollWeekBanter } from './banter';
 import { abrirAgenda, buildLibreta, favorChance, favorRefusal, libretaPendienteAlCerrar, relacionEnFrase } from './carrera';
@@ -557,7 +558,8 @@ export function createPreseasonNewGame(seed: number, difficulty: AbsenceDifficul
     },
     players,
     rivals: RIVALS,
-    schedule: SCHEDULE_ORDER,
+    schedule: scheduleFor(RIVALS, semillaDelFixture(seed, 1, USER_DIVISION_ID)),
+    worldSeed: seed,
     standings: [
       { teamId: 'club', wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 },
       ...RIVALS.map((r) => ({ teamId: r.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })),
@@ -654,7 +656,8 @@ export function createCareerNewGame(
     },
     players: [],
     rivals: RIVALS,
-    schedule: SCHEDULE_ORDER,
+    schedule: scheduleFor(RIVALS, semillaDelFixture(seed, 1, USER_DIVISION_ID)),
+    worldSeed: seed,
     standings: [
       { teamId: 'club', wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 },
       ...RIVALS.map((r) => ({ teamId: r.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })),
@@ -910,7 +913,9 @@ export function startPreseason(state: GameState): GameState {
     // del club para que nadie nuevo llegue llamándose igual.
     exNombres: [...new Set([...(state.exNombres ?? []), ...state.players.filter((p) => p.leftClub).map((p) => p.name)])],
     rivals,
-    schedule: scheduleFor(rivals),
+    // La semilla del mundo cruza el verano; un save de antes de P1-17 la toma acá.
+    schedule: scheduleFor(rivals, semillaDelFixture(state.worldSeed ?? state.seed, seasonNumber, promo.nextDivisionId)),
+    worldSeed: state.worldSeed ?? state.seed,
     standings: [
       { teamId: 'club', wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 },
       ...rivals.map((r) => ({ teamId: r.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })),

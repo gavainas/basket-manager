@@ -1381,6 +1381,14 @@ export interface GameState {
   multaConSeis?: number;
   /** Desde qué fecha corre esa multa: la que sigue a la asamblea (sin él, desde el arranque). */
   multaConSeisDesde?: number;
+  /**
+   * La semilla del mundo de esta partida (dic 2026, P1-17): se fija al crearla
+   * y no cambia. De ella salen el orden del fixture del club y cómo vota cada
+   * delegado en la asamblea: dos partidas distintas no arrancan contra el mismo
+   * rival ni votan igual. Opcional: un save viejo la toma de `seed` en su
+   * próximo verano, y la temporada en juego no se toca.
+   */
+  worldSeed?: number;
   /** Apuesta de asado con el rival de la semana (el que pierde lo paga). */
   asadoBet?: {
     week: number;
