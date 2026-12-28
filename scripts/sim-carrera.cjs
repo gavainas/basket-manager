@@ -47,12 +47,19 @@ const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
 
 const MIN = BALANCE.preseason.minPlayers;
 
-/** Cierra eventos y modales pendientes, siempre con la primera opción. */
+/**
+ * Los eventos cuya primera opción se come una gestión (dic 2026): armando el
+ * plantel desde cero, el harness la guarda para la libreta, como haría
+ * cualquiera con la lista sin cerrar.
+ */
+const GUARDAN_LA_GESTION = new Set(['ps_rifa_urgente', 'ps_confirmado_desaparece']);
+
+/** Cierra eventos y modales pendientes con la primera opción (salvo las que cuestan una gestión). */
 function limpiar(s) {
   let guard = 0;
   while (s.preseason && (s.preseason.pendingEvent || s.preseason.actionOutcome || s.preseason.eventOutcome)) {
     if (++guard > 10) throw new Error('modales sin fin');
-    if (s.preseason.pendingEvent) s = resolvePreseasonEvent(s, 0);
+    if (s.preseason.pendingEvent) s = resolvePreseasonEvent(s, GUARDAN_LA_GESTION.has(s.preseason.pendingEvent.defId) ? 1 : 0);
     if (s.preseason) s.preseason.actionOutcome = null;
     if (s.preseason) s.preseason.eventOutcome = null;
   }
