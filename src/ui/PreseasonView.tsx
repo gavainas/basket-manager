@@ -8,6 +8,7 @@ import {
   CONTINUITY_LABELS,
   COUNTER_OFFERS,
   DEMAND_LABELS,
+  paseDelClub,
   promesaDe,
   broncaQueCruza,
   confirmedPlayers,
@@ -81,7 +82,21 @@ function estimateLabel(value: number, knowledge: KnowledgeLevel): string {
  * si viene igual sin dárselo, paga la entera (PS_NEGOTIATE 'reject').
  */
 function pideLaCuota(mp: MarketPlayer): boolean {
-  return (mp.demand === 'beca' || mp.demand === 'beca_parcial') && !(mp.demand === 'beca' && mp.feeAttitude === 'beca');
+  // (Dic 2026: el que exige beca total ya no "no piensa pagar cuota": sin la
+  // beca, paga. Antes la fila decía "no piensa pagar cuota · exige beca".)
+  return mp.demand === 'beca' || mp.demand === 'beca_parcial';
+}
+
+/**
+ * El pase y quién lo paga (dic 2026, decidido por Gabi): lo paga él, salvo que
+ * pida que lo pague el club. Antes de contactarlo no se sabe si lo va a pedir.
+ */
+function paseTexto(mp: MarketPlayer, corto: boolean): string {
+  if (mp.signingCost <= 0) return corto ? 'pase libre' : 'Libre';
+  const monto = `$${mp.signingCost}`;
+  if (!mp.contacted) return corto ? `pase ${monto}` : `${monto} (lo paga él, salvo que pida que lo pague el club)`;
+  if (mp.demand === 'fichaje_pagado') return corto ? `pase ${monto}` : `${monto}, y pide que lo pague el club`;
+  return corto ? `pase ${monto}: lo paga él` : `${monto}: lo paga él`;
 }
 
 /**
@@ -1057,7 +1072,7 @@ function MarketSection({ state, dispatch }: Props) {
     const partes: { txt: string; cls?: string }[] = [];
     if (!contacto) {
       partes.push({ txt: know.label, cls: know.cls });
-      partes.push({ txt: mp.signingCost > 0 ? `pase $${mp.signingCost}` : 'pase libre' });
+      partes.push({ txt: paseTexto(mp, true) });
     }
     // Si lo que exige es la cuota, lo dice "exige …" más abajo: la cuota que
     // pagaría sin eso sólo confundía ("pagaría cuota completa · exige media cuota").
@@ -1326,7 +1341,7 @@ function MarketProfile({
             </div>
             <div className="data-row">
               <span className="data-label">Pase</span>
-              <span className="data-value">{mp.signingCost > 0 ? `$${mp.signingCost}` : 'Libre'}</span>
+              <span className="data-value">{paseTexto(mp, false)}</span>
             </div>
             <div className="data-row">
               <span className="data-label">Cuota</span>
@@ -1456,9 +1471,11 @@ function NegotiationModal({ state, dispatch }: Props) {
                 contrato": repetir "Un favor no tiene pase" sobraba (dic 2026). */}
             {contacto
               ? null
-              : mp.signingCost > 0
-                ? `El pase cuesta $${mp.signingCost}.`
-                : 'El pase es libre.'}
+              : mp.signingCost <= 0
+                ? 'El pase es libre.'
+                : mp.demand === 'fichaje_pagado'
+                  ? `El pase cuesta $${mp.signingCost}, y quiere que lo pague el club.`
+                  : `El pase ($${mp.signingCost}) lo paga él: al club no le cuesta nada.`}
             <br />
             {notasSinRepetir(mp, fit).length > 0 && (
               <>
@@ -1487,8 +1504,8 @@ function NegotiationModal({ state, dispatch }: Props) {
                   ? 'Pedirle que venga, dándole lo que pide'
                   : 'Pedirle que venga'
                 : mp.demand
-                  ? `Aceptar su condición y ficharlo`
-                  : `Ficharlo${mp.signingCost > 0 ? ` ($${mp.signingCost})` : ''}`}
+                  ? `Aceptar su condición y ficharlo${paseDelClub(mp) > 0 ? ` ($${paseDelClub(mp)})` : ''}`
+                  : 'Ficharlo'}
               {contacto ? (
                 <span className="opt-hint">
                   Puede decir que sí… o preguntar quién más va.
@@ -1500,7 +1517,11 @@ function NegotiationModal({ state, dispatch }: Props) {
             </button>
             {canCounter && (
               <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'counter' })}>
-                {contacto ? (CONTRA_FAVOR[mp.demand!] ?? counter.label) : counter.label}
+                {contacto
+                  ? (CONTRA_FAVOR[mp.demand!] ?? counter.label)
+                  : counter.result === 'medio_pase' && mp.signingCost > 0
+                    ? `${counter.label} ($${Math.round(mp.signingCost / 2)} el club)`
+                    : counter.label}
                 <span className="opt-hint">
                   {contacto ? 'Menos de lo que pide. Puede aceptar o plantarse (una sola vez).' : 'Puede aceptar o plantarse (una sola vez)'}
                 </span>
@@ -1517,7 +1538,10 @@ function NegotiationModal({ state, dispatch }: Props) {
             {mp.demand && (
               <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'reject' })}>
                 {contacto ? 'Pedirle que venga igual, sin darle nada' : '"Vení igual, sin condiciones"'}
-                <span className="opt-hint">Arriesgado: puede ofenderse y bajarse</span>
+                <span className="opt-hint">
+                  Arriesgado: puede ofenderse y bajarse
+                  {mp.demand === 'fichaje_pagado' && mp.signingCost > 0 ? '. Si viene, el pase lo paga él' : ''}
+                </span>
               </button>
             )}
             <button onClick={() => dispatch({ type: 'PS_NEGOTIATE', decision: 'later' })}>

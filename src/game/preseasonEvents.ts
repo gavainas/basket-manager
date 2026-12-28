@@ -2,7 +2,7 @@ import { BALANCE, clamp } from './balance';
 import { apellido, listaY, pesos } from './nombres';
 import { createRecruit } from '../data/recruits';
 import { marketToPlayer, ORIGIN_SITUATIONS } from '../data/market';
-import { inscriptionOffer, promesaDe } from './preseason';
+import { inscriptionOffer, paseDelClub, promesaDe } from './preseason';
 import { Rng } from './rng';
 import { mudarAlClub } from './world';
 import type { GameState, MarketPlayer, Player, PreseasonEventState } from './types';
@@ -150,15 +150,21 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
     text: (s, ids) => {
       const a = marketById(s, ids[0]);
       const b = marketById(s, ids[1]);
-      const cost = a.signingCost + b.signingCost;
-      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. ${cost > 0 ? `Costaría $${cost} en total.` : 'Los dos tienen el pase libre.'}`;
+      // Ninguno pide que el club le pague el pase (dic 2026): se lo pagan ellos.
+      const cost = paseDelClub(a) + paseDelClub(b);
+      const pases = a.signingCost + b.signingCost;
+      return `${listaY([a.name, b.name])} juegan juntos desde chicos y avisan: o los fichás a los dos, o no viene ninguno. ${cost > 0 ? `Costaría $${cost} en total.` : pases > 0 ? 'Cada uno se paga su pase: al club no le cuesta nada.' : 'Los dos tienen el pase libre.'}`;
     },
     options: (s, ids) => {
-      const cost = marketById(s, ids[0]).signingCost + marketById(s, ids[1]).signingCost;
+      const a = marketById(s, ids[0]);
+      const b = marketById(s, ids[1]);
+      const cost = paseDelClub(a) + paseDelClub(b);
       return [
         cost > 0
           ? { label: `Fichar a los dos ($${cost})`, hint: 'Dos refuerzos de un saque, si alcanza la caja' }
-          : { label: 'Fichar a los dos (pase libre)', hint: 'Dos refuerzos de un saque, sin poner un peso' },
+          : a.signingCost + b.signingCost > 0
+            ? { label: 'Fichar a los dos (se pagan el pase)', hint: 'Dos refuerzos de un saque, sin poner un peso' }
+            : { label: 'Fichar a los dos (pase libre)', hint: 'Dos refuerzos de un saque, sin poner un peso' },
         { label: 'Dejarlo pasar', hint: 'Se pierden las dos opciones' },
       ];
     },
@@ -170,7 +176,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         b.status = 'perdido';
         return 'Les deseaste suerte. Van a jugar juntos, pero en otro club.';
       }
-      const cost = a.signingCost + b.signingCost;
+      const cost = paseDelClub(a) + paseDelClub(b);
       // El pase libre no pide caja: con la caja en rojo decía "No te alcanza… ($0)" (P0-24).
       if (cost > 0 && s.club.money < cost) {
         return `No te alcanza la caja para los dos ($${cost}). El dúo sigue esperando… por ahora.`;

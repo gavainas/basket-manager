@@ -137,7 +137,7 @@ const MARKET_SEEDS: MarketSeed[] = [
   {
     name: '"Mono" Quiroga', age: 30, height: 193, position: 'Alero', previousTeam: 'Liga del Comercio',
     technique: 69, physical: 66, commitment: 50, social: 55, personality: 'mercenario',
-    sportRep: 55, socialRep: 42, signingCost: 80, feeAttitude: 'beca', demand: 'beca',
+    sportRep: 55, socialRep: 42, signingCost: 80, feeAttitude: 'completa', demand: 'beca',
     knowledge: 'referencias', source: 'Llega con fama de resolver partidos… y de discutir con los DT.',
   },
   {
@@ -229,7 +229,7 @@ const MARKET_SEEDS: MarketSeed[] = [
   {
     name: 'Jonás Silvera', age: 25, height: 202, position: 'Pívot', previousTeam: 'Liga Montevideo',
     technique: 68, physical: 79, commitment: 58, social: 46, personality: 'mercenario',
-    sportRep: 44, socialRep: 36, signingCost: 100, feeAttitude: 'beca', demand: 'beca',
+    sportRep: 44, socialRep: 36, signingCost: 100, feeAttitude: 'completa', demand: 'beca',
     knowledge: 'referencias', source: 'Números impresionantes en otra liga… que nadie puede confirmar.',
   },
   {
@@ -536,7 +536,10 @@ export function worldToMarket(wp: WorldPlayer, fromClub: string, rng: Rng): Mark
   let feeAttitude: FeeAttitude = 'completa';
   if (wp.personality === 'mercenario') {
     demand = wp.level >= 68 && rng.chance(0.5) ? 'fichaje_pagado' : 'beca';
-    feeAttitude = 'beca';
+    // El que exige la beca es porque sin ella pagaría (dic 2026): "no piensa
+    // pagar cuota · exige beca" pedía lo que ya iba a hacer. El que exige el
+    // pase pagado, además, no piensa pagar cuota.
+    feeAttitude = demand === 'beca' ? 'completa' : 'beca';
   } else if (wp.personality === 'protagonista' && rng.chance(0.7)) {
     demand = 'titularidad';
   } else if (wp.personality === 'social' && rng.chance(0.4)) {

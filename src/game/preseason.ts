@@ -1206,6 +1206,17 @@ export function openNegotiation(state: GameState, targetId: string, isMarket: bo
   return s;
 }
 
+/**
+ * Lo que el club pone por el pase (dic 2026, decidido por Gabi: lo que dicen
+ * las palabras). El pase lo paga el jugador, salvo que pida que lo pague el
+ * club ("Que el club pague su pase"): ahí aceptar cuesta el pase entero, la
+ * contraoferta la mitad, y "vení igual" vuelve a dejarlo a cargo de él. Antes
+ * el club pagaba siempre, y la condición no pedía nada nuevo.
+ */
+export function paseDelClub(mp: Pick<MarketPlayer, 'demand' | 'signingCost'>): number {
+  return mp.demand === 'fichaje_pagado' ? mp.signingCost : 0;
+}
+
 function feeStatusFor(mp: MarketPlayer, demandApplied: DemandType | null): FeeStatus {
   if (demandApplied === 'beca') return 'beca_total';
   if (demandApplied === 'beca_parcial') return 'beca_parcial';
@@ -1337,7 +1348,7 @@ export function resolveNegotiation(
     }
 
     if (decision === 'accept') {
-      const cost = mp.signingCost;
+      const cost = paseDelClub(mp);
       p.actionOutcome = signMarketPlayer(s, mp, rng, {
         demandApplied: mp.demand,
         cost,
@@ -1346,8 +1357,8 @@ export function resolveNegotiation(
     } else if (decision === 'reject') {
       if (!mp.demand) return state;
       if (rng.chance(mp.flexibility)) {
-        // Viene igual, sin condiciones: paga cuota completa y sin promesas.
-        const cost = mp.demand === 'fichaje_pagado' ? 0 : mp.signingCost;
+        // Viene igual, sin condiciones: paga cuota completa y su pase, sin promesas.
+        const cost = 0;
         const originalDemand = mp.demand;
         const originalAttitude = mp.feeAttitude;
         mp.demand = null;
@@ -1357,7 +1368,9 @@ export function resolveNegotiation(
           mp.demand = originalDemand;
           mp.feeAttitude = originalAttitude;
         }
-        p.actionOutcome = result.ok ? `${result.text} Viene sin condiciones: paga la cuota entera y no se le prometió nada.` : result.text;
+        p.actionOutcome = result.ok
+          ? `${result.text} Viene sin condiciones: ${originalDemand === 'fichaje_pagado' && mp.signingCost > 0 ? `se paga él el pase ($${mp.signingCost}), ` : ''}paga la cuota entera y no se le prometió nada.`
+          : result.text;
       } else {
         mp.status = 'rechazo';
         p.actionOutcome = `${mp.name} se lo tomó a mal: "Si no valoran lo que pido, no voy". No va a venir.`;
@@ -1395,7 +1408,8 @@ export function resolveNegotiation(
           const newDemand = counter.result as DemandType;
           const result = signMarketPlayer(s, mp, rng, {
             demandApplied: newDemand,
-            cost: mp.signingCost,
+            // La contraoferta no es el pase pagado: el pase lo sigue pagando él.
+            cost: paseDelClub({ demand: newDemand, signingCost: mp.signingCost }),
             promiseLabel: `${mp.name}: ${promesaDe(newDemand)}`,
           });
           p.actionOutcome = result.ok ? `Aceptó la contraoferta. ${result.text}` : result.text;

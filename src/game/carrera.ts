@@ -162,7 +162,8 @@ const LIBRETA: ContactSeed[] = [
     age: [25, 31],
     commitment: [35, 55],
     demand: 'beca',
-    feeAttitude: 'beca',
+    // Sin la beca, paga (dic 2026): lo que exige es justamente no pagarla.
+    feeAttitude: 'completa',
     previousTeam: 'Club de su barrio',
   },
 ];

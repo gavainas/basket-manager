@@ -1024,3 +1024,80 @@ describe('la beca dura la temporada (dic 2026, decidido por Gabi)', () => {
     expect(promesaDe('titularidad')).toBe('Ser titular');
   });
 });
+
+describe('el pase lo paga el jugador, salvo que pida que lo pague el club (dic 2026, decidido por Gabi)', () => {
+  /** La pretemporada con la negociación abierta con ese fichable. */
+  const negociando = (seed: number, elegir: (m: GameState['preseason'] extends infer P ? NonNullable<P>['market'][number] : never) => boolean) => {
+    const s = paso(null as unknown as GameState, { type: 'LOAD', state: createPreseasonNewGame(seed) });
+    s.club.money = 500;
+    const mp = s.preseason!.market.find((m) => m.status === 'disponible' && elegir(m));
+    if (!mp) return null;
+    mp.contacted = true;
+    mp.flexibility = 1; // "vení igual" siempre sale bien
+    s.preseason!.negotiation = { targetId: mp.id, isMarket: true };
+    return { s, mp };
+  };
+  const fichaje = (s: GameState, nombre: string) => s.ledger.filter((e) => e.concept === `Fichaje de ${nombre}`);
+
+  it('el que no pide nada se paga su pase: ficharlo no le cuesta al club', () => {
+    const n = negociando(3, (m) => !m.demand && m.signingCost > 0)!;
+    expect(n).not.toBeNull();
+    const t = paso(n.s, { type: 'PS_NEGOTIATE', decision: 'accept' });
+    expect(t.players.some((p) => p.name === n.mp.name)).toBe(true);
+    expect(t.club.money).toBe(500);
+    expect(fichaje(t, n.mp.name)).toHaveLength(0);
+  });
+
+  it('el que pide que el club le pague el pase cuesta el pase; "vení igual" se lo paga él', () => {
+    for (const decision of ['accept', 'reject'] as const) {
+      let n = null;
+      for (let seed = 1; seed <= 30 && !n; seed++) n = negociando(seed, (m) => m.signingCost > 0 && m.demand === 'fichaje_pagado');
+      expect(n).not.toBeNull();
+      const cost = n!.mp.signingCost;
+      const t = paso(n!.s, { type: 'PS_NEGOTIATE', decision });
+      expect(t.players.some((p) => p.name === n!.mp.name)).toBe(true);
+      if (decision === 'accept') {
+        expect(t.club.money).toBe(500 - cost);
+        expect(fichaje(t, n!.mp.name)[0].amount).toBe(-cost);
+      } else {
+        expect(t.club.money).toBe(500);
+        expect(t.preseason!.actionOutcome).toContain(`se paga él el pase ($${cost})`);
+      }
+    }
+  });
+
+  it('con otra condición, ni aceptarla ni "vení igual" pagan el pase (antes el club lo pagaba siempre)', () => {
+    for (const decision of ['accept', 'reject'] as const) {
+      let n = null;
+      for (let seed = 1; seed <= 30 && !n; seed++) {
+        n = negociando(seed, (m) => m.signingCost > 0 && !!m.demand && m.demand !== 'fichaje_pagado' && m.demand !== 'amigo');
+      }
+      expect(n).not.toBeNull();
+      const t = paso(n!.s, { type: 'PS_NEGOTIATE', decision });
+      expect(t.players.some((p) => p.name === n!.mp.name)).toBe(true);
+      expect(t.club.money).toBe(500);
+    }
+  });
+
+  it('el que exige la beca, sin ella pagaría: no "no piensa pagar cuota"', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = createPreseasonNewGame(seed);
+      for (const m of s.preseason!.market) if (m.demand === 'beca') expect(m.feeAttitude).toBe('completa');
+    }
+    // Y los que salen del mundo: el mercenario que pide beca paga sin ella; el del pase pagado, no.
+    let becas = 0;
+    for (const seed of [31, 32, 33, 34, 35, 36]) {
+      const fin = jugarTemporada(partidaNueva(seed));
+      if (fin.phase !== 'seasonEnd') continue;
+      const verano = paso(fin, { type: 'NEW_SEASON' });
+      for (const m of verano.preseason!.market) {
+        if (m.demand === 'beca') {
+          becas++;
+          expect(m.feeAttitude).toBe('completa');
+        }
+        if (m.demand === 'fichaje_pagado' && m.personality === 'mercenario') expect(m.feeAttitude).toBe('beca');
+      }
+    }
+    expect(becas).toBeGreaterThan(0);
+  });
+});
