@@ -23,6 +23,8 @@ import { useTeclasModal } from './teclas';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { amigosDe, eraQuerido, esMarginal, puedeLiberar } from '../game/plantel';
 import { listaY } from '../game/nombres';
+import { trayectoriaDeJugador } from '../game/trayectoria';
+import { TrayectoriaSeccion, type TramoConNota } from './Trayectoria';
 import type { GameAction } from '../state/gameReducer';
 /** El ícono de la durabilidad en la ficha. */
 const ICONO_FRAGILIDAD: Record<NivelFragilidad, IconName> = { cristal: 'enfermeria', resiente: 'alerta', noble: 'fisico', confiable: 'fisico' };
@@ -57,6 +59,16 @@ function enElClub(p: Player): string {
   if (ultima > p.joinedSeason) return `De la temporada ${p.joinedSeason} a la ${ultima}`;
   if (ultima === p.joinedSeason) return `Jugó la temporada ${p.joinedSeason}`;
   return `Llegó para la temporada ${p.joinedSeason} y no la jugó`;
+}
+
+/**
+ * La trayectoria para la ficha (dic 2026). El de siempre (sin clubes antes ni
+ * otro paso por el club) no la lleva: sería un renglón que repite "En el club".
+ */
+function tramosDelJugador(state: GameState, p: Player): TramoConNota[] {
+  const tramos = trayectoriaDeJugador(p, state.club.name);
+  if (tramos.length <= 1 && !tramos[0]?.titulos?.length) return [];
+  return tramos;
 }
 
 /** Un estado en la planilla: escrito liso si es el normal, marcado si es la excepción. */
@@ -583,6 +595,7 @@ export function PlayerProfile({ state, playerId, onClose, dispatch }: Props) {
       )}
       {tab === 'deportiva' && <DeportivaTab p={p} largo={largoDeTemporada(state)} />}
       {tab === 'relaciones' && <RelacionesTab state={state} p={p} />}
+      {tab === 'historia' && <TrayectoriaSeccion tramos={tramosDelJugador(state, p)} />}
       {tab === 'historia' && (
         <Seccion titulo="Su historia en el club">
           <Timeline events={p.timeline} seasonLength={largoDeTemporada(state)} emptyText="Su historia en el club está por escribirse." />

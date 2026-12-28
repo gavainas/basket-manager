@@ -37,7 +37,8 @@ import { rollPreseasonEvent } from './preseasonEvents';
 import { logClubEvent, logPlayerEvent, semanaDeCierre } from './timeline';
 import { marcarSalida, salidasDeLaTemporada, TEXTO_RETIRO } from './timeline';
 import { loQuePideParaRenovar } from './sponsors';
-import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, worldPlayerName } from './world';
+import { buildWorld, dayLabel, emptyWorld, evolveWorldOffseason, mudarAlClub, titulosDelClub, worldPlayerName } from './world';
+import { sumarTitulo, tramoEnElClub } from './trayectoria';
 import { SAVE_VERSION } from './week';
 import { Rng } from './rng';
 import { eleccionValida, type CrestChoice } from './crest';
@@ -780,10 +781,16 @@ export function startPreseason(state: GameState): GameState {
   };
   const titulo: Titulo =
     champions.oro === 'club' || champions.plata === 'club' ? 'titulo' : promo.userMoved === 'ascenso' ? 'ascenso' : false;
+  // Lo ganado queda en la trayectoria de los que lo jugaron (dic 2026).
+  const titulosDeLaCasa = titulosDelClub(state, promo.userMoved === 'ascenso');
 
   const becasQueTerminan: { np: Player; media: boolean }[] = [];
   const players = survivors.map((p) => {
     const np = structuredClone(p);
+    if (titulosDeLaCasa.length > 0 && np.matchLog.some((m) => m.season === state.seasonNumber)) {
+      const tramo = tramoEnElClub(np, state.club.name);
+      for (const t of titulosDeLaCasa) sumarTitulo(tramo, t);
+    }
     np.age += 1;
     // Evolución de verano: entrenar durante la temporada la mejora.
     const trained = np.seasonTrainings >= BALANCE.progression.trainingsToCount;
@@ -894,7 +901,7 @@ export function startPreseason(state: GameState): GameState {
 
   // El verano del mundo: las personas rivales siguen su vida (retiros, pases,
   // libres). Corre ANTES de armar el mercado, que se alimenta de sus libres.
-  const summer = evolveWorldOffseason(state, rng);
+  const summer = evolveWorldOffseason(state, rng, titulosDeLaCasa);
 
   const seasonNumber = state.seasonNumber + 1;
 
@@ -1260,8 +1267,8 @@ export function signMarketPlayer(
   p.continuity[player.id] = 'confirmado';
   mp.status = 'fichado';
   // Si venía del mundo, la persona se muda a tu plantel: sale del pool rival
-  // (el mundo no duplica gente).
-  mudarAlClub(s.world, mp);
+  // (el mundo no duplica gente). Con su trayectoria.
+  mudarAlClub(s.world, mp, player);
 
   let extra = '';
   if (terms.demandApplied) {

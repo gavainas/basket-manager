@@ -1,5 +1,6 @@
 // Historias del juego: la de cada jugador y la del club.
 
+import { cerrarTramoEnElClub } from './trayectoria';
 import type { GameState, Player, SalidaDelClub, TimelineEvent, TimelineKind } from './types';
 
 /** Registra un momento en la historia de un jugador. */
@@ -64,7 +65,7 @@ export function fechaLabel(s: Pick<GameState, 'week' | 'seasonLength'>): string 
  */
 export function marcarSalida(
   p: Player,
-  s: Pick<GameState, 'seasonNumber' | 'week' | 'preseason'>,
+  s: Pick<GameState, 'seasonNumber' | 'week' | 'preseason'> & { club?: { name: string } },
   como: SalidaDelClub['como'],
   texto: string
 ): void {
@@ -72,6 +73,9 @@ export function marcarSalida(
   p.leftClub = true;
   p.salida = { season: s.seasonNumber, week, como };
   logPlayerEvent(p, s.seasonNumber, week, 'salida', texto);
+  // Su tramo en el club se cierra con lo que jugó (dic 2026): el que se va en
+  // la pretemporada no jugó la temporada que arranca.
+  if (s.club) cerrarTramoEnElClub(p, s.club.name, week === 0 ? s.seasonNumber - 1 : s.seasonNumber);
 }
 
 /** Los que dejaron el club esta temporada, separados por cómo se fueron. */

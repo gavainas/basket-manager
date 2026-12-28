@@ -11,11 +11,25 @@ import { RECRUIT_NAMES } from '../data/recruits';
 import { MARKET_SEED_NAMES } from '../data/market';
 import { momentById, tituloEnFrase } from './moments';
 import { Rng, seedFromString } from './rng';
+import {
+  abrirTramo,
+  anioDe,
+  cerrarTramo,
+  estimarTemporada,
+  prehistoria,
+  sumarContraNosotros,
+  sumarTemporada,
+  sumarTitulo,
+  trayectoriaAlFichar,
+  trayectoriaDeJugador,
+  tramoAbierto,
+} from './trayectoria';
 import type {
   AvailabilityProfile,
   Division,
   GameState,
   Personality,
+  Player,
   Position,
   Team,
   Venue,
@@ -551,9 +565,43 @@ export function nombresReservados(state: GameState): Set<string> {
  * sacarlos, y al verano siguiente el libre "se acomodaba solo" en otro club
  * con tu mismo jugador adentro (lo encontró el fuzz, sep 2026).
  */
-export function mudarAlClub(world: WorldState, mp: { worldPlayerId?: string }): void {
+export function mudarAlClub(world: WorldState, mp: { worldPlayerId?: string }, llega?: Player): void {
   if (!mp.worldPlayerId) return;
+  // Su carrera viene con él (dic 2026): el tramo del club de donde viene se
+  // cierra el verano anterior a su llegada.
+  const wp = world.players.find((x) => x.id === mp.worldPlayerId);
+  if (llega && wp?.trayectoria) llega.trayectoria = trayectoriaAlFichar(wp.trayectoria, llega.joinedSeason);
   world.players = world.players.filter((wp) => wp.id !== mp.worldPlayerId);
+}
+
+/**
+ * El título de una divisional, como lo guarda la trayectoria: "Campeón
+ * Divisional B 2027". La "Única" de una liga es la liga.
+ */
+export function tituloDeDivision(divisionId: string, season: number): string {
+  const div = DIVISIONS.find((d) => d.id === divisionId);
+  const liga = LEAGUES.find((l) => l.id === div?.leagueId);
+  const nombre = !div ? 'de la liga' : div.name === 'Única' ? liga?.name ?? div.name : div.name;
+  return `Campeón ${nombre} ${anioDe(season)}`;
+}
+
+/**
+ * Lo que ganó el club en la temporada que cerró, como lo guarda la
+ * trayectoria de los que la jugaron: la Copa de Oro es el campeonato de la
+ * divisional; la de Plata y el ascenso, aparte.
+ */
+export function titulosDelClub(state: GameState, ascendio: boolean): string[] {
+  const champions = state.playoffs?.champions ?? {};
+  const out: string[] = [];
+  if (champions.oro === 'club') out.push(tituloDeDivision(state.divisionId, state.seasonNumber));
+  if (champions.plata === 'club') out.push(`Copa de Plata ${anioDe(state.seasonNumber)}`);
+  if (ascendio) out.push(`Ascenso ${anioDe(state.seasonNumber)}`);
+  return out;
+}
+
+/** A los del mundo que no tienen trayectoria (recién nacidos o de un save viejo) se les arma la prehistoria. */
+export function darTrayectoria(players: WorldPlayer[], clubes: readonly string[], season: number): void {
+  for (const p of players) if (!p.trayectoria) p.trayectoria = prehistoria(p, clubes, season);
 }
 
 /** Plantel entero desde cero (club nuevo en el mundo, o primer arranque). */
@@ -886,6 +934,11 @@ export function buildWorld(state: GameState, rng: Rng): WorldState {
   // Ninguna divisional con dos camisetas iguales (P1-09).
   coloresSinRepetir(world, state.club.colors ?? CLUB_COLORS[0]);
 
+  // La trayectoria de los que todavía no la tienen (dic 2026): los recién
+  // llegados al mundo y la gente de los saves de antes. Al final y con azar
+  // propio: no mueve nada de lo de arriba.
+  darTrayectoria(world.players, world.clubs.filter((c) => !c.isUser).map((c) => c.name), state.seasonNumber);
+
   // Fichas del plantel del usuario (regla central incluida).
   const tempState = { ...state, world };
   syncUserRegistrations(tempState);
@@ -967,13 +1020,81 @@ function isNotable(p: WorldPlayer): boolean {
 }
 
 /**
+ * Los campeones de la temporada que cerró, por nombre de club, con su título:
+ * en la divisional del club, el que ganó la Copa de Oro (si no fue el club);
+ * en las vecinas (las que tienen plantel), el primero de su tabla simulada.
+ */
+function campeonesDelMundo(state: GameState): Map<string, string> {
+  const out = new Map<string, string>();
+  const oro = state.playoffs?.champions.oro;
+  if (oro && oro !== 'club') {
+    const r = state.rivals.find((x) => x.id === oro);
+    if (r) out.set(r.name, tituloDeDivision(state.divisionId, state.seasonNumber));
+  }
+  for (const divisionId of rosterDivisionIds(state.divisionId)) {
+    if (divisionId === state.divisionId) continue;
+    const top = divisionStandings(state.world, divisionId, state.seasonLength + 1, state.seasonNumber)[0];
+    if (top && top.wins > 0) out.set(top.name, tituloDeDivision(divisionId, state.seasonNumber));
+  }
+  return out;
+}
+
+/**
+ * La temporada que cerró, en la trayectoria de cada persona del mundo (dic
+ * 2026). Los partidos y puntos contra nosotros salen de los informes (la
+ * planilla de ellos); el resto de su temporada se estima de su nivel, de su
+ * lugar en el plantel y de lo que suele estar (determinista: no corre el
+ * azar del verano). El campeón le suma el título a todo su plantel.
+ */
+function anotarTemporadaDelMundo(state: GameState, pool: WorldPlayer[]): void {
+  const season = state.seasonNumber;
+  const clubes = state.world.clubs.filter((c) => !c.isUser).map((c) => c.name);
+  darTrayectoria(pool, clubes, season);
+  const campeones = campeonesDelMundo(state);
+  // Lo que cada uno nos hizo esta temporada, y cuántas veces jugamos contra su club.
+  const contra = new Map<string, { pj: number; pts: number }>();
+  const crucesCon = new Map<string, number>();
+  for (const m of state.history) {
+    if (m.forfeit) continue;
+    crucesCon.set(m.rivalName, (crucesCon.get(m.rivalName) ?? 0) + 1);
+    for (const l of m.rivalBox ?? []) {
+      const c = contra.get(l.playerId) ?? { pj: 0, pts: 0 };
+      contra.set(l.playerId, { pj: c.pj + 1, pts: c.pts + l.points });
+    }
+  }
+  const porClub = new Map<string, WorldPlayer[]>();
+  for (const p of pool) if (p.clubName) porClub.set(p.clubName, [...(porClub.get(p.clubName) ?? []), p]);
+  for (const [clubName, plantel] of porClub) {
+    const team = state.world.teams.find((t) => t.name === clubName && t.clubId !== USER_CLUB_ID);
+    const entry = team ? state.world.entries.find((e) => e.teamId === team.id && e.status === 'activa') : undefined;
+    const division = entry ? state.world.divisions.find((d) => d.id === entry.divisionId) : undefined;
+    // Un club que esta temporada no jugó en el mundo con plantel: no hay qué anotar.
+    if (!team || !entry || !division) continue;
+    const fechas = Math.max(0, state.world.entries.filter((e) => e.divisionId === entry.divisionId && e.status === 'activa').length - 1);
+    const otrasFechas = Math.max(0, fechas - (crucesCon.get(clubName) ?? 0));
+    const titulo = campeones.get(clubName);
+    [...plantel]
+      .sort((a, b) => b.level - a.level)
+      .forEach((p, rank) => {
+        const t = tramoAbierto(p.trayectoria);
+        if (!t || t.club !== clubName) return;
+        const e = estimarTemporada(p.level, rank, otrasFechas, attendChance(p, division, division.gameTimes[0]), `temp_${p.id}_${season}`);
+        const real = contra.get(p.id) ?? { pj: 0, pts: 0 };
+        sumarTemporada(t, e.pj + real.pj, e.pts + real.pts);
+        sumarContraNosotros(t, real.pj, real.pts);
+        if (titulo) sumarTitulo(t, titulo);
+      });
+  }
+}
+
+/**
  * El verano del mundo (Sprint 5): entre temporada y temporada las personas
  * siguen su vida — envejecen, mejoran o decaen, se retiran, cambian de club o
  * quedan libres. La rotación anual queda en ~10-20% del pool, con noticias
  * solo para los nombres que el usuario puede reconocer. Corre en
  * startPreseason, ANTES de armar el mercado: los libres de acá son fichables.
  */
-export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorldResult {
+export function evolveWorldOffseason(state: GameState, rng: Rng, titulosDeLaCasa: readonly string[] = []): OffseasonWorldResult {
   const finishedSeason = state.seasonNumber;
   const pool: WorldPlayer[] = structuredClone(state.world.players ?? []);
   const news: string[] = [];
@@ -995,6 +1116,11 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       p.joinedSeason = p.joinedSeason ?? finishedSeason;
     }
   }
+
+  // La temporada que cerró queda en la trayectoria de cada uno (dic 2026):
+  // partidos y puntos (los de contra nosotros, de los informes; el resto,
+  // estimados) y el título del que salió campeón. Antes de los pases.
+  anotarTemporadaDelMundo(state, pool);
 
   const clubNames = [...new Set(pool.map((p) => p.clubName).filter((n): n is string => !!n))];
   const survivors: WorldPlayer[] = [];
@@ -1032,6 +1158,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       if (clubNames.length > 0) {
         p.clubName = destinoPara(p, clubNames);
         p.joinedSeason = finishedSeason + 1;
+        if (p.trayectoria) abrirTramo(p.trayectoria, p.clubName, finishedSeason + 1);
       }
       survivors.push(p);
       continue;
@@ -1043,6 +1170,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       freeAgents.push({ player: p, fromClub: p.clubName });
       if (isNotable(p)) news.push(noticiaDeLibre(p, p.clubName));
       p.clubName = undefined;
+      cerrarTramo(p.trayectoria, finishedSeason);
       survivors.push(p);
       continue;
     }
@@ -1051,6 +1179,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       const dest = destinoPara(p, clubNames.filter((n) => n !== from));
       p.clubName = dest;
       p.joinedSeason = finishedSeason + 1;
+      if (p.trayectoria) abrirTramo(p.trayectoria, dest, finishedSeason + 1);
       if (isNotable(p)) news.push(noticiaDePase(p, from, dest));
       survivors.push(p);
       continue;
@@ -1071,6 +1200,12 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
     const lastName = parts.pop() ?? ex.name;
     const firstName = parts.join(' ') || lastName;
     const dest = prometido ?? destinoPara({ firstName, lastName }, clubNames);
+    // Se lleva su carrera: lo de antes, el tramo en el club (cerrado al irse)
+    // y el club nuevo.
+    const trayectoria = trayectoriaDeJugador(ex, state.club.name).reverse();
+    const ultimoEnElClub = [...trayectoria].reverse().find((t) => t.tuClub);
+    if (ultimoEnElClub && (ultimoEnElClub.hasta ?? finishedSeason) >= finishedSeason) for (const t of titulosDeLaCasa) sumarTitulo(ultimoEnElClub, t);
+    abrirTramo(trayectoria, dest, finishedSeason + 1);
     survivors.push({
       id: wpId,
       firstName,
@@ -1089,6 +1224,7 @@ export function evolveWorldOffseason(state: GameState, rng: Rng): OffseasonWorld
       joinedSeason: finishedSeason + 1,
       timesFaced: 0,
       exUserClub: true,
+      trayectoria,
     });
     news.push(
       prometido

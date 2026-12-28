@@ -14,6 +14,7 @@ import { Ficha, FichaDePie, Renglon, Seccion } from './Ficha';
 import { LeagueLink } from './LeagueLink';
 import { RivalLink } from './RivalLink';
 import { useTeclasModal } from './teclas';
+import { TrayectoriaSeccion } from './Trayectoria';
 
 interface Props {
   state: GameState;
@@ -163,6 +164,10 @@ export function WorldPlayerProfile({ state, playerId, onClose }: Props) {
           </Renglon>
         </div>
       </Seccion>
+
+      {/* Dónde jugó (dic 2026): el mundo le arma la prehistoria al nacer y
+          cada verano le anota la temporada. */}
+      <TrayectoriaSeccion tramos={[...(p.trayectoria ?? [])].reverse()} />
 
       <Seccion titulo="Cómo es">
         {knowsWell ? (

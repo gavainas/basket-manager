@@ -602,6 +602,15 @@
 .ficha-tabla td.good { color: var(--good); }
 .ficha-tabla td.bad { color: #ff8a7e; }
 
+/* La trayectoria (dic 2026): un renglón por club; el tramo en tu club, marcado. */
+.ficha-trayectoria td { vertical-align: top; }
+.ficha-trayectoria tr.tuyo td { background: rgba(255, 255, 255, 0.045); }
+.ficha-trayectoria tr.tuyo td:first-child { box-shadow: inset 3px 0 0 var(--accent, #f08a3c); padding-left: 0.55rem; }
+.ficha-trayectoria .tray-tuyo { font: 600 0.72rem var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.ficha-trayectoria .tray-nota { display: block; font-size: 0.8rem; color: var(--text-faint); margin-top: 0.1rem; }
+.ficha-trayectoria .tray-titulos { font-size: 0.86rem; max-width: 16rem; }
+.ficha-trayectoria .dim { color: var(--text-faint); }
+
 /* La afinidad con cada compañero: la cara chica, el nombre y la barra. */
 .ficha-afinidad { padding-top: 0.2rem; }
 .ficha .aff-row {

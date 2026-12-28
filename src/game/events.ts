@@ -2966,7 +2966,7 @@ export const EVENTS: EventDef[] = [
           reg.status = 'baja';
           reg.endWeek = week;
         }
-        mudarAlClub(s.world, mp);
+        mudarAlClub(s.world, mp, player);
         s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
         for (const p of actives(s).filter((x) => x.personality === 'protagonista' && x.id !== player.id)) p.motivation = clamp(p.motivation - 2);
         s.news.unshift({ week: s.week, text: `${player.name} se sumó al plantel a mitad de temporada: venía de ${club}. En la liga se habló toda la semana.`, tone: 'good' });

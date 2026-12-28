@@ -207,7 +207,7 @@ export const PRESEASON_EVENTS: PreseasonEventDef[] = [
         s.preseason!.continuity[player.id] = 'confirmado';
         mp.status = 'fichado';
         // Si venía del mundo, se muda: el pool no lo tiene dos veces.
-        mudarAlClub(s.world, mp);
+        mudarAlClub(s.world, mp, player);
       }
       // Vienen juntos: se potencian entre ellos.
       s.club.socialClimate = clamp(s.club.socialClimate + 3);

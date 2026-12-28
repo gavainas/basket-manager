@@ -51,6 +51,38 @@ export interface SalidaDelClub {
   como: 'no_siguio' | 'se_fue' | 'prueba' | 'retiro' | 'baja';
 }
 
+/**
+ * Un tramo de la carrera de una persona: un club, de qué temporada a cuál, y
+ * lo que hizo ahí (dic 2026, pedido de Gabi: "si jugó 18 temporadas tiene que
+ * tener la historia de los datos, dónde jugó, si ganó títulos"). Uno por pase,
+ * no por partido: el guardado lleva cientos de personas y diez temporadas.
+ *
+ * Las temporadas son las del juego (la T1 es la primera); las de antes de la
+ * T1 son cero o negativas (la prehistoria que el mundo le inventa al nacer) y
+ * se muestran como año (2025 + temporada).
+ */
+export interface TramoTrayectoria {
+  club: string;
+  desde: number;
+  /** Última temporada jugada ahí (incluida). Sin el dato, sigue en ese club. */
+  hasta?: number;
+  /**
+   * Partidos jugados en el tramo. En tu club, los de la planilla; afuera, una
+   * estimación del mundo simulado (salvo `vs`): la pantalla la muestra con
+   * "≈" y redonda, nunca con decimales. (Sin bandera aparte: en un guardado
+   * con cientos de tramos, cada campo cuenta.)
+   */
+  pj?: number;
+  /** Puntos en el tramo (igual que `pj`: reales en tu club, estimados afuera). */
+  pts?: number;
+  /** Partidos y puntos contra tu club: la planilla real de cada informe. */
+  vs?: [number, number];
+  /** Lo que ganó ahí ("Campeón Divisional B 2027", "Ascenso 2028"). */
+  titulos?: string[];
+  /** El tramo es en tu club. */
+  tuClub?: boolean;
+}
+
 /** Un momento en la historia de un jugador (o del club). */
 export interface TimelineEvent {
   season: number;
@@ -241,6 +273,12 @@ export interface Player {
   matchLog: PlayerMatchEntry[];
   /** Historia personal en el club. */
   timeline: TimelineEvent[];
+  /**
+   * Su carrera, tramo por tramo (dic 2026): los clubes de antes (si vino del
+   * mundo) y el tramo en el club, que se cierra cuando se va. Opcional: los
+   * saves viejos lo arman con lo que hay (ver `trayectoriaDeJugador`).
+   */
+  trayectoria?: TramoTrayectoria[];
 }
 
 /** Cómo se contó una convocatoria en la ficha de conducta: presente, avisó, faltó sin avisar. */
@@ -1156,6 +1194,13 @@ export interface WorldPlayer {
   timesFaced?: number;
   /** Pasó por el club del usuario antes de emigrar al mundo. */
   exUserClub?: boolean;
+  /**
+   * Su carrera, tramo por tramo (dic 2026). La prehistoria se la inventa el
+   * mundo al nacer (determinista); desde ahí, cada verano cierra y abre
+   * tramos de verdad. Opcional: los saves viejos la reciben en el próximo
+   * armado del mundo.
+   */
+  trayectoria?: TramoTrayectoria[];
 }
 
 export type FixtureStatus = 'programado' | 'jugado' | 'reprogramado' | 'suspendido';
