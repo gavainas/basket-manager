@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventTitle, getEvent } from '../src/game/events';
 import { loreOf } from '../src/data/clubLore';
-import { buildWorld, userFixtureOfWeek } from '../src/game/world';
+import { buildWorld, horariosQueLePisan, llegaALaHora, userFixtureOfWeek } from '../src/game/world';
 import { scheduleFor, semillaDelFixture } from '../src/game/pyramid';
 import { SCHEDULE_ORDER } from '../src/data/rivals';
 import { Rng } from '../src/game/rng';
@@ -422,5 +422,53 @@ describe('el que viene en semana de parciales o el Día de la Madre llega con me
       expect(con.live!.playerFresh[cansado!.playerId]).toBeLessThan(sin.live!.playerFresh[cansado!.playerId]);
     }
     expect(con.live!.rivalFreshness).toBeLessThan(sin.live!.rivalFreshness);
+  });
+});
+
+describe('el club que tienta a tu figura tiene nombre, y se va ahí (dic 2026)', () => {
+  it('el rumor nombra al club, y si se va, juega ahí la temporada que viene', () => {
+    const ev = getEvent('oferta_rival');
+    let seFue = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = structuredClone(partidaNueva(seed));
+      const p = [...s.players].sort((a, b) => b.technique - a.technique)[0];
+      p.personality = 'mercenario';
+      const texto = ev.text(s, { defId: 'oferta_rival', playerId: p.id });
+      const club = s.rivals.find((r) => texto.includes(r.name))?.name;
+      expect(club, texto).toBeDefined();
+      const desenlace = ev.resolve(s, { defId: 'oferta_rival', playerId: p.id }, 2, new Rng(seed));
+      if (!p.leftClub) continue;
+      seFue++;
+      expect(p.seFueA).toBe(club);
+      expect(desenlace).toContain(club!);
+    }
+    expect(seFue).toBeGreaterThan(0);
+  });
+});
+
+describe('"solo llega a los de 22:00" llega también a los más tarde (dic 2026)', () => {
+  it('llega a las 22:00 y a las 23:00; a las 20:00, no', () => {
+    expect(llegaALaHora(['22:00'], '22:00')).toBe(true);
+    expect(llegaALaHora(['22:00'], '23:00')).toBe(true);
+    expect(llegaALaHora(['22:00'], '22:45')).toBe(true);
+    expect(llegaALaHora(['22:00'], '21:30')).toBe(false);
+    expect(llegaALaHora([], '10:00')).toBe(true);
+    // La liga de 21:30 y 23:00: sólo le pisa el primero.
+    expect(horariosQueLePisan(['22:00'], 'martes', ['21:30', '23:00'])).toEqual(['21:30']);
+  });
+
+  it('en la convocatoria, a un partido de las 23:00 no llega para el segundo tiempo por el turno', () => {
+    let vistos = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = structuredClone(resolverEventos(partidaNueva(seed)));
+      const fx = userFixtureOfWeek(s.world, s.week)!;
+      fx.time = '23:00';
+      fx.date = '2026-03-03'; // un martes
+      for (const p of s.players) if (p.agenda) p.agenda = { ...p.agenda, onlyTimes: ['22:00'], lateChance: 0, blockedDays: [] };
+      rollCallUp(s, new Rng(seed));
+      vistos += s.callUp.filter((e) => e.status === 'confirmado').length;
+      expect(s.callUp.some((e) => e.lateArrival)).toBe(false);
+    }
+    expect(vistos).toBeGreaterThan(0);
   });
 });

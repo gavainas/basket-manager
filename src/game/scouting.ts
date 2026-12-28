@@ -79,7 +79,7 @@ function visibleReason(p: WorldPlayer, gameDay: WeekDay, time: string, knowledge
     if (p.availability.distanceKm > 50) return `vive en ${p.availability.residence}`;
     if (p.availability.blockedDays.includes(gameDay)) return `suele faltar los ${gameDay}`;
     // El horario es motivo sólo si el partido le pisa el turno.
-    if (timeClashes(p, gameDay, time)) return `solo llega a los partidos de ${p.availability.onlyTimes.join(' o ')}`;
+    if (timeClashes(p, gameDay, time)) return `solo llega a los partidos de ${p.availability.onlyTimes.join(' o ')} en adelante`;
   }
   return 'se comenta que podría no llegar';
 }

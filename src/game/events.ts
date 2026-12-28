@@ -813,8 +813,12 @@ export const EVENTS: EventDef[] = [
       const cands = figuras(s).filter((p) => p.technique >= 68 && p.motivation < 60);
       return cands.length ? { playerId: rng.pick(cands).id } : null;
     },
-    text: (s, ev) =>
-      `Te llega el rumor: un club rival le ofreció a ${byId(s, ev.playerId).name} camiseta titular asegurada y cuota gratis. Él todavía no dijo nada.`,
+    // El club tiene nombre (dic 2026): si se va, juega ahí la temporada que
+    // viene (`seFueA`, como el que tienta el DT de enfrente).
+    text: (s, ev) => {
+      const club = clubQueLoTienta(s, ev.playerId!);
+      return `Te llega el rumor: ${club ? `${club} le ofreció` : 'un club rival le ofreció'} a ${byId(s, ev.playerId).name} camiseta titular asegurada y cuota gratis. Él todavía no dijo nada.`;
+    },
     options: () => [
       { label: 'Encararlo y prometerle protagonismo', hint: 'Puede retenerlo… o apurarlo' },
       { label: 'Becarlo para igualar la oferta', hint: 'Se queda, pero deja de pagar' },
@@ -845,9 +849,13 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation + 3);
         return `${p.name} rechazó la oferta solo: "Yo de acá no me muevo". La lealtad existe.`;
       }
-      makeLeave(s, p, 'Se fue al club rival que lo tentó.');
+      const club = clubQueLoTienta(s, p.id);
+      makeLeave(s, p, club ? `Se fue a ${club}, que lo tentó con la titularidad y la cuota.` : 'Se fue al club rival que lo tentó.');
+      if (club) p.seFueA = club;
       s.club.sportPrestige = clamp(s.club.sportPrestige - 3);
-      return `${p.name} se fue al rival sin siquiera avisar en persona. Golpe duro para el grupo.`;
+      return club
+        ? `${p.name} se fue a ${club} sin siquiera avisar en persona: desde la temporada que viene lo vas a tener enfrente. Golpe duro para el grupo.`
+        : `${p.name} se fue al rival sin siquiera avisar en persona. Golpe duro para el grupo.`;
     },
   },
   {
@@ -3223,6 +3231,17 @@ function mayus(nombre: string): string {
 /** "a" más un nombre con artículo, contraído: "al Flaco Umpiérrez", "a la Colo Fernández", "a Tito Barrios". */
 function al(nombre: string): string {
   return nombre.startsWith('el ') ? `al ${nombre.slice(3)}` : `a ${nombre}`;
+}
+
+/**
+ * El club que tienta a tu figura (`oferta_rival`): uno de los tres más
+ * fuertes de la liga, fijo para ese jugador en la temporada (el texto, el
+ * desenlace y el verano nombran el mismo).
+ */
+function clubQueLoTienta(s: GameState, playerId: string): string | null {
+  const fuertes = [...s.rivals].sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name)).slice(0, 3);
+  if (fuertes.length === 0) return null;
+  return fuertes[Math.floor(hashVoto(`tienta|${playerId}|s${s.seasonNumber}`) * fuertes.length)].name;
 }
 
 /** Hash estable a [0, 1): los votos de la asamblea no cambian al releer el evento. */

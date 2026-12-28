@@ -403,7 +403,7 @@ export function genAvailability(commitment: number, reliability: number, rng: Rn
   for (const d of blockedDays) notes.push(`Los ${dayLabel(d)} no puede: compromiso fijo.`);
   // "Entre semana" (dic 2026): el turno sólo pisa en día de semana (timeMattersOn), y con la
   // Liga del Comercio el mercado decía "Puede los domingos" al lado de "solo llega a los de 22:00".
-  if (onlyTimes.length > 0) notes.push('Por el trabajo, entre semana solo llega a los partidos de 22:00.');
+  if (onlyTimes.length > 0) notes.push('Por el trabajo, entre semana solo llega a los partidos de las 22:00 en adelante.');
   if (lateChance > 0.25) notes.push('Suele llegar sobre la hora, a veces empezado el partido.');
   if (notes.length === 0 && baseChance > 0.85) notes.push('De los que están siempre: confirma temprano y no falla.');
 
@@ -1169,7 +1169,24 @@ export function timeMattersOn(day: WeekDay): boolean {
  * 22:00" un partido de las 22:00 no le pisa nada.
  */
 export function timeClashes(p: WorldPlayer, day: WeekDay, time: string): boolean {
-  return timeMattersOn(day) && p.availability.onlyTimes.length > 0 && !p.availability.onlyTimes.includes(time);
+  return timeMattersOn(day) && !llegaALaHora(p.availability.onlyTimes, time);
+}
+
+/** "HH:MM" en minutos desde la medianoche. */
+function minutosDelDia(hora: string): number {
+  const [h, m] = hora.split(':').map((x) => parseInt(x, 10));
+  return (h || 0) * 60 + (m || 0);
+}
+
+/**
+ * ¿Llega al partido de esta hora el que "solo llega a los de 22:00"? Llega a
+ * esa hora o a cualquiera más tarde (dic 2026: era igualdad exacta, y el de
+ * las 23:00 también le "pisaba" el turno). Sin restricción, llega siempre.
+ */
+export function llegaALaHora(onlyTimes: readonly string[], time: string): boolean {
+  if (onlyTimes.length === 0) return true;
+  const t = minutosDelDia(time);
+  return onlyTimes.some((desde) => t >= minutosDelDia(desde));
 }
 
 /**
@@ -1182,7 +1199,7 @@ export function timeClashes(p: WorldPlayer, day: WeekDay, time: string): boolean
  */
 export function horariosQueLePisan(onlyTimes: readonly string[], day: WeekDay, times: readonly string[]): string[] {
   if (!timeMattersOn(day) || onlyTimes.length === 0) return [];
-  return times.filter((t) => !onlyTimes.includes(t));
+  return times.filter((t) => !llegaALaHora(onlyTimes, t));
 }
 
 /** Probabilidad de que un jugador del mundo esté para un partido dado. */
@@ -1204,7 +1221,7 @@ function absenceReason(p: WorldPlayer, division: Division, time: string): string
   if (p.injuryWeeks > 0) return 'lesionado';
   if (p.availability.distanceKm > 50) return `vive en ${p.availability.residence}`;
   if (p.availability.blockedDays.includes(division.gameDay)) return `los ${dayLabel(division.gameDay)} no puede`;
-  if (timeClashes(p, division.gameDay, time)) return `solo llega a los de ${p.availability.onlyTimes.join(' o ')}`;
+  if (timeClashes(p, division.gameDay, time)) return `solo llega a los de ${p.availability.onlyTimes.join(' o ')} en adelante`;
   if (p.availability.baseChance < 0.6) return 'poco confiable';
   return 'compromiso de último momento';
 }
