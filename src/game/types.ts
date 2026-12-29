@@ -539,6 +539,12 @@ export interface LiveTramo {
   against: number;
   /** Puntos de cada uno de los nuestros en el tramo. */
   box: Record<string, number>;
+  /**
+   * Asistencias de cada uno de los nuestros en el tramo (dic 2026: la cancha
+   * del partido en vivo muestra el pase de verdad). Sólo de lectura: la
+   * planilla del partido ya las sumó. Opcional en saves anteriores.
+   */
+  ast?: Record<string, number>;
   /** Los cinco que jugaron el tramo. */
   onCourt: string[];
   /** Lo que pasó en la pelota muerta: cambios, minutos pedidos, la lesión. Va al relato en su minuto. */

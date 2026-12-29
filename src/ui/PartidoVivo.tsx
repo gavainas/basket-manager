@@ -44,6 +44,7 @@ import {
   rivalLineup,
 } from '../game/match';
 import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, type Jugada } from '../game/relato';
+import { escenaDeCancha, type Punto } from '../game/coreografia';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
 import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
 import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
@@ -769,6 +770,35 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
   const nuestrosSlots = bySlots(onCourt);
   const rivalSlots = bySlots(rivalCinco.court);
+  // La cancha en movimiento (dic 2026): con el reloj corriendo, cada uno va
+  // donde lo pone la jugada (ver `game/coreografia.ts`). Sin reloj (en el
+  // descanso, antes de salir, "menos movimiento"), la media cancha de siempre.
+  const escena =
+    reloj && !reducedMotion()
+      ? escenaDeCancha({
+          t: reloj.t,
+          inicioCuarto: arranqueDelCuarto(live, reloj.q),
+          jugadas: jugadasDelCuarto(state, live, reloj.q),
+          nuestros: nuestrosSlots.flatMap((p) => (p ? [p.id] : [])),
+          rivales: rivalSlots.flatMap((p) => (p ? [p.id] : [])),
+        })
+      : null;
+  // El que va a tirar se marca (con el aro naranja si es de tres) y el que da
+  // el pase de la asistencia, con un aro más fino.
+  // Los que defienden van sin apellido mientras se juega la posesión: diez
+  // nombres en media cancha se pisaban. Se ve en el renglón y al pasar el mouse.
+  const defiende = (id: string, nuestro: boolean): boolean =>
+    !!escena?.atacan && (escena.momento === 'ataque' || escena.momento === 'pase' || escena.momento === 'tiro' || escena.momento === 'libre' || escena.momento === 'canasta') && (escena.atacan === 'nosotros') !== nuestro && id !== escena.tirador;
+  const accionCls = (id: string): string => {
+    if (!escena) return '';
+    if (escena.tirador === id && (escena.momento === 'tiro' || escena.momento === 'libre')) return escena.puntos === 3 ? ' tira de-tres' : ' tira';
+    if (escena.pasador === id && (escena.momento === 'pase' || escena.momento === 'tiro')) return ' pasa';
+    return '';
+  };
+  const lugarDe = (id: string, quieto: Punto): React.CSSProperties => {
+    const p = escena?.pos[id] ?? quieto;
+    return posicionFicha(p.x, p.y);
+  };
   const dificultad = rivalDifficulty(rival, live.fuerzaAlSalto ?? fuerzas);
   // El cuarto que se está jugando (o el que quedó en una pelota muerta), para marcarlo en los parciales.
   const cuartoActual = reloj ? reloj.q : live.enCurso ? cuartosCerrados : -1;
@@ -1066,8 +1096,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}`}
-                  style={posicionFicha(HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
+                  className={`vivo-ficha nuestro${live.starId === p.id ? ' ref' : ''}${freshOf(p.id) < 45 ? ' fundido' : ''}${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}${accionCls(p.id)}${defiende(p.id, true) ? ' defiende' : ''}`}
+                  style={lugarDe(p.id, { x: HALF_SLOTS[i].x / 2, y: HALF_SLOTS[i].y })}
                   title={`${p.name} · ${p.position} · ${ptsOf(p.id)} pts · piernas ${freshOf(p.id)}`}
                 >
                   <Cara clase="vivo-ficha-cara" persona={p} />
@@ -1079,14 +1109,27 @@ export function PartidoVivo({ state, dispatch }: Props) {
               p ? (
                 <div
                   key={p.id}
-                  className={`vivo-ficha rival${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}`}
-                  style={posicionFicha(100 - HALF_SLOTS[i].x / 2, HALF_SLOTS[i].y)}
+                  className={`vivo-ficha rival${anotoCls(p.id)}${recienEntro(p.id) ? ' entra' : ''}${accionCls(p.id)}${defiende(p.id, false) ? ' defiende' : ''}`}
+                  style={lugarDe(p.id, { x: 100 - HALF_SLOTS[i].x / 2, y: HALF_SLOTS[i].y })}
                   title={`${p.firstName} ${p.lastName} · ${p.position} · rinde ≈${Math.round(rindeRival(p.level, vitals.rivalFreshness))}`}
                 >
                   <Cara clase="vivo-ficha-cara" persona={p} camiseta={camisetaRival} />
                   <span className="vivo-ficha-nom">{apellidoEnEquipo(p, [...rivalCinco.court, ...rivalCinco.bench], nuestrosApellidos)}</span>
                 </div>
               ) : null
+            )}
+            {escena && (
+              <>
+                {escena.jueces.map((j, n) => (
+                  <span key={`juez${n}`} className={`vivo-juez${escena.pitazo && n === 0 ? ' pita' : ''}`} style={{ left: `${j.x}%`, top: `${j.y}%` }} title="Juez" aria-hidden="true" />
+                ))}
+                <span
+                  className={`vivo-pelota${escena.pelota.enAire ? ' en-aire' : ''}${escena.momento === 'canasta' ? ' adentro' : ''}`}
+                  style={{ left: `${escena.pelota.x}%`, top: `${escena.pelota.y}%` }}
+                  aria-hidden="true"
+                />
+                {escena.momento === 'canasta' && escena.puntos === 3 && <span className="vivo-cartel-triple" style={{ left: `${escena.pelota.x < 50 ? 14 : 86}%` }}>¡TRIPLE!</span>}
+              </>
             )}
           </div>
 

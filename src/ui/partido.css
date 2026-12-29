@@ -288,6 +288,77 @@
   justify-items: center;
   gap: 1px;
   width: 72px;
+  /* La cancha en movimiento (dic 2026, `game/coreografia.ts`): el reloj mueve
+     el lugar de cada uno diez veces por segundo y la ficha se desliza. */
+  transition: left 0.18s linear, top 0.18s linear;
+  z-index: 2;
+}
+.vivo .vivo-ficha.tira,
+.vivo .vivo-ficha.pasa { z-index: 3; }
+.vivo .vivo-ficha.defiende { z-index: 1; }
+.vivo .vivo-ficha.defiende .vivo-ficha-nom { visibility: hidden; }
+.vivo .vivo-ficha.defiende .vivo-ficha-cara { width: 28px; height: 28px; opacity: 0.92; }
+.vivo .vivo-ficha.tira .vivo-ficha-cara { box-shadow: 0 0 0 3px rgba(243, 240, 232, 0.9), 0 4px 8px rgba(0, 0, 0, 0.45); }
+.vivo .vivo-ficha.tira.de-tres .vivo-ficha-cara { box-shadow: 0 0 0 4px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.vivo .vivo-ficha.pasa .vivo-ficha-cara { box-shadow: 0 0 0 2px rgba(243, 240, 232, 0.7), 0 3px 6px rgba(0, 0, 0, 0.45); }
+/* La pelota y los dos jueces: dibujados con CSS, sin arte nuevo. */
+.vivo .vivo-pelota {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f2a25a, #c4621f 70%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition: left 0.16s linear, top 0.16s linear;
+  z-index: 4;
+  pointer-events: none;
+}
+.vivo .vivo-pelota.en-aire { transform: scale(1.35); box-shadow: 0 6px 6px rgba(0, 0, 0, 0.3); }
+.vivo .vivo-pelota.adentro { animation: pelota-red 0.5s ease-out; }
+@keyframes pelota-red {
+  0% { transform: scale(1.35); }
+  100% { transform: scale(0.85); }
+}
+.vivo .vivo-juez {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, #f3f0e8 0 2px, #1d1d1d 2px 4px);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transition: left 0.5s ease-in-out, top 0.5s ease-in-out;
+  z-index: 1;
+  pointer-events: none;
+}
+.vivo .vivo-juez.pita { animation: juez-pita 0.6s ease-in-out infinite alternate; box-shadow: 0 0 0 3px var(--warn); }
+@keyframes juez-pita {
+  from { transform: scale(1); }
+  to { transform: scale(1.35); }
+}
+.vivo .vivo-cartel-triple {
+  position: absolute;
+  top: 12%;
+  transform: translateX(-50%);
+  font: 800 1.05rem var(--font-display);
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: var(--accent);
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  animation: cartel-triple 0.7s ease-out;
+  z-index: 5;
+  pointer-events: none;
+}
+@keyframes cartel-triple {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+  40% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vivo .vivo-ficha, .vivo .vivo-pelota, .vivo .vivo-juez { transition: none; }
 }
 .vivo .vivo-ficha-cara {
   position: relative;

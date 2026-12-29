@@ -9,6 +9,33 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El partido en vivo, etapa 2: la cancha se mueve con cada jugada (29/12/2026, pedido de Gabi, "la opción A, sin duda")**. Sin arte nuevo: las mismas caras, la pelota y los jueces dibujados con CSS. Es sólo presentación: no cambia ningún resultado ni consume azar del partido.
+  - **La coreografía** (`src/game/coreografia.ts`, `escenaDeCancha`): con el reloj corriendo, cada ficha va donde la pone la jugada.
+    - Entre dos canastas ataca el equipo que va a anotar la próxima. El relato ya la conoce, así que no se inventa nada.
+    - La posesión cruza la mitad con la pelota en manos del base y se arma en ataque, con la pelota yendo de mano en mano y cada uno moviéndose en su lugar.
+    - Termina en el tiro de quien anotó: el triple, un paso afuera de la línea de tres dibujada; el doble, entrando a la pintura.
+    - Los defensores se paran entre su marca y el aro.
+  - **El libre** con la llave armada: el tirador atrás de la línea y, a cada costado de la pintura, el defensor más cerca del aro, después uno de los que tiran y el tercer defensor más afuera. Los demás esperan atrás de la línea de tres.
+  - **El triple se nota**: el tirador lleva el aro naranja mientras se acomoda, la pelota vuela al aro y, al entrar, aparece el cartel "¡TRIPLE!" del lado de ese aro, además del latido de siempre.
+  - **La asistencia de verdad**: el motor ya repartía las asistencias de cada tramo (`tAst`) y ahora las guarda en `LiveTramo.ast`, opcional y sólo de lectura. El relato reparte esas asistencias entre las canastas de campo de los compañeros (`Jugada.asisteId`), una por canasta y nunca más de las que la planilla anotó. En la cancha, la pelota pasa por el que la dio antes del tiro. El texto del relato no cambia, porque el reparto usa su propio azar.
+  - **Dos jueces** que acompañan la jugada: uno abajo del aro de los que atacan y el otro atrás, del lado contrario. Con una técnica, una expulsión, una roja o la quinta falta, uno va al medio y marca, con un aro amarillo que late.
+  - **El minuto pedido** (nuestro o del rival) junta a cada equipo en ronda frente a su banco.
+  - **Para que se lea**:
+    - Mientras se juega la posesión, los que defienden van con la cara más chica y sin apellido; con diez apellidos en media cancha no se leía ninguno. El nombre completo sigue al pasar el mouse.
+    - Las fichas se deslizan (transición de 0,18 s) y la pelota viaja.
+    - Sin reloj (antes del salto, en el descanso, con "menos movimiento" en las Opciones o en el sistema) queda la media cancha de siempre.
+  - Tests: `tests/coreografia.test.ts`, con 9 casos.
+    - Quién ataca.
+    - El triple afuera del arco dibujado y el doble en la pintura.
+    - La llave del libre: 3 defensores y 2 atacantes.
+    - El pase antes del tiro.
+    - La pelota en el aro.
+    - El minuto en ronda y el juez que marca.
+    - Los dos jueces siempre.
+    - Jugando partidos, ningún jugador da en el relato más pases que los de la planilla.
+  - e2e nuevo `e2e/cancha.spec.ts`: juega el 1er cuarto a 1280×720, exige la pelota, los dos jueces y que las fichas cambien de lugar con el reloj, y saca 8 fotos (`cancha-0…7`).
+  - 697 tests, fuzz 264 fechas sin problemas ni textos rotos, e2e 9/9.
+
 - **El partido en vivo, etapa 1: el relato como un resumen de radio y la cancha más grande (29/12/2026, pedido de Gabi)**: "tiene que ir scrolleando automático y que siempre te aparezcan las últimas jugadas, como los resúmenes de PC Fútbol".
   - **La última jugada, arriba.** El relato va de lo más nuevo a lo más viejo, y lo decidido en la pelota muerta queda arriba de todo. Cada vez que cambia lo de arriba (una jugada, el cuarto que se cierra, la partida que se retoma) el panel vuelve arriba. Si bajaste a leer algo viejo y no pasó nada, queda donde lo dejaste. Reemplaza los dos ajustes de scroll de antes, que bajaban hasta la última fila y fallaban cuando el panel cambiaba de alto.
   - **Un renglón por jugada**: lo que dice el marcador ("Pasamos al frente") va a continuación, más chico. La fila de la jugada en curso se marca. Del cuarto que se está jugando se saca el encabezado, porque el parcial y el "en juego" ya están en el marcador. El título del relato es más chico. A 1280×720 y a 1440×900 se ven cuatro jugadas; antes, dos o tres.
