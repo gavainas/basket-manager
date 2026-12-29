@@ -161,7 +161,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 > **17** (los que pusieron plata), **18**, **19**, **20**, **23**, **24**, **25**, **26**,
 > **27** (zoom desde 2400×1300) y la primera de la **31** (el turno de las 22:00 cubre las
 > 23:00). **Siguen abiertas:** 1, 6, 7, 8, 16, 21, 22, 28, 29, 30, el resto de la 31, 32 a
-> 37. Los números no se renumeran, para que las respuestas sigan valiendo.
+> 38 (la 38 es del 29/12). Los números no se renumeran, para que las respuestas sigan valiendo.
 
 *Las diez que más destraban*
 
@@ -387,6 +387,17 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
     "Rota solo" cuando llega, (B) entra solo por el más cansado al arrancar el 3er cuarto, o
     (C) se deja así (es "A mano") y el aviso del descanso lo dice más fuerte? (A) y (B) son
     regla del partido; (C), texto.
+
+*Agregada el 29/12*
+
+38. **¿El quinteto sugerido mira la química?** Desde el 29/12 los pares del quinteto pesan
+    (amigos +1,2% cada par, los que no se bancan −1%) y el Quinteto ya lo dice antes de salir,
+    pero "Sugerir" (y el quinteto con que arranca la semana) arma sólo por puesto y nivel: en
+    la T1 de la semilla 3 pone juntos a Fernández y Viera, que no se bancan. (A) Que el
+    sugerido evite los pares que restan cuando hay un reemplazo parejo del mismo puesto
+    (mueve las victorias del manager quieto: habría que medir con `npm run sim`); (B) se deja:
+    armar el grupo es decisión del manager, y ahora la pizarra lo avisa. Recomendación: (B),
+    salvo que jugando se sienta que el sugerido "se equivoca".
 
 *Resueltas (comprobado en el código el 27 y el 28/12): no hace falta contestarlas*
 
