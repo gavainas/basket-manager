@@ -309,6 +309,29 @@ describe('el momento de la semana dice la franja del partido (dic 2026)', () => 
     expect(momentById('clasico_futbol')!.announce('lunes')).toMatch(/lunes a la tardecita/);
     expect(momentById('seleccion')!.announce('domingo', true)).toMatch(/domingo a la mañana/);
   });
+
+  it('con partido a la tarde, la Selección no juega "a la noche" (Liga de la Plaza, sábados 17:00)', async () => {
+    // El fuzz en ligas de otros días encontró "Hay repechaje el sábado a la
+    // noche — el mismo día de la fecha" con el partido a las 17:00.
+    const { momentById, partidoDeTarde, rollWeekMoment } = await import('../src/game/moments');
+    const { userFixtureOfWeek } = await import('../src/game/world');
+    const s = partidaNueva(5);
+    expect(partidoDeTarde(s)).toBe(false);
+    userFixtureOfWeek(s.world!, s.week)!.time = '17:00';
+    expect(partidoDeTarde(s)).toBe(true);
+    let selecciones = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const t: GameState = structuredClone(s);
+      t.weekMoment = null;
+      rollWeekMoment(t, new Rng(seed));
+      if (t.weekMoment?.id !== 'seleccion') continue;
+      selecciones++;
+      expect(t.weekMoment.text).toMatch(/a la tarde, a la misma hora que el partido/);
+      expect(t.weekMoment.text).not.toMatch(/a la noche/);
+    }
+    expect(selecciones).toBeGreaterThan(0);
+    expect(momentById('seleccion')!.announce('lunes')).toMatch(/lunes a la noche/);
+  });
 });
 
 describe('el Día de la Madre cae en su domingo (dic 2026)', () => {
