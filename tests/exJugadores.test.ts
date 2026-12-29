@@ -232,6 +232,8 @@ describe('el ex en el mercado (dic 2026)', () => {
     expect(vuelto.leftClub).toBe(false);
     expect(vuelto.salida).toBeUndefined();
     expect(vuelto.matchLog.length).toBe(wp.ficha!.planilla.length);
+    // La valoración de la ficha es la que se vio en el mercado, como cualquier fichaje.
+    expect(vuelto.visibleRating).toBe(Math.round(hablado.estTechnique));
     expect(vuelto.timeline.some((t) => t.kind === 'salida')).toBe(true);
     expect(vuelto.timeline[vuelto.timeline.length - 1].text).toContain('Volvió al club');
     expect(s.world.players.some((w) => w.id === wpId)).toBe(false);
