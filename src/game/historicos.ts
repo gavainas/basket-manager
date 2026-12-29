@@ -1,4 +1,6 @@
+import { BALANCE } from './balance';
 import { movidasDelGrupo } from './humanState';
+import { affinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
 import type { GameState, HistoricoDelClub, Player } from './types';
 
 /** La racha más larga de temporadas seguidas dentro de un conjunto (2, 3, 4, 7, 8 → 3). */
@@ -49,6 +51,70 @@ export const ESCALERA: { id: EstatusDelClub; label: string; corto: string; pide:
 
 export function estatusDelClub(h: DatosDeCarino): (typeof ESCALERA)[number] | undefined {
   return ESCALERA.find((e) => e.cumple(h));
+}
+
+/** El escalón de un jugador del plantel hoy. */
+export function escalonDe(p: Player, seasonNumber: number): (typeof ESCALERA)[number] | undefined {
+  return estatusDelClub(filaHistorica(p, seasonNumber));
+}
+
+/**
+ * La voz del grupo (dic 2026): el que tiene más años en el club ordena al
+ * equipo. Cuenta la voz del escalón más alto entre los convocados (no la suma:
+ * con los años, medio plantel es Referente) y dice quién es, para el informe.
+ */
+export function vozDelGrupo(convocados: readonly Player[], seasonNumber: number): { suma: number; quien?: Player; escalon?: (typeof ESCALERA)[number] } {
+  const Q = BALANCE.quimica;
+  let quien: Player | undefined;
+  let escalon: (typeof ESCALERA)[number] | undefined;
+  for (const p of convocados) {
+    const e = escalonDe(p, seasonNumber);
+    if (e && (!escalon || Q.voz[e.id] > Q.voz[escalon.id])) {
+      escalon = e;
+      quien = p;
+    }
+  }
+  return { suma: escalon ? Q.voz[escalon.id] : 0, quien, escalon };
+}
+
+/**
+ * Los pares del quinteto (dic 2026): los amigos que se buscan en la cancha y
+ * los que no se pasan la pelota. Con tope para cada lado.
+ */
+export function paresDelQuinteto(
+  quinteto: readonly Player[],
+  bonus?: Record<string, number>
+): { amigos: number; rivales: number; suma: number; peor?: [Player, Player] } {
+  const Q = BALANCE.quimica;
+  let amigos = 0;
+  let rivales = 0;
+  let peor: [Player, Player] | undefined;
+  let peorAf = Infinity;
+  for (let i = 0; i < quinteto.length; i++) {
+    for (let j = i + 1; j < quinteto.length; j++) {
+      const af = affinity(quinteto[i], quinteto[j], bonus);
+      if (af >= FRIEND_THRESHOLD) amigos++;
+      if (af <= RIVALRY_THRESHOLD) {
+        rivales++;
+        if (af < peorAf) {
+          peorAf = af;
+          peor = [quinteto[i], quinteto[j]];
+        }
+      }
+    }
+  }
+  const suma = Math.min(Q.topeAmigos, amigos * Q.parAmigos) + Math.max(-Q.topeRivales, rivales * Q.parRivales);
+  return { amigos, rivales, suma, peor };
+}
+
+/**
+ * El factor del grupo sobre la fuerza (dic 2026): 1 + los pares de los cinco
+ * en cancha + la voz de los convocados. Un quinteto de amigos con una Leyenda
+ * ataca ≈6,5% mejor (y en el partido en vivo defiende con la mitad de eso);
+ * uno partido, hasta 4% peor.
+ */
+export function factorDelGrupo(enCancha: readonly Player[], vozSuma: number, bonus?: Record<string, number>): number {
+  return 1 + paresDelQuinteto(enCancha, bonus).suma + vozSuma;
 }
 
 /*

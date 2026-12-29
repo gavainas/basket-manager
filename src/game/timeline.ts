@@ -1,5 +1,7 @@
 // Historias del juego: la de cada jugador y la del club.
 
+import { BALANCE } from './balance';
+import { escalonDe, filaHistorica } from './historicos';
 import { leerMotivo } from './motivoSalida';
 import { cerrarTramoEnElClub } from './trayectoria';
 import type { DemandType, GameState, MotivoSalida, Player, SalidaDelClub, TimelineEvent, TimelineKind } from './types';
@@ -87,6 +89,39 @@ export function marcarSalida(
     const tramo = cerrarTramoEnElClub(p, s.club.name, week === 0 ? s.seasonNumber - 1 : s.seasonNumber);
     if (tramo) Object.assign(tramo, leido);
   }
+  // Su escalón, ya con la salida marcada: el que se va en la pretemporada no
+  // suma la temporada que arranca (dic 2026).
+  const escalon = escalonDe(p, s.seasonNumber);
+  if (escalon && esPartidaEntera(s)) sienteLaSalida(s, p, como, escalon);
+}
+
+/** El que llama a `marcarSalida` con la partida entera (no un recorte para leer el motivo). */
+function esPartidaEntera(s: object): s is GameState {
+  return 'clubTimeline' in s && 'memorableMoments' in s && 'club' in s;
+}
+
+/**
+ * El club siente la salida de uno de la escalera (dic 2026, Gabi: "un equipo
+ * unido con buena química tiene que ser algo muy bueno"). Si se va (no por
+ * retiro), baja el clima social según su escalón y queda en la historia del
+ * club. Si se retira un Ídolo o una Leyenda, es una despedida: un momento
+ * para contar en el asado, sin golpe al clima.
+ */
+function sienteLaSalida(s: GameState, p: Player, como: SalidaDelClub['como'], escalon: NonNullable<ReturnType<typeof escalonDe>>): void {
+  const temp = filaHistorica(p, s.seasonNumber).temp;
+  if (como === 'retiro') {
+    if (escalon.id === 'idolo' || escalon.id === 'leyenda') {
+      const quien = `${escalon.label.toLowerCase() === 'leyenda' ? 'la leyenda' : 'el ídolo'} ${p.name}`;
+      logClubEvent(s, 'hito', `Se despidió ${quien}: ${temp} temporadas con la camiseta. El barrio lo aplaudió de pie.`, 0);
+      s.memorableMoments.push(`La despedida de ${p.name}, ${escalon.label.toLowerCase()} del club: ${temp} temporadas, y el gimnasio de pie.`);
+    }
+    return;
+  }
+  // La baja ya tiene su golpe propio (los amigos y el clima, `plantel.ts`).
+  if (como === 'baja') return;
+  const golpe = BALANCE.quimica.salida[escalon.id];
+  s.club.socialClimate = Math.max(0, s.club.socialClimate - golpe);
+  logClubEvent(s, 'salida', `Se fue ${p.name}, ${escalon.label.toLowerCase()} del club, después de ${temp} temporadas: el vestuario lo sintió.`);
 }
 
 /** Los que dejaron el club esta temporada, separados por cómo se fueron. */

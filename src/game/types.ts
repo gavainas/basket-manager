@@ -476,6 +476,18 @@ export interface TeamEval {
   chemistry01: number;
   starterMinutes: number;
   rotationCount: number;
+  /**
+   * El grupo en la cancha (dic 2026): pares de amigos y de los que no se
+   * bancan en el quinteto, el peor par por nombre, y la voz más alta de los
+   * convocados con su escalón. Opcionales: un partido guardado en vivo antes
+   * no los trae.
+   */
+  paresAmigos?: number;
+  paresRivales?: number;
+  /** Lo que suma la voz de los convocados al factor del grupo (`factorDelGrupo`). */
+  vozSuma?: number;
+  peorPar?: [string, string];
+  voz?: { name: string; escalon: string };
 }
 
 /**

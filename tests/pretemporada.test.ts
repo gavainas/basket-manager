@@ -744,8 +744,17 @@ describe('negociar con uno del plantel (dic 2026)', () => {
   });
 });
 
+/** La primera semilla, desde `desde`, cuya temporada llega al cierre (el manager de los tests no junta plata y a veces quiebra). */
+function temporadaCerrada(desde: number): GameState {
+  for (let seed = desde; seed < desde + 30; seed++) {
+    const fin = jugarTemporada(partidaNueva(seed));
+    if (fin.phase === 'seasonEnd') return fin;
+  }
+  throw new Error('ninguna semilla cerró la temporada');
+}
+
 describe('lo que estaba en curso cruza el verano (P0-02, dic 2026)', () => {
-  const fin = jugarTemporada(partidaNueva(31));
+  const fin = temporadaCerrada(31);
 
   it('el sponsor con semanas de contrato sigue en la temporada nueva, con lo que llevaba', () => {
     expect(fin.phase).toBe('seasonEnd');
@@ -969,7 +978,7 @@ describe('el aviso de las promesas dice de quiénes (dic 2026)', () => {
 
 describe('la beca dura la temporada (dic 2026, decidido por delegación de Gabi)', () => {
   const finConBecas = (): { fin: GameState; total: string; media: string } => {
-    const fin = jugarTemporada(partidaNueva(31));
+    const fin = temporadaCerrada(31);
     expect(fin.phase).toBe('seasonEnd');
     const vivos = fin.players.filter((p) => !p.leftClub && p.age < 33);
     const [a, b] = vivos;

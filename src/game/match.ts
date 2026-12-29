@@ -16,6 +16,7 @@ import { cruceDelClub } from './playoffs';
 import { rollRivalMatchday, USER_TEAM_ID } from './world';
 import { standingsPosition } from './standings';
 import { exEnElRival, previaDelEx, reencuentroDespues } from './exJugadores';
+import { escalonDe, factorDelGrupo, paresDelQuinteto, vozDelGrupo } from './historicos';
 import type {
   AttackTactic,
   BoxScoreLine,
@@ -275,7 +276,12 @@ export function evaluateTeam(state: GameState, starterIds: string[]): TeamEval {
             ? -0.05
             : 0
       : 0;
+  // El grupo en la cancha (dic 2026): los amigos que comparten quinteto, los
+  // que no se bancan, y la voz de los que tienen años en el club.
+  const pares = paresDelQuinteto(starters, state.affinityBonus);
+  const voz = vozDelGrupo([...starters, ...rotation], state.seasonNumber);
   const chemistry01 = Math.max(0, Math.min(1, (0.6 * state.club.socialClimate + 0.4 * socialAvg) / 100 + asadoGlow));
+  const grupoFactor = 1 + pares.suma + voz.suma;
   const chemFactor = 0.94 + 0.12 * chemistry01;
   const orgFactor = 0.97 + 0.06 * (state.club.organization / 100);
   const coverageFactor = 1 - missingPositions * BALANCE.match.positionMissingPenalty;
@@ -288,7 +294,7 @@ export function evaluateTeam(state: GameState, starterIds: string[]): TeamEval {
     R.totalMinutes;
 
   return {
-    strength: rawStrength * chemFactor * orgFactor * coverageFactor,
+    strength: rawStrength * chemFactor * orgFactor * coverageFactor * grupoFactor,
     baseSkill,
     physicalAvg: avg(starters.map((p) => p.physical)),
     motivationAvg: avg(starters.map((p) => p.motivation)),
@@ -296,6 +302,11 @@ export function evaluateTeam(state: GameState, starterIds: string[]): TeamEval {
     chemistry01,
     starterMinutes,
     rotationCount: rotation.length,
+    paresAmigos: pares.amigos,
+    paresRivales: pares.rivales,
+    vozSuma: voz.suma,
+    ...(pares.peor ? { peorPar: [pares.peor[0].name, pares.peor[1].name] as [string, string] } : {}),
+    ...(voz.quien && voz.escalon ? { voz: { name: voz.quien.name, escalon: voz.escalon.label } } : {}),
   };
 }
 
@@ -353,6 +364,19 @@ function buildReasons(
     reasons.push({ weight: 8, text: 'La química del grupo empujó en los momentos calientes.', sign: 'pro' });
   if (evalTeam.chemistry01 < 0.45)
     reasons.push({ weight: 10, text: 'El mal ambiente del vestuario se trasladó a la cancha.', sign: 'contra' });
+  // El grupo en la cancha (dic 2026): se dice con nombre, para que se entienda
+  // de dónde salió.
+  if ((evalTeam.paresAmigos ?? 0) >= 2)
+    reasons.push({ weight: 7, text: 'Un quinteto de amigos: se buscaron toda la noche sin mirarse.', sign: 'pro' });
+  // Un par que no se banca es lo común (casi nueve de cada diez quintetos): se dice con dos.
+  if (evalTeam.peorPar && (evalTeam.paresRivales ?? 0) >= 2)
+    reasons.push({
+      weight: 9,
+      text: `${evalTeam.peorPar[0]} y ${evalTeam.peorPar[1]} en el mismo quinteto: la pelota no circuló entre ellos.`,
+      sign: 'contra',
+    });
+  if (evalTeam.voz && (evalTeam.voz.escalon === 'Ídolo' || evalTeam.voz.escalon === 'Leyenda'))
+    reasons.push({ weight: 6, text: `La voz de ${evalTeam.voz.name} ordenó al equipo en los momentos calientes.`, sign: 'pro' });
   if (luck > 6)
     reasons.push(
       won
@@ -1820,7 +1844,9 @@ function fuerzas(
   // Si el DT maneja los cambios, su lectura del juego suma (o resta).
   if (live.autoRotation && s.coach) atkMult *= 1 + (s.coach.tactics - 55) * 0.0012;
 
-  const atk = effAvg * chemFactor * orgFactor * coverageFactor * atkMult;
+  // El grupo con los cinco que están en cancha ahora (los cambios lo mueven).
+  const grupoFactor = factorDelGrupo(onCourt, live.eval.vozSuma ?? 0, s.affinityBonus);
+  const atk = effAvg * chemFactor * orgFactor * coverageFactor * grupoFactor * atkMult;
 
   // --- Defensa ---
   const pushDef = (pool: string[]) => {
@@ -1868,6 +1894,10 @@ function fuerzas(
   }
   if (teamFresh < 30) pushDef(['El equipo juega de memoria: no quedan piernas.']);
   defMult *= ctx.defMod;
+  // Un grupo unido también defiende junto: las ayudas llegan y nadie deja
+  // solo al compañero (dic 2026). El mismo factor que empuja el ataque baja
+  // lo que anota el rival; uno partido, al revés.
+  defMult /= 1 + (grupoFactor - 1) * BALANCE.quimica.enDefensa;
 
   return { atk, defMult, star, hot };
 }
@@ -2082,7 +2112,8 @@ export function fuerzaEnCancha(s: GameState, live: LiveMatchState, rival: Rival)
     effAvg *
     (0.94 + 0.12 * live.eval.chemistry01) *
     (0.97 + 0.06 * (s.club.organization / 100)) *
-    (1 - missing * BALANCE.match.positionMissingPenalty);
+    (1 - missing * BALANCE.match.positionMissingPenalty) *
+    factorDelGrupo(enCancha, live.eval.vozSuma ?? 0, s.affinityBonus);
   const rivalFresh = M.freshFactorMin + M.freshFactorSpan * (live.rivalFreshness / 100);
   return { nuestra: Math.round(nuestra), rival: Math.round(rival.strength * (live.rivalSquad?.mod ?? 1) * rivalFresh) };
 }
@@ -2102,7 +2133,8 @@ export function fuerzaPrevia(s: GameState, starterIds: string[], rival: Rival): 
     avg *
     (0.94 + 0.12 * ev.chemistry01) *
     (0.97 + 0.06 * (s.club.organization / 100)) *
-    (1 - ev.missingPositions * BALANCE.match.positionMissingPenalty);
+    (1 - ev.missingPositions * BALANCE.match.positionMissingPenalty) *
+    factorDelGrupo(cinco, ev.vozSuma ?? 0, s.affinityBonus);
   return { nuestra: Math.round(nuestra), rival: Math.round(rindeRival(rival.strength, M.rivalFreshStart)) };
 }
 
@@ -2716,6 +2748,11 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   // (con el DT, la personalidad y el techo blando): el informe dice eso, no
   // la base (dic 2026: decía "+5" y a uno con 80 de ánimo le subía 3).
   const cambiosDeMoral: number[] = [];
+  const hayReferenteMayor = s.players.some((p) => {
+    if (p.leftClub) return false;
+    const e = escalonDe(p, s.seasonNumber)?.id;
+    return e === 'idolo' || e === 'leyenda';
+  });
   s.players = s.players.map((p) => {
     if (p.leftClub) return p;
     const np = { ...p };
@@ -2793,7 +2830,9 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
     // Un DT que llega al grupo suaviza las derrotas y contagia en las victorias.
     const coachTouch = s.coach && s.coach.people >= 70 ? 1 : 0;
-    const moraleDelta = baseMorale + coachTouch;
+    // Y un Ídolo o una Leyenda en el plantel sostiene al grupo en la derrota (dic 2026).
+    const referenteTouch = baseMorale < 0 && hayReferenteMayor ? BALANCE.quimica.derrotaConReferente : 0;
+    const moraleDelta = baseMorale + coachTouch + referenteTouch;
     const personalityScale = np.personality === 'competitivo' ? 1.5 : np.personality === 'social' ? 0.6 : 1;
     // Techo blando: la alegría rinde menos cuanto más arriba está el ánimo
     // (ganar seguido ya no clava a todo el plantel en 99). Perder pega entero.

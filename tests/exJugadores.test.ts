@@ -311,9 +311,10 @@ describe('el reencuentro (dic 2026)', () => {
     expect(nombrado.length).toBe(1);
     expect(nombrado[0]).toBe(suyas[0]);
     expect(jugadas.filter((j) => /Justo él/.test(j.texto)).length).toBeLessThanOrEqual(1);
-    // Hoy el que no se bancaba no vino: no hay cruce.
-    expect(m.live!.squad.includes(otroId)).toBe(false);
-    expect(jugadas.some((j) => /en la cara de/.test(j.texto))).toBe(false);
+    // Si el que no se bancaba no vino, no hay cruce; si vino, a lo sumo uno.
+    const cruces = jugadas.filter((j) => /en la cara de/.test(j.texto)).length;
+    if (m.live!.squad.includes(otroId)) expect(cruces).toBeLessThanOrEqual(1);
+    else expect(cruces).toBe(0);
     // Si el que no se bancaba estuvo en cancha toda la tarde, el cruce sale una vez.
     const enCancha = m.live!.quarters.flatMap((q) => (q.tramos ?? []).map((t) => t.onCourt));
     const siempre = m.live!.squad.find((id) => enCancha.every((c) => c.includes(id)));

@@ -45,6 +45,38 @@ export const BALANCE = {
     multaConSeis: 20,
   },
 
+  /**
+   * El grupo en la cancha (dic 2026, Gabi: "un equipo unido con buena química
+   * tiene que ser algo muy bueno en el juego"). Un factor propio sobre la
+   * fuerza del equipo (aparte de la química de siempre, que sale del clima,
+   * lo social del quinteto y el asado): los amigos que comparten quinteto, los
+   * que no se bancan, y la voz de los que tienen años en el club (la escalera
+   * de `historicos.ts`). Medido en la T1 (104 quintetos automáticos): 84% sin
+   * ningún par de amigos y 87% con al menos un par que no se banca; por eso
+   * el par rival resta poco (es lo común) y la amistad, que se construye con
+   * asados, suma más. Un quinteto de amigos con una Leyenda: ≈ +6,5% en
+   * ataque y el rival anota ≈3% menos; uno partido: hasta −4% y +2%.
+   */
+  quimica: {
+    /** Por cada par de amigos en el quinteto (afinidad ≥ 70). */
+    parAmigos: 0.012,
+    topeAmigos: 0.045,
+    /** Por cada par que no se banca en el quinteto (afinidad ≤ 35). */
+    parRivales: -0.01,
+    topeRivales: 0.04,
+    /** Cuánto del factor llega a la defensa (las ayudas): la mitad que al ataque. */
+    enDefensa: 0.5,
+    /**
+     * La voz del líder: cuenta sólo el escalón más alto entre los convocados
+     * (sumar a todos llevaba la carrera larga al 80% de victorias desde la T3,
+     * con medio plantel de Referentes).
+     */
+    voz: { referente: 0.005, favorito: 0.01, idolo: 0.015, leyenda: 0.02 },
+    /** Con un Ídolo o una Leyenda en el plantel, perder pega un punto menos de moral. */
+    derrotaConReferente: 1,
+    /** Lo que baja el clima social cuando se va (no por retiro) alguien de la escalera. */
+    salida: { referente: 2, favorito: 4, idolo: 7, leyenda: 10 },
+  },
   match: {
     baseScore: 62,
     strengthToPoints: 0.55, // cuánto pesa la diferencia de fuerza en el marcador

@@ -3,7 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { GameState } from '../src/game/types';
 import { marcarSalida } from '../src/game/timeline';
-import { carinoDelBarrio, estatusDelClub, historicosDelClub, rachaMasLarga, topHistorico } from '../src/game/historicos';
+import { BALANCE } from '../src/game/balance';
+import { emptyRecord } from '../src/game/conduct';
+import { evaluateTeam } from '../src/game/match';
+import { carinoDelBarrio, estatusDelClub, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo } from '../src/game/historicos';
 import { HistoryView } from '../src/ui/HistoryView';
 import { jugarTemporada, partidaNueva, paso } from './jugar';
 
@@ -136,5 +139,82 @@ describe('los históricos del club (dic 2026)', () => {
     expect(h.pj).toBe(antes.pj);
     expect(h.pts).toBe(antes.pts);
     expect(h.sigue).toBe(true);
+  });
+});
+
+/*
+ * El escalón y la química pesan en el juego (dic 2026, Gabi: "un equipo unido
+ * con buena química tiene que ser algo muy bueno en el juego").
+ */
+describe('el grupo en la cancha (dic 2026)', () => {
+  const todos = (s: GameState, valor: number): Record<string, number> => {
+    const ids = s.players.map((p) => p.id);
+    const b: Record<string, number> = {};
+    for (let i = 0; i < ids.length; i++) for (let k = i + 1; k < ids.length; k++) b[[ids[i], ids[k]].sort().join('|')] = valor;
+    return b;
+  };
+  /** Le da años y asados en el club a un jugador para ponerlo en un escalón. */
+  const conAnios = (s: GameState, id: string, temporadas: number, asados: number): GameState => {
+    const t = structuredClone(s);
+    const p = t.players.find((x) => x.id === id)!;
+    p.joinedSeason = t.seasonNumber - temporadas + 1;
+    p.record = { ...(p.record ?? emptyRecord()), asadosFue: asados };
+    return t;
+  };
+
+  it('los pares del quinteto: la amistad suma, la pelea resta, los dos con tope', () => {
+    const s = partidaNueva(3);
+    const cinco = s.players.slice(0, 5);
+    expect(paresDelQuinteto(cinco, todos(s, 60)).amigos).toBe(10);
+    expect(paresDelQuinteto(cinco, todos(s, 60)).suma).toBeCloseTo(BALANCE.quimica.topeAmigos);
+    expect(paresDelQuinteto(cinco, todos(s, -60)).rivales).toBe(10);
+    expect(paresDelQuinteto(cinco, todos(s, -60)).suma).toBeCloseTo(-BALANCE.quimica.topeRivales);
+  });
+
+  it('la voz es la del escalón más alto, no la suma de todos', () => {
+    let s = partidaNueva(3);
+    const [a, b] = s.players;
+    expect(vozDelGrupo(s.players, s.seasonNumber).suma).toBe(0);
+    s = conAnios(s, a.id, 3, 0);
+    s = conAnios(s, b.id, 8, 10);
+    const voz = vozDelGrupo(s.players, s.seasonNumber);
+    expect(voz.escalon?.id).toBe('leyenda');
+    expect(voz.quien?.id).toBe(b.id);
+    expect(voz.suma).toBe(BALANCE.quimica.voz.leyenda);
+  });
+
+  it('un quinteto de amigos con una Leyenda juega más fuerte que uno partido', () => {
+    let s = partidaNueva(3);
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    const normal = evaluateTeam(s, s.starters).strength;
+    const amigos = conAnios({ ...s, affinityBonus: todos(s, 60) }, s.starters[0], 8, 10);
+    const partido = { ...s, affinityBonus: todos(s, -60) };
+    const fAmigos = evaluateTeam(amigos, amigos.starters);
+    expect(fAmigos.strength).toBeGreaterThan(normal * 1.05);
+    expect(fAmigos.voz?.escalon).toBe('Leyenda');
+    expect(evaluateTeam(partido, partido.starters).strength).toBeLessThan(normal * 0.99);
+  });
+
+  it('se va un Referente: el vestuario lo siente', () => {
+    let s = partidaNueva(3);
+    const id = s.players[0].id;
+    s = conAnios(s, id, 3, 0);
+    const p = s.players.find((x) => x.id === id)!;
+    const clima = s.club.socialClimate;
+    marcarSalida(p, s, 'se_fue', 'Se fue.');
+    expect(s.club.socialClimate).toBe(clima - BALANCE.quimica.salida.referente);
+    expect(s.clubTimeline.some((e) => e.text.includes('referente del club'))).toBe(true);
+  });
+
+  it('se retira una Leyenda: la despedida queda entre los momentos del club', () => {
+    let s = partidaNueva(3);
+    const id = s.players[0].id;
+    // Nueve: retirarse en la pretemporada no suma la temporada que arranca.
+    s = conAnios(s, id, 9, 10);
+    const p = s.players.find((x) => x.id === id)!;
+    const clima = s.club.socialClimate;
+    marcarSalida(p, s, 'retiro', 'Se retiró.');
+    expect(s.club.socialClimate).toBe(clima);
+    expect(s.memorableMoments.some((m) => m.includes('leyenda del club'))).toBe(true);
   });
 });
