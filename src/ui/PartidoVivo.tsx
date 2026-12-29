@@ -624,8 +624,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
         <small>Entra</small>
         <span>{entraSel ? nombreCorto(entraSel) : 'tocá ⇄ en uno del banco'}</span>
       </span>
-      <button className="vivo-confirmar" disabled={!preparado} onClick={confirmar}>
-        Confirmar cambio
+      <button className="vivo-confirmar" disabled={!preparado} onClick={confirmar} title="Confirmar el cambio">
+        Confirmar
       </button>
       <button className="ghost" onClick={cancelar}>Cancelar</button>
       {huecoNuevo.length > 0 && (
@@ -796,7 +796,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     return '';
   };
   const lugarDe = (id: string, quieto: Punto): React.CSSProperties => {
-    const p = escena?.pos[id] ?? quieto;
+    // Quieta (antes del salto, en el descanso), la media cancha sube un poco:
+    // abajo va el zócalo con la ayuda, que ahí es larga (quién entra y por qué).
+    const p = escena?.pos[id] ?? { x: quieto.x, y: 6 + quieto.y * 0.8 };
     return posicionFicha(p.x, p.y);
   };
   const dificultad = rivalDifficulty(rival, live.fuerzaAlSalto ?? fuerzas);
@@ -1131,13 +1133,16 @@ export function PartidoVivo({ state, dispatch }: Props) {
                 {escena.momento === 'canasta' && escena.puntos === 3 && <span className="vivo-cartel-triple" style={{ left: `${escena.pelota.x < 50 ? 14 : 86}%` }}>¡TRIPLE!</span>}
               </>
             )}
+            {/* La ayuda del momento va como zócalo de la cancha (dic 2026,
+                "todo en un pantallazo"): abajo, el renglón que ocupaba era
+                cancha que faltaba. */}
+            <p className="v1-frase vivo-leyenda">{leyenda}</p>
           </div>
 
           {/* En la notebook el parcial va acá y no en el marcador: allá empujaba
               todo el cuerpo 25 px entre cuarto y cuarto y los mandos del DT
               volvían a quedar detrás de la consola (dic 2026). */}
           {hayParcial && <p className="v1-frase vivo-drama vivo-drama-centro">{parcialTxt}</p>}
-          <p className="v1-frase vivo-leyenda">{leyenda}</p>
 
           {/* Las tres ramas llevan `key`: sin ella React reusaba el mismo <div>
               del relato para la incidencia, y el alto que `ajustarRelato` le
@@ -1332,9 +1337,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
 
       {/* ---------- El pie: el botón del partido y la pizarra, siempre a mano ---------- */}
       <div className="partido-pie pie-fijo vivo-pie">
-        {cambioEnPie}
         <div className="vivo-pie-fila">
-          {finVisto ? (
+          {/* El cambio que se está armando ocupa el lugar de la pizarra (dic
+              2026, "todo en un pantallazo"): en su propio renglón empujaba la
+              pantalla 60 px. Confirmado o cancelado, vuelve la pizarra. */}
+          {cambioEnPie ? (
+            cambioEnPie
+          ) : finVisto ? (
             <p className="v1-frase vivo-final">
               Final: <b className={diff > 0 ? 'good' : diff < 0 ? 'bad' : ''}>{totalFor}-{totalAgainst}</b> contra {rival.name}.
             </p>

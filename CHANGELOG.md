@@ -9,6 +9,20 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El partido en vivo, etapa 3: todo en un pantallazo (29/12/2026, pedido de Gabi)**: "que esté todo en ese pantallazo: la cancha, los relatos y los cambios", sin scrollear.
+  - **Antes:** con el reloj corriendo, la página scrolleaba 17 px a 1280×720 y 23 px a 1366×768. Con la barra de cambio abierta llegaba a 62 px, y a 1440×900 a 6 px. La cancha medía 570×190 a 720 de alto, tres veces más ancha que alta, y diez fichas en media cancha se amontonaban.
+  - **La ayuda del momento es el zócalo de la cancha.** Frases como "En vivo: los cambios entran en la próxima pelota muerta…" o "Para el 2° cuarto entran…" ocupaban un renglón propio debajo de la cancha. Ahora van abajo, adentro de la cancha, sobre un degradé oscuro y debajo de las fichas, con hasta dos renglones (en el descanso dice quién entra y por qué). Con la cancha quieta, la media cancha de cada equipo sube un poco para no pisarlo.
+  - **El cambio que se arma ocupa el lugar de la pizarra**, en el mismo renglón que los botones, y ya no abre un renglón aparte. Las cajas de "Sale" y "Entra" se achican con puntos suspensivos si hace falta, y el botón dice "Confirmar". Al confirmar o cancelar vuelve la pizarra.
+  - **Lo que se ganó va a la cancha**:
+    - 212 px de alto a 720 de pantalla (antes 190), 215–262 en la notebook y hasta 370 en pantallas grandes;
+    - los renglones de la planilla nuestra bajan un poco: 1,4 rem en la notebook y 1,26 rem a 720 de alto;
+    - en la notebook el marcador es un poco más chico (escudos de 44 px, tanto de 3,1 rem) y el pie arranca pegado al cuerpo.
+  - **e2e** `e2e/cancha.spec.ts`, ahora a 1280×720, 1366×768 y 1440×900:
+    - la página no scrollea con el reloj corriendo ni con la barra de cambio abierta;
+    - la cancha mide al menos un tercio de alto que de ancho;
+    - las fichas se mueven.
+  - 697 tests, e2e 11/11.
+
 - **El partido en vivo, etapa 2: la cancha se mueve con cada jugada (29/12/2026, pedido de Gabi, "la opción A, sin duda")**. Sin arte nuevo: las mismas caras, la pelota y los jueces dibujados con CSS. Es sólo presentación: no cambia ningún resultado ni consume azar del partido.
   - **La coreografía** (`src/game/coreografia.ts`, `escenaDeCancha`): con el reloj corriendo, cada ficha va donde la pone la jugada.
     - Entre dos canastas ataca el equipo que va a anotar la próxima. El relato ya la conoce, así que no se inventa nada.

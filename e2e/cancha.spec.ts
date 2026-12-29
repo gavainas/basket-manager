@@ -1,29 +1,57 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { captura, jugarHasta, nuevaPartida, prepararPagina, sinErrores } from './ayudas';
 
-// La cancha en movimiento (dic 2026, `game/coreografia.ts`): con el reloj
-// corriendo, las fichas cambian de lugar, la pelota viaja y están los dos
-// jueces. Mira que la cancha no quede quieta y saca fotos a mitad de jugada.
-test.use({ viewport: { width: 1280, height: 720 } });
+// El partido en vivo en un solo pantallazo (dic 2026, pedido de Gabi: "la
+// cancha, los relatos y los cambios, que no haya que scrollear"):
+// - con el reloj corriendo, las fichas cambian de lugar, la pelota viaja y
+//   están los dos jueces (`game/coreografia.ts`);
+// - la página no scrollea: todo entra en la pantalla, con la barra de cambio
+//   abierta también;
+// - la cancha no es una tira: al menos un tercio de alta que de ancha.
 
-test('la cancha se mueve con el reloj', async ({ page }) => {
-  const errores = await prepararPagina(page);
-  await nuevaPartida(page, 'Partida directa', 'Medio');
-  await page.getByRole('button', { name: /Preparar el partido/ }).click();
-  await jugarHasta(page, (e) => e?.phase === 'match');
-  await page.getByRole('button', { name: /^▶ Jugar el 1er cuarto/ }).click();
+/** Lo que la página se pasa de la pantalla (0 si entra entera). */
+const sobra = (page: Page) =>
+  page.evaluate(() => {
+    const shell = document.querySelector<HTMLElement>('.app-shell');
+    return shell ? shell.scrollHeight - shell.clientHeight : 0;
+  });
 
-  const cancha = page.locator('.vivo-cancha');
-  await expect(cancha.locator('.vivo-pelota')).toBeVisible();
-  await expect(cancha.locator('.vivo-juez')).toHaveCount(2);
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+]) test.describe(`${viewport.width}×${viewport.height}`, () => {
+  test.use({ viewport });
 
-  const lugares = () => cancha.locator('.vivo-ficha').evaluateAll((fs) => fs.map((f) => `${(f as HTMLElement).style.left}|${(f as HTMLElement).style.top}`).join(';'));
-  const vistos = new Set<string>();
-  for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(450);
-    vistos.add(await lugares());
-    await captura(page, `cancha-${i}`);
-  }
-  expect(vistos.size, 'las fichas cambian de lugar mientras corre el reloj').toBeGreaterThan(3);
-  sinErrores(errores);
+  test('la cancha se mueve con el reloj y todo entra en la pantalla', async ({ page }) => {
+    const errores = await prepararPagina(page);
+    await nuevaPartida(page, 'Partida directa', 'Medio');
+    await page.getByRole('button', { name: /Preparar el partido/ }).click();
+    await jugarHasta(page, (e) => e?.phase === 'match');
+    await page.getByRole('button', { name: /^▶ Jugar el 1er cuarto/ }).click();
+
+    const cancha = page.locator('.vivo-cancha');
+    await expect(cancha.locator('.vivo-pelota')).toBeVisible();
+    await expect(cancha.locator('.vivo-juez')).toHaveCount(2);
+    const caja = (await cancha.boundingBox())!;
+    expect(caja.height / caja.width, 'la cancha no es una tira').toBeGreaterThan(0.33);
+
+    const lugares = () => cancha.locator('.vivo-ficha').evaluateAll((fs) => fs.map((f) => `${(f as HTMLElement).style.left}|${(f as HTMLElement).style.top}`).join(';'));
+    const vistos = new Set<string>();
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(450);
+      vistos.add(await lugares());
+      expect(await sobra(page), 'la página no scrollea con el reloj corriendo').toBeLessThanOrEqual(1);
+      if (i % 2 === 0) await captura(page, `cancha-${i}`);
+    }
+    expect(vistos.size, 'las fichas cambian de lugar mientras corre el reloj').toBeGreaterThan(3);
+
+    // En la pelota muerta, con un cambio a medio hacer: la barra de cambio abierta también entra.
+    await page.getByRole('button', { name: /Pausar/ }).click();
+    await page.locator('.vivo-lado button.vivo-j-swap').first().click();
+    await expect(page.locator('.vivo-cambio')).toBeVisible();
+    expect(await sobra(page), 'la página no scrollea con la barra de cambio abierta').toBeLessThanOrEqual(1);
+    await captura(page, 'cancha-cambio');
+    sinErrores(errores);
+  });
 });
