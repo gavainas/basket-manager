@@ -37,6 +37,7 @@ import { resolveExhausted, rollLateDrops } from '../game/callup';
 import { appointPlayerCoach, fireCoach, hireCoach } from '../game/coach';
 import { resolveIncident } from '../game/narrative';
 import { liberarJugador, plantelCompleto } from '../game/plantel';
+import { anunciarEscalones } from '../game/historicos';
 import { registerSecondTeam } from '../game/secondTeam';
 import { advanceWeek, confirmActions, createNewGame, resolveEvent } from '../game/week';
 import type { CrestChoice } from '../game/crest';
@@ -173,7 +174,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
     }
     case 'START_SEASON': {
       if (state.phase !== 'preseasonEnd') return state;
-      return startSeasonFromPreseason(state);
+      return anunciarEscalones(startSeasonFromPreseason(state));
     }
     case 'TOGGLE_ACTION': {
       if (state.phase !== 'planning') return state;
@@ -365,7 +366,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
     }
     case 'NEXT_WEEK':
       if (state.phase !== 'matchResult') return state;
-      return advanceWeek(state);
+      return anunciarEscalones(advanceWeek(state));
     default:
       return state;
   }

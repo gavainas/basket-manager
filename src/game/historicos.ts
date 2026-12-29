@@ -1,6 +1,7 @@
 import { BALANCE } from './balance';
 import { movidasDelGrupo } from './humanState';
 import { affinity, FRIEND_THRESHOLD, RIVALRY_THRESHOLD } from './relations';
+import { logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import type { GameState, HistoricoDelClub, Player } from './types';
 
 /** La racha más larga de temporadas seguidas dentro de un conjunto (2, 3, 4, 7, 8 → 3). */
@@ -51,6 +52,68 @@ export const ESCALERA: { id: EstatusDelClub; label: string; corto: string; pide:
 
 export function estatusDelClub(h: DatosDeCarino): (typeof ESCALERA)[number] | undefined {
   return ESCALERA.find((e) => e.cumple(h));
+}
+
+const RANGO: Record<EstatusDelClub, number> = { referente: 1, favorito: 2, idolo: 3, leyenda: 4 };
+
+const asadosYMovidas = (n: number) => (n === 1 ? 'un asado o movida del grupo' : `${n} asados y movidas del grupo`);
+
+/** Lo que se dice cuando alguien sube de escalón: el renglón de su historia y, desde Favorito, la noticia. */
+function anuncioDeEscalon(p: Player, e: EstatusDelClub, h: HistoricoDelClub): { ficha: string; noticia?: string } {
+  const social = loSocial(h);
+  switch (e) {
+    case 'referente':
+      return { ficha: `Ya es Referente del club: ${h.temp} temporadas con la camiseta.` };
+    case 'favorito':
+      return {
+        ficha: `Ya es Favorito del barrio: ${h.temp} temporadas y ${asadosYMovidas(social)}.`,
+        noticia: `${p.name} ya es Favorito del barrio: ${h.temp} temporadas y ${asadosYMovidas(social)}. En la cantina lo saludan por el nombre.`,
+      };
+    case 'idolo':
+      return {
+        ficha: `Ya es Ídolo del club: ${h.temp} temporadas, ${h.racha ?? h.temp} seguidas, y ${asadosYMovidas(social)}.`,
+        noticia: `${p.name} ya es Ídolo del club: ${h.temp} temporadas, ${h.racha ?? h.temp} seguidas, y siempre está en los asados. Los pibes del barrio le piden la camiseta.`,
+      };
+    case 'leyenda':
+      return {
+        ficha: `Ya es Leyenda del club: ${h.temp} temporadas y ${asadosYMovidas(social)}.`,
+        noticia: `${p.name} ya es Leyenda del club: ${h.temp} temporadas con la camiseta y ${asadosYMovidas(social)}. Su foto va a la pared de la cantina.`,
+      };
+  }
+}
+
+/**
+ * El que sube de escalón se anuncia (dic 2026): la escalera se veía en la
+ * ficha y en Historia, pero llegar a Leyenda pasaba sin que nadie lo dijera.
+ * Se mira al arrancar la temporada (las temporadas cuentan al empezar) y al
+ * cerrar cada semana (los asados y las movidas). Sin efecto en el juego: la
+ * voz del escalón ya pesaba (`vozDelGrupo`). Modifica `s` (un estado nuevo).
+ */
+export function anunciarEscalones(s: GameState): GameState {
+  const actuales: Record<string, EstatusDelClub> = {};
+  const filas = new Map<string, HistoricoDelClub>();
+  for (const p of s.players) {
+    if (p.leftClub) continue;
+    const h = filaHistorica(p, s.seasonNumber);
+    const e = estatusDelClub(h);
+    if (!e) continue;
+    actuales[p.id] = e.id;
+    filas.set(p.id, h);
+  }
+  const antes = s.escalonesAnunciados;
+  // Un guardado de antes (o la primera semana): se arma callado.
+  if (antes) {
+    for (const p of s.players) {
+      const e = actuales[p.id];
+      if (!e || p.leftClub || RANGO[e] <= (antes[p.id] ? RANGO[antes[p.id]] : 0)) continue;
+      const { ficha, noticia } = anuncioDeEscalon(p, e, filas.get(p.id)!);
+      logPlayerEvent(p, s.seasonNumber, semanaDeLaHistoria(s), 'hito', ficha);
+      if (noticia) s.news.unshift({ week: s.week, text: noticia, tone: 'good' });
+      if (e === 'idolo' || e === 'leyenda') logClubEvent(s, 'hito', noticia ?? ficha);
+    }
+  }
+  s.escalonesAnunciados = { ...(antes ?? {}), ...actuales };
+  return s;
 }
 
 /** El escalón de un jugador del plantel hoy. */

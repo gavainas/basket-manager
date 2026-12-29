@@ -961,6 +961,8 @@ export function startPreseason(state: GameState): GameState {
     exNombres: [...new Set([...(state.exNombres ?? []), ...state.players.filter((p) => p.leftClub).map((p) => p.name)])],
     // Y sus números, para "Los históricos" (dic 2026): se guardan antes de soltarlos.
     historicos: guardarHistoricos(state),
+    // Lo ya anunciado de la escalera cruza el verano: si no, cada temporada se armaba de nuevo, callado.
+    ...(state.escalonesAnunciados ? { escalonesAnunciados: state.escalonesAnunciados } : {}),
     rivals,
     // La semilla del mundo cruza el verano; un save de antes de P1-17 la toma acá.
     schedule: scheduleFor(rivals, semillaDelFixture(state.worldSeed ?? state.seed, seasonNumber, promo.nextDivisionId)),

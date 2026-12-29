@@ -9,7 +9,7 @@ import { evaluateTeam } from '../src/game/match';
 import { carinoDelBarrio, estatusDelClub, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo } from '../src/game/historicos';
 import { HistoryView } from '../src/ui/HistoryView';
 import { LineupPanel } from '../src/ui/semana/Quinteto';
-import { jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /*
  * Los históricos del club (dic 2026, pedido de Gabi): los que más partidos,
@@ -209,6 +209,32 @@ describe('el grupo en la cancha (dic 2026)', () => {
     // La voz: el de más escalón entre los citados.
     const conVoz = conAnios({ ...s, affinityBonus: neutro }, a.id, 8, 10);
     expect(pantalla(conVoz)).toMatch(/La voz: .+ \(Leyenda\) ordena al equipo\./);
+  });
+
+  it('el que sube de escalón se anuncia una vez; un guardado de antes no anuncia a todos de golpe', () => {
+    const base = partidaNueva(3);
+    const [a] = base.players;
+    // Un guardado de antes, con una Leyenda ya hecha: se arma callado.
+    const viejo = jugarFecha(conAnios(base, a.id, 8, 10));
+    expect(viejo.escalonesAnunciados?.[a.id]).toBe('leyenda');
+    expect(viejo.news.some((n) => /ya es Leyenda/.test(n.text))).toBe(false);
+    // Con el registro al día, el que llega a Leyenda se anuncia: noticia, su historia y la del club.
+    const alDia = conAnios({ ...base, escalonesAnunciados: {} }, a.id, 8, 10);
+    const tras = jugarFecha(alDia);
+    const nombre = a.name;
+    expect(tras.news.filter((n) => n.text.startsWith(`${nombre} ya es Leyenda del club: 8 temporadas`)).length).toBe(1);
+    expect(tras.players.find((p) => p.id === a.id)!.timeline.some((t) => t.kind === 'hito' && /^Ya es Leyenda del club/.test(t.text))).toBe(true);
+    expect(tras.clubTimeline.some((t) => t.text.startsWith(`${nombre} ya es Leyenda`))).toBe(true);
+    // Y no se repite la fecha siguiente.
+    const otra = jugarFecha(tras);
+    expect(otra.news.filter((n) => /ya es Leyenda/.test(n.text)).length).toBe(1);
+    // Lo anunciado cruza el verano (el verano arma el estado campo por campo).
+    const verano = paso(jugarTemporada(otra), { type: 'NEW_SEASON' });
+    expect(verano.escalonesAnunciados?.[a.id]).toBe('leyenda');
+    // Referente va sólo a su historia, sin noticia.
+    const ref = jugarFecha(conAnios({ ...base, escalonesAnunciados: {} }, a.id, 3, 0));
+    expect(ref.players.find((p) => p.id === a.id)!.timeline.some((t) => /^Ya es Referente del club: 3 temporadas/.test(t.text))).toBe(true);
+    expect(ref.news.some((n) => /ya es Referente/.test(n.text))).toBe(false);
   });
 
   it('la voz es la del escalón más alto, no la suma de todos', () => {
