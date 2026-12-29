@@ -119,6 +119,16 @@ describe('los históricos del club (dic 2026)', () => {
     expect(t).toMatch(/Ruben Pintos .{0,80}Leyenda/);
   });
 
+  it('el que se fue y volvió no muestra el tramo como si nunca se hubiera ido', () => {
+    // "T1–T5 · sigue" escondía las dos temporadas que jugó en otro club.
+    const { s, idoId } = veranoConUnIdo();
+    const t = structuredClone(s);
+    t.historicos = { ...t.historicos, [idoId]: { ...t.historicos![idoId], desde: 1, hasta: 4, temp: 2, pj: 90, mvp: 9 } };
+    expect(texto(t)).toContain('T1–T4 · fue y volvió · se fue');
+    // Sin idas y vueltas, el tramo de siempre.
+    expect(texto(s)).not.toContain('fue y volvió');
+  });
+
   it('una partida nueva (o un guardado de antes) arranca con lo que tiene el plantel', () => {
     const s = partidaNueva(5);
     expect(s.historicos).toBeUndefined();

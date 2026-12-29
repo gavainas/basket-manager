@@ -192,6 +192,12 @@
 .historia .hi-vitrina { grid-column: 1 / -1; }
 /* Los históricos (dic 2026): a todo el ancho, con los rankings de la Liga adentro. */
 .historia .hi-historicos { grid-column: 1 / -1; margin-top: 0.8rem; }
+/* Cinco columnas a 1280–1366 px no alcanzan para "Martín Techera" al lado de
+   "391 pts · 10,0": el nombre y su renglón de abajo bajan de línea en vez de
+   cortarse con puntos suspensivos (Historia scrollea entera, como pide el marco). */
+.historia .hi-historicos .lg-rk-nom,
+.historia .hi-historicos .lg-rk-nom .lg-rk-sub { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.historia .hi-historicos .lg-rk-lista li { align-items: start; }
 .historia .hi-placas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .historia .hi-placa { padding: 0.8rem var(--bd-pad) 0.9rem; border-left: 1px dashed var(--linea-suave); min-width: 0; }
 .historia .hi-placa:first-child { border-left: 0; }
