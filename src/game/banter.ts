@@ -8,7 +8,7 @@ import { BALANCE, clamp } from './balance';
 import { loreOf, type Rasgo } from '../data/clubLore';
 import { rivalryWith } from './leagueLife';
 import { clubIdentity, somosLocales, teamByLegacyRival, teamRoster, worldPlayerName, type ClubArchetype } from './world';
-import { conjuncionY } from './nombres';
+import { conjuncionY, esMujer } from './nombres';
 import type { BanterMessage, GameState, Player } from './types';
 import { Rng, seedFromString } from './rng';
 
@@ -47,7 +47,7 @@ const OPENERS_POR_RASGO: Partial<Record<Rasgo, { frase: string; enSuCancha: bool
   cantina: { frase: 'Después de perder pueden quedarse a comer. Se cobra igual.', enSuCancha: true },
   aro_torcido: { frase: 'Nuestro aro tiene su manera. Nosotros la sabemos.', enSuCancha: true },
   cancha_abierta: { frase: 'Miren el pronóstico antes de venir. Acá el viento también juega, y es de los nuestros.', enSuCancha: true },
-  piso_resbaloso: { frase: 'Traigan championes nuevos. El piso lo enceramos el martes, justo.', enSuCancha: true },
+  piso_resbaloso: { frase: 'Traigan championes nuevos. El piso está recién encerado, justo.', enSuCancha: true },
   tablero_viejo: { frase: 'Los tableros son de madera. Los tiros de tabla no vuelven, ya les aviso.', enSuCancha: true },
   vestuario_compartido: { frase: 'Vestuario compartido: la charla técnica se escucha. Hagan la de ustedes en el auto.', enSuCancha: true },
   de_traje: { frase: 'Vayan de saco. Nosotros vamos.', enSuCancha: false },
@@ -144,7 +144,7 @@ const REPLIES: Partial<Record<Player['personality'], string[]>> = {
   mercenario: ['Que aposten algo si están tan seguros.', 'Si hablan tanto, que la próxima cobren entrada.'],
   talentoso_informal: ['Jaja, me colgué y recién leo. Igual les ganamos.', 'Recién me despierto. ¿Ya jugamos?'],
   leal: ['Acá nadie se esconde. En el partido, con la nuestra.', 'Con esta camiseta no se habla, se juega.'],
-  cumplidor: ['Nosotros vamos a estar los doce, puntuales. Que ellos digan lo mismo.', 'Planilla lista desde el martes. Los esperamos.'],
+  cumplidor: ['Nosotros vamos a estar los doce, puntuales. Que ellos digan lo mismo.', 'Planilla lista desde hace días. Los esperamos.'],
 };
 
 /**
@@ -240,7 +240,7 @@ export function rollWeekBanter(s: GameState, rng: Rng): void {
     const delegate = clubIdentity(rival.name).delegate;
     messages.push({
       side: 'delegado',
-      name: `${delegate} (${delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${rival.name})`,
+      name: `${delegate} (${esMujer(delegate) ? 'delegada' : 'delegado'} de ${rival.name})`,
       text: `Muchachos, para que la cosa tenga sabor: ¿jugamos un asado? El que pierde lo paga completo, con cuenta del carnicero y todo. ¿Van?`,
       isBet: true,
     });

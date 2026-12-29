@@ -18,6 +18,13 @@
 //
 // Uso:  npm run fuzz            (30 semillas, 2 temporadas cada una)
 //       npm run fuzz -- 60 3    (más semillas, más temporadas)
+//       FUZZ_DIAS=archivo.txt npm run fuzz   (además vuelca cada texto que nombra
+//       un día o una franja, con el día y la hora del partido de esa fecha: para
+//       revisar a ojo lo que la regla de los días no alcanza a ver)
+//
+// La mitad de las partidas directas arranca en una liga que no juega el lunes
+// (domingo de mañana, miércoles, sábado a la tarde, martes 23:00), y los
+// textos se revisan contra el día y la hora del fixture de su fecha.
 //
 // Sale con código 1 si encuentra algo. Compila src/game + src/data + src/state
 // a CommonJS en scripts/.sim-out (git-ignorado), como los sim-*.
@@ -46,6 +53,11 @@ const { inscriptionOffer } = require(path.join(OUT, 'game', 'preseason.js'));
 const { checkExpansion, eligibleForLeague } = require(path.join(OUT, 'game', 'secondTeam.js'));
 const { gameReducer } = require(path.join(OUT, 'state', 'gameReducer.js'));
 const { readSave } = require(path.join(OUT, 'persistence', 'storage.js'));
+const { joinDivision } = require(path.join(OUT, 'game', 'pyramid.js'));
+const { buildWorld, userFixtureOfWeek } = require(path.join(OUT, 'game', 'world.js'));
+const { userGameDay, rollWeekMoment } = require(path.join(OUT, 'game', 'moments.js'));
+const { rollWeekBanter } = require(path.join(OUT, 'game', 'banter.js'));
+const { Rng } = require(path.join(OUT, 'game', 'rng.js'));
 
 const semillas = Number(process.argv[2] ?? 30);
 const temporadas = Number(process.argv[3] ?? 2);
@@ -64,13 +76,25 @@ const nota = (msg) => problemas.push(`[semilla ${contexto.seed} · T${contexto.t
 
 // --- Todos los textos que el juego escribe, con su origen ---
 const textos = new Map();
+// El día y la hora del partido de la fecha en que salió cada texto (ene 2027):
+// para ver si un texto habla de un día que no es el de la liga.
+const cuandoSalio = new Map();
+let fechaActual = null;
 // Las notas del partido pueden ser { texto, tipo } (P1-12): se cosecha el texto.
 const textoDe = (t) => (t && typeof t === 'object' ? t.texto : t);
 const anotar = (origen, t0) => {
   const t = textoDe(t0);
-  if (t && !textos.has(t)) textos.set(t, origen);
+  if (t && !textos.has(t)) {
+    textos.set(t, origen);
+    if (fechaActual) cuandoSalio.set(t, fechaActual);
+  }
 };
 function cosechar(s) {
+  if (s.phase === 'preseason' || s.phase === 'preseasonEnd' || s.phase === 'seasonEnd' || s.phase === 'gameOver' || !s.world) fechaActual = null;
+  else {
+    const fx = userFixtureOfWeek(s.world, s.week);
+    fechaActual = { dia: userGameDay(s), hora: fx?.time ?? null, divisionId: s.divisionId };
+  }
   for (const n of s.news.slice(0, 4)) anotar('noticia', n.text);
   for (const e of s.clubTimeline.slice(-3)) anotar('historia del club', e.text);
   for (const p of s.players) {
@@ -133,7 +157,8 @@ function invariantes(s, donde) {
       if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100 || Math.round(v) !== v) nota(`${p.name}.${k} = ${v} (${donde})`);
     }
     for (const m of p.matchLog) {
-      if (m.minutes < 0 || m.minutes > 50 || m.points < 0) nota(`${p.name} matchLog raro: ${JSON.stringify(m)} (${donde})`);
+      // 40 minutos y hasta cinco suplementarios de cinco (P1-02): 65 el que no salió nunca.
+      if (m.minutes < 0 || m.minutes > 65 || m.points < 0) nota(`${p.name} matchLog raro: ${JSON.stringify(m)} (${donde})`);
     }
   }
   const activos = s.players.filter((p) => !p.leftClub).map((p) => p.id);
@@ -319,6 +344,26 @@ function jugarPretemporada(s) {
   return s;
 }
 
+// Las ligas que no juegan el lunes, para las directas de otro día.
+// La de los jueves (Veteranos) y la de los viernes (Divisional F) son sólo para
+// el segundo equipo, que el fuzz ya anota al azar: el principal no tiene rivales ahí.
+const OTRAS_LIGAS = ['dv_co_u', 'dv_lu_c', 'dv_pl_u', 'dv_ce_2'];
+
+/** La Partida directa, pero con el club anotado en otra divisional desde la fecha 1. */
+function directaEnOtraLiga(seed, divisionId) {
+  const s = createNewGame(seed);
+  joinDivision(s, divisionId);
+  const rng = new Rng(seed + 7919);
+  s.world = buildWorld(s, rng);
+  // El momento y la previa de la fecha 1 se sortearon para el lunes: de nuevo.
+  delete s.weekMoment;
+  delete s.weekBanter;
+  rollWeekMoment(s, rng);
+  rollWeekBanter(s, rng);
+  s.seed = rng.nextSeed();
+  return s;
+}
+
 let jugadas = 0;
 for (let seed = 1; seed <= semillas; seed++) {
   contexto.seed = seed;
@@ -326,13 +371,20 @@ for (let seed = 1; seed <= semillas; seed++) {
   // pretemporada del club en marcha, otro directo a la fecha 1. Siempre con la
   // semilla del fuzz (las acciones NEW_GAME_* sortean la suya y la corrida
   // dejaría de ser reproducible).
+  // La mitad de las directas no juega el lunes (ene 2027): arranca en
+  // la liga de los domingos de mañana, la C de los miércoles, la de la plaza (sábado
+  // a la tarde) o la Segunda del Centro (martes 23:00), para que los textos con
+  // "el lunes" o "a la noche" escritos a mano salgan donde no corresponden.
   const modo = seed % 3;
+  const otroDia = modo === 2 && seed % 2 === 0 ? OTRAS_LIGAS[Math.floor(seed / 6) % OTRAS_LIGAS.length] : null;
   const inicial =
     modo === 0
       ? createCareerNewGame(seed, 'medio', { clubName: 'Club Fuzz', colors: ['#123456', '#abcdef'] })
       : modo === 1
         ? createPreseasonNewGame(seed)
-        : createNewGame(seed);
+        : otroDia
+          ? directaEnOtraLiga(seed, otroDia)
+          : createNewGame(seed);
   let s = paso(null, { type: 'LOAD', state: inicial });
   try {
     if (s.phase === 'preseason') {
@@ -408,11 +460,17 @@ const patrones = [
   // "ya no lo disimula: los minutos lo tiene al límite": la causa en plural con el verbo en singular (dic 2026).
   ['los minutos con el verbo en singular', /\blos minutos (lo tiene|le calienta|dejó|quedó)\b/],
   // "La Dueña de la Óptica (delegado de Óptica Mirasol)" (dic 2026).
-  ['delegada nombrada en masculino', /\b[Ll]a [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
+  // "Doña Chela (delegado de Autoservice Doña Chela)" (ene 2027).
+  ['delegada nombrada en masculino', /\b(?:[Ll]a|Doña) [A-ZÁÉÍÓÚÑ][^(]{2,40}\(delegado de/],
   ['sponsor con mayúscula a mitad de frase', /[a-záéíóúñ,] (La|El) (pizzería|ferretería|cervecería|gimnasio|inmobiliaria|cancha de fútbol)\b/],
   // "Está caliente por la promesa incumplida. Van 1 semana." (dic 2026).
   ['"Van 1" en vez de "Va una"', /\b[Vv]an 1\b/],
 ];
+if (process.env.FUZZ_DIAS) {
+  const re = /\b(lunes|martes|miércoles|jueves|viernes|sábados?|domingos?|a la noche|de noche|esta noche|a la mañana|de mañana|a la tarde|el finde|fin de semana)\b/i;
+  const out = [...cuandoSalio.entries()].filter(([t, c]) => re.test(t) && (process.env.FUZZ_DIAS_TODOS || c.dia !== 'lunes')).map(([t, c]) => `${c.dia} ${c.hora} ${c.divisionId} [${textos.get(t)}] ${t}`);
+  fs.writeFileSync(process.env.FUZZ_DIAS, out.join('\n'));
+}
 let rotos = 0;
 for (const [nombre, re] of patrones) {
   const hits = [...textos.entries()].filter(([t]) => re.test(t));
@@ -420,6 +478,29 @@ for (const [nombre, re] of patrones) {
   rotos += hits.length;
   console.log(`\n== ${nombre} (${hits.length}) ==`);
   for (const [t, origen] of hits.slice(0, 12)) console.log(`  [${origen}] ${t}`);
+}
+
+// --- Los días y las franjas, contra el fixture (ene 2027) ---
+// Con la fecha en que salió cada texto: una cita, una llamada o un
+// entrenamiento no caen el mismo día del partido ("te citan un martes a las
+// nueve" en la liga de los martes a las 21:30), y "el <día de partido> a la
+// mañana / tarde / noche" coincide con la hora del partido.
+const DIA = '(lunes|martes|miércoles|jueves|viernes|sábado|domingo)';
+const citaEseDia = new RegExp(`\\b(?:te citan?|te llaman?|entren\\w*(?: con el grupo)?) (?:un|el|los) ${DIA}s?\\b`, 'i');
+const franjaEseDia = new RegExp(`\\bel ${DIA} a la (mañana|tarde|noche)\\b`, 'i');
+const franjaCoincide = (franja, hora) =>
+  franja === 'mañana' ? hora < '13:00' : franja === 'noche' ? hora >= '19:00' : hora >= '13:00' && hora < '20:00';
+const diasRotos = [];
+for (const [t, c] of cuandoSalio) {
+  const cita = t.match(citaEseDia);
+  if (cita && cita[1].toLowerCase() === c.dia) diasRotos.push(`[${textos.get(t)} · juega ${c.dia} ${c.hora}] ${t}`);
+  const fr = t.match(franjaEseDia);
+  if (fr && fr[1].toLowerCase() === c.dia && c.hora && !franjaCoincide(fr[2].toLowerCase(), c.hora)) diasRotos.push(`[${textos.get(t)} · juega ${c.dia} ${c.hora}] ${t}`);
+}
+if (diasRotos.length) {
+  rotos += diasRotos.length;
+  console.log(`\n== día o franja que no es la del partido (${diasRotos.length}) ==`);
+  for (const l of diasRotos.slice(0, 12)) console.log(`  ${l}`);
 }
 
 const sorteables = EVENTS.filter((e) => !e.chained && e.weight > 0);

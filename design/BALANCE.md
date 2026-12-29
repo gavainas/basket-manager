@@ -689,6 +689,52 @@ mitad de puntos, rebotes, desgaste y chance de lesión de un cuarto). En 800 par
   suplementario lo decide la misma diferencia de fuerza que el partido, no una moneda (el
   sorteo viejo de 5 a 10 puntos por lado era 50%). Margen final medio: 2,9 puntos.
 
+## El checklist de salida, medido (28/12/2026, §9 de `RELEASE_V1_PLAN.md`)
+
+Sólo medición: no se tocó ningún número. Corridas del 28/12 sobre `main` + el fuzz por ligas
+(que no cambia el motor): `npm run sim` (80 temporadas por estrategia), `npm run sim:notas`
+(30 temporadas) y `node scripts/sim-carreralarga.cjs 40 10` (40 carreras × 10 temporadas por
+manager; el default de 12 da lo mismo con más ruido: T5 77%, que con 40 baja a 69%).
+
+**Los criterios de §9 que se pueden medir:**
+
+| Criterio | Hoy | ¿Cumple? |
+|---|---|---|
+| Victorias por temporada dentro de 25–75% (10 temporadas) | Gestión mínima: 51–73% en las diez (T1 73%, T2 51%, T10 60%). Quieto, mientras vive: 38–50%. `sim` (una temporada, ocho estrategias): 37,0% (con profe) a 60,7% (mixta) | **Sí** con 40 carreras. Con 12 una temporada se escapa a veces (T5 77%): ruido de muestra, como ya decía la medición del 20/12 |
+| Quiebras sin gestión < 5% | Por temporada: 1 de 40 carreras quietas quiebra en la T1 (2,5%); `sim`: 0 o 1 de 80 por estrategia (≤ 1,3%). En diez temporadas: **las 40 carreras quietas quiebran** (1 en la T1, 25 en la T2, 13 en la T3, 1 en la T4) | **Sí por temporada; no en la carrera**. El 20/12 se dejó escrito que quebrar en la T2–T3 sin gestión "es lo buscado". §9 no dice si el 5% es por temporada o por carrera: pregunta para Gabi (abajo) |
+| El plantel no se desarma | Gestión mínima: plantel medio 10,2–10,7 al arrancar cada temporada, mínimo 8 (T3 y T10), nadie con menos de 8; edad 27,1 → 31,0 | **Sí** |
+| El plantel no se vuelve imbatible | Técnica media 63,7 → 74,1 en la T5 y ahí se planta (74,3–74,8 de la T6 a la T10); juega casi siempre arriba (nivel medio 1,1) y gana 59–63% | **Sí**: la técnica que el 08/12 "subía sin techo" tiene techo en ~75 desde la T5, y en la Divisional A las victorias quedan en banda |
+| (no es de §9, pero sale) La caja | Gestión mínima: $1.269 al cierre de la T1 → $6.351 en la T10, sin una carrera terminada antes | Sigue la pregunta del 20/12: con gestión mínima la plata **sobra** desde la T3 |
+
+**Los objetivos de la tabla de arriba**, con las mismas corridas (`sim`, 80 temporadas):
+
+| Métrica | Objetivo | 28/12 | ¿En banda? |
+|---|---|---|---|
+| Mejor táctica vs zona | La agresiva la mejor, ~7–10 pts sobre zona | Zona 49,7% · presión (rotando) 55,1% (+5,4) · mixta 60,7% (+11,0) · cinco fijos 43,1% | **Fuera por los dos lados**: presión queda corta y mixta pasa apenas (+11; el 7ª pasada medía +11,9 y quedó "anotado") |
+| Leer al rival (`contraRival` vs `zonaEquipo`) | ≤ 3–4 pts | 52,6% vs 49,7% (+2,9) | Sí |
+| Remontadas propias (9+ abajo) | ~5% | 30 de 1.219 veces abajo por 9+ entre las ocho estrategias (2,5%); zona 1,7%, presión 6,0% | **Fuera (corta)**, igual que en la 3ª pasada (2,2%) |
+| Nos remontan (9+ arriba) | ~7–10% | 60 de 1.199 (5,0%); zona 2,3%, presión 6,3% | **Fuera (baja)**: en la 3ª pasada era 8%. Las ventajas de 9 se sostienen más que lo buscado |
+| Lesiones en partido por temporada | 1–2 | 1,15–1,52 | Sí |
+| Semanas sin ausencias | ~1/3 | 21,5% (cinco fijos) a 27,5% (presión); zona 26,9% | **Fuera (bajo)**: una de cada cuatro, no una de cada tres |
+| Top faltador vs resto | Tato ~2/temp, resto ~0,7 | Tato 2,1–2,6 · los que siguen 0,9–1,2 | **Al borde**: Tato bien; el resto falta un poco más que lo buscado y no siempre es el mismo (sí se cumple) |
+| Caja final sin recaudar | Deriva leve, con riesgo real | Arranca en $250: termina $222 (con asado) a $516 (mixta); 0–1 quiebras de 80 | Sí |
+| Quiebras con gestión mínima (`zonaSponsor`) | Cero | 0 de 80, caja final $1.152 | Sí |
+| Abandonos por temporada (sin gestión) | Castigar ignorar al plantel, sin masacre | 0,00 rotando · 0,34 zona · 1,35 con profe · 1,41 cinco fijos | Sí |
+| Motivos de bronca al cierre | Que no sean 100% minutos | Zona: minutos 133 · plata 67 · grupo 11 | Sí |
+| Titulares que llegan fundidos | Que jugar con cinco se pague | 0,43 por partido con cinco fijos · 0,00–0,16 rotando | Sí |
+| Nota del partido (titulares 30'+) | Media ~6,5–7, 1–5 ~15%, 9–10 < 10% | Media 6,71 · 1–5: 17,7% · 9–10: 5,4% (`sim:notas`, 1.093 actuaciones) | Sí |
+| Tramos con un puesto sin cubrir | Cerca del piso de las ausencias (~11% con cinco fijos) | Cinco fijos 12,5% · zona (plan por defecto) 20,4% · presión rotando 28,6% · con profe 41,5% | **Peor que la 10ª pasada** en el plan por defecto (15% → 20%); frescos y profe, parecidos (28 y 40) |
+
+**Fuera de banda, para decidir (ninguno se tocó):** la mejor táctica (presión corta, mixta un
+punto arriba), las remontadas en los dos sentidos (propias 2,5%, en contra 5%), las semanas sin
+ausencias (~25%) y los tramos sin cubrir del plan por defecto (20%). Los cuatro son de `balance.ts`
+y ninguno rompe una partida; la pregunta a Gabi es si se ajustan para la V1.0 o se registran como
+decididos así (el §9 pide "en banda o con una decisión registrada").
+
+**El guardado (§9, "un save de la versión publicada hoy carga en la V1.0"):** desde el 28/12 hay
+un save v24 armado con el código que publicó la v24 (`tests/saves/v24-partido.json`); el test lo
+carga, termina el partido y juega una fecha. Cumple.
+
 ## Pendiente (ver ROADMAP)
 
 - Niveles de dificultad seleccionables (fácil/normal/difícil) como presets

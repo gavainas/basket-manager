@@ -13,7 +13,7 @@ import { DIVISIONS } from '../data/worldData';
 import { juezCasero, refereeOfWeek } from './leagueLife';
 import { comision, sinComision } from './comision';
 import { bumpGrievance, easeGrievance, sootheGrievance } from './mood';
-import { apodoOApellido, canchaEnFrase, conjuncionY, listaY, nombresEnUso, pesos } from './nombres';
+import { apodoOApellido, canchaEnFrase, conjuncionY, esMujer, listaY, nombresEnUso, pesos } from './nombres';
 import { momentById, userGameDay } from './moments';
 import { PERSONAJES } from './personajes';
 import { cambiarCanchaDelClub, correrHorarioDeLaDivision, dayLabel, moverPartidoDelClub, mudarAlClub, somosLocales, userFixtureOfWeek, userTeam, teamByLegacyRival, teamRoster, worldPlayerName } from './world';
@@ -24,6 +24,25 @@ import { plantelCompleto } from './plantel';
 
 /** Los eventos que pueden sumar un jugador al plantel: no salen con el plantel en el tope. */
 const SUMAN_JUGADOR = new Set(['amigo_talentoso', 'sobrino_socio', 'libreta_vuelve', 'prueba_jugador', 'figura_rival_libre', 'sponsor_hijo']);
+
+const DIAS_HABILES: WeekDay[] = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
+
+/**
+ * Un día de la semana que no sea el del partido (ene 2027): la comisión citaba
+ * "un martes a las nueve" y el delegado llamaba "un martes a la noche" en la
+ * liga que juega los martes a las 21:30. Si `dia` es el día de partido de esta
+ * fecha, el siguiente día hábil que no lo sea.
+ */
+function diaSinPartido(s: GameState, dia: WeekDay): WeekDay {
+  const partido = userGameDay(s);
+  if (dia !== partido) return dia;
+  const i = DIAS_HABILES.indexOf(dia);
+  for (let k = 1; k <= DIAS_HABILES.length; k++) {
+    const otro = DIAS_HABILES[(i + k) % DIAS_HABILES.length];
+    if (otro !== partido) return otro;
+  }
+  return dia;
+}
 
 export interface EventOptionDef {
   label: string;
@@ -1425,9 +1444,9 @@ export const EVENTS: EventDef[] = [
       // En la primera temporada de la Carrera no hay comisión ni sede: están
       // los que pusieron plata para arrancar (comision.ts, dic 2026).
       if (sinComision(s)) {
-        return `Te juntan un martes a las nueve en el bar de la esquina: los que pusieron plata para arrancar, el mate y un cuaderno abierto. "Tres al hilo (${marcadores}). La plata la pusimos nosotros y la cara en el barrio también, así que preguntamos: ¿qué está pasando?"`;
+        return `Te juntan un ${diaSinPartido(s, 'martes')} a las nueve en el bar de la esquina: los que pusieron plata para arrancar, el mate y un cuaderno abierto. "Tres al hilo (${marcadores}). La plata la pusimos nosotros y la cara en el barrio también, así que preguntamos: ¿qué está pasando?"`;
       }
-      return `Te citan un martes a las nueve en la sede: los tres de la comisión (${PERSONAJES.comisionLarga}), el mate y una carpeta abierta. "Tres al hilo (${marcadores}). Nosotros ponemos la cara en el barrio, así que preguntamos: ¿qué está pasando?"`;
+      return `Te citan un ${diaSinPartido(s, 'martes')} a las nueve en la sede: los tres de la comisión (${PERSONAJES.comisionLarga}), el mate y una carpeta abierta. "Tres al hilo (${marcadores}). Nosotros ponemos la cara en el barrio, así que preguntamos: ¿qué está pasando?"`;
     },
     options: (s) => {
       const c = comision(s);
@@ -1670,7 +1689,7 @@ export const EVENTS: EventDef[] = [
           else if (p.personality === 'social' || p.personality === 'talentoso_informal') p.motivation = clamp(p.motivation - 2);
         }
         logClubEvent(s, 'animo', 'Después de una paliza, el plantel metió doble turno toda la semana.');
-        return `Martes y jueves, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero el viernes más de uno subía la escalera del gimnasio agarrado de la baranda.`;
+        return `${mayus(diaSinPartido(s, 'martes'))} y ${diaSinPartido(s, 'jueves')}, dos turnos. Nadie protestó en voz alta; ${voz.name} fue el primero en llegar los dos días. El orgullo volvió, pero al otro día más de uno subía la escalera del gimnasio agarrado de la baranda.`;
       }
       if (!pagar(s, 25, 'Pizzas después de la paliza')) {
         s.club.socialClimate = clamp(s.club.socialClimate + 1);
@@ -2541,7 +2560,7 @@ export const EVENTS: EventDef[] = [
       const motivo = somosLocales(s.world, s.week)
         ? 'se nos complica: medio plantel nuestro sale tarde del laburo'
         : `nos quedamos sin ${r.lore?.cancha ? canchaEnFrase(r.lore.cancha) : 'gimnasio'}`;
-      return `${mayus(r.team.delegate)} (${r.team.delegate.startsWith('la ') ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un martes a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
+      return `${mayus(r.team.delegate)} (${esMujer(r.team.delegate) ? 'delegada' : 'delegado'} de ${r.rival.name}) te llama un ${diaSinPartido(s, 'martes')} a la noche: "El ${userGameDay(s)} ${motivo}. ¿Jugamos el ${alt}? La liga lo acepta si firmamos los dos".`;
     },
     options: (s) => {
       const r = rivalDeLaSemana(s)!;
@@ -2633,7 +2652,7 @@ export const EVENTS: EventDef[] = [
           tone: 'good',
           climate: 1,
         });
-        return `Les prestaste la cancha sin cobrar un peso. ${mayus(r.team.delegate)} no sabía qué decir, y en la liga lo dijeron por él: "así se hace".`;
+        return `Les prestaste la cancha sin cobrar un peso. ${mayus(r.team.delegate)} no sabía qué decir, y en la liga lo dijeron por ${esMujer(r.team.delegate) ? 'ella' : 'él'}: "así se hace".`;
       }
       s.club.socialPrestige = clamp(s.club.socialPrestige - 2);
       later(s, 1, {
@@ -3065,7 +3084,7 @@ export const EVENTS: EventDef[] = [
           text: `El hijo del dueño ${deSponsor(sp.name)} dejó de venir a entrenar: "mucho para mí". El padre lo entendió y sigue poniendo.`,
           tone: 'neutral',
         });
-        return 'Entrenó con el grupo el martes y el jueves. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.';
+        return `Entrenó con el grupo el ${diaSinPartido(s, 'martes')} y el ${diaSinPartido(s, 'jueves')}. Corre, salta y no sabe dónde pararse; el padre mira desde el auto. Todos contentos, por ahora.`;
       }
       // El "no" también dice algo del club (dic 2026: era sólo el riesgo, y
       // "que entrene sin ficha" no costaba nada): acá la camiseta no se compra.

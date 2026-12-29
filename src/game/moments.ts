@@ -242,9 +242,11 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   {
     id: 'corte_luz',
     title: 'Corte de luz en la zona',
+    // "A la tarde" no alcanzaba a un partido de las 20:00 o las 22:00, y el
+    // anuncio sigue con los gimnasios a luz de emergencia (ene 2027).
     day: (gameDay) => gameDay,
     announce: (gameDay, deMañana) =>
-      `La UTE anunció un corte programado para el ${gameDay} ${deMañana ? 'a la mañana' : 'a la tarde'} en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
+      `La UTE anunció un corte programado para el ${gameDay} ${deMañana ? 'a la mañana' : 'de la tarde a la noche'} en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
     userChance: (p) => 0.06 + (p.agenda && p.agenda.distanceKm > 30 ? 0.1 : 0),
     excuses: [
       'Se quedó sin luz y el portón eléctrico no abre. "Estoy encerrado con el auto adentro", mandó.',

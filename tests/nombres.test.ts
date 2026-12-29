@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { apellido, apellidoEnEquipo, apodoOApellido, cortoEnPlantel, listaY } from '../src/game/nombres';
+import { apellido, apellidoEnEquipo, apodoOApellido, cortoEnPlantel, esMujer, listaY } from '../src/game/nombres';
+import { CLUB_LORE } from '../src/data/clubLore';
 import { createRecruit, RECRUIT_NAMES } from '../src/data/recruits';
 import { Rng } from '../src/game/rng';
 
@@ -159,5 +160,24 @@ describe('el apellido con la inicial cuando dos lo comparten (dic 2026)', () => 
     expect(apellidoEnPlantel('"Pela" Domínguez', plantel)).toBe('Domínguez');
     // El DT, que no es del plantel, también se distingue si choca.
     expect(apellidoEnPlantel('Agustín Da Silva', plantel)).toBe('A. Da Silva');
+  });
+});
+
+describe('las delegadas son delegadas, también las doñas (ene 2027)', () => {
+  it('"Doña Chela" y "la Colo Fernández" son mujeres; "Don Aldo", "el Profe Núñez" y "Cacho Silveira", no', () => {
+    expect(esMujer('Doña Chela')).toBe(true);
+    expect(esMujer('Doña Esther Píriz')).toBe(true);
+    expect(esMujer('la Colo Fernández')).toBe(true);
+    expect(esMujer('Don Aldo')).toBe(false);
+    expect(esMujer('el Profe Núñez')).toBe(false);
+    expect(esMujer('Cacho Silveira')).toBe(false);
+    expect(esMujer('el de la Mesa 5')).toBe(false);
+  });
+
+  it('cada delegado del lore con "Doña" o "la" adelante cuenta como mujer', () => {
+    const delegados = Object.values(CLUB_LORE).map((l) => l.delegado).filter((d): d is string => !!d);
+    const doñas = delegados.filter((d) => /^(Doña|la) /.test(d));
+    expect(doñas.length).toBeGreaterThan(5);
+    for (const d of doñas) expect(esMujer(d), d).toBe(true);
   });
 });
