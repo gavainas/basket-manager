@@ -1,6 +1,6 @@
 import { BALANCE, clamp } from './balance';
 import { soltarCadenas } from './events';
-import { affinity, FRIEND_THRESHOLD } from './relations';
+import { affinity, FRIEND_THRESHOLD, temporadasPrevias } from './relations';
 import { listaY } from './nombres';
 import { logClubEvent, logPlayerEvent, marcarSalida, semanaDeLaHistoria } from './timeline';
 import type { GameState, Player } from './types';
@@ -48,7 +48,7 @@ const MINIMO = BALANCE.preseason.minPlayers;
 
 /** Lo que pesa la baja en el grupo: era querido o de la casa (veterano, varios años, referente). */
 export function eraQuerido(s: GameState, p: Player): boolean {
-  const anios = s.seasonNumber - p.joinedSeason;
+  const anios = temporadasPrevias(p, s.seasonNumber);
   return anios >= 2 || p.personality === 'veterano' || p.social >= 70 || amigosDe(s, p).length >= 2;
 }
 
@@ -59,7 +59,7 @@ export function amigosDe(s: GameState, p: Player): Player[] {
 
 /** El que recién llegó y no pesa en el grupo: la baja no le duele a nadie. */
 export function esMarginal(s: GameState, p: Player): boolean {
-  return p.joinedSeason === s.seasonNumber && amigosDe(s, p).length === 0 && !eraQuerido(s, p);
+  return temporadasPrevias(p, s.seasonNumber) === 0 && amigosDe(s, p).length === 0 && !eraQuerido(s, p);
 }
 
 /** ¿Se le puede dar la baja? Devuelve el motivo si no. */

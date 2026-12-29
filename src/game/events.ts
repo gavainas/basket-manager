@@ -2,7 +2,7 @@ import { addPairBonus, planAsado, weeksSinceAsado } from './asado';
 import { BALANCE, clamp } from './balance';
 import { contactoQueVuelve, LO_QUE_PIDE, shortName, vueltaDeLaLibreta } from './carrera';
 import { volverAlClub } from './exJugadores';
-import { affinity } from './relations';
+import { affinity, temporadasPrevias } from './relations';
 import { worstPair } from './socialMap';
 import { fechaLabel, logClubEvent, logPlayerEvent, semanaDeLaHistoria } from './timeline';
 import { marcarSalida } from './timeline';
@@ -1176,7 +1176,7 @@ export const EVENTS: EventDef[] = [
       // "La cara nueva" sólo si llegó esta temporada (dic 2026: se lo decía a
       // Facundo Silva, en el club desde el primer día).
       `${byId(s, ev.playerId).name}, el más veterano, ${conjuncionY(byId(s, ev.playerId2).name)} ${byId(s, ev.playerId2).name}, ${
-        byId(s, ev.playerId2).joinedSeason === s.seasonNumber && s.seasonNumber > 1 ? 'la cara nueva' : 'el pibe'
+        temporadasPrevias(byId(s, ev.playerId2), s.seasonNumber) === 0 && s.seasonNumber > 1 ? 'la cara nueva' : 'el pibe'
       } que quiere la pelota, chocan por quién manda en la cancha. El grupo espera ver a quién respaldás.`,
     options: () => [
       { label: 'Respaldar la experiencia del veterano', hint: 'El veterano se agranda; el pibe se resiente' },

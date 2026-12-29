@@ -3,10 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { GameState, Player } from '../src/game/types';
 import { DIVISIONS } from '../src/data/worldData';
-import { affinity } from '../src/game/relations';
+import { affinity, temporadasPrevias } from '../src/game/relations';
 import { leerMotivo, motivoEnFrase, peorCompanero } from '../src/game/motivoSalida';
 import { marcarSalida } from '../src/game/timeline';
-import { liberarJugador } from '../src/game/plantel';
+import { esMarginal, liberarJugador } from '../src/game/plantel';
 import { trayectoriaCompleta, trayectoriaDeJugador } from '../src/game/trayectoria';
 import { exEnElRival, exesAlMercado, leerAlEx, reencuentroDespues, ultimoPasoPorElClub } from '../src/game/exJugadores';
 import { buildScoutView } from '../src/game/scouting';
@@ -246,6 +246,9 @@ describe('el ex en el mercado (dic 2026)', () => {
     // Y no dice "Primera temporada", como si nunca hubiera estado (dic 2026).
     expect(ficha).toContain('Volvió este año, en la temporada 2 · antes jugó la temporada 1');
     expect(ficha).not.toContain('Primera temporada');
+    // Ni el vestuario ni la baja lo tratan de recién llegado.
+    expect(temporadasPrevias(vuelto, s.seasonNumber)).toBe(1);
+    expect(esMarginal(s, vuelto)).toBe(false);
   });
 
   it('si dice que no, se gasta la gestión y no hay negociación', () => {

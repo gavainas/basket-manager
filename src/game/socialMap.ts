@@ -2,7 +2,7 @@
 // aislados de las afinidades vivas (base + lo compartido: asados, sociedades,
 // peleas). No guarda nada: se calcula al mirar, siempre al día.
 
-import { affinity, FRIEND_THRESHOLD, personalityCompat, RIVALRY_THRESHOLD } from './relations';
+import { affinity, FRIEND_THRESHOLD, personalityCompat, RIVALRY_THRESHOLD, temporadasPrevias } from './relations';
 import { apodoOApellido } from './nombres';
 import type { GameState, Player } from './types';
 
@@ -212,7 +212,7 @@ export function buildSocialMap(state: GameState): SocialMapData {
       text:
         p.personality === 'mercenario'
           ? 'Viene, juega y se va: el grupo le da lo mismo.'
-          : p.joinedSeason >= state.seasonNumber
+          : temporadasPrevias(p, state.seasonNumber) === 0
             ? 'Recién llegado: todavía busca su lugar en la mesa.'
             : 'Va por la suya: saluda, entrena y no se queda a la birra.',
     }));

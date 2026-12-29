@@ -65,6 +65,22 @@ export function coachAffinity(p: Player): number {
   return clamp(Math.round(v));
 }
 
+/**
+ * Las temporadas que ya pasó en el club antes de la de hoy (dic 2026). El ex
+ * que vuelve arranca de nuevo su `joinedSeason`, y `currentSeason -
+ * joinedSeason` lo trataba de recién llegado: "la cara nueva", "Recién
+ * llegado: todavía busca su lugar" y una baja que no le dolía a nadie, con
+ * cuatro temporadas en el club. Cuenta las temporadas distintas de su planilla
+ * más las que estuvo en el plantel desde que llegó (la misma cuenta que los
+ * históricos), sin las que jugó afuera.
+ */
+export function temporadasPrevias(p: Pick<Player, 'joinedSeason' | 'matchLog'>, currentSeason: number): number {
+  const temporadas = new Set<number>();
+  for (const m of p.matchLog) if (m.season < currentSeason) temporadas.add(m.season);
+  for (let t = p.joinedSeason; t < currentSeason; t++) temporadas.add(t);
+  return temporadas.size;
+}
+
 /** Peso del jugador en el vestuario (0-100): cariño recibido + logros + antigüedad. */
 export function groupStanding(p: Player, teammates: Player[], currentSeason: number, bonus?: Record<string, number>): number {
   const others = teammates.filter((t) => t.id !== p.id && !t.leftClub);
@@ -72,7 +88,7 @@ export function groupStanding(p: Player, teammates: Player[], currentSeason: num
     ? others.reduce((sum, t) => sum + affinity(t, p, bonus), 0) / others.length
     : 50;
   const mvps = p.matchLog.filter((m) => m.mvp).length;
-  const seniority = Math.min(15, Math.max(0, currentSeason - p.joinedSeason) * 5);
+  const seniority = Math.min(15, temporadasPrevias(p, currentSeason) * 5);
   return clamp(Math.round(received * 0.7 + Math.min(15, mvps * 5) + seniority));
 }
 
