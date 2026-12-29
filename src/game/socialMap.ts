@@ -174,6 +174,8 @@ export function buildSocialMap(state: GameState): SocialMapData {
   }
 
   // Parejas notables: los inseparables, los que chocan y el roce más picante.
+  // Los íntimos (≥ 78) y el roce (≤ 35) también cuentan en el quinteto
+  // (`paresDelQuinteto`: amigos desde 70, roce hasta 35), y la frase lo dice.
   const pairs: NotablePair[] = [];
   let best: { a: Player; b: Player; v: number } | null = null;
   let clash: { a: Player; b: Player; v: number } | null = null;
@@ -189,7 +191,7 @@ export function buildSocialMap(state: GameState): SocialMapData {
     }
   }
   if (best && best.v >= 78) {
-    pairs.push({ a: best.a, b: best.b, kind: 'intimos', text: 'Uña y carne: donde va uno, va el otro.' });
+    pairs.push({ a: best.a, b: best.b, kind: 'intimos', text: 'Uña y carne: donde va uno, va el otro. Juntos en el quinteto, se buscan solos.' });
   }
   if (clash) {
     pairs.push({
@@ -200,7 +202,7 @@ export function buildSocialMap(state: GameState): SocialMapData {
     });
   }
   if (worst && worst.v <= RIVALRY_THRESHOLD) {
-    pairs.push({ a: worst.a, b: worst.b, kind: 'roce', text: 'No se bancan y el vestuario lo sabe: sentarlos a los dos es una acción de la semana.' });
+    pairs.push({ a: worst.a, b: worst.b, kind: 'roce', text: 'No se bancan y el vestuario lo sabe: juntos en el quinteto, la pelota no circula. Sentarlos a los dos es una acción de la semana.' });
   }
 
   // Aislados: sin ningún lazo que llegue a 50.
