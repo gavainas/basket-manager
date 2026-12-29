@@ -338,7 +338,9 @@ export const ACTIONS: ActionDef[] = [
     id: 'mediate',
     name: 'Sentar a los dos que no se bancan',
     description:
-      'Juntar en una mesa a la pareja con roce del vestuario antes de que estalle. Sale mejor con el club organizado; si sale mal, alguno se levanta peor.',
+      // "Si sale bien" (dic 2026): la mediación los saca del roce con margen, y
+      // desde el 29/12 el roce resta en el quinteto (`paresDelQuinteto`).
+      'Juntar en una mesa a la pareja con roce del vestuario antes de que estalle. Sale mejor con el club organizado. Si sale bien, juntos en el quinteto dejan de restar; si sale mal, alguno se levanta peor.',
     costLabel: 'Gratis (puede salir mal)',
     // La misma pareja que el vestuario marca con "no se bancan", la que avisa el
     // radar y sobre la que cae "Se fueron a las manos" (sep 2026, decidido por
