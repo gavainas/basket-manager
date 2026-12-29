@@ -54,6 +54,25 @@ function seasonsAtClub(p: Player, currentSeason: number): string {
   return n === 1 ? 'Primera temporada' : `${n}ª temporada`;
 }
 
+/**
+ * "Desde la temporada 5 · Primera temporada" (dic 2026): el ex que volvió
+ * arranca de nuevo su `joinedSeason`, y la ficha borraba las temporadas que ya
+ * había jugado en el club. Los tramos cerrados en el club (o, en un guardado
+ * sin trayectoria, las temporadas de su planilla) dicen cuándo estuvo antes.
+ */
+export function enElClubHoy(p: Player, currentSeason: number): string {
+  const tramos = (p.trayectoria ?? []).filter((t) => t.tuClub && t.hasta !== undefined && t.hasta < p.joinedSeason);
+  const antes = tramos.length
+    ? tramos.map((t) => [t.desde, t.hasta!] as const)
+    : (() => {
+        const viejas = p.matchLog.map((m) => m.season).filter((t) => t < p.joinedSeason);
+        return viejas.length ? [[Math.min(...viejas), Math.max(...viejas)] as const] : [];
+      })();
+  if (antes.length === 0) return `Desde la temporada ${p.joinedSeason} · ${seasonsAtClub(p, currentSeason)}`;
+  const vuelta = currentSeason === p.joinedSeason ? `Volvió este año, en la temporada ${p.joinedSeason}` : `Volvió en la temporada ${p.joinedSeason}`;
+  return `${vuelta} · antes jugó ${listaY(antes.map(([d, h]) => (d === h ? `la temporada ${d}` : `de la temporada ${d} a la ${h}`)))}`;
+}
+
 /** Las temporadas que jugó en el club el que ya no está: el que no siguió en la pretemporada no jugó esa. */
 function enElClub(p: Player): string {
   if (!p.salida) return `Llegó en la temporada ${p.joinedSeason}`;
@@ -162,7 +181,7 @@ function GeneralTab({ state, p, verHistoria, baja }: { state: GameState; p: Play
           ) : (
             <>
               <Renglon label="En el club">
-                Desde la temporada {p.joinedSeason} · {seasonsAtClub(p, state.seasonNumber)}
+                {enElClubHoy(p, state.seasonNumber)}
               </Renglon>
               <Renglon label="Rol esperado">{roleLabel(p)}</Renglon>
               <Renglon label="Disponibilidad">

@@ -243,6 +243,9 @@ describe('el ex en el mercado (dic 2026)', () => {
     // La ficha lo cuenta.
     const ficha = texto(createElement(PlayerProfile, { state: s, playerId: exId, onClose: () => {} }));
     expect(ficha).toContain(vuelto.name);
+    // Y no dice "Primera temporada", como si nunca hubiera estado (dic 2026).
+    expect(ficha).toContain('Volvió este año, en la temporada 2 · antes jugó la temporada 1');
+    expect(ficha).not.toContain('Primera temporada');
   });
 
   it('si dice que no, se gasta la gestión y no hay negociación', () => {
