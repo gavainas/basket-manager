@@ -11,6 +11,9 @@ import { trayectoriaCompleta, trayectoriaDeJugador } from '../src/game/trayector
 import { exEnElRival, exesAlMercado, leerAlEx, reencuentroDespues, ultimoPasoPorElClub } from '../src/game/exJugadores';
 import { buildScoutView } from '../src/game/scouting';
 import { jugadasDelCuarto } from '../src/game/relato';
+import { roceConElEx, rollRefIncident } from '../src/game/narrative';
+import type { Rng } from '../src/game/rng';
+import { rivalLineup } from '../src/game/match';
 import { textoNota } from '../src/game/notas';
 import { PlayerProfile } from '../src/ui/PlayerProfile';
 import { jugarFecha, jugarPartidoEntero, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
@@ -336,6 +339,40 @@ describe('el reencuentro (dic 2026)', () => {
     const fin = paso(m, { type: 'FINISH_MATCH' });
     const ultimo = fin.history[fin.history.length - 1];
     expect(ultimo.rivalBox?.some((l) => l.playerId === wpId)).toBe(true);
+  });
+
+  it('si hay roce y están en cancha el ex y el que no se bancaba, el roce es entre ellos', () => {
+    const s = fechaContraElEx();
+    let m = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    m = paso(m, { type: 'PROCEED_TO_LINEUP' });
+    m = paso(m, { type: 'AUTO_LINEUP' });
+    m = paso(m, { type: 'START_MATCH' });
+    const live = m.live!;
+    const cinco = m.players.filter((p) => m.starters.includes(p.id));
+    const court = rivalLineup(m, live).court;
+    expect(court.some((w) => w.id === wpId)).toBe(true);
+    // Sin el compañero en cancha, nada.
+    expect(roceConElEx({ ...live, exRival: { ...live.exRival!, conQuien: undefined } }, cinco, court)).toBeNull();
+    const conElOtro = { ...live, exRival: { ...live.exRival!, conQuien: { id: cinco[0].id, name: cinco[0].name } } };
+    const r = roceConElEx(conElOtro, cinco, court)!;
+    expect(r.elOtro.id).toBe(cinco[0].id);
+    expect(r.ex.id).toBe(wpId);
+    // Expulsado, ya no se cruza con nadie.
+    expect(roceConElEx({ ...conElOtro, fueraDelPartido: [cinco[0].id] }, cinco, court)).toBeNull();
+    // Y en el sorteo de la incidencia: un azar que dice que sí a todo, y el
+    // punto del sorteo que cae en el roce.
+    let roce: GameState | null = null;
+    for (let k = 0; k < 100 && !roce; k++) {
+      const t = structuredClone(m);
+      t.live = { ...structuredClone(conElOtro), refTension: 0 };
+      const falso = { next: () => k / 100, chance: () => true, pick: <T,>(a: readonly T[]) => a[0], int: (a: number) => a, range: (a: number) => a, shuffle: <T,>(a: readonly T[]) => [...a], nextSeed: () => 1 };
+      rollRefIncident(t, t.live, cinco, 1, falso as unknown as Rng);
+      if (t.live.pendingIncident?.kind === 'roce') roce = t;
+    }
+    expect(roce).not.toBeNull();
+    const inc = roce!.live!.pendingIncident!;
+    expect(inc.playerId).toBe(cinco[0].id);
+    expect(inc.text).toMatch(/, el ex, chocan en una pelota dividida y se quedan mirando de cerca: lo de ellos no se arregló/);
   });
 
   it('el que se fue con la baja viene con bronca: le quiere ganar, y el rival juega un poco mejor', () => {
