@@ -153,6 +153,16 @@ están tachadas al final (con cómo quedaron), las repetidas van juntas y el ord
 que destraba. Para contestar alcanza con el número y la letra ("3: 15 y cuesta clima", "8:
 todas van"). Lo que está acá no se implementa hasta que conteste (regla de la tarea nocturna).
 
+> **Ojo (29/12): la lista se armó el 28/12 a la madrugada, antes de que Gabi delegara las
+> decisiones ese mismo día** (ver arriba). Cuentan como contestadas y hechas, con cómo
+> quedaron en el `CHANGELOG.md` (entrada del 28/12): **2** (el galpón, perilla b), **3**
+> (tope 15 y "Darle la baja"), **4**, **5**, **9**, **10** entera (a–i), **11** (a), **12**
+> (la beca dura la temporada), **13** (sigue debiendo), **14**, **15** (20-0 y papelón),
+> **17** (los que pusieron plata), **18**, **19**, **20**, **23**, **24**, **25**, **26**,
+> **27** (zoom desde 2400×1300) y la primera de la **31** (el turno de las 22:00 cubre las
+> 23:00). **Siguen abiertas:** 1, 6, 7, 8, 16, 21, 22, 28, 29, 30, el resto de la 31, 32 a
+> 37. Los números no se renumeran, para que las respuestas sigan valiendo.
+
 *Las diez que más destraban*
 
 1. **D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?** Destraba tres P0
