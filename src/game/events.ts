@@ -1532,7 +1532,7 @@ export const EVENTS: EventDef[] = [
           s.club.organization = clamp(s.club.organization + 3);
           s.club.socialClimate = clamp(s.club.socialClimate + 3);
           logClubEvent(s, 'hito', `${c.La} ${c.v('volvió', 'volvieron')} a las dos fechas y el plan estaba andando.`);
-          return 'Te dieron la mano antes de irse. Para un martes a la noche, en un club de barrio, es casi una medalla.';
+          return `Te dieron la mano antes de irse. Para un ${diaSinPartido(s, 'martes')} a la noche, en un club de barrio, es casi una medalla.`;
         }
         s.club.money += 50;
         s.ledger.push({ week: s.week, concept: `Aporte ${c.de}`, amount: 50 });
@@ -2701,7 +2701,9 @@ export const EVENTS: EventDef[] = [
         p.motivation = clamp(p.motivation - 3);
         later(s, 2, {
           playerId: p.id,
-          text: `${p.name} fue a entrenar un martes con ${r.rival.name}, "para ver cómo es". Volvió callado.`,
+          // Sin día (dic 2026): la nota sale dos semanas después, y "un martes"
+          // caía en la noche del partido en la liga de los martes (fuzz).
+          text: `${p.name} fue a entrenar una noche con ${r.rival.name}, "para ver cómo es". Volvió callado.`,
           tone: 'bad',
           motivation: -2,
         });
