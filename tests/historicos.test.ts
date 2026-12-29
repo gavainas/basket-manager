@@ -8,7 +8,8 @@ import { emptyRecord } from '../src/game/conduct';
 import { evaluateTeam } from '../src/game/match';
 import { carinoDelBarrio, estatusDelClub, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo } from '../src/game/historicos';
 import { HistoryView } from '../src/ui/HistoryView';
-import { jugarTemporada, partidaNueva, paso } from './jugar';
+import { LineupPanel } from '../src/ui/semana/Quinteto';
+import { jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /*
  * Los históricos del club (dic 2026, pedido de Gabi): los que más partidos,
@@ -179,6 +180,35 @@ describe('el grupo en la cancha (dic 2026)', () => {
     expect(paresDelQuinteto(cinco, todos(s, 60)).suma).toBeCloseTo(BALANCE.quimica.topeAmigos);
     expect(paresDelQuinteto(cinco, todos(s, -60)).rivales).toBe(10);
     expect(paresDelQuinteto(cinco, todos(s, -60)).suma).toBeCloseTo(-BALANCE.quimica.topeRivales);
+  });
+
+  it('el Quinteto dice quiénes son amigos, quiénes no se bancan y de quién es la voz, antes de salir', () => {
+    // Pesaba en el partido y sólo lo contaba el informe (dic 2026).
+    let s = resolverEventos(partidaNueva(3));
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    const cinco = s.players.filter((p) => s.starters.includes(p.id));
+    const [a, b, c, d] = cinco;
+    const par = (x: { id: string }, y: { id: string }) => [x.id, y.id].sort().join('|');
+    const neutro = todos(s, 0);
+    const conPares = { ...neutro, [par(a, b)]: 80, [par(c, d)]: -80 };
+    const pantalla = (t: GameState) =>
+      renderToStaticMarkup(createElement(LineupPanel, { state: t, dispatch: () => {} })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const r = paresDelQuinteto(cinco, conPares);
+    expect(r.paresAmigos).toEqual([[a, b]]);
+    expect(r.paresRivales[0]).toEqual([c, d]);
+    expect(r.peor).toEqual([c, d]);
+    const con = pantalla({ ...s, affinityBonus: conPares });
+    expect(con).toMatch(/Amigos en cancha: .+\. Se buscan solos\./);
+    expect(con).toMatch(/No se bancan: .+\. La pelota no va a circular entre ellos\./);
+    // Todos amigos: sólo la buena, con los dos pares más unidos y la cuenta del resto.
+    const unidos = pantalla({ ...s, affinityBonus: todos(s, 80) });
+    expect(unidos).toMatch(/Amigos en cancha: [^:]+; [^:]+ \(y 8 pares más\)\. Se buscan solos\./);
+    expect(unidos).not.toMatch(/No se bancan|La voz/);
+    // La voz: el de más escalón entre los citados.
+    const conVoz = conAnios({ ...s, affinityBonus: neutro }, a.id, 8, 10);
+    expect(pantalla(conVoz)).toMatch(/La voz: .+ \(Leyenda\) ordena al equipo\./);
   });
 
   it('la voz es la del escalón más alto, no la suma de todos', () => {

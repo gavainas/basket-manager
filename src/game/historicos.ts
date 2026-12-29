@@ -84,27 +84,32 @@ export function vozDelGrupo(convocados: readonly Player[], seasonNumber: number)
 export function paresDelQuinteto(
   quinteto: readonly Player[],
   bonus?: Record<string, number>
-): { amigos: number; rivales: number; suma: number; peor?: [Player, Player] } {
+): {
+  amigos: number;
+  rivales: number;
+  suma: number;
+  peor?: [Player, Player];
+  /** Los pares con nombre, para decirlo en el Quinteto: los más amigos y los que peor se llevan primero. */
+  paresAmigos: [Player, Player][];
+  paresRivales: [Player, Player][];
+} {
   const Q = BALANCE.quimica;
-  let amigos = 0;
-  let rivales = 0;
-  let peor: [Player, Player] | undefined;
-  let peorAf = Infinity;
+  const amigosAf: { par: [Player, Player]; af: number }[] = [];
+  const rivalesAf: { par: [Player, Player]; af: number }[] = [];
   for (let i = 0; i < quinteto.length; i++) {
     for (let j = i + 1; j < quinteto.length; j++) {
       const af = affinity(quinteto[i], quinteto[j], bonus);
-      if (af >= FRIEND_THRESHOLD) amigos++;
-      if (af <= RIVALRY_THRESHOLD) {
-        rivales++;
-        if (af < peorAf) {
-          peorAf = af;
-          peor = [quinteto[i], quinteto[j]];
-        }
-      }
+      if (af >= FRIEND_THRESHOLD) amigosAf.push({ par: [quinteto[i], quinteto[j]], af });
+      if (af <= RIVALRY_THRESHOLD) rivalesAf.push({ par: [quinteto[i], quinteto[j]], af });
     }
   }
+  // Orden estable: a igual afinidad queda el primer par encontrado (como antes con `peor`).
+  amigosAf.sort((a, b) => b.af - a.af);
+  rivalesAf.sort((a, b) => a.af - b.af);
+  const amigos = amigosAf.length;
+  const rivales = rivalesAf.length;
   const suma = Math.min(Q.topeAmigos, amigos * Q.parAmigos) + Math.max(-Q.topeRivales, rivales * Q.parRivales);
-  return { amigos, rivales, suma, peor };
+  return { amigos, rivales, suma, peor: rivalesAf[0]?.par, paresAmigos: amigosAf.map((x) => x.par), paresRivales: rivalesAf.map((x) => x.par) };
 }
 
 /**
