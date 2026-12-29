@@ -123,8 +123,8 @@ const HALF_SLOTS: { x: number; y: number }[] = [
  */
 function posicionFicha(xPct: number, yPct: number): React.CSSProperties {
   return {
-    left: `clamp(var(--ficha-mx, 42px), ${xPct}%, calc(100% - var(--ficha-mx, 42px)))`,
-    top: `clamp(var(--ficha-my, 31px), ${yPct}%, calc(100% - var(--ficha-my, 31px)))`,
+    left: `clamp(var(--ficha-mx, 36px), ${xPct}%, calc(100% - var(--ficha-mx, 36px)))`,
+    top: `clamp(var(--ficha-my, 24px), ${yPct}%, calc(100% - var(--ficha-my, 24px)))`,
   };
 }
 
@@ -202,7 +202,6 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const [verSuplentesRival, setVerSuplentesRival] = useState(false);
   const { reloj, setReloj } = useContext(MatchClockContext);
   const [simulando, setSimulando] = useState(false);
-  const ultimaFilaRef = useRef<HTMLDivElement | null>(null);
   const relatoRef = useRef<HTMLDivElement | null>(null);
   const tramoPedidoRef = useRef<string>('');
 
@@ -324,91 +323,25 @@ export function PartidoVivo({ state, dispatch }: Props) {
     // ajustarRelato sólo lee refs y el DOM: alcanza con la primera.
   }, []);
 
-  // La última canasta que cayó queda a la vista.
-  // Se desplaza sólo el panel del relato, nunca la página: en el celular la
-  // página es la que scrollea y no tiene que saltar con cada canasta.
+  // Lo último que pasó queda arriba, a la vista, como en un resumen de
+  // radio (dic 2026, Gabi: "que siempre te aparezcan las últimas jugadas y no
+  // tengas que scrollear"). El relato va de lo más nuevo a lo más viejo, así
+  // que alcanza con volver el panel arriba cada vez que cambia lo de arriba:
+  // una jugada nueva, lo decidido en la pelota muerta, el cuarto que se cierra
+  // o la partida que se retoma. Si el jugador bajó a leer algo viejo y no
+  // pasó nada nuevo, el panel queda donde lo dejó. Sólo se mueve el panel,
+  // nunca la página.
+  const cimaRelatoRef = useRef('');
   useEffect(() => {
-    const fila = ultimaFilaRef.current;
-    const panel = fila?.closest('.vivo-relato-cuerpo');
-    // En pausa con algo decidido en la pelota muerta, manda el efecto de abajo,
-    // que baja hasta eso (si no, éste volvía a subir hasta la última jugada).
-    if (reloj?.pausa && (live?.pendingSubNotes.length ?? 0) > 0) return;
-    if (!reloj || !fila || !(panel instanceof HTMLElement) || panel.scrollHeight <= panel.clientHeight) return;
-    const r = fila.getBoundingClientRect();
-    // Lo que se ve del panel termina donde empieza el pie fijo, si lo tapa.
-    const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
-    const caja = panel.getBoundingClientRect();
-    const c = { top: caja.top, height: caja.height, bottom: Math.min(caja.bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity) };
-    // Si la fila no entra entera en el panel, se alinea arriba (y no se mueve
-    // ida y vuelta entre un render y otro).
-    const z = zoomDe(panel);
-    if (r.height >= c.height - 6) panel.scrollTop += (r.top - c.top) / z;
-    else if (r.bottom > c.bottom) panel.scrollTop += (r.bottom - c.bottom) / z + 6;
-    else if (r.top < c.top) panel.scrollTop -= (c.top - r.top) / z + 6;
-  });
-
-  // Sin reloj (Simular el partido, Saltar el cuarto, "reducir movimiento") el
-  // cuarto aparece entero de golpe y el panel quedaba en su primera jugada: al
-  // simular, el partido terminaba 67-61 y el relato mostraba el minuto 31
-  // (dic 2026). El cuarto que se acaba de cerrar va arriba de todo; se baja
-  // hasta su última jugada para que se lea cómo terminó.
-  const cierres = live?.quarters.length ?? 0;
-  const sinReloj = reloj === null;
-  // Lo mismo al volver a una partida guardada con el cuarto a medio jugar (en
-  // la pelota muerta): el relato abría en el minuto 1 (dic 2026).
-  const tramosEnCurso = live?.enCurso?.tramos?.length ?? 0;
-  // Y al resolver la incidencia del descanso: la incidencia ocupa el lugar del
-  // relato (tienen `key` propia) y el relato volvía a montarse en el minuto 1
-  // del cuarto que se acababa de cerrar (dic 2026).
-  const conIncidencia = !!live?.pendingIncident && sinReloj;
-  // Lo que decidiste en la pelota muerta, que va debajo de la última jugada.
-  const pendientes = live?.pendingSubNotes.length ?? 0;
-  // Y al preparar un cambio: la barra "Sale → Entra" aparece arriba de la
-  // consola, el relato se achica y la última jugada quedaba escondida debajo
-  // (dic 2026: entre cuartos o en la pelota muerta, tocabas ⇄ y el marcador
-  // decía 12-13 pero lo último que se leía era el 9-13).
-  const conCambio = !!(saleSel || entraSel);
-  // Con el reloj en pausa también: confirmabas "entra Núñez por Acosta" y el
-  // aviso quedaba cortado debajo del relato a 1280x720, con Acosta todavía en
-  // la planilla; parecía que el cambio no había pasado (dic 2026).
-  const enPausa = !!reloj?.pausa;
-  useEffect(() => {
-    if (conIncidencia || (!sinReloj && !enPausa) || (cierres === 0 && tramosEnCurso === 0)) return;
     const panel = relatoRef.current?.querySelector<HTMLElement>('.vivo-relato-cuerpo');
-    const bloque = panel?.querySelector<HTMLElement>('.vivo-q');
-    if (!panel || !bloque || panel.scrollHeight <= panel.clientHeight) return;
-    // Hasta la última jugada (la chicharra con el marcador), no hasta las
-    // notas del cuarto, que mezclan lo del arranque con lo del cierre; o hasta
-    // lo que decidiste en la pelota muerta, si hay.
-    const jugadas = bloque.querySelectorAll<HTMLElement>('.vivo-rj');
-    const ultima = bloque.querySelector<HTMLElement>('.vivo-pendientes') ?? jugadas[jugadas.length - 1] ?? bloque;
-    // Contra lo que se ve del panel: si la página quedó corrida (la incidencia
-    // la baja para entrar entera), el pie fijo tapa el final del relato. Y
-    // después de que la página se acomode (al cerrar la incidencia el
-    // contenido se achica y el relato se vuelve a medir).
-    const alinear = () => {
-      const pie = panel.closest('.partido-pantalla')?.querySelector('.vivo-pie');
-      const fondo = Math.min(panel.getBoundingClientRect().bottom, pie ? pie.getBoundingClientRect().top - 4 : Infinity);
-      // Lo decidido en la pelota muerta lleva notas del cuarto debajo, así
-      // que el panel no llega al final y el borde de abajo se funde (2.2rem):
-      // se deja ese margen para que la última línea no quede en el degradé.
-      const margen = ultima.classList.contains('vivo-pendientes') ? 40 : 6;
-      panel.scrollTop += (ultima.getBoundingClientRect().bottom - fondo) / zoomDe(panel) + margen;
-    };
-    alinear();
-    const id = requestAnimationFrame(() => requestAnimationFrame(alinear));
-    // El panel se vuelve a medir unos milisegundos después (a 1366x768 pasa
-    // de 195 a 93 px al cerrar la incidencia): se realinea si cambia de alto
-    // en ese rato, y después el scroll queda en manos del jugador.
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(alinear);
-    ro?.observe(panel);
-    const fin = window.setTimeout(() => ro?.disconnect(), 700);
-    return () => {
-      cancelAnimationFrame(id);
-      ro?.disconnect();
-      window.clearTimeout(fin);
-    };
-  }, [cierres, sinReloj, enPausa, tramosEnCurso, conIncidencia, pendientes, conCambio]);
+    if (!panel) return;
+    const cima = [panel.querySelector('.vivo-q-cab'), panel.querySelector('.vivo-pendientes'), panel.querySelector('.vivo-rj')]
+      .map((el) => el?.textContent ?? '')
+      .join('|');
+    if (cima === cimaRelatoRef.current) return;
+    cimaRelatoRef.current = cima;
+    panel.scrollTop = 0;
+  });
 
   const jugarCuarto = () => {
     if (!live) return;
@@ -1229,28 +1162,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
                           {q.attack === 'estrella' ? 'A la referencia' : q.attack === 'correr' ? 'Correr' : 'Colectivo'}
                         </span>
                       </div>
-                      {enVivo && jugadas.length === 0 && <p className="vivo-vacio vivo-espera">Salta la pelota…</p>}
-                      {jugadas.length > 0 && (
-                        <div className="vivo-rj-lista">
-                          {jugadas.map((j, n) => (
-                            <div key={n} className={`vivo-rj ${j.lado}${j.tipo ? ` ${j.tipo}` : ''}${enVivo && n === jugadas.length - 1 ? ' nueva' : ''}`} ref={enVivo && n === jugadas.length - 1 ? ultimaFilaRef : undefined}>
-                              <span className="vivo-rj-min">{j.minuto}</span>
-                              <span className="vivo-rj-marcador">{j.marcador}</span>
-                              {j.tipo ? (
-                                <span className="vivo-rj-icono">{j.tipo === 'cambio' ? <Icon name="cambio" size={11} /> : '·'}</span>
-                              ) : (
-                                <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
-                              )}
-                              <span className="vivo-rj-texto">
-                                <b><TextoConIcono text={j.linea ? { texto: j.texto, tipo: j.linea } : j.texto} /></b>
-                                {j.sub && <span>{j.sub}</span>}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
                       {/* Lo que decidiste en la pelota muerta (la incidencia,
-                          los cambios a mano) se ve enseguida, debajo de la
+                          los cambios a mano) se ve enseguida, arriba de la
                           última jugada: antes quedaba guardado hasta el cuarto
                           siguiente y la decisión no tenía respuesta (dic 2026). */}
                       {k === 0 && (!reloj || reloj.pausa) && live.pendingSubNotes.length > 0 && (
@@ -1265,6 +1178,29 @@ export function PartidoVivo({ state, dispatch }: Props) {
                               </li>
                             ))}
                           </ul>
+                        </div>
+                      )}
+                      {enVivo && jugadas.length === 0 && <p className="vivo-vacio vivo-espera">Salta la pelota…</p>}
+                      {/* La última jugada, arriba (dic 2026, Gabi: "como los
+                          resúmenes de PC Fútbol, que siempre te aparece el
+                          minuto que están dando y no tenés que scrollear"). */}
+                      {jugadas.length > 0 && (
+                        <div className="vivo-rj-lista">
+                          {[...jugadas].reverse().map((j, m) => (
+                            <div key={jugadas.length - 1 - m} className={`vivo-rj ${j.lado}${j.tipo ? ` ${j.tipo}` : ''}${enVivo && m === 0 ? ' nueva' : ''}`}>
+                              <span className="vivo-rj-min">{j.minuto}</span>
+                              <span className="vivo-rj-marcador">{j.marcador}</span>
+                              {j.tipo ? (
+                                <span className="vivo-rj-icono">{j.tipo === 'cambio' ? <Icon name="cambio" size={11} /> : '·'}</span>
+                              ) : (
+                                <span className="vivo-rj-punto" title={j.lado === 'nosotros' ? state.club.name : rival.name} />
+                              )}
+                              <span className="vivo-rj-texto">
+                                <b><TextoConIcono text={j.linea ? { texto: j.texto, tipo: j.linea } : j.texto} /></b>
+                                {j.sub && <span>{j.sub}</span>}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       )}
                       {notas.length > 0 && (
