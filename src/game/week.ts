@@ -573,7 +573,8 @@ export function advanceWeek(state: GameState): GameState {
     s.semanasEnRojo = 0;
     s.news.unshift({
       week: semanaCerrada,
-      text: `La caja volvió al positivo (${pesos(s.club.money)}). ${sinComision(s) ? 'Los que pusieron plata respiran' : 'En la comisión respiran'}: el aviso queda en el olvido, mientras no se repita.`,
+      // Con la caja justo en $0 decía "volvió al positivo ($0)" (fuzz, dic 2026).
+      text: `${s.club.money > 0 ? `La caja volvió al positivo (${pesos(s.club.money)})` : 'La caja salió del rojo: quedó en cero, pero no debe'}. ${sinComision(s) ? 'Los que pusieron plata respiran' : 'En la comisión respiran'}: el aviso queda en el olvido, mientras no se repita.`,
       tone: 'good',
     });
   }
