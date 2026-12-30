@@ -28,6 +28,12 @@ for (const viewport of [
     await nuevaPartida(page, 'Partida directa', 'Medio');
     await page.getByRole('button', { name: /Preparar el partido/ }).click();
     await jugarHasta(page, (e) => e?.phase === 'match');
+    // Antes del salto, la previa del primer partido (lo de esta noche y cómo
+    // se juega) entra entera: con la cancha más grande, a 1280×720 se cortaba
+    // a mitad de renglón (dic 2026).
+    const previa = page.locator('.vivo-previa .vivo-relato-cuerpo');
+    await expect(previa).toBeVisible();
+    expect(await previa.evaluate((c) => c.scrollHeight - c.clientHeight), 'la previa entra sin scrollear').toBeLessThanOrEqual(2);
     await page.getByRole('button', { name: /^▶ Jugar el 1er cuarto/ }).click();
 
     const cancha = page.locator('.vivo-cancha');

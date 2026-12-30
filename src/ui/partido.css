@@ -482,9 +482,11 @@
 /* El relato, compacto (dic 2026): el título chico y, del cuarto que se está
    jugando, sin su encabezado (el parcial y el "en juego" ya están en el
    marcador, justo arriba). Cada renglón que se gana es una jugada más. */
-.vivo .vivo-relato:not(.vivo-previa) { padding-top: 0.25rem; }
-.vivo .vivo-relato:not(.vivo-previa) .vivo-relato-cab { padding-bottom: 0.15rem; }
-.vivo .vivo-relato:not(.vivo-previa) .vivo-relato-cab .v1-mano { font-size: 1.2rem; }
+/* La previa también (dic 2026): con la cancha más grande, a 1280×720 la
+   instrucción del primer partido quedaba cortada a mitad de renglón. */
+.vivo .vivo-relato { padding-top: 0.25rem; }
+.vivo .vivo-relato .vivo-relato-cab { padding-bottom: 0.15rem; }
+.vivo .vivo-relato .vivo-relato-cab .v1-mano { font-size: 1.2rem; }
 .vivo .vivo-relato:not(.vivo-previa) .vivo-filtro button { padding: 0.1rem 0.5rem; font-size: 0.66rem; }
 .vivo .vivo-relato:not(.vivo-previa) .vivo-relato-cuerpo { padding-top: 0.15rem; padding-bottom: 0.4rem; }
 .vivo .vivo-q.en-vivo:first-child > .vivo-q-cab { display: none; }
@@ -557,6 +559,10 @@
 .vivo .vivo-pendientes .vivo-notas { color: var(--text); padding-left: 1rem; }
 .vivo .vivo-previa-txt { margin: 0.6rem 0 0.4rem; font-size: 0.98rem; line-height: 1.5; max-width: 60ch; }
 .vivo .vivo-previa-txt.corto { font-size: 0.88rem; color: var(--text-dim); margin-top: 0.5rem; }
+@media (max-height: 800px) {
+  .vivo .vivo-previa-txt { margin: 0.4rem 0 0.2rem; line-height: 1.42; }
+  .vivo .vivo-previa-txt.corto { margin-top: 0.35rem; }
+}
 
 /* La incidencia: la planilla con el filete de alerta; las opciones son
    botones comunes (el naranja es del pie). */
