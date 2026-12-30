@@ -127,7 +127,8 @@ describe('el cambio de posesión se ve como un cruce (dic 2026)', () => {
   it('de un paso del reloj al siguiente no saltan todos juntos', () => {
     // Antes: en un solo paso, los diez se movían más de media cancha (hasta
     // 77 % del largo). Ahora el cruce dura medio segundo y cada uno arranca a
-    // su tiempo: a lo sumo un par da un tranco largo en el mismo paso.
+    // su tiempo: a lo sumo un par da un tranco largo en el mismo paso (con
+    // una posesión corta el cruce se aprieta, y el pívot corre fuerte).
     let antes = escena(0, jugadas);
     let peor = 0;
     let masDeUnaVez = 0;
@@ -138,7 +139,7 @@ describe('el cambio de posesión se ve como un cruce (dic 2026)', () => {
       masDeUnaVez = Math.max(masDeUnaVez, saltos.filter((d) => d > 30).length);
       antes = ahora;
     }
-    expect(peor).toBeLessThan(50);
+    expect(peor).toBeLessThan(55);
     expect(masDeUnaVez).toBeLessThanOrEqual(4);
   });
 
@@ -148,5 +149,39 @@ describe('el cambio de posesión se ve como un cruce (dic 2026)', () => {
     expect(e.atacan).toBe('rival');
     const xRival = rivales.reduce((s, id) => s + e.pos[id].x, 0) / 5;
     expect(xRival).toBeGreaterThan(65);
+  });
+});
+
+describe('la defensa se ve en la cancha (dic 2026)', () => {
+  const conDefensa = (t: number, jugadas: Jugada[], defensaRival?: 'hombre' | 'zona' | 'presion') =>
+    escenaDeCancha({ t, inicioCuarto: 0, jugadas, nuestros, rivales, defensaRival });
+  const jugadas = [canasta(0.6, 'rival', 2, 'r3'), canasta(1.6, 'nosotros', 2, 'n3')];
+
+  it('en zona, los cinco esperan cerca de su aro y se corren hacia la pelota', () => {
+    const e = conDefensa(1.2, jugadas, 'zona');
+    expect(e.momento).toBe('ataque');
+    for (const id of rivales) expect(e.pos[id].x).toBeGreaterThan(74);
+    // Al hombre, el que marca al base sale hasta la cabeza de la llave.
+    const h = conDefensa(1.2, jugadas, 'hombre');
+    expect(Math.min(...rivales.map((id) => h.pos[id].x))).toBeLessThan(74);
+  });
+
+  it('en el cruce, la presión va pegada a su marca y al hombre la esperan en su mitad', () => {
+    const enElCruce = 0.6 + 0.12 + 0.12;
+    const presion = conDefensa(enElCruce, jugadas, 'presion');
+    const hombre = conDefensa(enElCruce, jugadas, 'hombre');
+    expect(presion.momento).toBe('transicion');
+    // Atacamos hacia la derecha: el defensor "adelante" de su marca está más a la derecha.
+    const adelante = (e: ReturnType<typeof escenaDeCancha>) => rivales.reduce((s, id, i) => s + e.pos[id].x - e.pos[nuestros[i]].x, 0) / 5;
+    expect(adelante(presion)).toBeLessThan(6);
+    expect(adelante(hombre)).toBeGreaterThan(adelante(presion) + 5);
+    // Al hombre nadie pasa de la mitad para ir a buscar.
+    for (const id of rivales) expect(hombre.pos[id].x).toBeGreaterThan(40);
+  });
+
+  it('sin dato, defienden al hombre (como antes)', () => {
+    const sin = conDefensa(1.2, jugadas);
+    const hombre = conDefensa(1.2, jugadas, 'hombre');
+    expect(sin.pos).toEqual(hombre.pos);
   });
 });

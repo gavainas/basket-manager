@@ -768,6 +768,16 @@ export function PartidoVivo({ state, dispatch }: Props) {
     </div>
   );
 
+  // La pizarra nuestra del tramo que está jugando el reloj (el cambio de
+  // defensa entra en la pelota muerta, no cuando se toca el botón).
+  const defensaNuestraEnJuego = (): DefenseTactic => {
+    if (!reloj) return live.defense;
+    const q = cuartos[reloj.q];
+    const tramos = q?.tramos ?? [];
+    if (!q || tramos.length === 0) return live.defense;
+    const k = Math.floor((reloj.t - arranqueDelCuarto(live, reloj.q)) / largoDelTramo(q));
+    return tramos[Math.max(0, Math.min(tramos.length - 1, k))].defense ?? live.defense;
+  };
   const nuestrosSlots = bySlots(onCourt);
   const rivalSlots = bySlots(rivalCinco.court);
   // La cancha en movimiento (dic 2026): con el reloj corriendo, cada uno va
@@ -781,6 +791,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
           jugadas: jugadasDelCuarto(state, live, reloj.q),
           nuestros: nuestrosSlots.flatMap((p) => (p ? [p.id] : [])),
           rivales: rivalSlots.flatMap((p) => (p ? [p.id] : [])),
+          defensaNuestra: defensaNuestraEnJuego(),
+          defensaRival: defensaVista,
         })
       : null;
   // El que va a tirar se marca (con el aro naranja si es de tres) y el que da
