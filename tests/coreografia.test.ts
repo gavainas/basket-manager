@@ -216,3 +216,13 @@ describe('el ataque se ve en la cancha (dic 2026)', () => {
     expect(con(enElCruce, 'equipo').momento).toBe('transicion');
   });
 });
+
+describe('sólo el primer cuarto arranca con salto (dic 2026)', () => {
+  it('el 2° cuarto (y el suplementario) arranca con la pelota en juego, sin salto', () => {
+    const primer = escenaDeCancha({ t: 0.05, inicioCuarto: 0, jugadas: [canasta(1, 'nosotros', 2, 'n3')], nuestros, rivales });
+    expect(primer.momento).toBe('salto');
+    const segundo = escenaDeCancha({ t: 10.05, inicioCuarto: 10, jugadas: [canasta(11, 'nosotros', 2, 'n3')], nuestros, rivales });
+    expect(segundo.momento).toBe('transicion');
+    expect(segundo.atacan).toBe('nosotros');
+  });
+});

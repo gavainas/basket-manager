@@ -273,7 +273,10 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
 
   // El salto inicial: el cuarto arranca y todavía no pasó nada.
   const desde = previa ? previa.t : e.inicioCuarto;
-  if (!previa && e.t - e.inicioCuarto < DURA_EL_SALTO) {
+  // Sólo el primer cuarto arranca con salto entre dos; los otros (y el
+  // suplementario) arrancan con un saque, ya con la pelota en juego.
+  const conSalto = e.inicioCuarto <= 0;
+  if (!previa && conSalto && e.t - e.inicioCuarto < DURA_EL_SALTO) {
     return { pos: lugaresDelSalto(e), pelota: { x: 50, y: 50, enAire: true }, jueces: [{ x: 50, y: 30 }, { x: 50, y: 95 }], pitazo: false, atacan: null, momento: 'salto' };
   }
 
@@ -288,11 +291,12 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   // terminar el salto): si no, con dos canastas seguidas el cruce ya había
   // "terminado" mientras se mostraba la anterior, y los diez saltaban de un
   // aro al otro de golpe, todos juntos por la mitad (dic 2026).
-  const inicio = previa ? previa.t + QUEDA_LA_CANASTA : Math.min(desde + DURA_EL_SALTO, hasta);
+  const inicio = previa ? previa.t + QUEDA_LA_CANASTA : conSalto ? Math.min(desde + DURA_EL_SALTO, hasta) : desde;
   const k = Math.max(0, Math.min(1, (e.t - inicio) / Math.max(0.05, hasta - inicio)));
   // De dónde arranca cada uno el cruce: de donde quedó en la canasta de antes
   // o en el salto. El que entró después (un cambio) arranca desde la mitad.
-  const origen = previa ? lugaresDeLaCanasta(previa, e).pos : lugaresDelSalto(e);
+  // (Después del saque, los que atacan salen de la mitad y la defensa ya está parada.)
+  const origen = previa ? lugaresDeLaCanasta(previa, e).pos : conSalto ? lugaresDelSalto(e) : {};
   // Con "Correr", nuestro cruce es una contra: llega en la mitad de tiempo.
   const correr = derecha && e.ataqueNuestro === 'correr';
   const durCruce = Math.max(0.03, Math.min(DURA_EL_CRUCE * (correr ? 0.5 : 1), (hasta - inicio) * CRUCE_MAX_DE_LA_POSESION));
