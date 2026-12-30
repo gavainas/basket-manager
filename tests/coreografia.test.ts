@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { escenaDeCancha } from '../src/game/coreografia';
+import { jugadasDelCuarto, type Jugada } from '../src/game/relato';
+import type { GameState } from '../src/game/types';
+import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
+
+// La cancha en movimiento (dic 2026, pedido de Gabi): la coreografía dibuja
+// lo que el partido decidió (quién anotó, cuántos puntos, el pase de verdad)
+// y nada más. Es sólo presentación.
+
+const nuestros = ['n1', 'n2', 'n3', 'n4', 'n5'];
+const rivales = ['r1', 'r2', 'r3', 'r4', 'r5'];
+
+function canasta(t: number, lado: 'nosotros' | 'rival', pts: 1 | 2 | 3, quienId: string, asisteId?: string): Jugada {
+  return { minuto: `${Math.floor(t)}'`, t, marcador: '0-0', f: 0, a: 0, lado, pts, quienId, texto: '', asisteId };
+}
+
+const escena = (t: number, jugadas: Jugada[]) => escenaDeCancha({ t, inicioCuarto: 0, jugadas, nuestros, rivales });
+
+describe('la cancha en movimiento (dic 2026)', () => {
+  it('antes de nuestra canasta atacamos nosotros, hacia el aro de la derecha', () => {
+    const e = escena(1.0, [canasta(1.5, 'nosotros', 2, 'n3')]);
+    expect(e.atacan).toBe('nosotros');
+    const xNuestro = nuestros.reduce((t, id) => t + e.pos[id].x, 0) / 5;
+    expect(xNuestro).toBeGreaterThan(55);
+  });
+
+  it('antes de la canasta del rival ataca el rival, hacia la izquierda', () => {
+    const e = escena(1.0, [canasta(1.5, 'rival', 2, 'r2')]);
+    expect(e.atacan).toBe('rival');
+    const xRival = rivales.reduce((t, id) => t + e.pos[id].x, 0) / 5;
+    expect(xRival).toBeLessThan(45);
+  });
+
+  it('el triple se tira desde afuera de la línea, y el doble desde la pintura', () => {
+    const triple = escena(1.47, [canasta(1.5, 'nosotros', 3, 'n2')]);
+    expect(triple.tirador).toBe('n2');
+    expect(triple.momento).toBe('tiro');
+    // Afuera del arco de tres dibujado (25 × 44 % con centro en 102,5; 50).
+    const p = triple.pos.n2;
+    expect(((p.x - 102.5) / 25) ** 2 + ((p.y - 50) / 44) ** 2).toBeGreaterThan(1);
+    const doble = escena(1.47, [canasta(1.5, 'nosotros', 2, 'n2')]);
+    expect(doble.pos.n2.x).toBeGreaterThan(85);
+  });
+
+  it('en el libre: el tirador en la línea, tres defensores y dos de los nuestros en la llave', () => {
+    const e = escena(1.4, [canasta(1.5, 'nosotros', 1, 'n1')]);
+    expect(e.momento).toBe('libre');
+    expect(e.pos.n1).toEqual({ x: 79.5, y: 50 });
+    // A los costados de la pintura dibujada (y de 31 a 69, x desde 81).
+    const enLaLlave = (id: string) => e.pos[id].x > 83 && Math.abs(e.pos[id].y - 50) > 19 && Math.abs(e.pos[id].y - 50) < 27;
+    expect(rivales.filter(enLaLlave)).toHaveLength(3);
+    expect(nuestros.filter((id) => id !== 'n1').filter(enLaLlave)).toHaveLength(2);
+  });
+
+  it('con asistencia, la pelota pasa por el que la dio antes del tiro', () => {
+    const e = escena(1.15, [canasta(1.5, 'nosotros', 2, 'n5', 'n1')]);
+    expect(e.pasador).toBe('n1');
+    expect(e.momento).toBe('pase');
+  });
+
+  it('recién anotada, la pelota está en el aro', () => {
+    const e = escena(1.55, [canasta(1.5, 'nosotros', 3, 'n2')]);
+    expect(e.momento).toBe('canasta');
+    expect(e.pelota.x).toBeGreaterThan(90);
+    expect(e.puntos).toBe(3);
+  });
+
+  it('el minuto pedido junta a los cinco en ronda; la técnica lleva un juez al medio', () => {
+    const minuto: Jugada = { minuto: "1'", t: 1, marcador: '0-0', f: 0, a: 0, lado: 'nosotros', pts: 0 as never, texto: 'Minuto pedido: el equipo se junta.', tipo: 'nota' };
+    expect(escena(1.1, [minuto]).momento).toBe('minuto');
+    const tecnica: Jugada = { ...minuto, texto: 'Técnica para Silva por protestar.' };
+    const e = escena(1.1, [tecnica]);
+    expect(e.momento).toBe('pitazo');
+    expect(e.pitazo).toBe(true);
+    expect(e.jueces[0].x).toBe(50);
+  });
+
+  it('dos jueces siempre en la cancha', () => {
+    for (const t of [0.05, 0.6, 1.2, 1.52, 3]) expect(escena(t, [canasta(1.5, 'nosotros', 2, 'n3')]).jueces).toHaveLength(2);
+  });
+});
+
+describe('las asistencias del relato son las de la planilla (dic 2026)', () => {
+  it('jugando partidos, nadie da en el relato más pases de los que la planilla le anotó', () => {
+    let s: GameState = partidaNueva(4242);
+    let conPases = 0;
+    for (let fecha = 0; fecha < 3; fecha++) {
+      s = resolverEventos(s);
+      s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+      s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+      s = paso(s, { type: 'AUTO_LINEUP' });
+      s = paso(s, { type: 'START_MATCH' });
+      if (s.phase !== 'match') continue;
+      s = jugarPartidoEntero(s);
+      const live = s.live!;
+      const pases: Record<string, number> = {};
+      const asist: Record<string, number> = {};
+      live.quarters.forEach((q, i) => {
+        q.tramos?.forEach((t) => Object.entries(t.ast ?? {}).forEach(([id, n]) => (asist[id] = (asist[id] ?? 0) + n)));
+        jugadasDelCuarto(s, live, i).forEach((j) => j.asisteId && (pases[j.asisteId] = (pases[j.asisteId] ?? 0) + 1));
+      });
+      for (const [id, n] of Object.entries(pases)) expect(n).toBeLessThanOrEqual(asist[id] ?? 0);
+      if (Object.keys(pases).length > 0) conPases++;
+      s = paso(s, { type: 'FINISH_MATCH' });
+      s = paso(s, { type: 'NEXT_WEEK' });
+    }
+    expect(conPases).toBeGreaterThan(0);
+  });
+});

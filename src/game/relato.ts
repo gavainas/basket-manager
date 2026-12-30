@@ -34,6 +34,13 @@ export interface Jugada {
   tipo?: 'cambio' | 'nota';
   /** El tipo de línea de la nota (la lesión, la roja, la pizarra…), para su ícono (P1-12). */
   linea?: TipoNota;
+  /**
+   * Quién dio el pase, si fue una asistencia (dic 2026). Sale de las
+   * asistencias que la planilla le anotó a cada uno en el tramo: cada pase
+   * dibujado es una asistencia contada, nunca una de más. Sólo nuestras
+   * canastas de campo (el rival no tiene planilla de asistencias).
+   */
+  asisteId?: string;
 }
 
 /**
@@ -208,6 +215,8 @@ function filaDeNota(n: Nota, t: number, minuto: number, f: number, a: number): J
 
 interface Reparto {
   box: Record<string, number>;
+  /** Asistencias del tramo, si el motor las guardó. */
+  ast?: Record<string, number>;
   onCourt: string[];
   against: number;
   rivalBox: Record<string, number>;
@@ -313,7 +322,30 @@ function jugadasDelReparto(
     jugadas.push({ minuto: `${minutoDe(t)}'`, t, marcador: `${f}-${a}`, f, a, lado: e.lado, pts: e.pts, quienId: e.quienId, texto: delEx ? `${texto} ${delEx}` : texto, sub });
   });
   lesion.forEach((n, i) => jugadas.push(filaDeNota(n, t0 + largo - 0.03 + i * 0.005, minutoDe(t0 + largo - 0.03), f, a)));
+  asignarAsistencias(jugadas, r, seed);
   return { jugadas, f, a };
+}
+
+/**
+ * El pase de cada canasta nuestra de campo (dic 2026): las asistencias que la
+ * planilla le anotó a cada uno en el tramo se reparten entre las canastas de
+ * sus compañeros, una por canasta y nunca más de las que tiene. Con su propio
+ * azar, así el texto del relato no cambia.
+ */
+function asignarAsistencias(jugadas: Jugada[], r: Reparto, seed: string): void {
+  if (!r.ast) return;
+  const quedan: Record<string, number> = { ...r.ast };
+  const rng = new Rng(seedFromString(`${seed}:pases`));
+  for (const j of jugadas) {
+    if (j.tipo || j.lado !== 'nosotros' || j.pts < 2 || !j.quienId) continue;
+    const pasadores = r.onCourt.filter((id) => id !== j.quienId && (quedan[id] ?? 0) > 0);
+    if (pasadores.length === 0) continue;
+    const total = pasadores.reduce((t, id) => t + quedan[id], 0);
+    let tiro = rng.range(0, total);
+    const quien = pasadores.find((id) => (tiro -= quedan[id]) < 0) ?? pasadores[pasadores.length - 1];
+    quedan[quien] -= 1;
+    j.asisteId = quien;
+  }
 }
 
 /**
@@ -349,7 +381,7 @@ function jugadasConMemo(state: GameState, live: LiveMatchState, qIndex: number, 
   let f = antes.f;
   let a = antes.a;
   q.tramos.forEach((t, k) => {
-    const r: Reparto = { box: t.box, onCourt: t.onCourt, against: t.against, rivalBox: rivalTramoBox(state, live, qIndex, k), notas: t.notes ?? [], defensaRival: t.rivalDefense };
+    const r: Reparto = { box: t.box, ast: t.ast, onCourt: t.onCourt, against: t.against, rivalBox: rivalTramoBox(state, live, qIndex, k), notas: t.notes ?? [], defensaRival: t.rivalDefense };
     const out = jugadasDelReparto(state, live, r, `${claveBase}:${k}:${t.for}:${t.against}`, base + k * largoTramo, largoTramo, base, f, a, memo);
     todas.push(...out.jugadas);
     f = out.f;

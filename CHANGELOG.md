@@ -22,6 +22,53 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
   - Una pregunta nueva para Gabi en el `ROADMAP.md`: la **38**, si el quinteto sugerido tiene que mirar la química.
   - Verificado: build, 699 tests, fuzz de siempre, 80×3, 40×4, 40×5 y 100×3 (0 problemas; los textos rotos que encontró, arreglados), `npm run sim` y `sim:carreralarga` dentro del ruido (mixta 61,3%; carrera larga 57–72% por temporada con gestión, ninguna cortada), e2e y capturas propias a 1280×720, 1366×768 y 1920×1080 del Quinteto, la Historia, el plantel, el vestuario, la ficha del ex y de una Leyenda, La semana, Finanzas, el cierre, la convocatoria y el partido en vivo. Sin `saveVersion` nueva, sin dependencias, sin arte, `balance.ts` sin tocar.
 
+- **El partido en vivo, etapa 3: todo en un pantallazo (29/12/2026, pedido de Gabi)**: "que esté todo en ese pantallazo: la cancha, los relatos y los cambios", sin scrollear.
+  - **Antes:** con el reloj corriendo, la página scrolleaba 17 px a 1280×720 y 23 px a 1366×768. Con la barra de cambio abierta llegaba a 62 px, y a 1440×900 a 6 px. La cancha medía 570×190 a 720 de alto, tres veces más ancha que alta, y diez fichas en media cancha se amontonaban.
+  - **La ayuda del momento es el zócalo de la cancha.** Frases como "En vivo: los cambios entran en la próxima pelota muerta…" o "Para el 2° cuarto entran…" ocupaban un renglón propio debajo de la cancha. Ahora van abajo, adentro de la cancha, sobre un degradé oscuro y debajo de las fichas, con hasta dos renglones (en el descanso dice quién entra y por qué). Con la cancha quieta, la media cancha de cada equipo sube un poco para no pisarlo.
+  - **El cambio que se arma ocupa el lugar de la pizarra**, en el mismo renglón que los botones, y ya no abre un renglón aparte. Las cajas de "Sale" y "Entra" se achican con puntos suspensivos si hace falta, y el botón dice "Confirmar". Al confirmar o cancelar vuelve la pizarra.
+  - **Lo que se ganó va a la cancha**:
+    - 212 px de alto a 720 de pantalla (antes 190), 215–262 en la notebook y hasta 370 en pantallas grandes;
+    - los renglones de la planilla nuestra bajan un poco: 1,4 rem en la notebook y 1,26 rem a 720 de alto;
+    - en la notebook el marcador es un poco más chico (escudos de 44 px, tanto de 3,1 rem) y el pie arranca pegado al cuerpo.
+  - **e2e** `e2e/cancha.spec.ts`, ahora a 1280×720, 1366×768 y 1440×900:
+    - la página no scrollea con el reloj corriendo ni con la barra de cambio abierta;
+    - la cancha mide al menos un tercio de alto que de ancho;
+    - las fichas se mueven.
+  - 697 tests, e2e 11/11.
+
+- **El partido en vivo, etapa 2: la cancha se mueve con cada jugada (29/12/2026, pedido de Gabi, "la opción A, sin duda")**. Sin arte nuevo: las mismas caras, la pelota y los jueces dibujados con CSS. Es sólo presentación: no cambia ningún resultado ni consume azar del partido.
+  - **La coreografía** (`src/game/coreografia.ts`, `escenaDeCancha`): con el reloj corriendo, cada ficha va donde la pone la jugada.
+    - Entre dos canastas ataca el equipo que va a anotar la próxima. El relato ya la conoce, así que no se inventa nada.
+    - La posesión cruza la mitad con la pelota en manos del base y se arma en ataque, con la pelota yendo de mano en mano y cada uno moviéndose en su lugar.
+    - Termina en el tiro de quien anotó: el triple, un paso afuera de la línea de tres dibujada; el doble, entrando a la pintura.
+    - Los defensores se paran entre su marca y el aro.
+  - **El libre** con la llave armada: el tirador atrás de la línea y, a cada costado de la pintura, el defensor más cerca del aro, después uno de los que tiran y el tercer defensor más afuera. Los demás esperan atrás de la línea de tres.
+  - **El triple se nota**: el tirador lleva el aro naranja mientras se acomoda, la pelota vuela al aro y, al entrar, aparece el cartel "¡TRIPLE!" del lado de ese aro, además del latido de siempre.
+  - **La asistencia de verdad**: el motor ya repartía las asistencias de cada tramo (`tAst`) y ahora las guarda en `LiveTramo.ast`, opcional y sólo de lectura. El relato reparte esas asistencias entre las canastas de campo de los compañeros (`Jugada.asisteId`), una por canasta y nunca más de las que la planilla anotó. En la cancha, la pelota pasa por el que la dio antes del tiro. El texto del relato no cambia, porque el reparto usa su propio azar.
+  - **Dos jueces** que acompañan la jugada: uno abajo del aro de los que atacan y el otro atrás, del lado contrario. Con una técnica, una expulsión, una roja o la quinta falta, uno va al medio y marca, con un aro amarillo que late.
+  - **El minuto pedido** (nuestro o del rival) junta a cada equipo en ronda frente a su banco.
+  - **Para que se lea**:
+    - Mientras se juega la posesión, los que defienden van con la cara más chica y sin apellido; con diez apellidos en media cancha no se leía ninguno. El nombre completo sigue al pasar el mouse.
+    - Las fichas se deslizan (transición de 0,18 s) y la pelota viaja.
+    - Sin reloj (antes del salto, en el descanso, con "menos movimiento" en las Opciones o en el sistema) queda la media cancha de siempre.
+  - Tests: `tests/coreografia.test.ts`, con 9 casos.
+    - Quién ataca.
+    - El triple afuera del arco dibujado y el doble en la pintura.
+    - La llave del libre: 3 defensores y 2 atacantes.
+    - El pase antes del tiro.
+    - La pelota en el aro.
+    - El minuto en ronda y el juez que marca.
+    - Los dos jueces siempre.
+    - Jugando partidos, ningún jugador da en el relato más pases que los de la planilla.
+  - e2e nuevo `e2e/cancha.spec.ts`: juega el 1er cuarto a 1280×720, exige la pelota, los dos jueces y que las fichas cambien de lugar con el reloj, y saca 8 fotos (`cancha-0…7`).
+  - 697 tests, fuzz 264 fechas sin problemas ni textos rotos, e2e 9/9.
+
+- **El partido en vivo, etapa 1: el relato como un resumen de radio y la cancha más grande (29/12/2026, pedido de Gabi)**: "tiene que ir scrolleando automático y que siempre te aparezcan las últimas jugadas, como los resúmenes de PC Fútbol".
+  - **La última jugada, arriba.** El relato va de lo más nuevo a lo más viejo, y lo decidido en la pelota muerta queda arriba de todo. Cada vez que cambia lo de arriba (una jugada, el cuarto que se cierra, la partida que se retoma) el panel vuelve arriba. Si bajaste a leer algo viejo y no pasó nada, queda donde lo dejaste. Reemplaza los dos ajustes de scroll de antes, que bajaban hasta la última fila y fallaban cuando el panel cambiaba de alto.
+  - **Un renglón por jugada**: lo que dice el marcador ("Pasamos al frente") va a continuación, más chico. La fila de la jugada en curso se marca. Del cuarto que se está jugando se saca el encabezado, porque el parcial y el "en juego" ya están en el marcador. El título del relato es más chico. A 1280×720 y a 1440×900 se ven cuatro jugadas; antes, dos o tres.
+  - **La cancha, más alta y con fichas más chicas** (preparación de la etapa 2, las fichas que se mueven): 190 px de alto a 720 de pantalla (antes 172), 196–240 en la notebook y hasta 340 en pantallas grandes. Las caras pasan de 40 a 32 px (28 a 720 de alto) y el apellido, de 0,72 a 0,6 rem.
+  - Sin cambios en el motor. 688 tests, e2e 8/8 (marco fijo, sin scroll horizontal, recarga en cada fase).
+
 - **El grupo juega: la química y el escalón pesan en el partido (29/12/2026, pedido de Gabi)**: "tiene que influir en el juego, incluso en la deportiva. Un equipo unido con buena química tiene que ser algo muy bueno en el juego".
   - **El factor del grupo** (`factorDelGrupo` en `src/game/historicos.ts`, números en `BALANCE.quimica`). Un multiplicador aparte de la química de siempre, que se aplica a la fuerza del equipo en el Quinteto, en la previa, en el partido en vivo tramo a tramo (con los cinco que están en cancha en ese momento, así los cambios lo mueven) y, a la mitad, en la defensa: un grupo unido también se ayuda atrás. Lo arman los **pares del quinteto**: +1,2% por cada par de amigos (afinidad ≥ 70, con tope de +4,5%) y −1% por cada par que no se banca (≤ 35, con tope de −4%). Se suma **la voz del líder**: el escalón más alto entre los convocados, Referente +0,5%, Favorito +1%, Ídolo +1,5% y Leyenda +2%. Cuenta sólo el más alto, no la suma: con los años medio plantel es Referente, y sumar a todos llevaba la carrera larga al 80% de victorias desde la T3.
   - **Por qué pesa más la amistad que la pelea.** Medido en la T1 con 104 quintetos automáticos, el 84% no tiene ningún par de amigos y el 87% tiene al menos un par que no se banca. Castigar fuerte lo común sería castigar a todos; la amistad, en cambio, se construye con asados y movidas. Un quinteto de amigos con una Leyenda ataca alrededor de un 6,5% mejor y el rival le anota un 3% menos; uno partido ataca hasta un 4% peor y recibe un 2% más.

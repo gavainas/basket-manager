@@ -2560,6 +2560,7 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
   q.tramos!.push({
     presentation: { before, after: { minutes: { ...live.minutes }, playerFresh: { ...live.playerFresh }, rivalFreshness: live.rivalFreshness } },
     for: ourT, against: rivalT, box: tPts, onCourt: courtIds,
+    ...(Object.keys(tAst).length > 0 ? { ast: tAst } : {}),
     notes: tramoNotes.length > 0 ? tramoNotes : undefined, rivalDefense: defRival,
     defense: live.defense, attack: live.attack,
   });
