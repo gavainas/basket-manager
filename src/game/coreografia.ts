@@ -18,6 +18,8 @@
 // - la defensa es la de la pizarra: al hombre (cada uno con su marca y, en el
 //   cruce, esperándola en su mitad), en zona (un 2-3 cerca del aro que se
 //   corre hacia la pelota) o en presión (pegados a su marca desde el fondo);
+// - nuestro ataque también: con "A la referencia" la pelota pasa sobre todo
+//   por ella, y con "Correr" el cruce es una contra (la mitad de tiempo);
 // - en el minuto pedido los cinco se juntan en ronda al costado; con una
 //   técnica, una roja o la quinta falta, un juez va al medio y marca;
 // - dos jueces acompañan la jugada: uno abajo del aro de los que atacan y el
@@ -28,7 +30,7 @@
 // muestra: no cambia ningún resultado.
 
 import type { Jugada } from './relato';
-import type { DefenseTactic } from './types';
+import type { AttackTactic, DefenseTactic } from './types';
 
 export interface Punto {
   x: number;
@@ -50,6 +52,10 @@ export interface EntradaCancha {
   defensaNuestra?: DefenseTactic;
   /** Cómo defiende el rival, la que ya se vio (la que dice el panel del rival). Sin dato, al hombre. */
   defensaRival?: DefenseTactic;
+  /** Cómo atacamos ahora (la pizarra del tramo que se juega). */
+  ataqueNuestro?: AttackTactic;
+  /** Nuestra referencia: con "A la referencia", la pelota pasa sobre todo por ella. */
+  referencia?: string;
 }
 
 export type Momento = 'salto' | 'transicion' | 'ataque' | 'pase' | 'tiro' | 'libre' | 'canasta' | 'minuto' | 'pitazo' | 'pelota-muerta';
@@ -287,7 +293,9 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   // De dónde arranca cada uno el cruce: de donde quedó en la canasta de antes
   // o en el salto. El que entró después (un cambio) arranca desde la mitad.
   const origen = previa ? lugaresDeLaCanasta(previa, e).pos : lugaresDelSalto(e);
-  const durCruce = Math.max(0.03, Math.min(DURA_EL_CRUCE, (hasta - inicio) * CRUCE_MAX_DE_LA_POSESION));
+  // Con "Correr", nuestro cruce es una contra: llega en la mitad de tiempo.
+  const correr = derecha && e.ataqueNuestro === 'correr';
+  const durCruce = Math.max(0.03, Math.min(DURA_EL_CRUCE * (correr ? 0.5 : 1), (hasta - inicio) * CRUCE_MAX_DE_LA_POSESION));
   const kCruce = Math.max(0, (e.t - inicio) / durCruce);
   const cruzando = kCruce < 1;
   const aroDerecha = ARO;
@@ -354,7 +362,10 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   else {
     // De mano en mano: cada tanto la tiene otro (sin contar como pase de verdad).
     const turno = Math.floor((e.t - desde) / 0.16);
-    const quien = ataque[Math.floor(hash01(`${desde}:${turno}`) * ataque.length)];
+    const azar = hash01(`${desde}:${turno}`);
+    // "A la referencia": dos de cada tres veces la tiene ella.
+    const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
+    const quien = aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
     pelota = manos(pasador && k >= ARRANCA_PASE - 0.12 ? pasador : quien);
   }
 

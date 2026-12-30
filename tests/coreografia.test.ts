@@ -185,3 +185,34 @@ describe('la defensa se ve en la cancha (dic 2026)', () => {
     expect(sin.pos).toEqual(hombre.pos);
   });
 });
+
+describe('el ataque se ve en la cancha (dic 2026)', () => {
+  const jugadas = [canasta(0.6, 'rival', 2, 'r3'), canasta(2.2, 'nosotros', 2, 'n3')];
+  const con = (t: number, ataqueNuestro?: 'estrella' | 'equipo' | 'correr') =>
+    escenaDeCancha({ t, inicioCuarto: 0, jugadas, nuestros, rivales, ataqueNuestro, referencia: 'n2' });
+  /** Quién tiene la pelota: el más cerca de ella entre los nuestros. */
+  const conLaPelota = (e: ReturnType<typeof escenaDeCancha>) =>
+    nuestros.reduce((a, b) => (Math.hypot(e.pos[a].x - e.pelota.x, e.pos[a].y - e.pelota.y) <= Math.hypot(e.pos[b].x - e.pelota.x, e.pos[b].y - e.pelota.y) ? a : b));
+
+  it('"A la referencia": la pelota pasa sobre todo por ella', () => {
+    const veces = (ataque?: 'estrella' | 'equipo') => {
+      let n = 0;
+      let total = 0;
+      for (let t = 1.1; t < 1.9; t += 0.04) {
+        const e = con(t, ataque);
+        if (e.momento !== 'ataque') continue;
+        total++;
+        if (conLaPelota(e) === 'n2') n++;
+      }
+      return n / total;
+    };
+    expect(veces('estrella')).toBeGreaterThan(0.5);
+    expect(veces('equipo')).toBeLessThan(0.4);
+  });
+
+  it('"Correr": nuestro cruce llega antes', () => {
+    const enElCruce = 0.6 + 0.12 + 0.2;
+    expect(con(enElCruce, 'correr').momento).toBe('ataque');
+    expect(con(enElCruce, 'equipo').momento).toBe('transicion');
+  });
+});
