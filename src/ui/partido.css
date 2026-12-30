@@ -673,6 +673,14 @@
   .vivo .vivo-cancha { height: 212px; }
   .vivo .vivo-ficha-cara { width: 28px; height: 28px; }
 }
+/* En las pantallas altas (1920×1080 y más) la cancha quedaba en 370 px de
+   alto y abajo del relato sobraban 250 px vacíos (dic 2026). Crece hasta la
+   proporción de una cancha de verdad (15 × 28: 54 % del ancho) y el relato
+   igual muestra siete u ocho jugadas. */
+@media (min-height: 1000px) {
+  .vivo .vivo-centro { container-type: inline-size; }
+  .vivo .vivo-cancha { height: clamp(370px, min(calc(40 * var(--vh)), 54cqw), 520px); }
+}
 @media (max-width: 1400px) {
   .vivo .vivo-pizarra { gap: 1rem; }
   .vivo .vivo-pz { gap: 0.4rem; }
