@@ -108,3 +108,45 @@ describe('las asistencias del relato son las de la planilla (dic 2026)', () => {
     expect(conPases).toBeGreaterThan(0);
   });
 });
+
+describe('el cambio de posesión se ve como un cruce (dic 2026)', () => {
+  // Con el reloj de la pantalla (15 s por cuarto, un paso cada 100 ms: 1/15
+  // de minuto), los diez saltaban de un aro a la mitad de una vez, y cruzaban
+  // la mitad todos juntos, en fila: en la cancha se veía una columna.
+  const PASO = 10 / 150;
+  const jugadas = [
+    canasta(0.6, 'nosotros', 2, 'n3'),
+    canasta(1.1, 'rival', 3, 'r2'),
+    canasta(1.55, 'nosotros', 2, 'n5', 'n1'),
+    canasta(2.0, 'rival', 2, 'r4'),
+    canasta(2.7, 'rival', 2, 'r1'),
+    canasta(3.2, 'nosotros', 3, 'n2'),
+  ];
+  const todos = [...nuestros, ...rivales];
+
+  it('de un paso del reloj al siguiente no saltan todos juntos', () => {
+    // Antes: en un solo paso, los diez se movían más de media cancha (hasta
+    // 77 % del largo). Ahora el cruce dura medio segundo y cada uno arranca a
+    // su tiempo: a lo sumo un par da un tranco largo en el mismo paso.
+    let antes = escena(0, jugadas);
+    let peor = 0;
+    let masDeUnaVez = 0;
+    for (let t = PASO; t < 3.4; t += PASO) {
+      const ahora = escena(t, jugadas);
+      const saltos = todos.map((id) => Math.abs(ahora.pos[id].x - antes.pos[id].x));
+      peor = Math.max(peor, ...saltos);
+      masDeUnaVez = Math.max(masDeUnaVez, saltos.filter((d) => d > 30).length);
+      antes = ahora;
+    }
+    expect(peor).toBeLessThan(50);
+    expect(masDeUnaVez).toBeLessThanOrEqual(4);
+  });
+
+  it('el que anotó y su marca arrancan el cruce desde donde estaban', () => {
+    // Recién vista la canasta de n3 a la derecha, el rival sale desde ahí.
+    const e = escena(0.6 + 0.121, jugadas);
+    expect(e.atacan).toBe('rival');
+    const xRival = rivales.reduce((s, id) => s + e.pos[id].x, 0) / 5;
+    expect(xRival).toBeGreaterThan(65);
+  });
+});
