@@ -9,6 +9,17 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **La cancha más grande y los diez con su apellido, en el color de su equipo (30/12/2026, pedido de Gabi)**: "poner los nombres de todos los jugadores, en un color de cada equipo para poder distinguirlos", y "agrandar un poquito más la cancha para que no esté tan amontonado".
+  - **El apellido va sobre el color de la camiseta.** Los nuestros llevan el primer color del club y los rivales el de su camiseta (o el segundo, si se visten igual). La letra es negra o blanca, según cuál se lea sobre ese color (`tintaSobre`, por luminancia). Los que defienden ya no pierden el apellido: quedan un poco atrás, con la etiqueta apenas más tenue.
+  - **La cancha creció**:
+    - 252 px de alto a 1280×720 (antes 212);
+    - 250–300 en la notebook (antes 215–262);
+    - 270–400 en pantallas grandes (antes 240–370).
+  - **Las caras también:** 36 px en pantallas grandes y 32 a 720 de alto (antes 32 y 28).
+  - **De dónde salió el lugar:** en el partido, a 900 px de alto o menos, la tira de pasos de la semana (La semana · Convocatoria · Quinteto · Partido · Informe) se esconde. El partido ya lo dice el marcador, y esos 44 px pasan a la cancha. En las otras etapas la tira sigue.
+  - **El ataque se abre un poco** (base 64, escoltas en 15/85, internos en 27/73) para que diez apellidos en media cancha no se pisen tanto.
+  - Es solo cómo se ve: ningún resultado cambia. 697 tests, e2e 11/11: la página sigue sin scrollear a 1280×720, 1366×768 y 1440×900, también con el cambio abierto.
+
 - **El partido en vivo, etapa 3: todo en un pantallazo (29/12/2026, pedido de Gabi)**: "que esté todo en ese pantallazo: la cancha, los relatos y los cambios", sin scrollear.
   - **Antes:** con el reloj corriendo, la página scrolleaba 17 px a 1280×720 y 23 px a 1366×768. Con la barra de cambio abierta llegaba a 62 px, y a 1440×900 a 6 px. La cancha medía 570×190 a 720 de alto, tres veces más ancha que alta, y diez fichas en media cancha se amontonaban.
   - **La ayuda del momento es el zócalo de la cancha.** Frases como "En vivo: los cambios entran en la próxima pelota muerta…" o "Para el 2° cuarto entran…" ocupaban un renglón propio debajo de la cancha. Ahora van abajo, adentro de la cancha, sobre un degradé oscuro y debajo de las fichas, con hasta dos renglones (en el descanso dice quién entra y por qué). Con la cancha quieta, la media cancha de cada equipo sube un poco para no pisarlo.

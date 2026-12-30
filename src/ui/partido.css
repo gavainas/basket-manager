@@ -261,7 +261,7 @@
   flex: none;
   /* Más alta que antes (dic 2026): la cancha es donde se ve el partido, y
      las fichas se mueven; las caras bajaron para dejarles lugar. */
-  height: clamp(240px, calc(33 * var(--vh)), 370px);
+  height: clamp(270px, calc(37 * var(--vh)), 400px);
   border-radius: 4px;
   background:
     radial-gradient(ellipse at 50% 45%, rgba(255, 214, 160, 0.16), transparent 70%),
@@ -296,8 +296,9 @@
 .vivo .vivo-ficha.tira,
 .vivo .vivo-ficha.pasa { z-index: 3; }
 .vivo .vivo-ficha.defiende { z-index: 1; }
-.vivo .vivo-ficha.defiende .vivo-ficha-nom { visibility: hidden; }
-.vivo .vivo-ficha.defiende .vivo-ficha-cara { width: 28px; height: 28px; opacity: 0.92; }
+.vivo .vivo-ficha.rival .vivo-ficha-nom { color: var(--rival-tinta, #fff); background: var(--rival, rgba(8, 20, 30, 0.72)); }
+/* Los que defienden, un poco atrás (dic 2026: con apellido, a pedido de Gabi). */
+.vivo .vivo-ficha.defiende .vivo-ficha-nom { opacity: 0.85; }
 .vivo .vivo-ficha.tira .vivo-ficha-cara { box-shadow: 0 0 0 3px rgba(243, 240, 232, 0.9), 0 4px 8px rgba(0, 0, 0, 0.45); }
 .vivo .vivo-ficha.tira.de-tres .vivo-ficha-cara { box-shadow: 0 0 0 4px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.5); }
 .vivo .vivo-ficha.pasa .vivo-ficha-cara { box-shadow: 0 0 0 2px rgba(243, 240, 232, 0.7), 0 3px 6px rgba(0, 0, 0, 0.45); }
@@ -362,8 +363,8 @@
 }
 .vivo .vivo-ficha-cara {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   overflow: hidden;
   background: #2a4a60;
@@ -420,8 +421,11 @@
   font: 700 0.6rem var(--font-display);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #fff;
-  background: rgba(8, 20, 30, 0.72);
+  /* El apellido sobre el color de su camiseta (dic 2026, Gabi: "un color de
+     cada equipo para poder distinguirlos"); la letra, la que se lea encima. */
+  color: var(--nuestro-tinta, #fff);
+  background: var(--nuestro, rgba(8, 20, 30, 0.72));
+  box-shadow: 0 0 0 1px rgba(8, 20, 30, 0.55);
   padding: 0 4px;
   border-radius: 2px;
   white-space: nowrap;
@@ -641,6 +645,16 @@
 .vivo button.vivo-confirmar { background: var(--tiza); border-color: var(--tiza); color: var(--bm-bg-deep); font-weight: 700; }
 .vivo button.vivo-confirmar:disabled { background: transparent; color: var(--text-dim); border-color: var(--linea-suave); }
 
+/* En el partido, la tira de pasos de la semana se va (dic 2026, "agrandá la
+   cancha"): el partido ya lo dice el marcador, y esos 44 px son cancha. */
+@media (max-height: 900px) and (min-width: 901px) {
+  .semana-v1.fase-match > .sem-pasos { display: none; }
+  /* Sin la tira, el partido es la única fila: la que se estira hasta el pie
+     (si no, el partido caía en la fila "auto" de la tira y el relato no
+     crecía hasta la consola). */
+  .semana-vista.fase-match { grid-template-rows: minmax(max-content, 1fr); }
+}
+
 /* ---------- La notebook (1366×768, 1280×720) ---------- */
 @media (max-height: 820px) {
   .partido-pantalla.vivo { gap: 0.45rem; }
@@ -650,7 +664,7 @@
   /* El pie arranca pegado al cuerpo: el aire de arriba era cancha. */
   .partido-pantalla.vivo > .vivo-pie { padding-top: 0.3rem; }
   .vivo .vivo-momento { font-size: 0.92rem; padding: 0.2rem 0.6rem; }
-  .vivo .vivo-cancha { height: clamp(215px, calc(31.5 * var(--vh)), 262px); }
+  .vivo .vivo-cancha { height: clamp(250px, calc(36.5 * var(--vh)), 300px); }
   /* Filas un poco más bajas: la planilla nuestra es la que estira la fila del
      cuerpo, y cada píxel que se ahorra acá es relato a la vista. */
   .vivo .vivo-j { min-height: 1.6rem; }
@@ -664,8 +678,8 @@
    el relato muestra una jugada más. Las caras bajan a 34 px para que el
    ala-pívot y el pívot (al 34% y al 66% del alto) no se pisen el nombre. */
 @media (max-height: 740px) {
-  .vivo .vivo-cancha { height: 212px; }
-  .vivo .vivo-ficha-cara { width: 28px; height: 28px; }
+  .vivo .vivo-cancha { height: 252px; }
+  .vivo .vivo-ficha-cara { width: 32px; height: 32px; }
 }
 @media (max-width: 1400px) {
   .vivo .vivo-pizarra { gap: 1rem; }

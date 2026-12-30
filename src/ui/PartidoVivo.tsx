@@ -122,6 +122,16 @@ const HALF_SLOTS: { x: number; y: number }[] = [
  * cara), así que el margen de la ficha entera empujaba al escolta contra el
  * ala-pívot y se pisaban las caras (dic 2026; ver partido.css).
  */
+/** Negro o blanco, el que se lea sobre ese color de camiseta ("#rrggbb"). */
+function tintaSobre(color: string): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color.trim());
+  if (!m) return '#f3f0e8';
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255);
+  const lineal = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const luz = 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b);
+  return luz > 0.4 ? '#14181c' : '#f3f0e8';
+}
+
 function posicionFicha(xPct: number, yPct: number): React.CSSProperties {
   return {
     left: `clamp(var(--ficha-mx, 36px), ${xPct}%, calc(100% - var(--ficha-mx, 36px)))`,
@@ -785,8 +795,8 @@ export function PartidoVivo({ state, dispatch }: Props) {
       : null;
   // El que va a tirar se marca (con el aro naranja si es de tres) y el que da
   // el pase de la asistencia, con un aro más fino.
-  // Los que defienden van sin apellido mientras se juega la posesión: diez
-  // nombres en media cancha se pisaban. Se ve en el renglón y al pasar el mouse.
+  // Los que defienden van un poco atrás de los que atacan mientras se juega la
+  // posesión (con su apellido, sobre el color de su camiseta).
   const defiende = (id: string, nuestro: boolean): boolean =>
     !!escena?.atacan && (escena.momento === 'ataque' || escena.momento === 'pase' || escena.momento === 'tiro' || escena.momento === 'libre' || escena.momento === 'canasta') && (escena.atacan === 'nosotros') !== nuestro && id !== escena.tirador;
   const accionCls = (id: string): string => {
@@ -817,6 +827,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
   const colores = {
     '--nuestro': nuestrosColores[0],
     '--rival': camisetaRival,
+    // La letra del apellido sobre el color de cada camiseta (dic 2026).
+    '--nuestro-tinta': tintaSobre(nuestrosColores[0]),
+    '--rival-tinta': tintaSobre(camisetaRival),
     ...(mismoColor ? { '--rival-filo': 'rgba(10, 18, 26, 0.85)' } : {}),
   } as React.CSSProperties;
   const hayDrama = hotStreak || coldStreak || comebackMode || holdMode || !!injuryNote;

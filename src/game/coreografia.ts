@@ -68,11 +68,12 @@ const ARO: Punto = { x: 94.5, y: 50 };
 
 /** Los cinco en ataque, hacia la derecha, por puesto. */
 const ATAQUE: Punto[] = [
-  { x: 67, y: 50 }, // Base
-  { x: 75, y: 17 }, // Escolta
-  { x: 75, y: 83 }, // Alero
-  { x: 87, y: 31 }, // Ala-pívot
-  { x: 87, y: 69 }, // Pívot
+  // Abiertos, para que con el apellido de los diez no se pisen.
+  { x: 64, y: 50 }, // Base
+  { x: 72, y: 15 }, // Escolta
+  { x: 72, y: 85 }, // Alero
+  { x: 86, y: 27 }, // Ala-pívot
+  { x: 86, y: 73 }, // Pívot
 ];
 
 /** Cruzando la mitad: los mismos, un cuarto de cancha más atrás. */
