@@ -567,6 +567,11 @@
   .vivo .vivo-previa-txt { margin: 0.4rem 0 0.2rem; line-height: 1.42; }
   .vivo .vivo-previa-txt.corto { margin-top: 0.35rem; }
 }
+/* A 720 de alto, con la cancha de 252 px (30/12), la previa no entraba por
+   3 px: la instrucción pega al último renglón de la lista. */
+@media (max-height: 740px) {
+  .vivo .vivo-previa-txt { margin: 0.25rem 0 0; line-height: 1.38; }
+}
 
 /* La incidencia: la planilla con el filete de alerta; las opciones son
    botones comunes (el naranja es del pie). */
