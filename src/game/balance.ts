@@ -77,6 +77,32 @@ export const BALANCE = {
     /** Lo que baja el clima social cuando se va (no por retiro) alguien de la escalera. */
     salida: { referente: 2, favorito: 4, idolo: 7, leyenda: 10 },
   },
+  /**
+   * El "día" de cada jugador (D-03, dic 2026, Gabi: "el día cuenta", pero "no
+   * le daría TANTA importancia"). Se sortea al salto y dura los 40 minutos;
+   * nadie lo sabe antes. El reparto de los puntos lo usa entero (como antes);
+   * la fuerza del equipo, sólo una parte (`peso`): la figura en un mal día y
+   * el suplente en un buen día quedan cerca, y la decisión pasa también por
+   * las piernas, el marcador y la bronca del que sale.
+   */
+  dia: {
+    /** Cuánto del día llega a la fuerza: 0,3 → un día extremo mueve ≈ ±7% al jugador. */
+    peso: 0.3,
+    /** Media amplitud del sorteo por personalidad (antes, 0,22 para todos). */
+    rango: {
+      talentoso_informal: 0.3,
+      protagonista: 0.25,
+      mercenario: 0.23,
+      competitivo: 0.21,
+      social: 0.21,
+      leal: 0.18,
+      cumplidor: 0.14,
+      veterano: 0.13,
+    } as Record<string, number>,
+    /** La lectura de la planilla, desde el 2° cuarto: el día más un error, y el umbral. */
+    lecturaRuido: 0.08,
+    lecturaUmbral: 0.1,
+  },
   match: {
     baseScore: 62,
     strengthToPoints: 0.55, // cuánto pesa la diferencia de fuerza en el marcador

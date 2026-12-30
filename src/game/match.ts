@@ -920,7 +920,10 @@ export function startLiveMatch(state: GameState, rng: Rng): GameState {
   const minutes: Record<string, number> = {};
   const stats: Record<string, { pts: number; reb: number; ast: number }> = {};
   for (const p of squad) {
-    perfs[p.id] = playerEffective(p) * rng.range(0.78, 1.22);
+    // El día (D-03): cada uno según su personalidad; el talentoso informal es
+    // una lotería, el veterano rinde lo de siempre.
+    const amplitud = BALANCE.dia.rango[p.personality] ?? 0.22;
+    perfs[p.id] = playerEffective(p) * rng.range(1 - amplitud, 1 + amplitud);
     // El jugador-DT juega pensando en los cambios: el doble rol se paga.
     if (s.coach?.type === 'jugador' && s.coach.playerId === p.id) {
       perfs[p.id] *= 0.94;
@@ -1780,6 +1783,50 @@ function rivalDecideDefensa(live: LiveMatchState, rival: Rival, ctx: QuarterCont
  * nuevo en cada tramo, en silencio, con los cinco y las piernas de ese
  * momento: un cambio o una táctica nueva pesan desde la próxima pelota muerta.
  */
+/**
+ * Qué tan parejo rinde de un partido a otro (D-03), para la ficha: conocer al
+ * plantel es saber con quién es una lotería. Null para el del medio.
+ */
+export function regularidad(p: Player): { label: string; title: string } | null {
+  const a = BALANCE.dia.rango[p.personality] ?? 0.22;
+  if (a >= 0.25) return { label: 'Irregular', title: 'De un partido a otro cambia mucho: puede hacer un partidazo o desaparecer.' };
+  if (a <= 0.14) return { label: 'Regular', title: 'Rinde casi siempre lo mismo: rara vez sorprende, para bien o para mal.' };
+  return null;
+}
+
+/** El día del jugador, de 0,7 a 1,3 (1 = su nivel de siempre; sin sorteo, 1). */
+export function diaDe(live: LiveMatchState, p: Player): number {
+  const perf = live.perfs[p.id];
+  if (perf === undefined) return 1;
+  return perf / Math.max(1, playerEffective(p));
+}
+
+/** Lo que el día mueve la fuerza del jugador: una parte, no todo (`BALANCE.dia.peso`). */
+export function factorDelDia(live: LiveMatchState, p: Player): number {
+  return 1 + (diaDe(live, p) - 1) * BALANCE.dia.peso;
+}
+
+/**
+ * Lo que se le vio a cada uno (D-03): el día más un error que es el mismo
+ * todo el partido (una impresión, no un dado por cuarto), y sólo si pasa el
+ * umbral. El que no jugó todavía no tiene lectura. Con su propio azar: no toca
+ * el del partido.
+ */
+function lecturaDelDia(s: GameState, live: LiveMatchState): Record<string, 'enchufado' | 'apagado'> {
+  const D = BALANCE.dia;
+  const out: Record<string, 'enchufado' | 'apagado'> = {};
+  for (const id of live.squad) {
+    if ((live.minutes[id] ?? 0) <= 0) continue;
+    const p = s.players.find((x) => x.id === id);
+    if (!p || live.perfs[id] === undefined) continue;
+    const error = new Rng(seedFromString(`${live.rivalId}:${s.seasonNumber}:${s.week}:lectura:${id}`)).range(-D.lecturaRuido, D.lecturaRuido);
+    const senal = diaDe(live, p) - 1 + error;
+    if (senal >= D.lecturaUmbral) out[id] = 'enchufado';
+    else if (senal <= -D.lecturaUmbral) out[id] = 'apagado';
+  }
+  return out;
+}
+
 function fuerzas(
   s: GameState,
   live: LiveMatchState,
@@ -1793,7 +1840,10 @@ function fuerzas(
   const teamFresh = courtFreshness(live);
   const freshOf = (id: string) => live.playerFresh[id] ?? 70;
   const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
-  const effAvg = avg(onCourt.map((p) => playerEffective(p) * (M.freshFactorMin + M.freshFactorSpan * (freshOf(p.id) / 100))));
+  // El día cuenta (D-03), con una parte de su peso: ver `BALANCE.dia`.
+  const effAvg = avg(
+    onCourt.map((p) => playerEffective(p) * factorDelDia(live, p) * (M.freshFactorMin + M.freshFactorSpan * (freshOf(p.id) / 100)))
+  );
   const covered = new Set(onCourt.map((p) => p.position));
   const missing = ALL_POSITIONS.filter((pos) => !covered.has(pos)).length;
   const coverageFactor = 1 - missing * BALANCE.match.positionMissingPenalty;
@@ -2215,6 +2265,7 @@ function closeQuarter(s: GameState, live: LiveMatchState, rng: Rng): void {
     ...(q.overtime ? { overtime: true } : {}),
   });
   delete live.enCurso;
+  live.lectura = lecturaDelDia(s, live);
 
   // --- Final y suplementario ---
   // Empatados al cierre del 4° cuarto (o de un suplementario), se juega otro

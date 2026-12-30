@@ -9,6 +9,15 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El "día" de cada jugador cuenta (P0-11, D-03 decidido por Gabi el 30/12: "el día cuenta", "no le daría TANTA importancia", y sin que cambie en el descanso)**. Hasta ahora el día (sorteado al salto, 0,78–1,22 del nivel) sólo repartía los puntos entre los cinco: sacar al que no la metía o mandar a los "cerradores" no movía el marcador.
+  - **Pesa en la fuerza, con una parte** (`BALANCE.dia.peso` = 0,3): un día extremo mueve al jugador ≈ ±7%, y la figura en un mal día queda cerca del suplente en un buen día. Entonces la decisión pasa también por las piernas, el marcador y la bronca del que sale. Medido con el mismo azar: los cinco en su mejor día contra los cinco en el peor anotan ≈5% más por cuarto (40 semillas; el test pide más de 3% y menos de 15%). El reparto de los puntos sigue usando el día entero, como antes.
+  - **Cada personalidad tiene su rango** (`BALANCE.dia.rango`): el talentoso informal ±30%, el protagonista ±25%, el veterano ±13% y el cumplidor ±14%; el resto, cerca del ±22% de antes. La ficha dice **"Irregular"** ("puede hacer un partidazo o desaparecer") o **"Regular"** ("rara vez sorprende").
+  - **Nadie sabe el día antes del salto.** Desde el 2° cuarto, la planilla muestra una **lectura**: "enchufado" o "no le entra" al lado del nombre (si no está la marca del plan), y los puntos en naranja o apagados. Es una impresión, no el dato: el día más un error fijo por jugador y por partido (±0,08, con su propio azar, sin tocar el del partido), y sólo si pasa el umbral (0,1). Puede equivocarse. `LiveMatchState.lectura` es opcional: un partido guardado de antes no la tiene.
+  - **El día queda fijo los 40 minutos** (Gabi sacó el punto 4 de la propuesta, que lo acercaba al nivel normal en el descanso).
+  - **Balance**: `npm run sim` antes y después, dentro del ruido (en promedio, medio punto de victorias menos; contraRival 49,0 → 52,8, conAsado 55,5 → 52,6, mixta 61,3 → 61,8, cincoFijos 36,0 → 36,0). El sorteo del día cambió de rango, así que cambia el azar de cada partido.
+  - Tests nuevos en `tests/dia.test.ts`: el buen día anota más con el mismo azar, pesa una parte, el rango por personalidad, la lectura (sólo de los que jugaron, con lo que se vio) y la ficha. 721 tests, fuzz 0 problemas, e2e 15/15.
+  - Destraba **P0-13** (el pronóstico del Quinteto con el mismo modelo que el motor) y **P0-15** (las remontadas en objetivo), que siguen.
+
 - **La cancha más grande y los diez con su apellido, en el color de su equipo (30/12/2026, pedido de Gabi)**: "poner los nombres de todos los jugadores, en un color de cada equipo para poder distinguirlos", y "agrandar un poquito más la cancha para que no esté tan amontonado".
   - **El apellido va sobre el color de la camiseta.** Los nuestros llevan el primer color del club y los rivales el de su camiseta (o el segundo, si se visten igual). La letra es negra o blanca, según cuál se lea sobre ese color (`tintaSobre`, por luminancia). Los que defienden ya no pierden el apellido: quedan un poco atrás, con la etiqueta apenas más tenue.
   - **La cancha creció**:

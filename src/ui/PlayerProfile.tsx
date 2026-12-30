@@ -26,6 +26,7 @@ import { listaY } from '../game/nombres';
 import { trayectoriaDeJugador } from '../game/trayectoria';
 import { motivoEnFrase } from '../game/motivoSalida';
 import { estatusDelClub, filaHistorica } from '../game/historicos';
+import { regularidad } from '../game/match';
 import { TrayectoriaSeccion, type TramoConNota } from './Trayectoria';
 import type { GameAction } from '../state/gameReducer';
 /** El ícono de la durabilidad en la ficha. */
@@ -554,6 +555,8 @@ export function PlayerProfile({ state, playerId, onClose, dispatch }: Props) {
     p.leftClub ? null : status,
     !p.leftClub && absentThisWeek ? { cls: 'warn', label: 'Faltó esta semana' } : null,
     p.leftClub ? null : fee,
+    // Regular o irregular (D-03): cuánto le cambia el día de un partido a otro.
+    p.leftClub ? null : (() => { const r = regularidad(p); return r ? { cls: '', ...r } : null; })(),
   ].filter((e): e is { cls: string; label: string; title?: string } => !!e);
 
   /* La ficha, como si hubiera nacido junto al Tablero: la persona primero,

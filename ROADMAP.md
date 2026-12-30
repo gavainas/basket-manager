@@ -165,9 +165,10 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 
 *Las diez que más destraban*
 
-1. **D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?** Destraba tres P0
-   (P0-11, P0-13 y P0-15) y, detrás, P1-01. *En pausa a pedido de Gabi (20/12):* se inclina
-   por la A ("si el día no cuenta no tiene sentido la decisión"), pero lo quiere pensar.
+1. ~~**D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?**~~ **Contestada el
+   30/12: el día cuenta**, con poco peso ("no le daría TANTA importancia"), oculto antes del
+   salto, con una lectura con error en la planilla, rango por personalidad y fijo los 40
+   minutos. **P0-11 hecha** (ver el changelog). Quedan P0-13 y P0-15, que ya no esperan a nadie.
 2. **La caja de la primera temporada de la Carrera** (la más urgente para jugar). Sin gestión
    se retiran por caja 48 de 59 clubes (13/12, con la libreta nueva); no es un sesgo del
    harness (eligiendo la opción gratis de cada evento: 50 de 59) y pasa por la interfaz (tres

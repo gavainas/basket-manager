@@ -645,6 +645,12 @@ export interface LiveMatchState {
   starName: string;
   /** Rendimiento del día por jugador (se sortea al arrancar). */
   perfs: Record<string, number>;
+  /**
+   * Lo que se le vio a cada uno hasta el último cuarto cerrado (D-03, dic
+   * 2026): el día con un error, sólo si se nota. Es una lectura, no el dato:
+   * puede equivocarse. Falta en un partido guardado de antes.
+   */
+  lectura?: Record<string, 'enchufado' | 'apagado'>;
   hombreQuarters: number;
   estrellaQuarters: number;
   /** El árbitro del partido (nombre y estilo): condiciona las incidencias. */

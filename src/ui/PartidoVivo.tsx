@@ -675,7 +675,9 @@ export function PartidoVivo({ state, dispatch }: Props) {
     const reservado = lado === 'bench' && !fuera && !!live.heldOut?.includes(p.id);
     // Lo que el plan va a hacer con él al arrancar el próximo cuarto.
     const planMarca = lado === 'court' ? salenPlan.includes(p.id) && 'sale' : entranPlan.includes(p.id) && 'entra';
-    const conMarca = esRef || fuera || noLlego || reservado || !!planMarca;
+    // Lo que se le vio (D-03): una lectura con error, desde el 2° cuarto.
+    const lectura = !fuera ? live.lectura?.[p.id] : undefined;
+    const conMarca = esRef || fuera || noLlego || reservado || !!planMarca || !!lectura;
     const nombresPlantel = state.players.filter((x) => !x.leftClub).map((x) => x.name);
     return (
       <div
@@ -729,6 +731,18 @@ export function PartidoVivo({ state, dispatch }: Props) {
           )}
           {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
           {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
+          {lectura && !planMarca && (
+            <small
+              className={`vivo-j-nota dia-${lectura}`}
+              title={
+                lectura === 'enchufado'
+                  ? 'Lo que se le vio hasta ahora: viene enchufado. Es una impresión, no un dato.'
+                  : 'Lo que se le vio hasta ahora: no le entra. Puede ser un mal día o mala suerte.'
+              }
+            >
+              {lectura === 'enchufado' ? 'enchufado' : 'no le entra'}
+            </small>
+          )}
           {planMarca && (
             <small
               className={`vivo-j-nota plan-${planMarca}`}
@@ -742,7 +756,14 @@ export function PartidoVivo({ state, dispatch }: Props) {
             </small>
           )}
         </span>
-        <span className="vivo-j-pts">{ptsOf(p.id)}</span>
+        {/* Los puntos llevan la lectura también: con la marca del plan ("sale
+            al 2°") no queda lugar para la palabra. */}
+        <span
+          className={`vivo-j-pts${lectura ? ` dia-${lectura}` : ''}`}
+          title={lectura === 'enchufado' ? 'Viene enchufado (una impresión, no un dato)' : lectura === 'apagado' ? 'No le entra (puede ser un mal día o mala suerte)' : undefined}
+        >
+          {ptsOf(p.id)}
+        </span>
         <span className="vivo-j-piernas" title={`Piernas ${fresh} · rinde ≈${Math.round(rindeEnCancha(p, fresh))} (la misma escala que el rival)`}>
           <span className="mini-medidor"><i className={legsCls(fresh)} style={{ width: `${fresh}%` }} /></span>
           <b className={legsCls(fresh)}>{fresh}</b>
