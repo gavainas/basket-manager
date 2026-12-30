@@ -47,7 +47,7 @@ import { arranqueDelCuarto, jugadasDelCuarto, largoDelCuarto, largoDelTramo, typ
 import { escenaDeCancha, type Punto } from '../game/coreografia';
 import { clubByLegacyId, teamByLegacyRival, userTeam } from '../game/world';
 import { apellido, apellidoEnEquipo, cortoEnPlantel, listaY } from '../game/nombres';
-import type { DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
+import type { AttackTactic, DefenseTactic, GameState, LineupPreset, Nota, Player, Position, WorldPlayer } from '../game/types';
 import { claveNota, textoNota, tipoNota } from '../game/notas';
 import { nombraAlJuez } from '../game/narrative';
 import type { GameAction } from '../state/gameReducer';
@@ -778,6 +778,16 @@ export function PartidoVivo({ state, dispatch }: Props) {
     </div>
   );
 
+  // La pizarra nuestra del tramo que está jugando el reloj (el cambio de
+  // táctica entra en la pelota muerta, no cuando se toca el botón).
+  const pizarraEnJuego = (): { defense: DefenseTactic; attack: AttackTactic } => {
+    const q = reloj ? cuartos[reloj.q] : undefined;
+    const tramos = q?.tramos ?? [];
+    if (!reloj || !q || tramos.length === 0) return { defense: live.defense, attack: live.attack };
+    const k = Math.floor((reloj.t - arranqueDelCuarto(live, reloj.q)) / largoDelTramo(q));
+    const t = tramos[Math.max(0, Math.min(tramos.length - 1, k))];
+    return { defense: t.defense ?? live.defense, attack: t.attack ?? live.attack };
+  };
   const nuestrosSlots = bySlots(onCourt);
   const rivalSlots = bySlots(rivalCinco.court);
   // La cancha en movimiento (dic 2026): con el reloj corriendo, cada uno va
@@ -791,6 +801,10 @@ export function PartidoVivo({ state, dispatch }: Props) {
           jugadas: jugadasDelCuarto(state, live, reloj.q),
           nuestros: nuestrosSlots.flatMap((p) => (p ? [p.id] : [])),
           rivales: rivalSlots.flatMap((p) => (p ? [p.id] : [])),
+          defensaNuestra: pizarraEnJuego().defense,
+          defensaRival: defensaVista,
+          ataqueNuestro: pizarraEnJuego().attack,
+          referencia: live.starId,
         })
       : null;
   // El que va a tirar se marca (con el aro naranja si es de tres) y el que da

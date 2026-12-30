@@ -96,6 +96,26 @@ export async function marcoFijo(page: Page, donde: string) {
  */
 export async function captura(page: Page, nombre: string) {
   const v = page.viewportSize();
+  // Con el contenido ya entero: al retomar una partida el Tablero entra con
+  // un fundido, y la captura de "recarga-semana" salía vacía (sólo el fondo
+  // del gimnasio), con el chequeo del marco fijo pasando sobre nada (dic 2026).
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const botones = [...document.querySelectorAll<HTMLElement>('button.primary')].filter((b) => b.offsetParent !== null);
+          return Math.min(
+            1,
+            ...botones.map((b) => {
+              let op = 1;
+              for (let el: HTMLElement | null = b; el; el = el.parentElement) op *= Number(getComputedStyle(el).opacity);
+              return op;
+            }),
+          );
+        }),
+      { message: `la pantalla terminó de aparecer (${nombre})`, timeout: 3000 },
+    )
+    .toBeGreaterThan(0.99);
   await sinDesbordeHorizontal(page, nombre);
   await marcoFijo(page, nombre);
   // Con las animaciones terminadas: el Tablero de la T2 salía a medio fundido

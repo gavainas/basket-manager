@@ -15,6 +15,11 @@
 //   en los costados de la llave, los demás atrás);
 // - si la canasta fue una asistencia de verdad, la pelota pasa antes por el
 //   que la dio;
+// - la defensa es la de la pizarra: al hombre (cada uno con su marca y, en el
+//   cruce, esperándola en su mitad), en zona (un 2-3 cerca del aro que se
+//   corre hacia la pelota) o en presión (pegados a su marca desde el fondo);
+// - nuestro ataque también: con "A la referencia" la pelota pasa sobre todo
+//   por ella, y con "Correr" el cruce es una contra (la mitad de tiempo);
 // - en el minuto pedido los cinco se juntan en ronda al costado; con una
 //   técnica, una roja o la quinta falta, un juez va al medio y marca;
 // - dos jueces acompañan la jugada: uno abajo del aro de los que atacan y el
@@ -25,6 +30,7 @@
 // muestra: no cambia ningún resultado.
 
 import type { Jugada } from './relato';
+import type { AttackTactic, DefenseTactic } from './types';
 
 export interface Punto {
   x: number;
@@ -42,6 +48,14 @@ export interface EntradaCancha {
   nuestros: string[];
   /** Los del rival en cancha, en el mismo orden. */
   rivales: string[];
+  /** Cómo defendemos ahora (la pizarra del tramo que se juega). Sin dato, al hombre. */
+  defensaNuestra?: DefenseTactic;
+  /** Cómo defiende el rival, la que ya se vio (la que dice el panel del rival). Sin dato, al hombre. */
+  defensaRival?: DefenseTactic;
+  /** Cómo atacamos ahora (la pizarra del tramo que se juega). */
+  ataqueNuestro?: AttackTactic;
+  /** Nuestra referencia: con "A la referencia", la pelota pasa sobre todo por ella. */
+  referencia?: string;
 }
 
 export type Momento = 'salto' | 'transicion' | 'ataque' | 'pase' | 'tiro' | 'libre' | 'canasta' | 'minuto' | 'pitazo' | 'pelota-muerta';
@@ -109,6 +123,17 @@ const ATRAS_DEFENSA: Point2 = [
 ];
 type Point2 = [Punto, Punto];
 
+/** La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave, los tres de abajo cerca del aro. */
+const ZONA: Punto[] = [
+  { x: 76, y: 38 }, // Base
+  { x: 76, y: 62 }, // Escolta
+  { x: 88, y: 22 }, // Alero
+  { x: 88, y: 78 }, // Ala-pívot
+  { x: 90, y: 50 }, // Pívot
+];
+/** Al hombre, en el cruce, los defensores esperan de la mitad para atrás. */
+const ESPERA_EN_SU_MITAD = 58;
+
 /** Los diez antes del salto inicial, alrededor del círculo del medio. */
 const SALTO_NUESTRO: Punto[] = [
   { x: 44, y: 50 },
@@ -119,7 +144,23 @@ const SALTO_NUESTRO: Punto[] = [
 ];
 
 /** Cuánto dura cada parte de la posesión (fracción del tiempo hasta la canasta). */
-const FIN_TRANSICION = 0.22;
+/**
+ * El cruce de la cancha entera, después de una canasta, dura un tiempo fijo
+ * (minutos del partido; a 15 s por cuarto, medio segundo) y no una fracción
+ * de la posesión: con canastas seguidas duraba un paso del reloj y los diez
+ * se teletransportaban. Nunca más que esta parte de la posesión.
+ */
+const DURA_EL_CRUCE = 0.35;
+const CRUCE_MAX_DE_LA_POSESION = 0.62;
+/**
+ * En el cruce, cuándo arranca cada uno (fracción del cruce, por puesto): los
+ * aleros y escoltas salen primero por los costados, el base sube la pelota y
+ * los grandes llegan al final. Así no cruzan los diez en fila por la mitad.
+ */
+const DEMORA_POR_PUESTO = [0.08, 0, 0.04, 0.14, 0.22];
+const DEMORA_DEL_CRUCE = 0.22;
+/** Lo que dura el salto inicial (minutos del partido). */
+const DURA_EL_SALTO = 0.12;
 const ARRANCA_LIBRE = 0.35;
 const ARRANCA_PASE = 0.7;
 const ARRANCA_TIRO = 0.84;
@@ -144,14 +185,14 @@ function hash01(s: string): number {
 }
 
 /** El defensor se para entre su marca y el aro, un poco más cerca de su marca. */
-function marcando(atacante: Punto, aro: Punto): Punto {
+function marcando(atacante: Punto, aro: Punto, paso = 5.5): Punto {
   // Un paso fijo hacia el aro (no una fracción: cerca del aro se le subía
   // encima). La cancha es el doble de ancha que de alta, así que en "y" el
   // mismo paso vale casi el doble de %.
   const dx = aro.x - atacante.x;
   const dy = (aro.y - atacante.y) * 0.53;
   const largo = Math.hypot(dx, dy) || 1;
-  return { x: atacante.x + (dx / largo) * 5.5, y: atacante.y + (dy / largo / 0.53) * 5.5 };
+  return { x: atacante.x + (dx / largo) * paso, y: atacante.y + (dy / largo / 0.53) * paso };
 }
 
 /** Un lugar de la línea de tres (hacia la derecha), del lado en que está el tirador. */
@@ -226,22 +267,18 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   // Recién anotó: la pelota en el aro, el que la metió todavía ahí.
   if (previa && e.t - previa.t < QUEDA_LA_CANASTA) {
     const derecha = previa.lado === 'nosotros';
-    const suyos = derecha ? e.nuestros : e.rivales;
-    const otros = derecha ? e.rivales : e.nuestros;
-    ubicar(suyos, ATAQUE, derecha, pos);
-    otros.forEach((id, i) => (pos[id] = derecha ? marcando(ATAQUE[i % 5], ARO) : espejo(marcando(ATAQUE[i % 5], ARO))));
-    const tirador = autorEnCancha(previa, suyos);
-    if (tirador) pos[tirador] = derecha ? tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]) : espejo(tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]));
+    const { pos: enLaCanasta, tirador } = lugaresDeLaCanasta(previa, e);
     const aro = derecha ? ARO : espejo(ARO);
-    return { pos, pelota: { ...aro, enAire: false }, jueces: jueces(derecha), pitazo: false, atacan: previa.lado, momento: 'canasta', tirador, puntos: previa.pts };
+    return { pos: enLaCanasta, pelota: { ...aro, enAire: false }, jueces: jueces(derecha), pitazo: false, atacan: previa.lado, momento: 'canasta', tirador, puntos: previa.pts };
   }
 
   // El salto inicial: el cuarto arranca y todavía no pasó nada.
   const desde = previa ? previa.t : e.inicioCuarto;
-  if (!previa && e.t - e.inicioCuarto < 0.12) {
-    ubicar(e.nuestros, SALTO_NUESTRO, true, pos);
-    ubicar(e.rivales, SALTO_NUESTRO.map(espejo), true, pos);
-    return { pos, pelota: { x: 50, y: 50, enAire: true }, jueces: [{ x: 50, y: 30 }, { x: 50, y: 95 }], pitazo: false, atacan: null, momento: 'salto' };
+  // Sólo el primer cuarto arranca con salto entre dos; los otros (y el
+  // suplementario) arrancan con un saque, ya con la pelota en juego.
+  const conSalto = e.inicioCuarto <= 0;
+  if (!previa && conSalto && e.t - e.inicioCuarto < DURA_EL_SALTO) {
+    return { pos: lugaresDelSalto(e), pelota: { x: 50, y: 50, enAire: true }, jueces: [{ x: 50, y: 30 }, { x: 50, y: 95 }], pitazo: false, atacan: null, momento: 'salto' };
   }
 
   // Sin canasta por delante (el final del cuarto, o el tramo que el motor
@@ -251,7 +288,21 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   const ataque = derecha ? e.nuestros : e.rivales;
   const defensa = derecha ? e.rivales : e.nuestros;
   const hasta = proxima ? proxima.t : desde + 1;
-  const k = Math.max(0, Math.min(1, (e.t - desde) / Math.max(0.05, hasta - desde)));
+  // La posesión arranca cuando la canasta de antes deja de verse (o al
+  // terminar el salto): si no, con dos canastas seguidas el cruce ya había
+  // "terminado" mientras se mostraba la anterior, y los diez saltaban de un
+  // aro al otro de golpe, todos juntos por la mitad (dic 2026).
+  const inicio = previa ? previa.t + QUEDA_LA_CANASTA : conSalto ? Math.min(desde + DURA_EL_SALTO, hasta) : desde;
+  const k = Math.max(0, Math.min(1, (e.t - inicio) / Math.max(0.05, hasta - inicio)));
+  // De dónde arranca cada uno el cruce: de donde quedó en la canasta de antes
+  // o en el salto. El que entró después (un cambio) arranca desde la mitad.
+  // (Después del saque, los que atacan salen de la mitad y la defensa ya está parada.)
+  const origen = previa ? lugaresDeLaCanasta(previa, e).pos : conSalto ? lugaresDelSalto(e) : {};
+  // Con "Correr", nuestro cruce es una contra: llega en la mitad de tiempo.
+  const correr = derecha && e.ataqueNuestro === 'correr';
+  const durCruce = Math.max(0.03, Math.min(DURA_EL_CRUCE * (correr ? 0.5 : 1), (hasta - inicio) * CRUCE_MAX_DE_LA_POSESION));
+  const kCruce = Math.max(0, (e.t - inicio) / durCruce);
+  const cruzando = kCruce < 1;
   const aroDerecha = ARO;
   const ver = (p: Punto) => (derecha ? p : espejo(p));
 
@@ -272,33 +323,38 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   }
 
   // La posesión: cruza la mitad, se arma, y termina en el tiro.
-  const base = k < FIN_TRANSICION ? CRUZANDO.map((p, i) => lerp(p, ATAQUE[i], suave(k / FIN_TRANSICION))) : ATAQUE;
+  // En el cruce cada uno arranca cuando le toca (unos antes, otros después),
+  // así no cruzan los diez en fila por la mitad.
+  const enElCruce = (id: string, i: number): Punto => {
+    const desdeAhi = origen[id] ? ver(origen[id]) : CRUZANDO[i % 5];
+    const demora = DEMORA_POR_PUESTO[i % 5];
+    // A paso parejo, como quien corre la cancha (con una curva suave, en la
+    // mitad iba al doble de velocidad y se veía como un salto).
+    const avance = Math.max(0, Math.min(1, (kCruce - demora) / (1 - DEMORA_DEL_CRUCE)));
+    return lerp(desdeAhi, ATAQUE[i % 5], (avance + suave(avance)) / 2);
+  };
+  const base = cruzando ? ataque.map(enElCruce) : ATAQUE;
   ataque.forEach((id, i) => (pos[id] = ver(base[i % 5])));
   // Un poco de vida: cada uno se mueve en su lugar, sin salirse de él.
-  if (k >= FIN_TRANSICION) {
+  if (!cruzando) {
     ataque.forEach((id, i) => {
       const fase = e.t * 3.1 + hash01(id) * 6.28;
       const p = base[i % 5];
       pos[id] = ver({ x: p.x + Math.sin(fase) * 1.6, y: p.y + Math.cos(fase * 0.8) * 4 });
     });
   }
-  let momento: Momento = k < FIN_TRANSICION ? 'transicion' : 'ataque';
+  let momento: Momento = cruzando ? 'transicion' : 'ataque';
   if (tirador && k >= ARRANCA_TIRO && proxima) {
     const desdeAca = base[ataque.indexOf(tirador) % 5];
     pos[tirador] = ver(lerp(desdeAca, tiroDe(proxima, desdeAca), suave((k - ARRANCA_TIRO) / (SALE_LA_PELOTA - ARRANCA_TIRO))));
     momento = 'tiro';
   }
-  defensa.forEach((id, i) => {
-    const marca = ataque[i % Math.max(1, ataque.length)];
-    pos[id] = marca && pos[marca] ? ver(marcando(derecha ? pos[marca] : espejo(pos[marca]), aroDerecha)) : ver(marcando(ATAQUE[i % 5], aroDerecha));
-  });
-
   // La pelota: en las manos del base al cruzar; después de mano en mano; con
   // el pase de la asistencia, del pasador al tirador; y al final, al aro.
   let pelota: Punto;
   let enAire = false;
   const manos = (id: string | undefined) => (id && pos[id] ? { x: pos[id].x + (derecha ? 1.4 : -1.4), y: pos[id].y + 3 } : ver({ x: 60, y: 50 }));
-  if (k < FIN_TRANSICION || ataque.length === 0) pelota = manos(ataque[0]);
+  if (cruzando || ataque.length === 0) pelota = manos(ataque[0]);
   else if (tirador && k >= SALE_LA_PELOTA) {
     pelota = lerp(manos(tirador), ver(aroDerecha), suave((k - SALE_LA_PELOTA) / (1 - SALE_LA_PELOTA)));
     enAire = true;
@@ -311,9 +367,42 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   else {
     // De mano en mano: cada tanto la tiene otro (sin contar como pase de verdad).
     const turno = Math.floor((e.t - desde) / 0.16);
-    const quien = ataque[Math.floor(hash01(`${desde}:${turno}`) * ataque.length)];
+    const azar = hash01(`${desde}:${turno}`);
+    // "A la referencia": dos de cada tres veces la tiene ella.
+    const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
+    const quien = aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
     pelota = manos(pasador && k >= ARRANCA_PASE - 0.12 ? pasador : quien);
   }
+
+  // La defensa, como la eligió el que defiende (dic 2026: que se vea la
+  // pizarra). Al hombre: cada uno con su marca, entre ella y el aro, y en el
+  // cruce esperan en su mitad. En zona: un 2-3 cerca del aro que se corre
+  // hacia el lado de la pelota. En presión: agarran a su marca desde el fondo
+  // y más pegados. En el cruce, cada uno viene corriendo desde donde estaba.
+  const tactica: DefenseTactic = (derecha ? e.defensaRival : e.defensaNuestra) ?? 'hombre';
+  const pelotaEnFrame = ver(pelota);
+  defensa.forEach((id, i) => {
+    const marca = ataque[i % Math.max(1, ataque.length)];
+    const suMarca = marca && pos[marca] ? ver(pos[marca]) : ATAQUE[i % 5];
+    let destino: Punto;
+    if (tactica === 'zona') {
+      const z = ZONA[i % 5];
+      destino = { x: z.x, y: z.y + (pelotaEnFrame.y - 50) * 0.2 };
+    } else if (tactica === 'presion') {
+      destino = marcando(suMarca, aroDerecha, 3.4);
+    } else {
+      destino = marcando(suMarca, aroDerecha);
+      if (cruzando) destino = { x: Math.max(destino.x, ESPERA_EN_SU_MITAD), y: destino.y };
+    }
+    if (cruzando && origen[id]) {
+      // La presión agarra enseguida; los otros vuelven corriendo a su lugar,
+      // todos a la vez y sin esperar a nadie: llegan antes que los que atacan.
+      const avance = Math.max(0, kCruce);
+      const ritmo = Math.min(1, avance * 2.5);
+      destino = lerp(ver(origen[id]), destino, ritmo);
+    }
+    pos[id] = ver(destino);
+  });
 
   return {
     pos,
@@ -326,6 +415,27 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     pasador,
     puntos: proxima?.pts,
   };
+}
+
+/** Dónde quedan los diez recién anotada una canasta: los que la metieron en ataque (el que tiró, donde tiró) y los otros marcándolos. */
+function lugaresDeLaCanasta(previa: Jugada, e: EntradaCancha): { pos: Record<string, Punto>; tirador?: string } {
+  const pos: Record<string, Punto> = {};
+  const derecha = previa.lado === 'nosotros';
+  const suyos = derecha ? e.nuestros : e.rivales;
+  const otros = derecha ? e.rivales : e.nuestros;
+  ubicar(suyos, ATAQUE, derecha, pos);
+  otros.forEach((id, i) => (pos[id] = derecha ? marcando(ATAQUE[i % 5], ARO) : espejo(marcando(ATAQUE[i % 5], ARO))));
+  const tirador = autorEnCancha(previa, suyos);
+  if (tirador) pos[tirador] = derecha ? tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]) : espejo(tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]));
+  return { pos, tirador };
+}
+
+/** Los diez alrededor del círculo del medio, para el salto inicial. */
+function lugaresDelSalto(e: EntradaCancha): Record<string, Punto> {
+  const pos: Record<string, Punto> = {};
+  ubicar(e.nuestros, SALTO_NUESTRO, true, pos);
+  ubicar(e.rivales, SALTO_NUESTRO.map(espejo), true, pos);
+  return pos;
 }
 
 /** Quién anotó, si está en cancha; si el rival no tiene plantel conocido, uno de los cinco (siempre el mismo para esa canasta). */

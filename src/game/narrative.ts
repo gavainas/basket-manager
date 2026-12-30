@@ -8,7 +8,7 @@ import { refIncidentFactor } from './leagueLife';
 import { cincoDelDT, fueraDelPartido, planDelProximoCuarto, reemplazar, rivalLineup } from './match';
 import { apellido, apellidoEnEquipo, conjuncionY } from './nombres';
 import { userFixtureOfWeek, userTeam } from './world';
-import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente } from './types';
+import type { GameState, LiveMatchState, PendingRefIncident, Player, RiesgoPendiente, WorldPlayer } from './types';
 import type { Rng } from './rng';
 import { textoNota } from './notas';
 
@@ -197,6 +197,22 @@ function deRef(nombre: string): string {
 
 
 /**
+ * El ex del club y el compañero que no se bancaba, los dos en cancha (dic
+ * 2026): si hay roce, es entre ellos. Devuelve los dos, o null.
+ */
+export function roceConElEx(
+  live: Pick<LiveMatchState, 'exRival' | 'fueraDelPartido'>,
+  onCourt: readonly Player[],
+  rivalCourt: readonly WorldPlayer[]
+): { elOtro: Player; ex: WorldPlayer } | null {
+  const ex = live.exRival;
+  if (!ex?.conQuien) return null;
+  const elOtro = onCourt.find((p) => p.id === ex.conQuien!.id && !(live.fueraDelPartido ?? []).includes(p.id));
+  const exEnCancha = rivalCourt.find((w) => w.id === ex.id);
+  return elOtro && exEnCancha ? { elOtro, ex: exEnCancha } : null;
+}
+
+/**
  * Sortea una incidencia tras el cuarto. Puede dejar una decisión pendiente
  * (no en el último cuarto: ahí ya no hay próximo cuarto donde pagarla).
  */
@@ -352,11 +368,25 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
       : s.players.some((p) => apellido(p.name) === rival.lastName)
         ? `${rival.firstName} ${rival.lastName}`
         : apellidoEnEquipo(rival, [...rivalCourt, ...rivales.bench]);
+    let texto = freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{yr\}/g, conjuncionY(r)).replace(/\{r\}/g, r);
+    let conQuien = r;
+    // El ex del club y el compañero que no se bancaba, los dos en cancha (dic
+    // 2026, lo que había quedado abierto del reencuentro): el roce es entre
+    // ellos. Se sortea igual que siempre y después se reasigna, así el azar
+    // del partido no cambia; sólo cambia quién se cruza con quién.
+    const delEx = roceConElEx(live, onCourt, rivalCourt);
+    const elOtro = delEx?.elOtro;
+    const exEnCancha = delEx?.ex;
+    if (elOtro && exEnCancha) {
+      hothead = elOtro;
+      conQuien = apellidoEnEquipo(exEnCancha, [...rivalCourt, ...rivales.bench]);
+      texto = `${apellido(elOtro.name)} ${conjuncionY(conQuien)} ${conQuien}, el ex, chocan en una pelota dividida y se quedan mirando de cerca: lo de ellos no se arregló, y medio gimnasio lo sabe.`;
+    }
     live.pendingIncident = {
       kind: 'roce',
       playerId: hothead.id,
       playerName: hothead.name,
-      text: freshIncident(live, ROCES, rng).replace(/\{n\}/g, apellido(hothead.name)).replace(/\{yr\}/g, conjuncionY(r)).replace(/\{r\}/g, r),
+      text: texto,
       options: [
         { label: 'Cambiarlo hasta que se enfríe', hint: 'Sale ahora; lo volvés a poner cuando quieras.' },
         {
@@ -371,7 +401,7 @@ export function rollRefIncident(s: GameState, live: LiveMatchState, onCourt: Pla
         },
       ],
     };
-    return `${apellido(hothead.name)} se cruzó con ${r}.`;
+    return `${apellido(hothead.name)} se cruzó con ${conQuien}${elOtro && exEnCancha ? ', el ex' : ''}.`;
   }
 
   if (kind === 'cuatro_faltas') {

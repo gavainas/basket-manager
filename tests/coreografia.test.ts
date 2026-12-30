@@ -108,3 +108,121 @@ describe('las asistencias del relato son las de la planilla (dic 2026)', () => {
     expect(conPases).toBeGreaterThan(0);
   });
 });
+
+describe('el cambio de posesión se ve como un cruce (dic 2026)', () => {
+  // Con el reloj de la pantalla (15 s por cuarto, un paso cada 100 ms: 1/15
+  // de minuto), los diez saltaban de un aro a la mitad de una vez, y cruzaban
+  // la mitad todos juntos, en fila: en la cancha se veía una columna.
+  const PASO = 10 / 150;
+  const jugadas = [
+    canasta(0.6, 'nosotros', 2, 'n3'),
+    canasta(1.1, 'rival', 3, 'r2'),
+    canasta(1.55, 'nosotros', 2, 'n5', 'n1'),
+    canasta(2.0, 'rival', 2, 'r4'),
+    canasta(2.7, 'rival', 2, 'r1'),
+    canasta(3.2, 'nosotros', 3, 'n2'),
+  ];
+  const todos = [...nuestros, ...rivales];
+
+  it('de un paso del reloj al siguiente no saltan todos juntos', () => {
+    // Antes: en un solo paso, los diez se movían más de media cancha (hasta
+    // 77 % del largo). Ahora el cruce dura medio segundo y cada uno arranca a
+    // su tiempo: a lo sumo un par da un tranco largo en el mismo paso (con
+    // una posesión corta el cruce se aprieta, y el pívot corre fuerte).
+    let antes = escena(0, jugadas);
+    let peor = 0;
+    let masDeUnaVez = 0;
+    for (let t = PASO; t < 3.4; t += PASO) {
+      const ahora = escena(t, jugadas);
+      const saltos = todos.map((id) => Math.abs(ahora.pos[id].x - antes.pos[id].x));
+      peor = Math.max(peor, ...saltos);
+      masDeUnaVez = Math.max(masDeUnaVez, saltos.filter((d) => d > 30).length);
+      antes = ahora;
+    }
+    expect(peor).toBeLessThan(55);
+    expect(masDeUnaVez).toBeLessThanOrEqual(4);
+  });
+
+  it('el que anotó y su marca arrancan el cruce desde donde estaban', () => {
+    // Recién vista la canasta de n3 a la derecha, el rival sale desde ahí.
+    const e = escena(0.6 + 0.121, jugadas);
+    expect(e.atacan).toBe('rival');
+    const xRival = rivales.reduce((s, id) => s + e.pos[id].x, 0) / 5;
+    expect(xRival).toBeGreaterThan(65);
+  });
+});
+
+describe('la defensa se ve en la cancha (dic 2026)', () => {
+  const conDefensa = (t: number, jugadas: Jugada[], defensaRival?: 'hombre' | 'zona' | 'presion') =>
+    escenaDeCancha({ t, inicioCuarto: 0, jugadas, nuestros, rivales, defensaRival });
+  const jugadas = [canasta(0.6, 'rival', 2, 'r3'), canasta(1.6, 'nosotros', 2, 'n3')];
+
+  it('en zona, los cinco esperan cerca de su aro y se corren hacia la pelota', () => {
+    const e = conDefensa(1.2, jugadas, 'zona');
+    expect(e.momento).toBe('ataque');
+    for (const id of rivales) expect(e.pos[id].x).toBeGreaterThan(74);
+    // Al hombre, el que marca al base sale hasta la cabeza de la llave.
+    const h = conDefensa(1.2, jugadas, 'hombre');
+    expect(Math.min(...rivales.map((id) => h.pos[id].x))).toBeLessThan(74);
+  });
+
+  it('en el cruce, la presión va pegada a su marca y al hombre la esperan en su mitad', () => {
+    const enElCruce = 0.6 + 0.12 + 0.12;
+    const presion = conDefensa(enElCruce, jugadas, 'presion');
+    const hombre = conDefensa(enElCruce, jugadas, 'hombre');
+    expect(presion.momento).toBe('transicion');
+    // Atacamos hacia la derecha: el defensor "adelante" de su marca está más a la derecha.
+    const adelante = (e: ReturnType<typeof escenaDeCancha>) => rivales.reduce((s, id, i) => s + e.pos[id].x - e.pos[nuestros[i]].x, 0) / 5;
+    expect(adelante(presion)).toBeLessThan(6);
+    expect(adelante(hombre)).toBeGreaterThan(adelante(presion) + 5);
+    // Al hombre nadie pasa de la mitad para ir a buscar.
+    for (const id of rivales) expect(hombre.pos[id].x).toBeGreaterThan(40);
+  });
+
+  it('sin dato, defienden al hombre (como antes)', () => {
+    const sin = conDefensa(1.2, jugadas);
+    const hombre = conDefensa(1.2, jugadas, 'hombre');
+    expect(sin.pos).toEqual(hombre.pos);
+  });
+});
+
+describe('el ataque se ve en la cancha (dic 2026)', () => {
+  const jugadas = [canasta(0.6, 'rival', 2, 'r3'), canasta(2.2, 'nosotros', 2, 'n3')];
+  const con = (t: number, ataqueNuestro?: 'estrella' | 'equipo' | 'correr') =>
+    escenaDeCancha({ t, inicioCuarto: 0, jugadas, nuestros, rivales, ataqueNuestro, referencia: 'n2' });
+  /** Quién tiene la pelota: el más cerca de ella entre los nuestros. */
+  const conLaPelota = (e: ReturnType<typeof escenaDeCancha>) =>
+    nuestros.reduce((a, b) => (Math.hypot(e.pos[a].x - e.pelota.x, e.pos[a].y - e.pelota.y) <= Math.hypot(e.pos[b].x - e.pelota.x, e.pos[b].y - e.pelota.y) ? a : b));
+
+  it('"A la referencia": la pelota pasa sobre todo por ella', () => {
+    const veces = (ataque?: 'estrella' | 'equipo') => {
+      let n = 0;
+      let total = 0;
+      for (let t = 1.1; t < 1.9; t += 0.04) {
+        const e = con(t, ataque);
+        if (e.momento !== 'ataque') continue;
+        total++;
+        if (conLaPelota(e) === 'n2') n++;
+      }
+      return n / total;
+    };
+    expect(veces('estrella')).toBeGreaterThan(0.5);
+    expect(veces('equipo')).toBeLessThan(0.4);
+  });
+
+  it('"Correr": nuestro cruce llega antes', () => {
+    const enElCruce = 0.6 + 0.12 + 0.2;
+    expect(con(enElCruce, 'correr').momento).toBe('ataque');
+    expect(con(enElCruce, 'equipo').momento).toBe('transicion');
+  });
+});
+
+describe('sólo el primer cuarto arranca con salto (dic 2026)', () => {
+  it('el 2° cuarto (y el suplementario) arranca con la pelota en juego, sin salto', () => {
+    const primer = escenaDeCancha({ t: 0.05, inicioCuarto: 0, jugadas: [canasta(1, 'nosotros', 2, 'n3')], nuestros, rivales });
+    expect(primer.momento).toBe('salto');
+    const segundo = escenaDeCancha({ t: 10.05, inicioCuarto: 10, jugadas: [canasta(11, 'nosotros', 2, 'n3')], nuestros, rivales });
+    expect(segundo.momento).toBe('transicion');
+    expect(segundo.atacan).toBe('nosotros');
+  });
+});

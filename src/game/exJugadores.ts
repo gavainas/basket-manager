@@ -196,7 +196,11 @@ export function volverAlClub(s: GameState, mp: MarketPlayer, feeStatus: FeeStatu
   // El tiempo afuera: la edad y el nivel que le dejó el mundo.
   const nivelAlIrse = Math.max(20, Math.min(95, Math.round(antes)));
   p.technique = clamp(Math.round(antes + (wp.level - nivelAlIrse)), 20, 92);
-  p.visibleRating = clamp(Math.round(p.visibleRating + (p.technique - antes)));
+  // La valoración es la que se vio en el mercado (dic 2026): el ex salía
+  // "≈84" en el mercado, "muy conocido", y al volver la ficha decía "≈76"
+  // (arrastraba el ruido de la valoración de cuando se fue). Igual que un
+  // fichaje cualquiera (`marketToPlayer`).
+  p.visibleRating = clamp(Math.round(mp.estTechnique));
   p.age = wp.age;
   p.leftClub = false;
   delete p.salida;

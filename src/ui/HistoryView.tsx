@@ -69,7 +69,9 @@ const COMO_SE_FUE: Record<NonNullable<Historico['salida']>, string> = {
 };
 
 function subHistorico(h: Historico): string | undefined {
-  const tramo = h.desde === h.hasta ? `T${h.desde}` : `T${h.desde}–T${h.hasta}`;
+  // El que se fue y volvió: "T1–T5" escondía las temporadas que jugó afuera.
+  const volvio = h.temp < h.hasta - h.desde + 1;
+  const tramo = (h.desde === h.hasta ? `T${h.desde}` : `T${h.desde}–T${h.hasta}`) + (volvio ? ' · fue y volvió' : '');
   if (h.sigue) return h.temp > 1 ? `${tramo} · sigue` : undefined;
   return `${tramo} · ${h.salida ? COMO_SE_FUE[h.salida] : 'ya no está'}`;
 }

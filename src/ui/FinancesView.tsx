@@ -95,7 +95,8 @@ export function FinancesView({ state }: { state: GameState }) {
               El sponsor, <b>{sponsorEnFrase(state.sponsor.name)}</b>, pone <b className="good">{formatMoney(state.sponsor.weekly)}</b> por semana:
               quedan {plural(state.sponsor.weeksLeft, 'semana', 'semanas')} y{' '}
               {renovacionAlAlcance(state.sponsor) ? `pide ${condicionTexto(state.sponsor)}` : `ya no llega a renovar: pedía ${condicionTexto(state.sponsor)}`}
-              {state.sponsor.renovaciones > 0 ? ` (ya renovó ${state.sponsor.renovaciones === 1 ? 'una vez' : `${state.sponsor.renovaciones} veces`})` : ''}.
+              {/* Frase aparte: "(van 0) (ya renovó 11 veces)" eran dos paréntesis seguidos (dic 2026). */}
+              {state.sponsor.renovaciones > 0 ? `. Ya renovó ${state.sponsor.renovaciones === 1 ? 'una vez' : `${state.sponsor.renovaciones} veces`}` : ''}.
             </span>
           ) : state.sponsorWeeks > 0 ? (
             <>Hay sponsor con contrato activo: quedan <b>{plural(state.sponsorWeeks, 'semana', 'semanas')}</b>.</>

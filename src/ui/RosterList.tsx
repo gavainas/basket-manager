@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useContext } from 'react';
 import type { GameState, Player } from '../game/types';
 import { playerNotes } from '../game/humanState';
+import { escalonDe } from '../game/historicos';
 import { Cara } from './Busto';
 import { HumanNoteRow } from './HumanNoteRow';
 import { OpenProfileContext, PlayerLink } from './PlayerLink';
@@ -90,6 +91,7 @@ function Renglon({ state, p, indice }: { state: GameState; p: Player; indice: nu
      la única que pedía acción (la cuota atrasada) y empujaban la lista 300 px
      abajo del borde de una notebook. */
   const nota = playerNotes(state, p).find((n) => n.kind !== 'social');
+  const escalon = escalonDe(p, state.seasonNumber);
   const est = estadoPlantel(p);
   const [rol, minutos] = ROL[p.expectedRole];
   const beca = p.feeStatus === 'beca_total' ? 'Beca total' : p.feeStatus === 'beca_parcial' ? 'Beca parcial' : null;
@@ -107,7 +109,17 @@ function Renglon({ state, p, indice }: { state: GameState; p: Player; indice: nu
       <span className="pl-quien">
         <span className="pl-nombre">
           <PlayerLink id={p.id}>{p.name}</PlayerLink>
-          <span className="pl-pos">{p.position} · {p.age}</span>
+          {/* El escalón en el club va con la identidad, no como estado (no es
+              algo que resolver): "Escolta · 29 · Leyenda". Antes se veía sólo
+              en la ficha, y el Quinteto nombra "la voz" por él (dic 2026). */}
+          <span className="pl-pos">
+            {p.position} · {p.age}
+            {escalon && (
+              <span className={`pl-escalon ${escalon.id}`} title={`${escalon.label}: ${escalon.pide}.`}>
+                {' '}· {escalon.label}
+              </span>
+            )}
+          </span>
           {est && <span className={`v1-est ${est.cls}`}>{est.label}</span>}
         </span>
         {/* La segunda línea aparece sólo cuando hay algo que resolver: el

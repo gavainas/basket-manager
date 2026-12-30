@@ -680,11 +680,11 @@ Las etapas 1, 2 y 3 son independientes entre sí salvo P0-13 → P0-11, y se pue
 ## 9. Criterios de salida de la V1.0 (checklist final)
 
 - [ ] `npm run build`, `npm test`, `npm run sim`, `sim:carrera`, `sim:ligas`, `sim:notas`, `fuzz` y el e2e en verde en CI.
-- [ ] Sim de 10 temporadas: ninguna temporada con victorias fuera de 25–75% de media; quiebras < 5% sin gestión; el plantel no se desarma ni se vuelve imbatible.
-- [ ] Todos los objetivos de `BALANCE.md` en banda o con una decisión registrada.
+- [ ] Sim de 10 temporadas: ninguna temporada con victorias fuera de 25–75% de media; quiebras < 5% sin gestión; el plantel no se desarma ni se vuelve imbatible. *(Medido el 28/12 en `BALANCE.md`: victorias y plantel cumplen; la quiebra sin gestión cumple por temporada pero no en la carrera, 40 de 40 en diez temporadas: falta decidir cuál de las dos pide este criterio.)*
+- [ ] Todos los objetivos de `BALANCE.md` en banda o con una decisión registrada. *(28/12: once en banda; fuera, la mejor táctica, las remontadas en los dos sentidos, las semanas sin ausencias y los tramos sin cubrir del plan por defecto.)*
 - [ ] Partida a mano, Carrera en Difícil: fundar, inscribirse, 1 temporada completa, playoffs, 4 temporadas más. Sin errores de consola. Lo mismo en Club en marcha / Fácil.
 - [x] Recargar en cada fase (pretemporada, semana, en vivo, informe, cierre) y continuar. *(26/12: `e2e/recargar.spec.ts` lo recorre en la Partida directa, también con el reloj en pausa a mitad de cuarto y en el descanso; la Carrera recarga en la semana en `e2e/carrera.spec.ts`.)*
-- [ ] Un save de la versión publicada hoy (v24) carga en la V1.0.
+- [x] Un save de la versión publicada hoy (v24) carga en la V1.0. *(28/12: `tests/saves/v24-partido.json`, escrito por el código que publicó la v24, carga, termina su partido y juega una fecha en `tests/guardado.test.ts`.)*
 - [ ] Ninguna pantalla principal con escena prestada (Tablero, Partido, Informe); ningún plantel de 15 con dos caras iguales; los jugadores visten los colores del club.
 - [ ] Ningún documento del repo contradice el estado del juego.
 

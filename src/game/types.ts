@@ -1447,6 +1447,12 @@ export interface GameState {
    * viejos arrancan con lo que tenga el plantel de hoy.
    */
   historicos?: Record<string, HistoricoDelClub>;
+  /**
+   * El escalón ya anunciado de cada uno (dic 2026): para decir "ya es Leyenda"
+   * una sola vez, cuando sube. Opcional: un guardado de antes lo arma callado
+   * la primera vez, sin anunciar a todo el plantel de golpe.
+   */
+  escalonesAnunciados?: Record<string, 'referente' | 'favorito' | 'idolo' | 'leyenda'>;
   rivals: Rival[];
   /** rivalId que enfrenta el club cada semana (índice = semana - 1). */
   schedule: string[];

@@ -28,7 +28,7 @@ export interface WeekMomentDef {
    * el partido es antes del mediodía (la Liga del Comercio, domingos 10:00), y
    * lo que choca con él no puede ser "a la noche" (ver `partidoDeMañana`).
    */
-  announce: (gameDay: WeekDay, deMañana?: boolean) => string;
+  announce: (gameDay: WeekDay, deMañana?: boolean, deTarde?: boolean) => string;
   /** Prob. de que un jugador TUYO falte por esto. No mira el compromiso. */
   userChance: (p: Player) => number;
   /** Excusas propias del momento (se sortean sin repetir en la lista). */
@@ -80,8 +80,8 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
     porGusto: true,
     title: 'Juega la Selección',
     day: (gameDay) => gameDay,
-    announce: (gameDay, deMañana) =>
-      `Hay repechaje el ${gameDay} ${deMañana ? 'a la mañana, a la misma hora que el partido' : 'a la noche — el mismo día de la fecha'}. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
+    announce: (gameDay, deMañana, deTarde) =>
+      `Hay repechaje el ${gameDay} ${deMañana ? 'a la mañana, a la misma hora que el partido' : deTarde ? 'a la tarde, a la misma hora que el partido' : 'a la noche — el mismo día de la fecha'}. Media ciudad va a estar mirando eso, y los planteles de TODA la liga van a juntar monedas.`,
     // A la cancha van todos: el compromiso con el club no compite con la
     // camiseta del país. Los sociales arman banda y arrastran.
     userChance: (p) => 0.14 + (p.social >= 70 ? 0.08 : 0),
@@ -242,9 +242,11 @@ export const WEEK_MOMENTS: WeekMomentDef[] = [
   {
     id: 'corte_luz',
     title: 'Corte de luz en la zona',
+    // "A la tarde" no alcanzaba a un partido de las 20:00 o las 22:00, y el
+    // anuncio sigue con los gimnasios a luz de emergencia (ene 2027).
     day: (gameDay) => gameDay,
     announce: (gameDay, deMañana) =>
-      `La UTE anunció un corte programado para el ${gameDay} ${deMañana ? 'a la mañana' : 'a la tarde'} en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
+      `La UTE anunció un corte programado para el ${gameDay} ${deMañana ? 'a la mañana' : 'de la tarde a la noche'} en media ciudad. Los gimnasios juegan con luz de emergencia, y el que vive en la zona del corte no sabe si sale de la casa.`,
     userChance: (p) => 0.06 + (p.agenda && p.agenda.distanceKm > 30 ? 0.1 : 0),
     excuses: [
       'Se quedó sin luz y el portón eléctrico no abre. "Estoy encerrado con el auto adentro", mandó.',
@@ -323,6 +325,18 @@ export function partidoDeMañana(s: GameState): boolean {
 }
 
 /**
+ * El partido de esta fecha es de tarde, entre las 13:00 y las 19:00 (dic
+ * 2026): en la Liga de la Plaza (sábados 17:00) el repechaje de la Selección
+ * era "el sábado a la noche — el mismo día de la fecha", y con el partido a
+ * las 17:00 no chocaba con nada.
+ */
+export function partidoDeTarde(s: GameState): boolean {
+  const fx = s.world ? userFixtureOfWeek(s.world, s.week) : undefined;
+  const horas = fx?.time ? [fx.time] : (DIVISIONS.find((d) => d.id === s.divisionId)?.gameTimes ?? []);
+  return horas.length > 0 && horas.every((h) => h >= '13:00' && h < '19:00');
+}
+
+/**
  * El Día de la Madre en Uruguay: el segundo domingo de mayo del año, en ISO.
  */
 export function diaDeLaMadre(year: number): string {
@@ -385,7 +399,7 @@ export function rollWeekMoment(s: GameState, rng: Rng): void {
       : sorteado;
   const gameDay = userGameDay(s);
   const day = def.day(gameDay);
-  const text = def.announce(gameDay, partidoDeMañana(s));
+  const text = def.announce(gameDay, partidoDeMañana(s), partidoDeTarde(s));
   s.weekMoment = { id: def.id, title: def.title, text, day };
   s.news.unshift({ week: s.week, text: `${def.title}: ${text}`, tone: 'neutral', tipo: 'barrio' });
 }

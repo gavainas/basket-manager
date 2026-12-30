@@ -18,6 +18,7 @@ import { Crest } from '../Crest';
 import { clubByLegacyId, userFixtureOfWeek } from '../../game/world';
 import { absentIds, POS_ABBR, POSITION_ORDER, type Props } from './comun';
 import { Cara } from '../Busto';
+import { paresDelQuinteto, vozDelGrupo } from '../../game/historicos';
 
 /** Asigna los titulares a los 5 puestos de la pizarra (primero por posición natural). */
 function assignSlots(starters: Player[]): (Player | null)[] {
@@ -186,6 +187,16 @@ export function LineupPanel({ state, dispatch }: Props) {
   const fx = userFixtureOfWeek(state.world, state.week);
   const lastMinute = state.callUp.filter((e) => e.lastMinute);
   const titularesOk = count === 5 || (shortStart && count === maxStarters);
+
+  // El grupo en cancha (dic 2026): los amigos del quinteto se buscan y los que
+  // no se bancan no se pasan la pelota, y el de más escalón entre los citados
+  // ordena al equipo (`factorDelGrupo`, match.ts). Pesaba en el partido y sólo
+  // lo contaba el informe: acá se ve antes, cuando todavía se puede cambiar.
+  const pares = count >= 2 ? paresDelQuinteto(starters, state.affinityBonus) : null;
+  const voz = count > 0 ? vozDelGrupo([...starters, ...rotPlayers], state.seasonNumber) : null;
+  const par = ([a, b]: [Player, Player]) => listaY([shortName(a.name), shortName(b.name)]);
+  const pares2 = (lista: [Player, Player][]) =>
+    `${lista.slice(0, 2).map(par).join('; ')}${lista.length > 2 ? ` (y ${lista.length - 2} par${lista.length - 2 > 1 ? 'es' : ''} más)` : ''}`;
 
   // El plantel agrupado por lo que va a hacer el sábado, como la planilla del
   // DT: los cinco, el banco, los que vinieron y no tienen lugar, los que no están.
@@ -469,6 +480,25 @@ export function LineupPanel({ state, dispatch }: Props) {
             {count === 5 && missing.length === 0 && (
               <p className="v1-frase">
                 <b className="good">Las cinco posiciones cubiertas.</b>
+              </p>
+            )}
+            {pares && (pares.amigos > 0 || pares.rivales > 0 || voz?.quien) && (
+              <p className="v1-frase sem-q-quimica">
+                {pares.amigos > 0 && (
+                  <>
+                    <b className="good">Amigos en cancha:</b> {pares2(pares.paresAmigos)}. Se buscan solos.{' '}
+                  </>
+                )}
+                {pares.rivales > 0 && (
+                  <>
+                    <b className="warn">No se bancan:</b> {pares2(pares.paresRivales)}. La pelota no va a circular entre ellos.{' '}
+                  </>
+                )}
+                {voz?.quien && voz.escalon && (
+                  <>
+                    <b>La voz:</b> {shortName(voz.quien.name)} ({voz.escalon.label}) ordena al equipo.
+                  </>
+                )}
               </p>
             )}
             {count === 5 && rotationIds.length === 0 && (

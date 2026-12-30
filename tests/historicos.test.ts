@@ -8,7 +8,8 @@ import { emptyRecord } from '../src/game/conduct';
 import { evaluateTeam } from '../src/game/match';
 import { carinoDelBarrio, estatusDelClub, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo } from '../src/game/historicos';
 import { HistoryView } from '../src/ui/HistoryView';
-import { jugarTemporada, partidaNueva, paso } from './jugar';
+import { LineupPanel } from '../src/ui/semana/Quinteto';
+import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
 
 /*
  * Los históricos del club (dic 2026, pedido de Gabi): los que más partidos,
@@ -119,6 +120,16 @@ describe('los históricos del club (dic 2026)', () => {
     expect(t).toMatch(/Ruben Pintos .{0,80}Leyenda/);
   });
 
+  it('el que se fue y volvió no muestra el tramo como si nunca se hubiera ido', () => {
+    // "T1–T5 · sigue" escondía las dos temporadas que jugó en otro club.
+    const { s, idoId } = veranoConUnIdo();
+    const t = structuredClone(s);
+    t.historicos = { ...t.historicos, [idoId]: { ...t.historicos![idoId], desde: 1, hasta: 4, temp: 2, pj: 90, mvp: 9 } };
+    expect(texto(t)).toContain('T1–T4 · fue y volvió · se fue');
+    // Sin idas y vueltas, el tramo de siempre.
+    expect(texto(s)).not.toContain('fue y volvió');
+  });
+
   it('una partida nueva (o un guardado de antes) arranca con lo que tiene el plantel', () => {
     const s = partidaNueva(5);
     expect(s.historicos).toBeUndefined();
@@ -169,6 +180,61 @@ describe('el grupo en la cancha (dic 2026)', () => {
     expect(paresDelQuinteto(cinco, todos(s, 60)).suma).toBeCloseTo(BALANCE.quimica.topeAmigos);
     expect(paresDelQuinteto(cinco, todos(s, -60)).rivales).toBe(10);
     expect(paresDelQuinteto(cinco, todos(s, -60)).suma).toBeCloseTo(-BALANCE.quimica.topeRivales);
+  });
+
+  it('el Quinteto dice quiénes son amigos, quiénes no se bancan y de quién es la voz, antes de salir', () => {
+    // Pesaba en el partido y sólo lo contaba el informe (dic 2026).
+    let s = resolverEventos(partidaNueva(3));
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    const cinco = s.players.filter((p) => s.starters.includes(p.id));
+    const [a, b, c, d] = cinco;
+    const par = (x: { id: string }, y: { id: string }) => [x.id, y.id].sort().join('|');
+    const neutro = todos(s, 0);
+    const conPares = { ...neutro, [par(a, b)]: 80, [par(c, d)]: -80 };
+    const pantalla = (t: GameState) =>
+      renderToStaticMarkup(createElement(LineupPanel, { state: t, dispatch: () => {} })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const r = paresDelQuinteto(cinco, conPares);
+    expect(r.paresAmigos).toEqual([[a, b]]);
+    expect(r.paresRivales[0]).toEqual([c, d]);
+    expect(r.peor).toEqual([c, d]);
+    const con = pantalla({ ...s, affinityBonus: conPares });
+    expect(con).toMatch(/Amigos en cancha: .+\. Se buscan solos\./);
+    expect(con).toMatch(/No se bancan: .+\. La pelota no va a circular entre ellos\./);
+    // Todos amigos: sólo la buena, con los dos pares más unidos y la cuenta del resto.
+    const unidos = pantalla({ ...s, affinityBonus: todos(s, 80) });
+    expect(unidos).toMatch(/Amigos en cancha: [^:]+; [^:]+ \(y 8 pares más\)\. Se buscan solos\./);
+    expect(unidos).not.toMatch(/No se bancan|La voz/);
+    // La voz: el de más escalón entre los citados.
+    const conVoz = conAnios({ ...s, affinityBonus: neutro }, a.id, 8, 10);
+    expect(pantalla(conVoz)).toMatch(/La voz: .+ \(Leyenda\) ordena al equipo\./);
+  });
+
+  it('el que sube de escalón se anuncia una vez; un guardado de antes no anuncia a todos de golpe', () => {
+    const base = partidaNueva(3);
+    const [a] = base.players;
+    // Un guardado de antes, con una Leyenda ya hecha: se arma callado.
+    const viejo = jugarFecha(conAnios(base, a.id, 8, 10));
+    expect(viejo.escalonesAnunciados?.[a.id]).toBe('leyenda');
+    expect(viejo.news.some((n) => /ya es Leyenda/.test(n.text))).toBe(false);
+    // Con el registro al día, el que llega a Leyenda se anuncia: noticia, su historia y la del club.
+    const alDia = conAnios({ ...base, escalonesAnunciados: {} }, a.id, 8, 10);
+    const tras = jugarFecha(alDia);
+    const nombre = a.name;
+    expect(tras.news.filter((n) => n.text.startsWith(`${nombre} ya es Leyenda del club: 8 temporadas`)).length).toBe(1);
+    expect(tras.players.find((p) => p.id === a.id)!.timeline.some((t) => t.kind === 'hito' && /^Ya es Leyenda del club/.test(t.text))).toBe(true);
+    expect(tras.clubTimeline.some((t) => t.text.startsWith(`${nombre} ya es Leyenda`))).toBe(true);
+    // Y no se repite la fecha siguiente.
+    const otra = jugarFecha(tras);
+    expect(otra.news.filter((n) => /ya es Leyenda/.test(n.text)).length).toBe(1);
+    // Lo anunciado cruza el verano (el verano arma el estado campo por campo).
+    const verano = paso(jugarTemporada(otra), { type: 'NEW_SEASON' });
+    expect(verano.escalonesAnunciados?.[a.id]).toBe('leyenda');
+    // Referente va sólo a su historia, sin noticia.
+    const ref = jugarFecha(conAnios({ ...base, escalonesAnunciados: {} }, a.id, 3, 0));
+    expect(ref.players.find((p) => p.id === a.id)!.timeline.some((t) => /^Ya es Referente del club: 3 temporadas/.test(t.text))).toBe(true);
+    expect(ref.news.some((n) => /ya es Referente/.test(n.text))).toBe(false);
   });
 
   it('la voz es la del escalón más alto, no la suma de todos', () => {
