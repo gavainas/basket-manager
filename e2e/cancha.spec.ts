@@ -59,6 +59,31 @@ for (const viewport of [
     await expect(page.locator('.vivo-cambio')).toBeVisible();
     expect(await sobra(page), 'la página no scrollea con la barra de cambio abierta').toBeLessThanOrEqual(1);
     await captura(page, 'cancha-cambio');
+
+    sinErrores(errores);
+  });
+
+  // Con una incidencia en el descanso, la cancha se achica con su proporción
+  // (31/12: bajaba sólo de alto y se aplastaba: el círculo quedaba óvalo y las
+  // caras se pisaban), y las opciones entran sin scrollear. Con la semilla 777
+  // la primera fecha trae una en el entretiempo.
+  test('con una incidencia, la cancha se achica entera y todo entra', async ({ page }) => {
+    const errores = await prepararPagina(page, 777);
+    await nuevaPartida(page, 'Partida directa', 'Medio');
+    await jugarHasta(page, (e) => e?.phase === 'match');
+    const incidencia = page.locator('.vivo-incidencia');
+    for (let q = 0; q < 3 && !(await incidencia.isVisible()); q++) {
+      const jugar = page.getByRole('button', { name: /Jugar el/ });
+      if (await jugar.isVisible()) await jugar.click();
+      await page.getByRole('button', { name: /Saltar el cuarto/ }).click();
+      await page.waitForTimeout(400);
+    }
+    await expect(incidencia, 'una incidencia en algún descanso (semilla 777)').toBeVisible();
+    await page.waitForTimeout(400);
+    const caja = (await page.locator('.vivo-cancha').boundingBox())!;
+    expect(Math.abs(caja.height / caja.width - 340 / 600), 'la cancha de la incidencia guarda su proporción').toBeLessThan(0.04);
+    expect(await sobra(page), 'la página no scrollea con la incidencia').toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `e2e/.resultados/capturas/${viewport.width}x${viewport.height}-cancha-incidencia.png`, animations: 'disabled' });
     sinErrores(errores);
   });
 });

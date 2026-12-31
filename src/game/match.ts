@@ -1815,14 +1815,20 @@ export function factorDelDia(live: LiveMatchState, p: Player): number {
 function lecturaDelDia(s: GameState, live: LiveMatchState): Record<string, 'enchufado' | 'apagado'> {
   const D = BALANCE.dia;
   const out: Record<string, 'enchufado' | 'apagado'> = {};
+  // Lo que se le vio no contradice la planilla que está al lado (dic 2026): el
+  // "enchufado" con 0 puntos y el "no le entra" del goleador del equipo salían
+  // en casi todos los partidos (11% de cada lectura, medido en 150 partidos).
+  // La impresión puede errar, pero no contra lo que se ve en la misma fila.
+  const pts = (id: string) => live.stats[id]?.pts ?? 0;
+  const goleo = Math.max(0, ...live.squad.map(pts));
   for (const id of live.squad) {
     if ((live.minutes[id] ?? 0) <= 0) continue;
     const p = s.players.find((x) => x.id === id);
     if (!p || live.perfs[id] === undefined) continue;
     const error = new Rng(seedFromString(`${live.rivalId}:${s.seasonNumber}:${s.week}:lectura:${id}`)).range(-D.lecturaRuido, D.lecturaRuido);
     const senal = diaDe(live, p) - 1 + error;
-    if (senal >= D.lecturaUmbral) out[id] = 'enchufado';
-    else if (senal <= -D.lecturaUmbral) out[id] = 'apagado';
+    if (senal >= D.lecturaUmbral && pts(id) > 0) out[id] = 'enchufado';
+    else if (senal <= -D.lecturaUmbral && !(goleo > 0 && pts(id) === goleo)) out[id] = 'apagado';
   }
   return out;
 }
@@ -2186,6 +2192,19 @@ export function fuerzaPrevia(s: GameState, starterIds: string[], rival: Rival): 
     (1 - ev.missingPositions * BALANCE.match.positionMissingPenalty) *
     factorDelGrupo(cinco, ev.vozSuma ?? 0, s.affinityBonus);
   return { nuestra: Math.round(nuestra), rival: Math.round(rindeRival(rival.strength, M.rivalFreshStart)) };
+}
+
+/**
+ * El pronóstico con las dos fuerzas (P0-13): lo que dice el Quinteto antes del
+ * salto ("se ve superior", "parejo", "el rival parece más fuerte") y lo que
+ * después mira el informe para el batacazo. Un solo corte para los dos, así el
+ * informe nunca llama batacazo a ganarle a uno que el Quinteto daba parejo.
+ * Medido con `npm run sim` (80 temp.): "superior" gana 69–92% según la forma
+ * de jugar; "parejo", 35–71%; "más fuerte", 14–35%.
+ */
+export function pronostico(f: { nuestra: number; rival: number }): 'superior' | 'parejo' | 'inferior' {
+  const m = BALANCE.match.pronosticoMargen;
+  return f.nuestra > f.rival + m ? 'superior' : f.nuestra > f.rival - m ? 'parejo' : 'inferior';
 }
 
 /** Lo que rinde uno en cancha con las piernas que le quedan, en la escala de la fuerza del rival. */
@@ -2763,7 +2782,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   const effects: Nota[] = [];
   const B = BALANCE.matchEffects;
-  const upset = won && rival.strength > evalTeam.baseSkill + 5;
+  // Batacazo (P0-13): ganarle a un rival que en la cancha era más fuerte, con
+  // la misma cuenta y el mismo corte que el pronóstico del Quinteto. Antes
+  // comparaba la técnica de los titulares con el nivel del rival (otra escala).
+  // Un partido guardado de antes de la fuerza al salto sigue con la vara vieja.
+  const upset =
+    won &&
+    (live.fuerzaAlSalto ? pronostico(live.fuerzaAlSalto) === 'inferior' : rival.strength > evalTeam.baseSkill + 5);
 
   // La épica del resultado: con lo justo, en la hora, o de atrás.
   const shortHanded = live.squad.length <= B.shortHandedSquad;
@@ -3340,8 +3365,14 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   };
 
   if (upset) {
-    momentos.push({ peso: 5, texto: `${fechaLabel(s)}: batacazo histórico ante ${rival.name} (${scoreFor}-${scoreAgainst}).` });
-    logClubEvent(s, 'partido', `Batacazo histórico ante ${rival.name} (${scoreFor}-${scoreAgainst}).`);
+    // "Histórico" si el rival era muy superior (12 o más arriba, el corte de
+    // "Rival muy superior"): con el batacazo medido con la fuerza al salto
+    // (P0-13) sale hasta una vez por temporada, y cada uno no es histórico.
+    const f = live.fuerzaAlSalto;
+    const historico = !f || f.rival - f.nuestra >= 12;
+    const que = `ante ${rival.name} (${scoreFor}-${scoreAgainst}).`;
+    momentos.push({ peso: 5, texto: `${fechaLabel(s)}: ${historico ? 'batacazo histórico' : 'batacazo'} ${que}` });
+    logClubEvent(s, 'partido', `${historico ? 'Batacazo histórico' : 'Batacazo'} ${que}`);
   }
   if (won && margin >= 25) {
     momentos.push({ peso: 1, texto: `${fechaLabel(s)}: paliza inolvidable a ${rival.name} por ${margin} puntos.` });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fuerzaEnCancha, fuerzaPrevia, rindeEnCancha } from '../src/game/match';
+import { fuerzaEnCancha, fuerzaPrevia, pronostico, rindeEnCancha } from '../src/game/match';
 import { rivalDifficulty } from '../src/ui/helpers';
 import type { GameState } from '../src/game/types';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
@@ -72,5 +72,66 @@ describe('una sola escala de fuerza (dic 2026)', () => {
       return;
     }
     throw new Error('ninguna semilla perdió');
+  });
+});
+
+/**
+ * El batacazo con el mismo modelo que el pronóstico (P0-13): ganarle a un
+ * rival que en la cancha era "más fuerte" (el corte del Quinteto). Antes
+ * comparaba la técnica de los titulares (≈70) con el nivel del rival (≈55).
+ */
+describe('el batacazo mira la fuerza al salto (P0-13)', () => {
+  const batacazo = (s: GameState) =>
+    s.lastMatch!.effects.some((e) => (typeof e === 'string' ? e : e.texto).includes('Batacazo'));
+
+  /** Juega el partido con la fuerza al salto forzada y devuelve el primero que se gana. */
+  function ganadoCon(fuerza: { nuestra: number; rival: number }, cambiarRival?: (s: GameState) => GameState): GameState {
+    for (let seed = 11; seed < 40; seed++) {
+      let s = alSalto(seed);
+      if (cambiarRival) s = cambiarRival(s);
+      s = { ...s, live: { ...s.live!, fuerzaAlSalto: fuerza } };
+      s = jugarPartidoEntero(s);
+      s = paso(s, { type: 'FINISH_MATCH' });
+      if (s.lastMatch!.won) return s;
+    }
+    throw new Error('ninguna semilla ganó');
+  }
+
+  it('el pronóstico corta en ±6, igual para el Quinteto y el informe', () => {
+    expect(pronostico({ nuestra: 67, rival: 60 })).toBe('superior');
+    expect(pronostico({ nuestra: 66, rival: 60 })).toBe('parejo');
+    expect(pronostico({ nuestra: 55, rival: 60 })).toBe('parejo');
+    expect(pronostico({ nuestra: 54, rival: 60 })).toBe('inferior');
+  });
+
+  it('ganarle a uno que era más fuerte en la cancha es batacazo', () => {
+    expect(batacazo(ganadoCon({ nuestra: 50, rival: 65 }))).toBe(true);
+  });
+
+  it('"histórico" sólo si el rival era muy superior (12 o más arriba)', () => {
+    const momento = (s: GameState) => s.memorableMoments.find((m) => /batacazo/.test(m)) ?? '';
+    expect(momento(ganadoCon({ nuestra: 50, rival: 65 }))).toMatch(/batacazo histórico ante/);
+    const comun = momento(ganadoCon({ nuestra: 55, rival: 63 }));
+    expect(comun).toMatch(/batacazo ante/);
+    expect(comun).not.toMatch(/histórico/);
+  });
+
+  it('ganarle a uno parejo en la cancha no es batacazo, aunque su nivel le saque 5 a nuestra técnica', () => {
+    // La técnica de los titulares bien abajo del nivel del rival: con la vara
+    // vieja (nivel > técnica + 5) era batacazo. `baseSkill` sólo lo leía esa vara.
+    const tecnicaBaja = (s: GameState) => ({ ...s, live: { ...s.live!, eval: { ...s.live!.eval, baseSkill: rivalDe(s).strength - 10 } } });
+    const s = ganadoCon({ nuestra: 60, rival: 62 }, tecnicaBaja);
+    expect(batacazo(s)).toBe(false);
+    // Y sin la fuerza al salto (un partido guardado de antes), la vara vieja sigue.
+    for (let seed = 11; seed < 40; seed++) {
+      let v = tecnicaBaja(alSalto(seed));
+      const { fuerzaAlSalto: _f, ...sinFuerza } = v.live!;
+      v = jugarPartidoEntero({ ...v, live: sinFuerza });
+      v = paso(v, { type: 'FINISH_MATCH' });
+      if (!v.lastMatch!.won) continue;
+      expect(batacazo(v)).toBe(true);
+      return;
+    }
+    throw new Error('ninguna semilla ganó');
   });
 });

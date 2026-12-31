@@ -38,6 +38,8 @@ const {
   suggestStarters,
   suggestRotation,
   matchAbsentIds,
+  fuerzaPrevia,
+  pronostico,
 } = require(path.join(OUT, 'game', 'match.js'));
 const { resolveIncident } = require(path.join(OUT, 'game', 'narrative.js'));
 const { fragilityOf } = require(path.join(OUT, 'game', 'injuries.js'));
@@ -147,6 +149,10 @@ function playSeason(seed, strategy, incidencias = null) {
     climaEnd: 0,
     moralEnd: 0,
     incidencias: 0,
+    // El pronóstico del Quinteto (P0-13): la frase que ve el manager antes del
+    // salto ("superior", "parejo", "más fuerte"), y cuántas veces se ganó.
+    pronostico: { superior: [0, 0], parejo: [0, 0], inferior: [0, 0] },
+    batacazos: 0,
   };
 
   while (s.phase !== 'gameOver' && s.week <= s.seasonLength) {
@@ -163,6 +169,12 @@ function playSeason(seed, strategy, incidencias = null) {
     const absent = matchAbsentIds(s);
     const starters = suggestStarters(s.players, absent);
     s = { ...s, phase: 'lineup', starters, rotation: suggestRotation(s.players, starters, absent) };
+    // La misma cuenta y el mismo corte que el Quinteto (`pronostico`, match.ts).
+    const rivalFx = s.rivals.find((r) => r.id === s.schedule[s.week - 1]);
+    let pron = null;
+    if (rivalFx) {
+      pron = pronostico(fuerzaPrevia(s, starters, rivalFx));
+    }
 
     st.exhaustedStarts += s.players.filter(
       (p) => starters.includes(p.id) && p.physical <= BALANCE.callUp.exhaustedThreshold
@@ -220,6 +232,11 @@ function playSeason(seed, strategy, incidencias = null) {
     }
 
     const m = s.lastMatch;
+    if (m && pron && !m.forfeit && m.week === s.week) {
+      st.pronostico[pron][1] += 1;
+      if (m.won) st.pronostico[pron][0] += 1;
+      if (m.effects.some((e) => String(typeof e === 'string' ? e : e.texto).includes('Batacazo'))) st.batacazos += 1;
+    }
     if (m) {
       if (m.forfeit) st.forfeits += 1;
       if (m.won) st.wins += 1;
@@ -272,6 +289,8 @@ for (const strat of Object.keys(STRATEGIES)) {
     tramosSinPuesto: 0,
     clima: [],
     moral: [],
+    pronostico: { superior: [0, 0], parejo: [0, 0], inferior: [0, 0] },
+    batacazos: 0,
   };
   for (let i = 0; i < RUNS; i++) {
     const st = playSeason(1000 + i * 7919, strat);
@@ -296,6 +315,11 @@ for (const strat of Object.keys(STRATEGIES)) {
     a.tramosSinPuesto += st.tramosSinPuesto;
     a.clima.push(st.climaEnd);
     a.moral.push(st.moralEnd);
+    for (const k of Object.keys(a.pronostico)) {
+      a.pronostico[k][0] += st.pronostico[k][0];
+      a.pronostico[k][1] += st.pronostico[k][1];
+    }
+    a.batacazos += st.batacazos;
     for (const [c, n] of Object.entries(st.grievanceCauses)) a.causes[c] = (a.causes[c] || 0) + n;
     for (const n of st.absenceCounts) a.absCounts[n] = (a.absCounts[n] || 0) + 1;
     for (const [name, c] of Object.entries(st.absencesByPlayer)) a.absByPlayer[name] = (a.absByPlayer[name] || 0) + c;
@@ -335,6 +359,15 @@ for (const strat of Object.keys(STRATEGIES)) {
   const sobre90 = (xs) => xs.filter((x) => x >= 90).length;
   console.log(
     `Clima social al cierre: ${media(a.clima).toFixed(0)} (≥90 en ${sobre90(a.clima)}/${a.clima.length} temporadas)  ·  Moral media al cierre: ${media(a.moral).toFixed(0)} (≥90 en ${sobre90(a.moral)}/${a.moral.length})`
+  );
+  // El pronóstico del Quinteto contra el resultado (P0-13): "superior" tiene
+  // que ganar al menos 60% de las veces, y "más fuerte" (el rival) perder más.
+  const pr = (k) => {
+    const [w, n] = a.pronostico[k];
+    return `${k} ${n > 0 ? ((w / n) * 100).toFixed(0) : '–'}% (${n})`;
+  };
+  console.log(
+    `Pronóstico del Quinteto → victorias: ${pr('superior')}  ·  ${pr('parejo')}  ·  ${pr('inferior')}  ·  Batacazos: ${(a.batacazos / a.seasons).toFixed(2)}/temp`
   );
 }
 

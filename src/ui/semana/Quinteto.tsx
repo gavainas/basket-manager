@@ -5,7 +5,7 @@
 import type { Player } from '../../game/types';
 import { BALANCE } from '../../game/balance';
 import { lineupPromiseWarnings } from '../../game/promises';
-import { fuerzaPrevia, isSelectable, PLAN_MIN_BENCH, titularesSinRecambio } from '../../game/match';
+import { fuerzaPrevia, isSelectable, PLAN_MIN_BENCH, pronostico, titularesSinRecambio } from '../../game/match';
 import { apellidoEnPlantel, listaY } from '../../game/nombres';
 import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
@@ -176,11 +176,11 @@ export function LineupPanel({ state, dispatch }: Props) {
   const vibe =
     count === 0
       ? ''
-      : fuerza.nuestra > fuerza.rival + 6
-        ? 'El quinteto se ve superior al rival.'
-        : fuerza.nuestra > fuerza.rival - 6
-          ? 'Se viene un partido parejo.'
-          : 'El rival parece más fuerte: habrá que correr el doble.';
+      : {
+          superior: 'El quinteto se ve superior al rival.',
+          parejo: 'Se viene un partido parejo.',
+          inferior: 'El rival parece más fuerte: habrá que correr el doble.',
+        }[pronostico(fuerza)];
   const style = rivalStyleInfo(rival.style);
   const diff = rivalDifficulty(rival, fuerza);
   const rivalClub = clubByLegacyId(state.world, rival.id);
@@ -418,12 +418,13 @@ export function LineupPanel({ state, dispatch }: Props) {
             <p className="v1-frase sem-q-vibe">
               <b>{vibe}</b>{' '}
               {/* Las dos fuerzas en la misma escala con que se juega (dic 2026):
-                  la técnica del ≈ de cada jugador no se compara con el nivel del rival. */}
+                  la técnica del ≈ de cada jugador no se compara con el nivel del rival.
+                  Con dueño (31/12): "≈64 contra ≈74" no decía cuál era el nuestro. */}
               <span
                 className="sem-q-fuerzas"
                 title="Fuerza en cancha: la técnica con el físico, el ánimo y la química de hoy, en la misma escala que el rival"
               >
-                En cancha: ≈{fuerza.nuestra} contra ≈{fuerza.rival}.
+                En cancha: ≈{fuerza.nuestra} nuestro contra ≈{fuerza.rival} de ellos.
               </span>
             </p>
           )}
