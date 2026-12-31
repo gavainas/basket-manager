@@ -116,11 +116,13 @@ que pasan.)
 - **30/12: P0-11 hecha** (D-03 contestada por Gabi: el día cuenta). **31/12: P0-13 hecha**
   (el batacazo con la fuerza al salto y el corte del Quinteto; la tabla del pronóstico en
   `npm run sim`; ver el changelog): 26 de 27.
-- Sin bloqueo: P0-15 (remontadas en objetivo), la única que falta.
+- Sin bloqueo: ninguna. P0-15 (remontadas en objetivo), la única que falta, ya no espera
+  a P0-11 pero sí a la pregunta 7 (b): si las remontadas se ajustan en `balance.ts` o se
+  registran como decididas así.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
   P1-19 y P1-20 (12 de 20). Sin bloqueo no queda ninguna: P1-13 tiene hecha la primera parte
   (#66) y la segunda espera a Gabi (pregunta abajo; el chunk del juego mide 816 kB el 27/12).
-  Bloqueadas: P1-08, P1-09 y P1-17 (preguntas abajo), P1-01 (detrás de P0-11), P1-05 y
+  Bloqueadas: P1-08, P1-09 y P1-17 (preguntas abajo), P1-01 (la 39: ya no espera a P0-11, pero es regla nueva), P1-05 y
   P1-06 (D-07). P1-10 (escenas en `image-set()`) ya no tiene dependencia de código, pero
   necesita las escenas a 2560: si no existen es arte y espera a Gabi.
 
@@ -160,7 +162,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 > **17** (los que pusieron plata), **18**, **19**, **20**, **23**, **24**, **25**, **26**,
 > **27** (zoom desde 2400×1300) y la primera de la **31** (el turno de las 22:00 cubre las
 > 23:00). **Siguen abiertas:** 1, 6, 7, 8, 16, 21, 22, 28, 29, 30, el resto de la 31, 32 a
-> 38 (la 38 es del 29/12). Los números no se renumeran, para que las respuestas sigan valiendo.
+> 39 (la 38 es del 29/12 y la 39 del 31/12). Los números no se renumeran, para que las respuestas sigan valiendo.
 
 *Las diez que más destraban*
 
@@ -404,6 +406,22 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
     (mueve las victorias del manager quieto: habría que medir con `npm run sim`); (B) se deja:
     armar el grupo es decisión del manager, y ahora la pizarra lo avisa. Recomendación: (B),
     salvo que jugando se sienta que el sugerido "se equivoca".
+
+*Agregada el 31/12*
+
+39. **P1-01, las decisiones del 4° cuarto: ¿va con esta forma?** Ya no espera a P0-11 (hecha
+    el 30/12), pero es una regla nueva del partido y la tabla no la pide, así que no se
+    implementó. Propuesta, reusando el panel de las incidencias: antes del último tramo del
+    4° cuarto (los dos minutos finales), si el partido está a 6 puntos o menos, el juego para
+    y pregunta una vez. **Arriba:** "hacer correr el reloj" (posesiones largas: menos puntos
+    para los dos, el rival necesita más suerte) o "seguir jugando" (igual que hoy).
+    **Abajo:** "falta para parar el reloj" (más posesiones: más puntos para los dos y tiros
+    libres del rival; sirve si estás a 3 o 4) o "seguir jugando". **Empatados o a un
+    punto:** "la última para la referencia" (sus puntos pesan más ese tramo, si tiene el
+    día) o "la pelota circula" (como hoy). Cada opción con su línea en el relato ("Hacemos
+    correr el reloj: 18-16 en el último minuto…") y medida en `npm run sim` (cuánto mueve
+    las victorias en partidos cerrados y las remontadas, que es la 7 (b)). (A) Así; (B)
+    otras opciones; (C) no para la V1.0.
 
 *Resueltas (comprobado en el código el 27 y el 28/12): no hace falta contestarlas*
 
