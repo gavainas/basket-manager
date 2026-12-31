@@ -2188,6 +2188,19 @@ export function fuerzaPrevia(s: GameState, starterIds: string[], rival: Rival): 
   return { nuestra: Math.round(nuestra), rival: Math.round(rindeRival(rival.strength, M.rivalFreshStart)) };
 }
 
+/**
+ * El pronóstico con las dos fuerzas (P0-13): lo que dice el Quinteto antes del
+ * salto ("se ve superior", "parejo", "el rival parece más fuerte") y lo que
+ * después mira el informe para el batacazo. Un solo corte para los dos, así el
+ * informe nunca llama batacazo a ganarle a uno que el Quinteto daba parejo.
+ * Medido con `npm run sim` (80 temp.): "superior" gana 69–92% según la forma
+ * de jugar; "parejo", 35–71%; "más fuerte", 14–35%.
+ */
+export function pronostico(f: { nuestra: number; rival: number }): 'superior' | 'parejo' | 'inferior' {
+  const m = BALANCE.match.pronosticoMargen;
+  return f.nuestra > f.rival + m ? 'superior' : f.nuestra > f.rival - m ? 'parejo' : 'inferior';
+}
+
 /** Lo que rinde uno en cancha con las piernas que le quedan, en la escala de la fuerza del rival. */
 export function rindeEnCancha(p: Player, fresh: number): number {
   const M = BALANCE.liveMatch;

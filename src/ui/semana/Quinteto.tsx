@@ -5,7 +5,7 @@
 import type { Player } from '../../game/types';
 import { BALANCE } from '../../game/balance';
 import { lineupPromiseWarnings } from '../../game/promises';
-import { fuerzaPrevia, isSelectable, PLAN_MIN_BENCH, titularesSinRecambio } from '../../game/match';
+import { fuerzaPrevia, isSelectable, PLAN_MIN_BENCH, pronostico, titularesSinRecambio } from '../../game/match';
 import { apellidoEnPlantel, listaY } from '../../game/nombres';
 import { Icon } from '../Icon';
 import { PlayerLink } from '../PlayerLink';
@@ -176,11 +176,11 @@ export function LineupPanel({ state, dispatch }: Props) {
   const vibe =
     count === 0
       ? ''
-      : fuerza.nuestra > fuerza.rival + 6
-        ? 'El quinteto se ve superior al rival.'
-        : fuerza.nuestra > fuerza.rival - 6
-          ? 'Se viene un partido parejo.'
-          : 'El rival parece más fuerte: habrá que correr el doble.';
+      : {
+          superior: 'El quinteto se ve superior al rival.',
+          parejo: 'Se viene un partido parejo.',
+          inferior: 'El rival parece más fuerte: habrá que correr el doble.',
+        }[pronostico(fuerza)];
   const style = rivalStyleInfo(rival.style);
   const diff = rivalDifficulty(rival, fuerza);
   const rivalClub = clubByLegacyId(state.world, rival.id);
