@@ -2776,7 +2776,13 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
 
   const effects: Nota[] = [];
   const B = BALANCE.matchEffects;
-  const upset = won && rival.strength > evalTeam.baseSkill + 5;
+  // Batacazo (P0-13): ganarle a un rival que en la cancha era más fuerte, con
+  // la misma cuenta y el mismo corte que el pronóstico del Quinteto. Antes
+  // comparaba la técnica de los titulares con el nivel del rival (otra escala).
+  // Un partido guardado de antes de la fuerza al salto sigue con la vara vieja.
+  const upset =
+    won &&
+    (live.fuerzaAlSalto ? pronostico(live.fuerzaAlSalto) === 'inferior' : rival.strength > evalTeam.baseSkill + 5);
 
   // La épica del resultado: con lo justo, en la hora, o de atrás.
   const shortHanded = live.squad.length <= B.shortHandedSquad;

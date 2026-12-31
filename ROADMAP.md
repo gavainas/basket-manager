@@ -113,11 +113,10 @@ que pasan.)
   Gabi a D-02, en la rama `claude/nice-archimedes-pbfs6i`.
 - **28/12: P0-03, P0-04 y P0-07 hechas** (decididas por delegación de Gabi, ver arriba):
   24 de 27.
-- Sin bloqueo: ninguna.
-- Bloqueadas por una decisión de Gabi (las tres que faltan): P0-11 (D-03) y, detrás de
-  P0-11, P0-13 y P0-15. **D-03 está en pausa a
-  pedido de Gabi (20/12)**: prefiere la opción A (que el día cuente en la fuerza), pero no
-  es para decidir a la ligera. No se implementa hasta que lo confirme.
+- **30/12: P0-11 hecha** (D-03 contestada por Gabi: el día cuenta). **31/12: P0-13 hecha**
+  (el batacazo con la fuerza al salto y el corte del Quinteto; la tabla del pronóstico en
+  `npm run sim`; ver el changelog): 26 de 27.
+- Sin bloqueo: P0-15 (remontadas en objetivo), la única que falta.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
   P1-19 y P1-20 (12 de 20). Sin bloqueo no queda ninguna: P1-13 tiene hecha la primera parte
   (#66) y la segunda espera a Gabi (pregunta abajo; el chunk del juego mide 816 kB el 27/12).
@@ -168,7 +167,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 1. ~~**D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?**~~ **Contestada el
    30/12: el día cuenta**, con poco peso ("no le daría TANTA importancia"), oculto antes del
    salto, con una lectura con error en la planilla, rango por personalidad y fijo los 40
-   minutos. **P0-11 hecha** (ver el changelog). Quedan P0-13 y P0-15, que ya no esperan a nadie.
+   minutos. **P0-11 y P0-13 hechas** (ver el changelog). Queda P0-15, que ya no espera a nadie.
 2. **La caja de la primera temporada de la Carrera** (la más urgente para jugar). Sin gestión
    se retiran por caja 48 de 59 clubes (13/12, con la libreta nueva); no es un sesgo del
    harness (eligiendo la opción gratis de cada evento: 50 de 59) y pasa por la interfaz (tres
@@ -219,6 +218,12 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
    quiere también en las otras, es otra regla). Y sin pregunta previa pero con regla y
    medición: los tanteos de los partidos ajenos, las broncas de plata sólo del que está al
    día, las ventanas de dos eventos y la cena que se hace aunque se vaya el organizador.
+   Del 31/12 (P0-13): **el batacazo es ganarle a uno que el Quinteto daba "más fuerte"**
+   (fuerza al salto, más de 6 arriba). Antes comparaba la técnica de los titulares con el
+   nivel del rival y no coincidía con el pronóstico. Sale más seguido: 0,23–0,96 por
+   temporada según la forma de jugar (antes 0,09–0,38); si es mucho, se sube el corte
+   (`BALANCE.match.pronosticoMargen` mueve también la frase del Quinteto) o se le da al
+   batacazo un corte propio.
 9. **Las once opciones de eventos que no convienen nunca** (05/12, revisión de `events.ts` y
    `preseasonEvents.ts`; cuatro ya se arreglaron). Una opción es igual o peor en todo que
    otra del mismo evento, así que no hay decisión: `quiere_abandonar` ("Dejarlo ir"),
