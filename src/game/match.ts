@@ -1815,14 +1815,20 @@ export function factorDelDia(live: LiveMatchState, p: Player): number {
 function lecturaDelDia(s: GameState, live: LiveMatchState): Record<string, 'enchufado' | 'apagado'> {
   const D = BALANCE.dia;
   const out: Record<string, 'enchufado' | 'apagado'> = {};
+  // Lo que se le vio no contradice la planilla que está al lado (dic 2026): el
+  // "enchufado" con 0 puntos y el "no le entra" del goleador del equipo salían
+  // en casi todos los partidos (11% de cada lectura, medido en 150 partidos).
+  // La impresión puede errar, pero no contra lo que se ve en la misma fila.
+  const pts = (id: string) => live.stats[id]?.pts ?? 0;
+  const goleo = Math.max(0, ...live.squad.map(pts));
   for (const id of live.squad) {
     if ((live.minutes[id] ?? 0) <= 0) continue;
     const p = s.players.find((x) => x.id === id);
     if (!p || live.perfs[id] === undefined) continue;
     const error = new Rng(seedFromString(`${live.rivalId}:${s.seasonNumber}:${s.week}:lectura:${id}`)).range(-D.lecturaRuido, D.lecturaRuido);
     const senal = diaDe(live, p) - 1 + error;
-    if (senal >= D.lecturaUmbral) out[id] = 'enchufado';
-    else if (senal <= -D.lecturaUmbral) out[id] = 'apagado';
+    if (senal >= D.lecturaUmbral && pts(id) > 0) out[id] = 'enchufado';
+    else if (senal <= -D.lecturaUmbral && !(goleo > 0 && pts(id) === goleo)) out[id] = 'apagado';
   }
   return out;
 }

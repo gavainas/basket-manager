@@ -84,13 +84,39 @@ describe('el día cuenta (D-03)', () => {
     const alto = primerCuarto(conDia(s, 1.3)).live!;
     const jugaron = Object.keys(alto.minutes).filter((id) => (alto.minutes[id] ?? 0) > 0);
     expect(jugaron.length).toBeGreaterThan(0);
-    for (const id of jugaron) expect(alto.lectura?.[id]).toBe('enchufado');
+    // Con buen día, "enchufado" el que jugó y anotó (el de 0 puntos no: ver abajo).
+    const anotaron = jugaron.filter((id) => (alto.stats[id]?.pts ?? 0) > 0);
+    expect(anotaron.length).toBeGreaterThan(0);
+    for (const id of anotaron) expect(alto.lectura?.[id]).toBe('enchufado');
     for (const id of Object.keys(alto.lectura ?? {})) expect(jugaron).toContain(id);
     const bajo = primerCuarto(conDia(s, 0.7)).live!;
-    for (const id of Object.keys(bajo.minutes).filter((x) => (bajo.minutes[x] ?? 0) > 0)) expect(bajo.lectura?.[id]).toBe('apagado');
+    const jugaronBajo = Object.keys(bajo.minutes).filter((x) => (bajo.minutes[x] ?? 0) > 0);
+    const goleo = Math.max(...jugaronBajo.map((id) => bajo.stats[id]?.pts ?? 0));
+    for (const id of jugaronBajo.filter((x) => (bajo.stats[x]?.pts ?? 0) < goleo)) expect(bajo.lectura?.[id]).toBe('apagado');
     // Con el día de siempre, la lectura casi nunca dice nada.
     const normal = primerCuarto(conDia(s, 1)).live!;
     expect(Object.keys(normal.lectura ?? {})).toHaveLength(0);
+  });
+
+  it('la lectura no contradice la planilla: ni "enchufado" con 0 puntos ni "no le entra" el goleador', () => {
+    // Con todos en un día extremo, el que no anotó no sale "enchufado" y el
+    // goleador del equipo no sale "no le entra" (dic 2026: pasaba en 11% de
+    // cada lectura, casi una por descanso).
+    let vistos = 0;
+    for (const seed of [3, 4, 5, 6, 7, 8]) {
+      const s = hastaElPartido(seed);
+      for (const dia of [1.3, 0.7]) {
+        const live = primerCuarto(conDia(s, dia)).live!;
+        const pts = (id: string) => live.stats[id]?.pts ?? 0;
+        const goleo = Math.max(...live.squad.map(pts));
+        for (const [id, l] of Object.entries(live.lectura ?? {})) {
+          vistos++;
+          if (l === 'enchufado') expect(pts(id)).toBeGreaterThan(0);
+          else expect(pts(id)).toBeLessThan(goleo);
+        }
+      }
+    }
+    expect(vistos).toBeGreaterThan(20);
   });
 
   it('la ficha dice quién es regular y quién una lotería', () => {
