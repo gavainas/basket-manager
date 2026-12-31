@@ -599,17 +599,24 @@
    abajo de la cancha ("Resolvé la incidencia… 1, 2 o 3 también eligen") se
    va: cada opción ya muestra su tecla y el botón del pie dice lo mismo. */
 .vivo .vivo-centro.con-incidencia .vivo-cancha {
-  height: clamp(100px, calc(13 * var(--vh)), 170px);
-  /* Sin nombre la ficha es sólo la cara (30 px): el margen contra el borde
+  /* Con su proporción (31/12): achicar sólo el alto aplastaba la cancha (las
+     líneas van con preserveAspectRatio="none"): el círculo quedaba óvalo y las
+     caras se pisaban de a dos. Ahora se achica entera, centrada, y usa el alto
+     que deja la incidencia (a 1440×900 sobraban 180 px abajo). */
+  height: clamp(110px, calc(18.5 * var(--vh)), 210px);
+  width: auto;
+  aspect-ratio: 600 / 340;
+  align-self: center;
+  /* Sin nombre la ficha es sólo la cara (26 px): el margen contra el borde
      baja a media cara y un poco. Con el de la ficha entera (31 px arriba), en
      la notebook el escolta quedaba encima del ala-pívot y el alero encima del
      pívot (ver posicionFicha). */
-  --ficha-mx: 18px;
-  --ficha-my: 17px;
+  --ficha-mx: 16px;
+  --ficha-my: 15px;
 }
 .vivo .vivo-centro.con-incidencia .vivo-leyenda { display: none; }
 .vivo .vivo-centro.con-incidencia .vivo-ficha-nom { display: none; }
-.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 30px; height: 30px; border-width: 2px; }
+.vivo .vivo-centro.con-incidencia .vivo-ficha-cara { width: 26px; height: 26px; border-width: 2px; }
 
 /* ---------- 3. El pie: la consola del DT ---------- */
 .vivo .vivo-pie { display: grid; gap: 0.5rem; }
