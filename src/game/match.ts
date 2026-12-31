@@ -3365,8 +3365,14 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   };
 
   if (upset) {
-    momentos.push({ peso: 5, texto: `${fechaLabel(s)}: batacazo histórico ante ${rival.name} (${scoreFor}-${scoreAgainst}).` });
-    logClubEvent(s, 'partido', `Batacazo histórico ante ${rival.name} (${scoreFor}-${scoreAgainst}).`);
+    // "Histórico" si el rival era muy superior (12 o más arriba, el corte de
+    // "Rival muy superior"): con el batacazo medido con la fuerza al salto
+    // (P0-13) sale hasta una vez por temporada, y cada uno no es histórico.
+    const f = live.fuerzaAlSalto;
+    const historico = !f || f.rival - f.nuestra >= 12;
+    const que = `ante ${rival.name} (${scoreFor}-${scoreAgainst}).`;
+    momentos.push({ peso: 5, texto: `${fechaLabel(s)}: ${historico ? 'batacazo histórico' : 'batacazo'} ${que}` });
+    logClubEvent(s, 'partido', `${historico ? 'Batacazo histórico' : 'Batacazo'} ${que}`);
   }
   if (won && margin >= 25) {
     momentos.push({ peso: 1, texto: `${fechaLabel(s)}: paliza inolvidable a ${rival.name} por ${margin} puntos.` });

@@ -108,6 +108,14 @@ describe('el batacazo mira la fuerza al salto (P0-13)', () => {
     expect(batacazo(ganadoCon({ nuestra: 50, rival: 65 }))).toBe(true);
   });
 
+  it('"histórico" sólo si el rival era muy superior (12 o más arriba)', () => {
+    const momento = (s: GameState) => s.memorableMoments.find((m) => /batacazo/.test(m)) ?? '';
+    expect(momento(ganadoCon({ nuestra: 50, rival: 65 }))).toMatch(/batacazo histórico ante/);
+    const comun = momento(ganadoCon({ nuestra: 55, rival: 63 }));
+    expect(comun).toMatch(/batacazo ante/);
+    expect(comun).not.toMatch(/histórico/);
+  });
+
   it('ganarle a uno parejo en la cancha no es batacazo, aunque su nivel le saque 5 a nuestra técnica', () => {
     // La técnica de los titulares bien abajo del nivel del rival: con la vara
     // vieja (nivel > técnica + 5) era batacazo. `baseSkill` sólo lo leía esa vara.
