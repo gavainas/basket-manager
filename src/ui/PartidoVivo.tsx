@@ -731,9 +731,13 @@ export function PartidoVivo({ state, dispatch }: Props) {
           )}
           {fuera && <small className="vivo-j-nota">{lesionado ? 'lesionado' : 'afuera'}</small>}
           {noLlego && <small className="vivo-j-nota">llega al 3°</small>}
-          {lectura && !planMarca && (
+          {/* Con la marca del plan, la palabra va sólo en pantalla ancha (31/12):
+              en el descanso, cuando se deciden los cambios, la marca la tapaba
+              siempre con "Rota solo". En la notebook no entra: queda el color
+              de los puntos (partido.css, .con-plan). */}
+          {lectura && (
             <small
-              className={`vivo-j-nota dia-${lectura}`}
+              className={`vivo-j-nota dia-${lectura}${planMarca ? ' con-plan' : ''}`}
               title={
                 lectura === 'enchufado'
                   ? 'Lo que se le vio hasta ahora: viene enchufado. Es una impresión, no un dato.'
