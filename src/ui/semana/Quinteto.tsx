@@ -418,12 +418,13 @@ export function LineupPanel({ state, dispatch }: Props) {
             <p className="v1-frase sem-q-vibe">
               <b>{vibe}</b>{' '}
               {/* Las dos fuerzas en la misma escala con que se juega (dic 2026):
-                  la técnica del ≈ de cada jugador no se compara con el nivel del rival. */}
+                  la técnica del ≈ de cada jugador no se compara con el nivel del rival.
+                  Con dueño (31/12): "≈64 contra ≈74" no decía cuál era el nuestro. */}
               <span
                 className="sem-q-fuerzas"
                 title="Fuerza en cancha: la técnica con el físico, el ánimo y la química de hoy, en la misma escala que el rival"
               >
-                En cancha: ≈{fuerza.nuestra} contra ≈{fuerza.rival}.
+                En cancha: ≈{fuerza.nuestra} nuestro contra ≈{fuerza.rival} de ellos.
               </span>
             </p>
           )}
