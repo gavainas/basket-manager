@@ -284,3 +284,51 @@ describe('la fecha del segundo equipo sale en el Tablero (dic 2026)', () => {
     expect(aviso!.tile).toBe('tabla');
   });
 });
+
+describe('el plantel corto se avisa (dic 2026)', () => {
+  // En la T2 de una partida quedaron 8 y el Tablero decía "Semana tranquila".
+  const conSanos = (n: number): GameState => {
+    const s = resolverEventos(partidaNueva(11));
+    const activos = s.players.filter((p) => !p.leftClub);
+    activos.forEach((p, i) => {
+      if (i >= n) {
+        p.status = 'lesionado';
+        p.injuryWeeks = 2;
+      } else {
+        p.status = 'disponible';
+        p.suspendedWeeks = 0;
+      }
+    });
+    return s;
+  };
+  const aviso = (s: GameState) => watchItems(s).find((w) => /Plantel corto|Plantel en el límite|No se juntan cinco/.test(w.text));
+
+  it('con 9 sanos no dice nada; con 8, amarillo; con 6, rojo; con 4, que no se juntan cinco', () => {
+    expect(aviso(conSanos(9))).toBeUndefined();
+    const ocho = aviso(conSanos(8))!;
+    expect(ocho.cls).toBe('warn');
+    expect(ocho.text).toMatch(/^Plantel corto: 8 sanos para la fecha\. Con 2 bajas se juega con seis/);
+    expect(aviso(conSanos(7))!.text).toMatch(/Con 1 baja se juega con seis/);
+    const seis = aviso(conSanos(6))!;
+    expect(seis.cls).toBe('bad');
+    expect(seis.text).toMatch(/Con 2 bajas no se juntan cinco/);
+    expect(aviso(conSanos(5))!.text).toMatch(/Con 1 baja no se juntan cinco/);
+    expect(aviso(conSanos(4))!.text).toMatch(/^No se juntan cinco: 4 sanos/);
+    // El título se parte antes del carácter 90 (como todos los avisos).
+    for (const n of [4, 6, 8]) expect(partirAviso(aviso(conSanos(n))!.text)[1]).not.toBe('');
+  });
+
+  it('pasada la lista ya no aconseja largarla', () => {
+    const s = conSanos(8);
+    s.phase = 'callUp';
+    expect(aviso(s)).toBeUndefined();
+  });
+
+  it('si la asamblea votó la multa con seis, la nombra', () => {
+    const s = conSanos(8);
+    s.multaConSeis = s.seasonNumber;
+    s.multaConSeisDesde = 1;
+    expect(aviso(s)!.text).toMatch(/la liga cobra la multa \(\$20\)/);
+  });
+});
+
