@@ -9,6 +9,11 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2027
 
+- **Las voces del vestuario se leen enteras en el informe (1/1/2027, tarea nocturna)**. Las tres voces (lo que dicen los jugadores después del partido) iban debajo de la fila de pie, y el pie fijo del informe las cortaba a mitad de frase a 1366×768 y a 1440×900, y las tapaba enteras a 1280×720 (medido con la semilla 777: a 1280 arrancaban 5 px por debajo del borde del pie). Lo había anotado la revisión del #76.
+  - **Hasta 900 px de alto, las voces van antes que la fila de pie**: el título y la frase del vestuario, las tres voces (con "Escuchar a todos") y después el ánimo de todos en la fila, con los bustos un poco más bajos. A 1440×900 entra todo; a 1366×768 y 1280×720 la fila asoma por arriba del pie y se termina de ver scrolleando, como el resto del informe (que en la notebook scrollea a propósito, `PLAN_MARCO_FIJO.md`).
+  - En pantallas altas (1920×1080) queda como estaba. Sólo maquetado.
+  - e2e nuevo, `e2e/informe.spec.ts`, en las cuatro resoluciones y en dos informes: las voces terminan antes del pie.
+
 - **La pretemporada deja lugar para el plantel y el mercado (1/1/2027, tarea nocturna)**. El héroe de la pretemporada (la pregunta de la semana, dónde jugamos, cuántos somos, cuánta plata hay, "si cerramos hoy" y el diario) se repetía entero en las tres pestañas. A 1366×768 ocupaba 255 de los 640 px del contenido y el Mercado mostraba dos fichajes antes de scrollear (lo anotó la revisión del #76; `PLAN_MARCO_FIJO.md`, tanda E, ya pedía colapsarlo).
   - **En el Plantel y el Mercado, a 900 px de alto o menos, va en franja**: título chico y las tres respuestas en un renglón, con el número y su aclaración al lado (sin el rótulo de arriba; la liga sin los horarios, que están en la Inscripción). El diario muestra las dos últimas líneas, con "+ N más" como antes. El héroe pasa de ~255 a ~150 px: a 1280×720 y 1366×768 el Mercado muestra tres fichajes enteros en vez de dos, y el Plantel de pie entra con la primera fila de "Esperan una respuesta tuya".
   - **La Inscripción sigue entera**, y en pantallas de más de 900 px de alto (1920×1080) no cambia nada.
