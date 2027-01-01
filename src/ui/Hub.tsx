@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameState, Player, Position } from '../game/types';
 import { BALANCE } from '../game/balance';
 import { activePlayers } from '../game/match';
@@ -20,6 +20,10 @@ import { partirAviso, watchItems, type TileId, type WatchItem } from './watch';
 import { formatDateLong, POS_CORTA, fuerzaContra, rivalDifficulty, rivalStyleInfo, weekLabel } from './helpers';
 import { MatchClockContext, visibleScore } from './matchPresentation';
 import './Hub.css';
+
+// En el navegador mide antes de pintar; en los tests (render en el servidor)
+// no hay nada que medir y useLayoutEffect sólo avisaría.
+const useMedirAntesDePintar = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Los tres semáforos de la tira: ánimo, cuota y físico. */
 function playerSignals(p: Player): { cls: string; label: string }[] {
@@ -201,6 +205,26 @@ export function Hub({ state }: { state: GameState }) {
   useEspacio(() => navigate('semana'));
   const readiness = hubReadiness(state);
   const warnings = watchItems(state);
+  // Tres avisos a la vista, o los que entren (ene 2027): a 1280×720, con
+  // avisos de tres renglones (la caja justa, el fiado, los parciales), el
+  // panel scrolleaba por dentro 8 a 43 px y rompía el marco fijo. Si no
+  // entran, el último pasa al "+ N avisos más". Se vuelve a medir cuando
+  // cambian los avisos, el alto de la ventana o terminan de cargar las letras.
+  const [cabe, setCabe] = useState(3);
+  const [medida, setMedida] = useState(0);
+  const claveAvisos = warnings.map((w) => w.text).join('|');
+  useEffect(() => {
+    const otraVez = () => setMedida((m) => m + 1);
+    window.addEventListener('resize', otraVez);
+    document.fonts?.ready.then(otraVez);
+    return () => window.removeEventListener('resize', otraVez);
+  }, []);
+  useMedirAntesDePintar(() => setCabe(3), [claveAvisos, medida]);
+  useMedirAntesDePintar(() => {
+    const panel = semanaRef.current;
+    if (!panel || todos || cabe <= 1) return;
+    if (panel.scrollHeight > panel.clientHeight + 1) setCabe(cabe - 1);
+  });
   const upcomingWeek = state.phase === 'matchResult' ? state.week + 1 : state.week;
   const rival = state.rivals.find(r => r.id === state.schedule[upcomingWeek - 1]);
   const rivalClub = rival ? clubByLegacyId(state.world, rival.id) : undefined;
@@ -230,8 +254,8 @@ export function Hub({ state }: { state: GameState }) {
   const byId = new Map(state.players.map((p) => [p.id, p]));
 
   // «Esta semana»: los avisos malos y los de alerta primero (ya vienen
-  // ordenados), tres a la vista y el resto a un click.
-  const visibles = todos ? warnings : warnings.slice(0, 3);
+  // ordenados), tres a la vista (o los que entren) y el resto a un click.
+  const visibles = todos ? warnings : warnings.slice(0, cabe);
   const aviso = (item: WatchItem, i: number) => {
     const [titulo, bajada] = partirAviso(item.text);
     const caras = (item.who ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p).slice(0, 2);
@@ -385,9 +409,9 @@ export function Hub({ state }: { state: GameState }) {
         ) : (
           <div className="tablero-avisos">{visibles.map(aviso)}</div>
         )}
-        {warnings.length > 3 && (
+        {warnings.length > cabe && (
           <button className="tablero-mas" onClick={() => setTodos(!todos)}>
-            {todos ? 'Ver menos' : warnings.length === 4 ? '+ 1 aviso más' : `+ ${warnings.length - 3} avisos más`}
+            {todos ? 'Ver menos' : warnings.length === cabe + 1 ? '+ 1 aviso más' : `+ ${warnings.length - cabe} avisos más`}
           </button>
         )}
       </aside>
