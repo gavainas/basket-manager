@@ -225,6 +225,14 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
    temporada según la forma de jugar (antes 0,09–0,38); si es mucho, se sube el corte
    (`BALANCE.match.pronosticoMargen` mueve también la frase del Quinteto) o se le da al
    batacazo un corte propio.
+   Del 1/1 (#77): **con la partida terminada antes del cierre (quiebra), los objetivos que
+   se miden al cierre quedan incumplidos** en la pantalla de fin ("Terminar entre…",
+   "Cerrar la temporada con…", "Mantener el ambiente…", "Terminar con un plantel de…",
+   "Que no se vaya…"); las victorias y los asados valen si ya se alcanzaron. Antes, un club
+   retirado en la fecha 4 yendo 4° leía "Terminar entre los 5 primeros: Cumplido". Sólo
+   cambia esa pantalla (`settleObjectives` no corre en la quiebra). Si "Que no se vaya…" o
+   "Mantener el ambiente…" tienen que valer con lo que había al quebrar, es sacarles
+   `pideElCierre` en `objectives.ts`.
 9. **Las once opciones de eventos que no convienen nunca** (05/12, revisión de `events.ts` y
    `preseasonEvents.ts`; cuatro ya se arreglaron). Una opción es igual o peor en todo que
    otra del mismo evento, así que no hay decisión: `quiere_abandonar` ("Dejarlo ir"),
