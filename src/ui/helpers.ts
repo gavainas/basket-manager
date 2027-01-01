@@ -117,8 +117,10 @@ export function fuerzaContra(state: GameState, rival: Rival): { nuestra: number;
 
 /**
  * Cómo se ve el rival. Con las dos fuerzas (dic 2026), la etiqueta es
- * contra nosotros, en la escala con que se juega: medido en 60 temporadas,
- * con la misma fuerza se gana ~50%, con 6 de ventaja ~65% y con 12 ~80%. Sin
+ * contra nosotros, en la escala con que se juega (la de `fuerzaPrevia`, la
+ * misma del motor: P0-13). Medido en `npm run sim` (dic 2026, con el día y las
+ * remontadas): "accesible" gana 83%, "parejo" 59%, "duro" 34% y "muy
+ * superior" 18%. Sin
  * ellas, la vara vieja (el nivel del rival en la liga), que decía "Rival
  * parejo" de rivales a los que el plantel de arranque les ganaba dos de tres.
  */

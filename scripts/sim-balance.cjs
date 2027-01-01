@@ -38,7 +38,19 @@ const {
   suggestStarters,
   suggestRotation,
   matchAbsentIds,
+  fuerzaPrevia,
 } = require(path.join(OUT, 'game', 'match.js'));
+
+// El pronóstico del Quinteto contra lo que pasó (P0-13): por etiqueta, cuántos
+// partidos y cuántas victorias. Las mismas varas que rivalDifficulty (ui/helpers).
+const PRONOSTICO = { accesible: [0, 0], parejo: [0, 0], duro: [0, 0], superior: [0, 0] };
+function etiquetaDe(f) {
+  const gap = f.rival - f.nuestra;
+  if (gap <= -7) return 'accesible';
+  if (gap < 5) return 'parejo';
+  if (gap < 12) return 'duro';
+  return 'superior';
+}
 const { resolveIncident } = require(path.join(OUT, 'game', 'narrative.js'));
 const { fragilityOf } = require(path.join(OUT, 'game', 'injuries.js'));
 const { BALANCE } = require(path.join(OUT, 'game', 'balance.js'));
@@ -175,6 +187,11 @@ function playSeason(seed, strategy, incidencias = null) {
     let rng = new Rng(s.seed);
     s = startLiveMatch({ ...s, seed: rng.nextSeed() }, rng);
 
+    let etiqueta = null;
+    if (s.phase === 'match') {
+      const rivalHoy = s.rivals.find((r) => r.id === s.live.rivalId);
+      if (rivalHoy) etiqueta = etiquetaDe(fuerzaPrevia(s, starters, rivalHoy));
+    }
     if (s.phase === 'match') {
       if (STRATEGIES[strategy].plan) s = { ...s, live: { ...s.live, plan: STRATEGIES[strategy].plan } };
       let trailedBy9 = false;
@@ -227,6 +244,10 @@ function playSeason(seed, strategy, incidencias = null) {
         if (trailedBy15) st.trail15 += 1;
         if (ledBy15) st.lead15 += 1;
         if (m.won && trailedBy15) st.comeback15For += 1;
+        if (etiqueta) {
+          PRONOSTICO[etiqueta][1] += 1;
+          if (m.won) PRONOSTICO[etiqueta][0] += 1;
+        }
         if (!m.won && ledBy15) st.comeback15Against += 1;
       }
     }
@@ -356,6 +377,13 @@ for (const strat of Object.keys(STRATEGIES)) {
   console.log(
     `Clima social al cierre: ${media(a.clima).toFixed(0)} (≥90 en ${sobre90(a.clima)}/${a.clima.length} temporadas)  ·  Moral media al cierre: ${media(a.moral).toFixed(0)} (≥90 en ${sobre90(a.moral)}/${a.moral.length})`
   );
+}
+
+// El pronóstico del Quinteto, medido (P0-13): "Se lo ve accesible" tiene
+// que ganar 60% o más, y cada etiqueta menos que la anterior.
+console.log('\n=== El pronóstico del Quinteto contra el resultado (todas las estrategias) ===');
+for (const [k, [w, n]] of Object.entries(PRONOSTICO)) {
+  console.log(`${k.padEnd(10)} ${String(n).padStart(5)} partidos · gana ${n ? ((w / n) * 100).toFixed(1) : '—'}%`);
 }
 
 // Las incidencias del partido, medidas (P1-04, dic 2026): el resto del
