@@ -955,3 +955,24 @@ describe('el cierre de la temporada mira el fiado (dic 2026)', () => {
     expect(neta).toBe(sinFiado - 160);
   });
 });
+
+describe('la quiebra antes del cierre no cumple lo que pedía terminar la temporada (ene 2027)', () => {
+  it('"Terminar entre los N" y compañía quedan incumplidos; las victorias ya ganadas, cumplidas', () => {
+    let s = partidaNueva(5);
+    for (let i = 0; i < 3; i++) s = jugarFecha(s);
+    const objetivos = [
+      { id: 'position', label: 'Terminar entre los 10 primeros', target: 10 },
+      { id: 'climate', label: 'Mantener el ambiente social en 0 o más', target: 0 },
+      { id: 'roster', label: 'Terminar con un plantel de 1+ jugadores', target: 1 },
+      { id: 'retention', label: 'Que no se vayan más de 20 jugadores', target: 20 },
+      { id: 'wins', label: 'Ganar al menos 0 partidos', target: 0 },
+    ];
+    // Con la temporada cerrada de verdad, todos se cumplen (los umbrales son regalados)…
+    for (const o of objetivos) expect(objectiveStatus(s, o, true), o.id).toBe('cumplido');
+    // …y con el club retirado en la fecha 3, sólo el de contar.
+    const quebrado: GameState = { ...s, phase: 'gameOver', objectives: objetivos };
+    for (const o of objetivos) expect(objectiveStatus(quebrado, o, true), o.id).toBe(o.id === 'wins' ? 'cumplido' : 'fallado');
+    const ev = computeSeasonEvaluation(quebrado);
+    expect(ev.dimensions.find((d) => d.key === 'objectives')!.detail).toMatch(/^1 de 5 /);
+  });
+});

@@ -172,7 +172,7 @@ export function HistoryView({ state }: { state: GameState }) {
     nombre: shortName(player!.name),
     personality: player!.personality,
     sub: POS_CORTA[player!.position],
-    estado: { cls: 'good', label: count === 1 ? '1 vez MVP' : `${count} veces MVP` },
+    estado: { cls: 'good', label: count === 1 ? '1 vez figura' : `${count} veces figura` },
     fuera: !!player!.leftClub,
     title: `${player!.name} — ${count === 1 ? 'una vez' : `${count} veces`} figura del partido`,
     onClick: () => open(player!.id),

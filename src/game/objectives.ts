@@ -59,6 +59,14 @@ interface ObjectiveDef {
   fitToSeason?: boolean;
   /** Cómo va, dicho corto ("3 de 5", "vamos 4°"): el número contra el que se mide. */
   progress: (state: GameState, target: number) => string;
+  /**
+   * Se cumple recién al cierre de la temporada ("Terminar entre…", "Cerrar
+   * la temporada con…", "Mantener…", "Que no se vaya…"). Si el club se
+   * retira antes (game over), no hubo cierre: queda incumplido (ene 2027: la
+   * quiebra en la fecha 3 decía "Terminar entre los 5 primeros: Cumplido").
+   * Los de contar (victorias, asados) valen si ya se alcanzaron.
+   */
+  pideElCierre?: boolean;
 }
 
 /** Los partidos ganados en el año, playoffs incluidos (dic 2026: los de copa no contaban). */
@@ -84,6 +92,7 @@ function partidosQuePuedenQuedar(s: GameState, jugados: number): number {
 const DEFS: ObjectiveDef[] = [
   {
     id: 'position',
+    pideElCierre: true,
     label: (t) => (t === 1 ? 'Salir campeones' : `Terminar entre los ${t} primeros`),
     makeTarget: (ambition, rng) => Math.max(1, 6 - ambition - rng.int(0, 1)),
     progress: (s) => `vamos ${clubPosition(s)}°`,
@@ -132,6 +141,7 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'money',
+    pideElCierre: true,
     label: (t) => `Cerrar la temporada con al menos $${t} en caja`,
     makeTarget: (ambition, rng) => 300 + ambition * 100 + rng.int(0, 2) * 50,
     // La caja de verdad: lo que hay menos lo que falta devolver del fiado de
@@ -155,6 +165,7 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'retention',
+    pideElCierre: true,
     label: (t) =>
       t === 0
         ? 'Que no se vaya ningún jugador'
@@ -171,6 +182,7 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'climate',
+    pideElCierre: true,
     label: (t) => `Mantener el ambiente social en ${t} o más`,
     makeTarget: (ambition, rng) => 55 + ambition * 3 + rng.int(0, 5),
     progress: (s) => `hoy ${Math.round(s.club.socialClimate)}`,
@@ -181,6 +193,7 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'roster',
+    pideElCierre: true,
     label: (t) => `Terminar con un plantel de ${t}+ jugadores`,
     makeTarget: (ambition, rng) => 10 + Math.min(2, Math.floor(ambition / 2)) + rng.int(0, 1),
     progress: (s) => `hoy ${activePlayers(s.players).length}`,
@@ -245,6 +258,7 @@ export function generateObjectives(
 export function objectiveStatus(state: GameState, obj: Objective, seasonOver: boolean): ObjectiveStatus {
   const def = DEFS.find((d) => d.id === obj.id);
   if (!def) return 'en_curso';
+  if (seasonOver && def.pideElCierre && state.phase === 'gameOver') return 'fallado';
   return def.status(state, obj.target, seasonOver);
 }
 

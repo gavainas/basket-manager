@@ -124,12 +124,20 @@ export function SeasonEndScreen({ state, dispatch }: Props) {
                 <small>en caja</small>
               </div>
             </div>
-            {debeFicha > 0 && (
-              <p className={`cierre-segundo${caja < 0 ? ' bad' : ''}`}>
-                {formatMoney(state.club.money)} en caja, {formatMoney(caja)} después de saldar la ficha
-                {state.inscriptionDebt?.leagueName ? ` con la ${state.inscriptionDebt.leagueName}` : ''}: el fiado se cobra en el verano.
-              </p>
-            )}
+            {debeFicha > 0 &&
+              (ev.isGameOver ? (
+                // Con la partida terminada no hay verano que cobre el fiado (ene
+                // 2027: la quiebra decía "el fiado se cobra en el verano").
+                <p className="cierre-segundo bad">
+                  Y quedan {formatMoney(debeFicha)} de la ficha sin pagar
+                  {state.inscriptionDebt?.leagueName ? ` con la ${state.inscriptionDebt.leagueName}` : ''}: el club se va debiendo.
+                </p>
+              ) : (
+                <p className={`cierre-segundo${caja < 0 ? ' bad' : ''}`}>
+                  {formatMoney(state.club.money)} en caja, {formatMoney(caja)} después de saldar la ficha
+                  {state.inscriptionDebt?.leagueName ? ` con la ${state.inscriptionDebt.leagueName}` : ''}: el fiado se cobra en el verano.
+                </p>
+              ))}
           </section>
 
           <aside className="cierre-planilla v1-planilla" aria-label={`La nota ${comision(state).de}`}>

@@ -164,7 +164,7 @@ export function RankingsView({ state }: { state: GameState }) {
   const goleadores = top((p) => sumLog(p, 'points'), (v) => `${v} pts`);
   const figuras = top(
     (p) => p.matchLog.filter((m) => m.mvp).length,
-    (v) => `${v} ${v > 1 ? 'veces' : 'vez'} MVP`
+    (v) => `${v} ${v > 1 ? 'veces' : 'vez'} figura`
   );
   const minutos = top((p) => sumLog(p, 'minutes'), (v) => `${v}'`);
 
