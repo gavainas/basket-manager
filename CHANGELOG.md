@@ -7,6 +7,13 @@ plan de acción vigente, [`design/DIAGNOSTICO_2026-09.md`](design/DIAGNOSTICO_20
 Cada entrada corresponde a uno o más commits de `main`, y cada commit es una versión a la
 que se puede pedir volver. Los detalles de diseño de cada pieza viven en `design/`.
 
+## 2027
+
+- **La pretemporada deja lugar para el plantel y el mercado (1/1/2027, tarea nocturna)**. El héroe de la pretemporada (la pregunta de la semana, dónde jugamos, cuántos somos, cuánta plata hay, "si cerramos hoy" y el diario) se repetía entero en las tres pestañas. A 1366×768 ocupaba 255 de los 640 px del contenido y el Mercado mostraba dos fichajes antes de scrollear (lo anotó la revisión del #76; `PLAN_MARCO_FIJO.md`, tanda E, ya pedía colapsarlo).
+  - **En el Plantel y el Mercado, a 900 px de alto o menos, va en franja**: título chico y las tres respuestas en un renglón, con el número y su aclaración al lado (sin el rótulo de arriba; la liga sin los horarios, que están en la Inscripción). El diario muestra las dos últimas líneas, con "+ N más" como antes. El héroe pasa de ~255 a ~150 px: a 1280×720 y 1366×768 el Mercado muestra tres fichajes enteros en vez de dos, y el Plantel de pie entra con la primera fila de "Esperan una respuesta tuya".
+  - **La Inscripción sigue entera**, y en pantallas de más de 900 px de alto (1920×1080) no cambia nada.
+  - Sólo maquetado: no cambia ninguna regla ni ningún texto del motor. e2e nuevo, `e2e/pretemporada.spec.ts`, a 1280×720, 1366×768, 1440×900 y 1920×1080: el héroe entero o en franja según la pestaña y el alto, el marco fijo en las tres pestañas y al menos tres fichajes enteros en el Mercado.
+
 ## 2026
 
 - **Remontadas con sentido (P0-15, decidido con Gabi el 31/12)**. Sus palabras: "si hacés mal las cosas te remontan y si hacés bien podés remontar", "si juega el último contra el primero, menos chance", "9 abajo no es una remontada… tiene que ser normal", "remontada sería más de 15" y "podés ganar más si el cuarto siguiente achicás la diferencia".

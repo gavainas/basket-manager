@@ -36,7 +36,7 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { OpcionesModal } from './OpcionesModal';
 import { TrayectoriaSeccion } from './Trayectoria';
 import { trayectoriaCompleta } from '../game/trayectoria';
-import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEspacio, useTeclasModal, useTeclasOpciones, useTeclasSecciones } from './teclas';
 import './pretemporada.css';
@@ -572,7 +572,32 @@ function PreseasonRecursos({ state, dispatch }: Props) {
  * inscribirse va debajo, escrito como frase (el porqué largo, al pasar el
  * mouse). Reemplaza a la línea de estado con chips de antes.
  */
-function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab: PsTab }) {
+/**
+ * Si la ventana mide a lo sumo `px` de alto (la notebook: 1366×768, 1280×720,
+ * 1440×900). Con el cambio de tamaño se vuelve a medir.
+ */
+function useAltoHasta(px: number): boolean {
+  const q = `(max-height: ${px}px)`;
+  const [m, setM] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(q);
+    if (!mq) return;
+    const f = () => setM(mq.matches);
+    f();
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, [q]);
+  return m;
+}
+
+/**
+ * El héroe entero se lee en la Inscripción. En el Plantel y el Mercado, con
+ * la pantalla baja, se encoge a una franja (título chico y las tres respuestas
+ * en un renglón) y el diario muestra lo último: a 1366×768 el héroe ocupaba
+ * 255 de los 640 px del contenido y el mercado mostraba dos filas antes de
+ * scrollear (PLAN_MARCO_FIJO, tanda E: "se colapsa a una línea").
+ */
+function PsHero({ state, onTab, tab, compacta }: Props & { onTab: (t: PsTab) => void; tab: PsTab; compacta: boolean }) {
   const ps = state.preseason!;
   const opt = chosenLeague(state);
   const hasInscription = ps.chosenDivisionId !== undefined;
@@ -598,7 +623,7 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
           : 'El plantel se está armando';
 
   return (
-    <section className="ps-hero v1-hero" aria-label="La pretemporada">
+    <section className={`ps-hero v1-hero${compacta ? ' compacta' : ''}`} aria-label="La pretemporada">
       <div className="v1-eyebrow">
         Pretemporada · <b>Semana {ps.week} de {ps.totalWeeks}</b> ·{' '}
         {weeksLeft === 0 ? 'la última antes del cierre' : `${weeksLeft + 1} semanas para el cierre`}
@@ -611,7 +636,9 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
           <span className={`ps-dato-v${opt ? '' : ' warn'}`}>{opt ? opt.leagueName : 'Sin liga'}</span>
           <span className="ps-dato-s">
             {opt
-              ? `${opt.divisionName} · los ${dayLabel(opt.gameDay)} (${opt.gameTimes.join(' / ')})`
+              ? compacta
+                ? `${opt.divisionName} · los ${dayLabel(opt.gameDay)}`
+                : `${opt.divisionName} · los ${dayLabel(opt.gameDay)} (${opt.gameTimes.join(' / ')})`
               : 'Todavía no elegiste dónde jugar'}
             {hasInscription && tab !== 'inscripcion' && (
               <button className="ps-link" onClick={() => onTab('inscripcion')}>
@@ -669,13 +696,14 @@ function PsHero({ state, onTab, tab }: Props & { onTab: (t: PsTab) => void; tab:
  * La planilla pegada con cinta, como «Esta semana» en el Tablero: lo que fue
  * pasando en la pretemporada, lo último arriba. Es la única con letra a mano.
  */
-function PsDiario({ state }: { state: GameState }) {
+function PsDiario({ state, compacta }: { state: GameState; compacta: boolean }) {
   const ps = state.preseason!;
   const [todo, setTodo] = useState(false);
   const log = ps.log.slice(0, 10);
-  const visibles = todo ? log : log.slice(0, 4);
+  const corte = compacta ? 2 : 4;
+  const visibles = todo ? log : log.slice(0, corte);
   return (
-    <aside className="ps-diario v1-planilla" aria-label="Lo que pasó en la pretemporada">
+    <aside className={`ps-diario v1-planilla${compacta ? ' compacta' : ''}`} aria-label="Lo que pasó en la pretemporada">
       <i className="v1-cinta a" />
       <i className="v1-cinta b" />
       <h3 className="v1-mano">
@@ -711,9 +739,9 @@ function PsDiario({ state }: { state: GameState }) {
           })}
         </ol>
       )}
-      {log.length > 4 && (
+      {log.length > corte && (
         <button className="ps-diario-mas" onClick={() => setTodo(!todo)}>
-          {todo ? 'Ver menos' : log.length === 5 ? '+ 1 más' : `+ ${log.length - 4} más`}
+          {todo ? 'Ver menos' : log.length === corte + 1 ? '+ 1 más' : `+ ${log.length - corte} más`}
         </button>
       )}
     </aside>
@@ -1759,6 +1787,8 @@ export function PreseasonView({ state, dispatch }: Props) {
   const disponibles = ps.market.filter((m) => m.status === 'disponible').length;
   const libreta = !!ps.libreta;
   const faltanParaElMinimo = BALANCE.preseason.minPlayers - confirmedPlayers(state).length;
+  const bajita = useAltoHasta(900);
+  const compacta = bajita && tab !== 'inscripcion';
 
   const items: PsNavItem[] = [
     ...(hasInscription
@@ -1802,8 +1832,8 @@ export function PreseasonView({ state, dispatch }: Props) {
 
         <div className="app-shell">
           <div className="vista ps-pantalla">
-            <PsHero state={state} dispatch={dispatch} tab={tab} onTab={setTab} />
-            <PsDiario state={state} />
+            <PsHero state={state} dispatch={dispatch} tab={tab} onTab={setTab} compacta={compacta} />
+            <PsDiario state={state} compacta={compacta} />
             <div className="ps-cuerpo" key={tab}>
               {tab === 'inscripcion' && hasInscription && <InscriptionSection state={state} dispatch={dispatch} />}
               {tab === 'plantel' && <RosterSection state={state} dispatch={dispatch} />}
