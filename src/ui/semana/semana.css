@@ -671,6 +671,34 @@
 .semana-v1 .sem-q-scouting .card > h3 .band-btn { margin-left: auto; }
 .semana-v1 .sem-q-scouting .grid.cols-3 { grid-template-columns: 1fr; gap: 0.5rem; }
 
+/* La explicación de cada acción, en el pie de la planilla (ene 2027): sólo
+   con la pantalla baja, donde sale de los renglones para que las once
+   acciones entren sin scrollear. */
+.semana-v1 .sem-accion-ayuda { display: none; }
+/* El botón deshabilitado deja pasar el mouse al renglón (que es el que
+   escucha), y el renglón pone la mano de "no se puede". */
+.semana-v1 .sem-accion-fila > button.sem-accion:disabled { pointer-events: none; }
+.semana-v1 .sem-accion-fila:has(> button.sem-accion:disabled) { cursor: not-allowed; }
+@media (max-height: 900px) {
+  .semana-v1 .sem-accion-desc { display: none; }
+  .semana-v1 button.sem-accion { padding-top: 0.38rem; padding-bottom: 0.38rem; }
+  .semana-v1 .sem-accion-ayuda {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    box-sizing: border-box;
+    min-height: calc(3 * 1.35em + 1.2rem);
+    margin: 0;
+    padding: 0.6rem 1.4rem;
+    border-top: 1px dashed var(--linea-suave);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-dim);
+  }
+  .semana-v1 .sem-accion-ayuda b { color: var(--text); font-weight: 600; }
+}
+
 /* ================= La notebook (1366×768, 1280×720) ================= */
 @media (max-height: 820px) {
   .semana-v1 .sem-versus .crest { width: 52px; height: 52px; }
@@ -681,8 +709,12 @@
   .semana-v1 .sem-decision .v1-cta { padding: 0.8rem 1.4rem; font-size: 1.15rem; }
   .semana-v1 button.sem-btn-2 { padding: 0.8rem 1.1rem; font-size: 0.98rem; }
   .semana-v1 .v1-mano { font-size: 1.75rem; }
-  .semana-v1 button.sem-accion { padding-top: 0.42rem; padding-bottom: 0.42rem; }
+  .semana-v1 button.sem-accion { padding-top: 0.26rem; padding-bottom: 0.26rem; }
   .semana-v1 .sem-accion-desc { font-size: 0.78rem; }
+  .semana-v1 .sem-semana { padding-bottom: 0.4rem; }
+  .semana-v1 .sem-acciones { margin-top: 0.3rem; padding-top: 0.7rem; }
+  .semana-v1 .sem-acciones > h3 { padding-bottom: 0.35rem; }
+  .semana-v1 .sem-accion-ayuda { min-height: calc(2 * 1.35em + 0.9rem); padding-top: 0.45rem; padding-bottom: 0.45rem; -webkit-line-clamp: 2; }
 
   .semana-v1 .v1-cifra { font-size: 2.7rem; }
   .semana-v1 .sem-convoca-cifra { margin-top: 0.6rem; }
