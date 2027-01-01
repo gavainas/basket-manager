@@ -161,7 +161,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 > **17** (los que pusieron plata), **18**, **19**, **20**, **23**, **24**, **25**, **26**,
 > **27** (zoom desde 2400×1300) y la primera de la **31** (el turno de las 22:00 cubre las
 > 23:00). **Siguen abiertas:** 1, 6, 7, 8, 16, 21, 22, 28, 29, 30, el resto de la 31, 32 a
-> 39 (la 38 es del 29/12 y la 39 del 31/12). Los números no se renumeran, para que las respuestas sigan valiendo.
+> 40 (la 38 es del 29/12, la 39 del 31/12 y la 40 del 1/1). Los números no se renumeran, para que las respuestas sigan valiendo.
 
 *Las diez que más destraban*
 
@@ -427,6 +427,21 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
     correr el reloj: 18-16 en el último minuto…") y medida en `npm run sim` (cuánto mueve
     las victorias en partidos cerrados y las remontadas, que es la 7 (b)). (A) Así; (B)
     otras opciones; (C) no para la V1.0.
+
+*Agregada el 1/1*
+
+40. **La semana y el Quinteto en la notebook: ¿se compactan lo que todavía scrollea?** El
+    1/1 (#77) la planilla de acciones de La semana pasó a entrar entera (la explicación de
+    cada acción va al pie). Lo que sigue scrolleando a 1280×720, medido en nueve fechas:
+    **La semana**, la columna izquierda cuando se pica la previa o hay asado (0–370 px; las
+    voces de "La previa se pica" y quién confirma el asado), con el botón naranja arriba;
+    **el Quinteto**, la columna de notas (88–284 px: la baja de último momento, los puestos,
+    la química, el plan de cambios, los que miran desde afuera, el recambio, y abajo el
+    scouting), y el pie corta la última nota a mitad de frase. Todas son notas vivas, así
+    que achicarlas es elegir qué se ve primero. (A) La previa plegada en una línea ("3 voces
+    de la previa ▾") y las notas del Quinteto con el mismo "+ N más" del Tablero; (B) se deja
+    así: son pantallas de lectura abajo de la decisión, y el botón siempre está a la vista.
+    Recomendación: (A) para el Quinteto (es la decisión del partido) y (B) para La semana.
 
 *Resueltas (comprobado en el código el 27 y el 28/12): no hace falta contestarlas*
 
