@@ -9,6 +9,21 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Remontadas con sentido (P0-15, decidido con Gabi el 31/12)**. Sus palabras: "si hacés mal las cosas te remontan y si hacés bien podés remontar", "si juega el último contra el primero, menos chance", "9 abajo no es una remontada… tiene que ser normal", "remontada sería más de 15" y "podés ganar más si el cuarto siguiente achicás la diferencia".
+  - **El empuje del que va abajo pesa más** (`comebackFactor` 0,15 → 0,7, tope 3 → 10 puntos por cuarto). Lo multiplican dos cosas nuevas que salen de lo que armaste (`BALANCE.remontada`):
+    - la **garra** cuando vamos abajo: química y ánimo del grupo, piernas de los cinco que están y la voz del de mayor escalón;
+    - la **aflojada** cuando vamos arriba: fundidos y peleados, nos remontan.
+  - **La distancia de nivel cuenta:** cada 1% que el rival es más fuerte le saca un 3% a la garra (con piso y techo). Al último le cuesta más remontarle al primero, y al revés.
+  - **El envión:** el que sigue abajo pero ganó el cuarto pasado por 4 o más arranca el siguiente con puntos de más (hasta 5, por la garra). Vale para los dos lados.
+  - **La remontada se cuenta desde 15 abajo** (`matchEffects.comebackDeficit` 10 → 15). Suma al grupo: confianza, afinidad entre los que jugaron y clima. Es **épica** si fue contra el puntero de la tabla (desde la fecha 3) o contra uno 10% más fuerte, y vale más (ánimo, prestigio, un momento memorable de más peso y su noticia). Ir 15 arriba y perder también pesa: baja la confianza y sale una noticia.
+  - **Medido** con `npm run sim` (8 estrategias, 80 temporadas cada una), agregando el renglón de 15 o más:
+    - desde 9 abajo se gana el 25% de las veces (antes 2%) y nos remontan el 21% (antes 4%);
+    - desde 15 abajo se gana el 11% y nos remontan el 8%.
+    - La diferencia según el manejo del grupo se nota: con asados se remonta 38 de cada 100 desde 9 abajo, y solo entrenando, 22. A los que rotan poco y llegan fundidos los remontan más.
+    - Las victorias por estrategia quedan cerca de antes (entre −5,5 y +4 puntos). `sim:carreralarga`: 0 de 12 carreras cerradas con gestión mínima.
+  - **Arreglado de paso:** la lesión en el último tramo de un cuarto dejaba "Entra X en su lugar" con X en 0 minutos si el plan lo sentaba en el descanso. Ahora el que entra se lleva la mitad de ese tramo. Los textos de la planilla dicen "1 minuto", no "1 minutos".
+  - Tests en `tests/remontada.test.ts`: la garra con grupo, ánimo y piernas; la aflojada fundidos; la distancia de nivel; la noticia normal y la épica. El test de la lesión sobre la chicharra busca semillas hasta encontrar el caso. 725 tests, fuzz 0 problemas, e2e 15/15.
+
 - **El "día" de cada jugador cuenta (P0-11, D-03 decidido por Gabi el 30/12: "el día cuenta", "no le daría TANTA importancia", y sin que cambie en el descanso)**. Hasta ahora el día (sorteado al salto, 0,78–1,22 del nivel) sólo repartía los puntos entre los cinco: sacar al que no la metía o mandar a los "cerradores" no movía el marcador.
   - **Pesa en la fuerza, con una parte** (`BALANCE.dia.peso` = 0,3): un día extremo mueve al jugador ≈ ±7%, y la figura en un mal día queda cerca del suplente en un buen día. Entonces la decisión pasa también por las piernas, el marcador y la bronca del que sale. Medido con el mismo azar: los cinco en su mejor día contra los cinco en el peor anotan ≈5% más por cuarto (40 semillas; el test pide más de 3% y menos de 15%). El reparto de los puntos sigue usando el día entero, como antes.
   - **Cada personalidad tiene su rango** (`BALANCE.dia.rango`): el talentoso informal ±30%, el protagonista ±25%, el veterano ±13% y el cumplidor ±14%; el resto, cerca del ±22% de antes. La ficha dice **"Irregular"** ("puede hacer un partidazo o desaparecer") o **"Regular"** ("rara vez sorprende").

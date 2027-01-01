@@ -125,6 +125,10 @@ function playSeason(seed, strategy, incidencias = null) {
     injuries: 0,
     comebacksFor: 0,
     comebacksAgainst: 0,
+    trail15: 0,
+    lead15: 0,
+    comeback15For: 0,
+    comeback15Against: 0,
     trailOpps: 0,
     leadOpps: 0,
     absencesByPlayer: {},
@@ -175,12 +179,16 @@ function playSeason(seed, strategy, incidencias = null) {
       if (STRATEGIES[strategy].plan) s = { ...s, live: { ...s.live, plan: STRATEGIES[strategy].plan } };
       let trailedBy9 = false;
       let ledBy9 = false;
+      let trailedBy15 = false;
+      let ledBy15 = false;
       while (s.live && !s.live.finished) {
         const q = s.live.quarters.length;
         const diff =
           s.live.quarters.reduce((t, x) => t + x.for, 0) - s.live.quarters.reduce((t, x) => t + x.against, 0);
         if (q > 0 && diff <= -9) trailedBy9 = true;
         if (q > 0 && diff >= 9) ledBy9 = true;
+        if (q > 0 && diff <= -15) trailedBy15 = true;
+        if (q > 0 && diff >= 15) ledBy15 = true;
         if (s.live.pendingIncident && incidencias) {
           st.incidencias += 1;
           const n = s.live.pendingIncident.options.length;
@@ -216,6 +224,10 @@ function playSeason(seed, strategy, incidencias = null) {
         if (ledBy9) st.leadOpps += 1;
         if (m.won && trailedBy9) st.comebacksFor += 1;
         if (!m.won && ledBy9) st.comebacksAgainst += 1;
+        if (trailedBy15) st.trail15 += 1;
+        if (ledBy15) st.lead15 += 1;
+        if (m.won && trailedBy15) st.comeback15For += 1;
+        if (!m.won && ledBy15) st.comeback15Against += 1;
       }
     }
 
@@ -253,6 +265,10 @@ for (const strat of Object.keys(STRATEGIES)) {
     injuries: 0,
     comebacksFor: 0,
     comebacksAgainst: 0,
+    trail15: 0,
+    lead15: 0,
+    comeback15For: 0,
+    comeback15Against: 0,
     trailOpps: 0,
     leadOpps: 0,
     forfeits: 0,
@@ -281,6 +297,10 @@ for (const strat of Object.keys(STRATEGIES)) {
     a.injuries += st.injuries;
     a.comebacksFor += st.comebacksFor;
     a.comebacksAgainst += st.comebacksAgainst;
+    a.trail15 += st.trail15;
+    a.lead15 += st.lead15;
+    a.comeback15For += st.comeback15For;
+    a.comeback15Against += st.comeback15Against;
     a.trailOpps += st.trailOpps;
     a.leadOpps += st.leadOpps;
     a.forfeits += st.forfeits;
@@ -305,7 +325,7 @@ for (const strat of Object.keys(STRATEGIES)) {
   const avgMoney = Math.round(a.money.reduce((x, y) => x + y, 0) / a.money.length);
   console.log(`\n=== ${strat} (${a.seasons} temporadas, ${a.games} partidos) ===`);
   console.log(
-    `Victorias: ${winPct}%  ·  Remontadas propias: ${a.comebacksFor}/${a.trailOpps} veces abajo por 9+  ·  Nos remontaron: ${a.comebacksAgainst}/${a.leadOpps} veces arriba por 9+`
+    `Victorias: ${winPct}%  ·  Remontadas propias: ${a.comebacksFor}/${a.trailOpps} veces abajo por 9+  ·  Nos remontaron: ${a.comebacksAgainst}/${a.leadOpps} veces arriba por 9+  ·  Remontadas de 15+: ${a.comeback15For}/${a.trail15} propias, ${a.comeback15Against}/${a.lead15} en contra`
   );
   console.log(
     `Lesiones en partido/temporada: ${(a.injuries / a.seasons).toFixed(2)}  ·  Forfeits: ${a.forfeits}  ·  GameOvers (caja): ${a.gameOvers}`

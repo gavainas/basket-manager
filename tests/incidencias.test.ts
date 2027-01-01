@@ -434,7 +434,10 @@ describe('el que dejás en cancha en la incidencia juega el cuarto que viene (di
             const jugado = paso(decidido, { type: 'PLAY_QUARTER' });
             const q = jugado.live!.quarters[1];
             expect(q.tramos?.[0]?.onCourt, `${c.kind}/${c.index}: ${p} arranca el 2° (semilla ${seed})`).toContain(p);
-            if (!(jugado.live!.fueraDelPartido ?? []).includes(p)) {
+            // El que se lesiona en el cuarto no lo juega entero: sale (y desde
+            // dic 2026 el que entra se lleva la mitad de ese tramo).
+            const lesionado = (jugado.live!.injuries ?? []).some((i) => i.playerId === p);
+            if (!(jugado.live!.fueraDelPartido ?? []).includes(p) && !lesionado) {
               expect(jugado.live!.minutes[p] - antes, `${c.kind}/${c.index}: ${p} juega el 2° entero`).toBeCloseTo(10, 5);
               jugados++;
             }

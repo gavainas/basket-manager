@@ -103,6 +103,32 @@ export const BALANCE = {
     lecturaRuido: 0.08,
     lecturaUmbral: 0.1,
   },
+  /**
+   * Las remontadas con sentido (P0-15, dic 2026, Gabi: "si hacés mal las cosas
+   * te remontan y si hacés bien podés remontar"; "si juega el último contra el
+   * primero, menos chance"). El empuje del que va abajo (`liveMatch.comeback*`)
+   * se multiplica por la **garra** cuando vamos abajo y por la **aflojada**
+   * cuando vamos arriba. Las dos salen de lo que el manager armó: el grupo
+   * (química, moral), las piernas de los cinco que están y la voz del
+   * escalón; y de la diferencia de fuerza con el rival.
+   */
+  remontada: {
+    /** Garra (nosotros abajo): base + grupo + piernas + voz. */
+    garraBase: 0.45,
+    garraGrupo: 0.7,
+    garraPiernas: 0.5,
+    garraVozPorPunto: 6, // vozSuma (0–0,02) × esto: una Leyenda suma 0,12
+    /** Aflojada (nosotros arriba): base + cansancio + grupo partido. */
+    aflojadaBase: 0.7,
+    aflojadaCansancio: 0.8,
+    aflojadaGrupo: 0.6,
+    /** Diferencia de fuerza: cada 1% de ventaja del rival le saca 3% al que va abajo (nosotros). */
+    brechaPorPunto: 3,
+    brechaMin: 0.4,
+    brechaMax: 1.4,
+    /** Remontada épica: ganarla de atrás al primero de la tabla o a uno ≥ 10% más fuerte. */
+    epicaBrecha: 0.1,
+  },
   match: {
     baseScore: 62,
     strengthToPoints: 0.55, // cuánto pesa la diferencia de fuerza en el marcador
@@ -163,8 +189,14 @@ export const BALANCE = {
     rivalDayVariance: 0.1, // el rival también tiene días buenos y malos (±)
     // Remontadas: el que va abajo se enchufa, el que va cómodo se relaja.
     comebackDeficit: 9, // diferencia que despierta al que pierde
-    comebackFactor: 0.15, // puntos de empuje por punto de déficit al arrancar el cuarto
-    comebackMaxPoints: 3, // tope de ese empuje por cuarto
+    comebackFactor: 0.7, // puntos de empuje por punto de déficit al arrancar el cuarto (P0-15: era 0,15)
+    comebackMaxPoints: 10, // tope de ese empuje por cuarto (P0-15: era 3); lo multiplica BALANCE.remontada
+    // El envión (P0-15, Gabi: "9 abajo podés ganar más si el cuarto siguiente
+    // achicás la diferencia"): el que sigue abajo pero ganó el cuarto pasado
+    // por envionMin o más arranca el siguiente con puntos de más.
+    envionMin: 4,
+    envionFactor: 0.5, // puntos por punto del cuarto ganado
+    envionMax: 5,
     // Rachas: parciales calientes que dan vuelta partidos (para ambos lados).
     rachaChance: 0.15, // prob. por cuarto de que a un equipo se le prenda el aro
     rachaMin: 3,
@@ -340,7 +372,7 @@ export const BALANCE = {
     blowoutMargin: 15,
     clutchMargin: 3, // definido por esto o menos = "en la hora"
     clutchConfidence: 4, // confianza extra a los que cerraron el partido ganado en la hora
-    comebackDeficit: 10, // ir tanto abajo y ganarla = remontada consumada
+    comebackDeficit: 15, // ir tanto abajo y ganarla = remontada consumada (P0-15, Gabi: "9 abajo no es una remontada")
     shortHandedSquad: 7, // convocados ≤ esto = jugar "con lo justo"
     shortHandedWinMotivation: 9, // la gesta: ganar siendo 7 o menos
     shortHandedLossMotivation: -2, // con 7 nadie puede reprochar nada

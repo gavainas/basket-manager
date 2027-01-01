@@ -90,11 +90,11 @@ function buildComment(i: RatingInput, rating: number, sinPiso: number = rating):
   // minutos") no hay balance que hacer: entró y no tocó la pelota.
   if (rating < 6 && pts + reb + ast === 0)
     return `Entró ${min} minuto${min === 1 ? '' : 's'} y no tocó la pelota: nada para anotar en la planilla.`;
-  if (rating < 6) return `Noche ${rating === 5 ? 'discreta' : 'floja'} en el balance general: ${puntos}, ${rebotes} y ${asistencias} en ${min} minutos.`;
+  if (rating < 6) return `Noche ${rating === 5 ? 'discreta' : 'floja'} en el balance general: ${puntos}, ${rebotes} y ${asistencias} en ${min} minuto${min === 1 ? '' : 's'}.`;
   if (min < 15 && rating >= 6)
     return pts === 0
-      ? `Cumplió en sus minutos: sin anotar, pero trabajo serio en ${min} minutos.`
-      : `Cumplió en sus minutos: ${pts} punto${pts === 1 ? '' : 's'} y trabajo serio en ${min} minutos.`;
+      ? `Cumplió en sus minutos: sin anotar, pero trabajo serio en ${min} minuto${min === 1 ? '' : 's'}.`
+      : `Cumplió en sus minutos: ${pts} punto${pts === 1 ? '' : 's'} y trabajo serio en ${min} minuto${min === 1 ? '' : 's'}.`;
   if (ast >= 6 && guard)
     return `Manejó el ritmo del equipo y repartió ${ast} asistencias: fue quien rompió la defensa rival.`;
   if (reb >= 9) return `Dueño de los tableros: ${reb} rebotes que valieron oro allá abajo.`;
@@ -102,6 +102,6 @@ function buildComment(i: RatingInput, rating: number, sinPiso: number = rating):
   if (sinPiso >= 8)
     return `Partidazo completo: ${puntos}, ${rebotes} y ${asistencias}.`;
   if (i.mvp)
-    return `Lo mejor de ${i.won ? 'un partido sin brillos' : 'una noche floja del equipo'}: ${puntos}, ${rebotes} y ${asistencias} en ${min} minutos.`;
+    return `Lo mejor de ${i.won ? 'un partido sin brillos' : 'una noche floja del equipo'}: ${puntos}, ${rebotes} y ${asistencias} en ${min} minuto${min === 1 ? '' : 's'}.`;
   return `Cumplió con su rol: ${puntos}, aporte silencioso y pocas licencias.`;
 }
