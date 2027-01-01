@@ -115,10 +115,9 @@ que pasan.)
   24 de 27.
 - **30/12: P0-11 hecha** (D-03 contestada por Gabi: el día cuenta). **31/12: P0-13 hecha**
   (el batacazo con la fuerza al salto y el corte del Quinteto; la tabla del pronóstico en
-  `npm run sim`; ver el changelog): 26 de 27.
-- Sin bloqueo: ninguna. P0-15 (remontadas en objetivo), la única que falta, ya no espera
-  a P0-11 pero sí a la pregunta 7 (b): si las remontadas se ajustan en `balance.ts` o se
-  registran como decididas así.
+  `npm run sim`; ver el changelog).
+- **31/12: P0-15 hecha** con Gabi (remontadas con sentido, desde 15 abajo; ver el
+  changelog): **27 de 27**. El backlog P0 está completo.
 - Del P1 ya están: P1-02, P1-03, P1-04, P1-07, P1-11, P1-12, P1-14, P1-15, P1-16, P1-18,
   P1-19 y P1-20 (12 de 20). Sin bloqueo no queda ninguna: P1-13 tiene hecha la primera parte
   (#66) y la segunda espera a Gabi (pregunta abajo; el chunk del juego mide 816 kB el 27/12).
@@ -169,7 +168,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 1. ~~**D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?**~~ **Contestada el
    30/12: el día cuenta**, con poco peso ("no le daría TANTA importancia"), oculto antes del
    salto, con una lectura con error en la planilla, rango por personalidad y fijo los 40
-   minutos. **P0-11 y P0-13 hechas** (ver el changelog). Queda P0-15, que ya no espera a nadie.
+   minutos. **P0-11, P0-13 y P0-15 hechas** (ver el changelog; P0-15 con Gabi el 31/12: remontadas con sentido, desde 15 abajo).
 2. **La caja de la primera temporada de la Carrera** (la más urgente para jugar). Sin gestión
    se retiran por caja 48 de 59 clubes (13/12, con la libreta nueva); no es un sesgo del
    harness (eligiendo la opción gratis de cada evento: 50 de 59) y pasa por la interfaz (tres

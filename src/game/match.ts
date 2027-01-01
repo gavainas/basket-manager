@@ -1806,6 +1806,46 @@ export function factorDelDia(live: LiveMatchState, p: Player): number {
   return 1 + (diaDe(live, p) - 1) * BALANCE.dia.peso;
 }
 
+/** El grupo de 0 a 1: la química del plantel y el ánimo de los convocados. */
+function grupoParaRemontar(s: GameState, live: LiveMatchState): number {
+  const convocados = s.players.filter((p) => live.squad.includes(p.id));
+  const animo = convocados.length
+    ? convocados.reduce((t, p) => t + (p.motivation + p.confidence) / 200, 0) / convocados.length
+    : 0.5;
+  return clamp01(0.5 * live.eval.chemistry01 + 0.5 * animo);
+}
+
+/** Cuánto más fuerte es el rival, en proporción (0,1 = 10% más). Del salto si está; si no, la cuenta vieja. */
+export function brechaConRival(live: LiveMatchState, rival: Rival): number {
+  const f = live.fuerzaAlSalto;
+  if (f && f.nuestra > 0) return (f.rival - f.nuestra) / f.nuestra;
+  return (rival.strength - live.eval.baseSkill) / Math.max(1, live.eval.baseSkill);
+}
+
+function porBrecha(brecha: number): number {
+  const R = BALANCE.remontada;
+  return Math.max(R.brechaMin, Math.min(R.brechaMax, 1 - brecha * 100 * (R.brechaPorPunto / 100)));
+}
+
+/** La garra para remontar (P0-15): grupo, piernas de los que están y la voz del escalón. */
+export function garraDeRemontada(s: GameState, live: LiveMatchState, rival: Rival): number {
+  const R = BALANCE.remontada;
+  const g = R.garraBase + R.garraGrupo * grupoParaRemontar(s, live) + R.garraPiernas * (courtFreshness(live) / 100) + R.garraVozPorPunto * (live.eval.vozSuma ?? 0);
+  return g * porBrecha(brechaConRival(live, rival));
+}
+
+/** Lo que aflojamos yendo arriba (P0-15): fundidos y peleados nos remontan. */
+export function aflojadaAlFrente(s: GameState, live: LiveMatchState, rival: Rival): number {
+  const R = BALANCE.remontada;
+  const a = R.aflojadaBase + R.aflojadaCansancio * (1 - courtFreshness(live) / 100) + R.aflojadaGrupo * (1 - grupoParaRemontar(s, live));
+  // Para el rival, la brecha va al revés: si él es el más débil, le cuesta más.
+  return a * porBrecha(-brechaConRival(live, rival));
+}
+
+function clamp01(x: number): number {
+  return Math.max(0, Math.min(1, x));
+}
+
 /**
  * Lo que se le vio a cada uno (D-03): el día más un error que es el mismo
  * todo el partido (una impresión, no un dado por cuarto), y sólo si pasa el
@@ -2008,12 +2048,14 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
   const { f: sumFor, a: sumAgainst } = marcador(live);
 
   // Remontadas: el que va abajo sale a morder y el que va cómodo afloja.
-  // Empuje en puntos, proporcional al déficit: nada está sentenciado.
+  // Empuje en puntos, proporcional al déficit: nada está sentenciado. Desde
+  // P0-15 (dic 2026) pesa lo que armaste: con grupo, piernas y voz se remonta;
+  // fundidos y peleados, nos remontan. Contra uno mucho más fuerte, cuesta más.
   let momentumPts = 0;
   if (qIndex > 0) {
     const diff = sumFor - sumAgainst;
     if (diff <= -M.comebackDeficit) {
-      momentumPts = Math.min(M.comebackMaxPoints, -diff * M.comebackFactor);
+      momentumPts = Math.min(M.comebackMaxPoints, -diff * M.comebackFactor) * garraDeRemontada(s, live, rival);
       const n = freshLiveNote(
         live,
         REMONTADA_NUESTRA,
@@ -2021,13 +2063,24 @@ function startQuarter(s: GameState, live: LiveMatchState, rival: Rival, rng: Rng
       );
       if (n) notes.push(n);
     } else if (diff >= M.comebackDeficit) {
-      momentumPts = -Math.min(M.comebackMaxPoints, diff * M.comebackFactor);
+      momentumPts = -Math.min(M.comebackMaxPoints, diff * M.comebackFactor) * aflojadaAlFrente(s, live, rival);
       const n = freshLiveNote(
         live,
         remontadaRival(rival.name),
         rng
       );
       if (n) notes.push(n);
+    }
+    // El envión: el que sigue abajo pero achicó en el cuarto pasado viene
+    // lanzado. Para los dos lados.
+    const ultimo = live.quarters[live.quarters.length - 1];
+    if (ultimo) {
+      const parcial = ultimo.for - ultimo.against;
+      if (diff < 0 && parcial >= M.envionMin) {
+        momentumPts += Math.min(M.envionMax, parcial * M.envionFactor) * garraDeRemontada(s, live, rival);
+      } else if (diff > 0 && -parcial >= M.envionMin) {
+        momentumPts -= Math.min(M.envionMax, -parcial * M.envionFactor) * aflojadaAlFrente(s, live, rival);
+      }
     }
   }
 
@@ -2619,6 +2672,14 @@ function playTramoInPlace(s: GameState, rng: Rng): void {
         : sub
           ? `Entra ${sub.name} en su lugar.`
           : 'No queda recambio: seguimos con cuatro.';
+      // El que entra juega el resto del tramo: los minutos ya se habían
+      // contado enteros para el lesionado, y si el plan lo sentaba en el
+      // descanso quedaba "Entra X" con X en 0 minutos (dic 2026).
+      if (sub && !ultimaJugada) {
+        const medio = (M.quarterMinutes / K / 2) * escala;
+        live.minutes[sub.id] = (live.minutes[sub.id] ?? 0) + medio;
+        live.minutes[p.id] = Math.max(0, (live.minutes[p.id] ?? 0) - medio);
+      }
       const n = nota('lesion', `${p.name} ${how} ${despues}`);
       ctx.notes.splice(ctx.descanso ?? 0, 0, n);
       tramoNotes.push(n);
@@ -2796,12 +2857,24 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
   let runFor = 0;
   let runAgainst = 0;
   let maxDeficit = 0;
+  let maxLead = 0;
+  // Tramo por tramo si están (dos minutos), así un 0-12 en el medio de un
+  // cuarto que se empata al final también cuenta.
   for (const q of live.quarters) {
-    runFor += q.for;
-    runAgainst += q.against;
-    maxDeficit = Math.max(maxDeficit, runAgainst - runFor);
+    const pasos = q.tramos && q.tramos.length > 0 ? q.tramos : [{ for: q.for, against: q.against }];
+    for (const t of pasos) {
+      runFor += t.for;
+      runAgainst += t.against;
+      maxDeficit = Math.max(maxDeficit, runAgainst - runFor);
+      maxLead = Math.max(maxLead, runFor - runAgainst);
+    }
   }
   const comeback = won && maxDeficit >= B.comebackDeficit;
+  // Épica (P0-15): de atrás contra el primero de la tabla o contra uno mucho
+  // más fuerte. La normal suma al grupo; la épica es "una locura".
+  const rivalPrimero = s.phase !== 'preseason' && s.week >= 3 && standingsPosition(s, live.rivalId) === 1;
+  const epica = comeback && (rivalPrimero || brechaConRival(live, rival) >= BALANCE.remontada.epicaBrecha);
+  const nosRemontaron = !won && maxLead >= B.comebackDeficit;
 
   // Cuánto pega el resultado en el ánimo: la gesta con 7 vale más que la
   // paliza, y la derrota ajustada duele menos que el baile.
@@ -2963,12 +3036,37 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
     }
   }
   if (comeback) {
+    // Suma al grupo (P0-15): los que la dieron vuelta juntos quedan más
+    // cerca, y el clima lo festeja. La épica, el doble y más.
+    const jugaron = played.map((x) => x.p.id);
     for (const x of played) {
       const p = byIdNow(x.p.id);
-      if (p) p.confidence = clamp(p.confidence + 3);
+      if (!p) continue;
+      p.confidence = clamp(p.confidence + (epica ? 5 : 3));
+      if (epica) p.motivation = clamp(p.motivation + 3);
     }
-    momentos.push({ peso: 4, texto: `${fechaLabel(s)}: de ${maxDeficit} abajo a ganarle a ${rival.name}. Remontada para contar.` });
-    s.news.unshift({ week: s.week, text: `Remontada épica ante ${rival.name}: estuvimos ${maxDeficit} abajo y la dimos vuelta.`, tone: 'good' });
+    for (let i = 0; i < jugaron.length; i++)
+      for (let j = i + 1; j < jugaron.length; j++) addPairBonus(s, jugaron[i], jugaron[j], epica ? 2 : 1);
+    s.club.socialClimate = clamp(s.club.socialClimate + (epica ? 4 : 2));
+    if (epica) {
+      s.club.sportPrestige = clamp(s.club.sportPrestige + 2);
+      const contra = rivalPrimero ? `al puntero, ${rival.name}` : `a ${rival.name}, que era mucho más`;
+      momentos.push({ peso: 6, texto: `${fechaLabel(s)}: de ${maxDeficit} abajo a ganarle ${contra}. Una locura que se va a contar años.` });
+      s.news.unshift({ week: s.week, text: `Remontada épica: estuvimos ${maxDeficit} abajo y le ganamos ${contra}. En el barrio no se habla de otra cosa.`, tone: 'good' });
+    } else {
+      momentos.push({ peso: 4, texto: `${fechaLabel(s)}: de ${maxDeficit} abajo a ganarle a ${rival.name}. Remontada para contar.` });
+      s.news.unshift({ week: s.week, text: `Remontada ante ${rival.name}: estuvimos ${maxDeficit} abajo y la dimos vuelta.`, tone: 'good' });
+    }
+  }
+  if (nosRemontaron) {
+    // Y al revés: ir ganando por diez y perderla pesa (P0-15).
+    for (const x of played) {
+      const p = byIdNow(x.p.id);
+      if (!p) continue;
+      p.confidence = clamp(p.confidence - 2);
+      if (p.personality === 'competitivo') p.motivation = clamp(p.motivation - 2);
+    }
+    s.news.unshift({ week: s.week, text: `Estuvimos ${maxLead} arriba contra ${rival.name} y la perdimos. En el vestuario nadie habló.`, tone: 'bad' });
   }
   if (!won && margin >= B.blowoutMargin) {
     for (const p of starters) {
@@ -3058,7 +3156,7 @@ export function finishLiveMatch(state: GameState, rng: Rng): GameState {
       ? ` (gesta con ${live.squad.length})`
       : ` (con ${live.squad.length}, nadie reprocha nada)`
     : won && comeback
-      ? ' (remontada épica)'
+      ? epica ? ' (remontada épica)' : ' (remontada)'
       : clutch
         ? won
           ? ' (ganada en la hora)'

@@ -533,7 +533,10 @@ describe('la lesión de la última jugada no inventa un cambio (dic 2026)', () =
     // tramos y cuartos mezclados. Semillas 12 y 16: las dos lesiones en el último tramo.
     const malos: string[] = [];
     let chicharra = 0;
-    for (const seed of [12, 16]) {
+    // Semillas de sobra: la lesión sobre la chicharra es rara y depende del
+    // azar del partido (cambió con las remontadas de P0-15, dic 2026).
+    for (let seed = 1; seed <= 60; seed++) {
+      if (chicharra > 0 && seed > 16) break;
       const r = new Rng(seed * 7);
       let s = partidaNueva(seed);
       for (let fecha = 0; fecha < 9 && s.phase === 'planning'; fecha++) {

@@ -9,6 +9,21 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **Remontadas con sentido (P0-15, decidido con Gabi el 31/12)**. Sus palabras: "si hacés mal las cosas te remontan y si hacés bien podés remontar", "si juega el último contra el primero, menos chance", "9 abajo no es una remontada… tiene que ser normal", "remontada sería más de 15" y "podés ganar más si el cuarto siguiente achicás la diferencia".
+  - **El empuje del que va abajo pesa más** (`comebackFactor` 0,15 → 0,7, tope 3 → 10 puntos por cuarto). Lo multiplican dos cosas nuevas que salen de lo que armaste (`BALANCE.remontada`):
+    - la **garra** cuando vamos abajo: química y ánimo del grupo, piernas de los cinco que están y la voz del de mayor escalón;
+    - la **aflojada** cuando vamos arriba: fundidos y peleados, nos remontan.
+  - **La distancia de nivel cuenta:** cada 1% que el rival es más fuerte le saca un 3% a la garra (con piso y techo). Al último le cuesta más remontarle al primero, y al revés.
+  - **El envión:** el que sigue abajo pero ganó el cuarto pasado por 4 o más arranca el siguiente con puntos de más (hasta 5, por la garra). Vale para los dos lados.
+  - **La remontada se cuenta desde 15 abajo** (`matchEffects.comebackDeficit` 10 → 15). Suma al grupo: confianza, afinidad entre los que jugaron y clima. Es **épica** si fue contra el puntero de la tabla (desde la fecha 3) o contra uno 10% más fuerte, y vale más (ánimo, prestigio, un momento memorable de más peso y su noticia). Ir 15 arriba y perder también pesa: baja la confianza y sale una noticia.
+  - **Medido** con `npm run sim` (8 estrategias, 80 temporadas cada una), agregando el renglón de 15 o más:
+    - desde 9 abajo se gana el 25% de las veces (antes 2%) y nos remontan el 21% (antes 4%);
+    - desde 15 abajo se gana el 11% y nos remontan el 8%.
+    - La diferencia según el manejo del grupo se nota: con asados se remonta 38 de cada 100 desde 9 abajo, y solo entrenando, 22. A los que rotan poco y llegan fundidos los remontan más.
+    - Las victorias por estrategia quedan cerca de antes (entre −5,5 y +4 puntos). `sim:carreralarga`: 0 de 12 carreras cerradas con gestión mínima.
+  - **Arreglado de paso:** la lesión en el último tramo de un cuarto dejaba "Entra X en su lugar" con X en 0 minutos si el plan lo sentaba en el descanso. Ahora el que entra se lleva la mitad de ese tramo. Los textos de la planilla dicen "1 minuto", no "1 minutos".
+  - Tests en `tests/remontada.test.ts`: la garra con grupo, ánimo y piernas; la aflojada fundidos; la distancia de nivel; la noticia normal y la épica. El test de la lesión sobre la chicharra busca semillas hasta encontrar el caso. 725 tests, fuzz 0 problemas, e2e 15/15.
+
 - **Pasada por el partido en vivo (31/12/2026, tarea nocturna)**. Jugando la fecha 1 por la interfaz a 1280×720, 1366×768, 1440×900 y 1920×1080 hasta el entretiempo:
   - **La lectura del día no contradice la planilla.** Viera, con 0 puntos, salía "enchufado" (los puntos en naranja), y el goleador del equipo podía salir "no le entra". Medido en 150 partidos: el 11% de los "enchufado" eran de jugadores sin un punto y el 11% de los "no le entra", del goleador; casi una contradicción por descanso. La lectura sigue siendo la de D-03 (el día más un error fijo, con umbral) y puede equivocarse, pero ya no contra lo que se ve en la misma fila: "enchufado" pide al menos un punto, y el goleador del equipo no es "no le entra". Sólo presentación: no toca el azar ni ningún resultado. Test en `tests/dia.test.ts` (falla con el código anterior).
   - **La cancha no se aplasta con la incidencia.** Para que entren las opciones, la cancha bajaba de alto sin cambiar de ancho, y las líneas se estiran (`preserveAspectRatio="none"`): el círculo central quedaba óvalo y las caras se pisaban de a dos a 1280×720. Ahora se achica entera con su proporción, centrada, y usa el alto que deja la incidencia (a 1440×900 sobraban 180 px abajo): 133 px a 720 de alto, 166 a 900, 200 a 1080. El marco fijo se cumple en las cuatro resoluciones. El e2e de la cancha lo vigila (semilla 777, incidencia en el entretiempo).
