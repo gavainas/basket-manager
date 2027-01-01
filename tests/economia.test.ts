@@ -957,7 +957,7 @@ describe('el cierre de la temporada mira el fiado (dic 2026)', () => {
 });
 
 describe('la quiebra antes del cierre no cumple lo que pedía terminar la temporada (ene 2027)', () => {
-  it('"Terminar entre los N" y compañía quedan incumplidos; las victorias ya ganadas, cumplidas', () => {
+  it('"Terminar entre los N" y "Terminar con un plantel" quedan incumplidos; lo que ya se tenía, no', () => {
     let s = partidaNueva(5);
     for (let i = 0; i < 3; i++) s = jugarFecha(s);
     const objetivos = [
@@ -969,10 +969,11 @@ describe('la quiebra antes del cierre no cumple lo que pedía terminar la tempor
     ];
     // Con la temporada cerrada de verdad, todos se cumplen (los umbrales son regalados)…
     for (const o of objetivos) expect(objectiveStatus(s, o, true), o.id).toBe('cumplido');
-    // …y con el club retirado en la fecha 3, sólo el de contar.
+    // …y con el club retirado en la fecha 3, los que piden terminar la temporada no.
     const quebrado: GameState = { ...s, phase: 'gameOver', objectives: objetivos };
-    for (const o of objetivos) expect(objectiveStatus(quebrado, o, true), o.id).toBe(o.id === 'wins' ? 'cumplido' : 'fallado');
+    const alCierre = ['position', 'roster'];
+    for (const o of objetivos) expect(objectiveStatus(quebrado, o, true), o.id).toBe(alCierre.includes(o.id) ? 'fallado' : 'cumplido');
     const ev = computeSeasonEvaluation(quebrado);
-    expect(ev.dimensions.find((d) => d.key === 'objectives')!.detail).toMatch(/^1 de 5 /);
+    expect(ev.dimensions.find((d) => d.key === 'objectives')!.detail).toMatch(/^3 de 5 /);
   });
 });

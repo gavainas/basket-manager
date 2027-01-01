@@ -60,11 +60,12 @@ interface ObjectiveDef {
   /** Cómo va, dicho corto ("3 de 5", "vamos 4°"): el número contra el que se mide. */
   progress: (state: GameState, target: number) => string;
   /**
-   * Se cumple recién al cierre de la temporada ("Terminar entre…", "Cerrar
-   * la temporada con…", "Mantener…", "Que no se vaya…"). Si el club se
-   * retira antes (game over), no hubo cierre: queda incumplido (ene 2027: la
-   * quiebra en la fecha 3 decía "Terminar entre los 5 primeros: Cumplido").
-   * Los de contar (victorias, asados) valen si ya se alcanzaron.
+   * Pide terminar la temporada ("Terminar entre…", "Cerrar la temporada
+   * con…", "Terminar con un plantel de…"). Si el club se retira antes (game
+   * over), no hubo cierre: queda incumplido (ene 2027: la quiebra en la fecha
+   * 4 decía "Terminar entre los 5 primeros: Cumplido"). Los demás se juzgan
+   * con lo que había al retirarse: las victorias y asados ya alcanzados, el
+   * ambiente y los que se fueron (que la nota también mira en "Retención").
    */
   pideElCierre?: boolean;
 }
@@ -165,7 +166,6 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'retention',
-    pideElCierre: true,
     label: (t) =>
       t === 0
         ? 'Que no se vaya ningún jugador'
@@ -182,7 +182,6 @@ const DEFS: ObjectiveDef[] = [
   },
   {
     id: 'climate',
-    pideElCierre: true,
     label: (t) => `Mantener el ambiente social en ${t} o más`,
     makeTarget: (ambition, rng) => 55 + ambition * 3 + rng.int(0, 5),
     progress: (s) => `hoy ${Math.round(s.club.socialClimate)}`,
