@@ -47,8 +47,8 @@ describe('la cancha en movimiento (dic 2026)', () => {
     const e = escena(1.4, [canasta(1.5, 'nosotros', 1, 'n1')]);
     expect(e.momento).toBe('libre');
     expect(e.pos.n1).toEqual({ x: 79.5, y: 50 });
-    // A los costados de la pintura dibujada (y de 31 a 69, x desde 81).
-    const enLaLlave = (id: string) => e.pos[id].x > 81 && Math.abs(e.pos[id].y - 50) > 19 && Math.abs(e.pos[id].y - 50) < 27;
+    // A los costados de la pintura dibujada (y de 31 a 69), del fondo a la línea de libres (x 79,5).
+    const enLaLlave = (id: string) => e.pos[id].x >= 79 && Math.abs(e.pos[id].y - 50) > 19 && Math.abs(e.pos[id].y - 50) < 30;
     expect(rivales.filter(enLaLlave)).toHaveLength(3);
     expect(nuestros.filter((id) => id !== 'n1').filter(enLaLlave)).toHaveLength(2);
   });

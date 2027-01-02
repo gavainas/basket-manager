@@ -103,16 +103,17 @@ const LINEA_DE_TRES: Punto = { x: 102.5, y: 50 };
  * uno de los que tiran, y el tercer defensor más afuera.
  */
 const LINEA_DE_LIBRES: Punto = { x: 79.5, y: 50 };
-// A lo largo de la pintura, una cara de distancia entre cada uno (ene 2027:
-// a 4 % se tapaban entre los tres del mismo costado).
+// A lo largo de la pintura, del fondo a la línea, una cara de distancia
+// entre cada uno (ene 2027: a 4 % se tapaban entre los tres del mismo
+// costado; más al fondo que 93 % la pantalla no deja ir a la ficha).
 const LLAVE_DEFENSA: Punto[] = [
-  { x: 96, y: 27 },
-  { x: 96, y: 73 },
-  { x: 82, y: 27 },
+  { x: 93, y: 27 },
+  { x: 93, y: 73 },
+  { x: 79.5, y: 27 },
 ];
 const LLAVE_ATAQUE: Punto[] = [
-  { x: 89, y: 27 },
-  { x: 89, y: 73 },
+  { x: 86, y: 27 },
+  { x: 86, y: 73 },
 ];
 /** Los que no entran en la llave esperan atrás de la línea de tres. */
 const ATRAS_ATAQUE: Point2 = [
@@ -127,16 +128,18 @@ type Point2 = [Punto, Punto];
 
 /**
  * La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave,
- * los tres de abajo cerca del aro, entre nuestros grandes y el aro (ene 2027:
- * en 88,22 y 88,78 caían casi encima del ala-pívot y el pívot que atacan, en
- * 86,27 y 86,73, y las fichas se empujaban todo el tiempo).
+ * los tres de abajo cerca del aro (ene 2027: en 88,22 y 88,78 caían casi
+ * encima del ala-pívot y el pívot que atacan, en 86,27 y 86,73, y las fichas
+ * se empujaban todo el tiempo). Los dos alas de la zona contra el fondo (93 %,
+ * lo más atrás que la pantalla deja ir una ficha) y el pívot un paso adelante,
+ * en el medio de nuestros dos grandes.
  */
 const ZONA: Punto[] = [
   { x: 76, y: 38 }, // Base
   { x: 76, y: 62 }, // Escolta
-  { x: 92, y: 36 }, // Alero
-  { x: 92, y: 64 }, // Ala-pívot
-  { x: 96, y: 50 }, // Pívot
+  { x: 93, y: 34 }, // Alero
+  { x: 93, y: 66 }, // Ala-pívot
+  { x: 86, y: 50 }, // Pívot
 ];
 /** Al hombre, en el cruce, los defensores esperan de la mitad para atrás. */
 const ESPERA_EN_SU_MITAD = 58;
@@ -235,6 +238,7 @@ const NOMBRE_ANCHO = 11;
 const NOMBRE_ALTO = 5.5;
 /** De dónde a dónde puede ir el centro de una ficha en alto (ver `separar`). */
 const Y_MIN = 10;
+const X_MIN = 7;
 const Y_MAX = 85;
 /** El defensor y su marca pueden ir más pegados (la presión se ve así), pero sin encimarse. */
 const PEGADO_A_SU_MARCA = 0.75;
@@ -308,16 +312,26 @@ function separar(
         const falta = lejos - d + 0.01;
         const ka = wa / (wa + wb);
         const kb = wb / (wa + wb);
-        a.x -= ux * falta * CARA_ANCHO * ka;
-        a.y -= uy * falta * CARA_ALTO * ka;
-        b.x += ux * falta * CARA_ANCHO * kb;
-        b.y += uy * falta * CARA_ALTO * kb;
+        // Contra la pared del fondo (o del medio de la otra punta) no hay
+        // lugar en x: lo que no entra se convierte en paso arriba o abajo.
+        const verticalDe = uy !== 0 ? Math.sign(uy) : hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1;
+        const mover = (p: Punto, mx: number, my: number, hacia: number) => {
+          const x = p.x + mx;
+          const sobra = x < X_MIN ? X_MIN - x : x > 100 - X_MIN ? x - (100 - X_MIN) : 0;
+          p.x = Math.max(X_MIN, Math.min(100 - X_MIN, x));
+          p.y += my + hacia * sobra * (CARA_ALTO / CARA_ANCHO);
+        };
+        mover(a, -ux * falta * CARA_ANCHO * ka, -uy * falta * CARA_ALTO * ka, -verticalDe);
+        mover(b, ux * falta * CARA_ANCHO * kb, uy * falta * CARA_ALTO * kb, verticalDe);
       }
     // Adentro de la cancha, con la ficha entera a la vista: la cara sube
     // ≈25 px del centro y el apellido baja otro tanto, y abajo va la leyenda
     // (en y 93 % el apellido quedaba cortado por el borde).
     for (const p of Object.values(out)) {
-      p.x = Math.max(3.5, Math.min(96.5, p.x));
+      // En x, el mismo límite que pone la pantalla (`--ficha-mx`, 36 px: ≈7 %
+      // de la cancha chica): si no, dos fichas que acá quedaban en 3,5 y 8
+      // terminaban las dos en 36 px, una encima de la otra.
+      p.x = Math.max(X_MIN, Math.min(100 - X_MIN, p.x));
       p.y = Math.max(Y_MIN, Math.min(Y_MAX, p.y));
     }
     if (todoBien) break;
