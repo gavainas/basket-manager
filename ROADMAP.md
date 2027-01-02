@@ -168,7 +168,7 @@ todas van"). Lo que está acá no se implementa hasta que conteste (regla de la 
 1. ~~**D-03: ¿el "día" del jugador entra en la fuerza o sale de la UI?**~~ **Contestada el
    30/12: el día cuenta**, con poco peso ("no le daría TANTA importancia"), oculto antes del
    salto, con una lectura con error en la planilla, rango por personalidad y fijo los 40
-   minutos. **P0-11, P0-13 y P0-15 hechas** (ver el changelog; P0-15 con Gabi el 31/12: remontadas con sentido, desde 15 abajo).
+   minutos. **P0-11 hecha** (ver el changelog). **P0-15 hecha** el 31/12 (remontadas con sentido, desde 15 abajo; ver el changelog). **P0-13 hecha** (el pronóstico medido contra el motor: en `main` el 1/1 y, por otro camino, en el #76; `npm run sim` trae las dos tablas). Las 27 P0 del plan, hechas.
 2. **La caja de la primera temporada de la Carrera** (la más urgente para jugar). Sin gestión
    se retiran por caja 48 de 59 clubes (13/12, con la libreta nueva); no es un sesgo del
    harness (eligiendo la opción gratis de cada evento: 50 de 59) y pasa por la interfaz (tres

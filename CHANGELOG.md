@@ -35,6 +35,11 @@ que se puede pedir volver. Los detalles de diseño de cada pieza viven en `desig
 
 ## 2026
 
+- **El pronóstico del Quinteto, medido contra el motor (P0-13, la última P0 de la V1.0)**. El modelo único ya venía de diciembre: el Quinteto usa `fuerzaPrevia` y el informe usa `fuerzaAlSalto`, los dos con la cuenta del motor. Faltaba comprobarlo:
+  - **`npm run sim` tiene la tabla "El pronóstico del Quinteto contra el resultado"**, con todas las estrategias: "Se lo ve accesible" gana el **83%** (el objetivo era 60% o más), "Rival parejo" el 59%, "Rival duro" el 34% y "Rival muy superior" el 18%. Escalona sin saltos.
+  - **`tests/pronostico.test.ts`:** nuestra fuerza del Quinteto es la del salto (±2). La del rival cambia sólo por su convocatoria del día, que se sortea al salto y la cuenta la Previa, así que la etiqueta se sostiene 7 de cada 10 partidos. El informe nunca dice "la diferencia de nivel estuvo a favor nuestro" ni "superior en los papeles" contra lo que midió el motor.
+  - Sin cambios en el juego: es medida y test. Con esto, las 27 tareas P0 del plan quedan hechas.
+
 - **Remontadas con sentido (P0-15, decidido con Gabi el 31/12)**. Sus palabras: "si hacés mal las cosas te remontan y si hacés bien podés remontar", "si juega el último contra el primero, menos chance", "9 abajo no es una remontada… tiene que ser normal", "remontada sería más de 15" y "podés ganar más si el cuarto siguiente achicás la diferencia".
   - **El empuje del que va abajo pesa más** (`comebackFactor` 0,15 → 0,7, tope 3 → 10 puntos por cuarto). Lo multiplican dos cosas nuevas que salen de lo que armaste (`BALANCE.remontada`):
     - la **garra** cuando vamos abajo: química y ánimo del grupo, piernas de los cinco que están y la voz del de mayor escalón;
