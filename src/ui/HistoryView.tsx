@@ -14,7 +14,7 @@ import { apodoOApellido } from '../game/nombres';
 import { Planilla, plural, RenglonNoticia } from './bloqueD';
 import { FraseSalidas } from './Salidas';
 import { Ranking, type Row } from './RankingsView';
-import { carinoDelBarrio, estatusDelClub, historicosDelClub, loSocial, topHistorico, type Historico } from '../game/historicos';
+import { carinoDelBarrio, estatusDelClub, hayEmpateEnElCorte, historicosDelClub, loSocial, topHistorico, type Historico } from '../game/historicos';
 import './club.css';
 import './liga.css';
 
@@ -86,6 +86,9 @@ function Historicos({ state }: { state: GameState }) {
   const filas = (valor: (h: Historico) => number, fmt: (v: number, h: Historico) => string): Row[] =>
     topHistorico(lista, valor).map((h) => ({ id: h.id, name: h.name, value: fmt(valor(h), h), sub: subHistorico(h), fuera: !h.sigue }));
   const vacio = 'Se llena jugando: acá queda todo el que pase por el club.';
+  // Todos empatados (la primera temporada, "1 temp." cada uno): no hay a quién poner primero.
+  const vacioDe = (valor: (h: Historico) => number, siNo = vacio, desempate = 'jugando') =>
+    hayEmpateEnElCorte(lista, valor) ? `Por ahora están todos parejos: se desempata ${desempate}.` : siNo;
   return (
     <Planilla titulo="Los históricos" nota="de toda la historia del club" className="hi-historicos">
       <div className="lg-rk-grilla c5">
@@ -108,41 +111,41 @@ function Historicos({ state }: { state: GameState }) {
                 .join(' · ') || undefined,
             fuera: !h.sigue,
           }))}
-          empty={vacio}
+          empty={vacioDe(carinoDelBarrio, vacio, 'con los años y los asados')}
         />
         <Ranking
           title="Más temporadas seguidas"
           icon="reloj"
           rows={filas((h) => h.racha ?? 0, (v) => `${v} temp.`)}
-          empty={vacio}
+          empty={vacioDe((h) => h.racha ?? 0, vacio, 'con los años')}
         />
-        <Ranking title="Más partidos" icon="cancha" rows={filas((h) => h.pj, (v) => `${v} PJ`)} empty={vacio} />
+        <Ranking title="Más partidos" icon="cancha" rows={filas((h) => h.pj, (v) => `${v} PJ`)} empty={vacioDe((h) => h.pj)} />
         <Ranking
           title="Más puntos"
           icon="tiradores"
           rows={filas((h) => h.pts, (v, h) => `${v} pts${h.pj >= 5 ? ` · ${decimal(v / h.pj)}` : ''}`)}
-          empty={vacio}
+          empty={vacioDe((h) => h.pts)}
         />
-        <Ranking title="Más rebotes" icon="interior" rows={filas((h) => h.reb, (v) => `${v} reb`)} empty={vacio} />
-        <Ranking title="Más asistencias" icon="social" rows={filas((h) => h.ast, (v) => `${v} ast`)} empty={vacio} />
-        <Ranking title="Más veces figura" icon="estrella" rows={filas((h) => h.mvp, (v) => `${v} ${v === 1 ? 'vez' : 'veces'}`)} empty={vacio} />
+        <Ranking title="Más rebotes" icon="interior" rows={filas((h) => h.reb, (v) => `${v} reb`)} empty={vacioDe((h) => h.reb)} />
+        <Ranking title="Más asistencias" icon="social" rows={filas((h) => h.ast, (v) => `${v} ast`)} empty={vacioDe((h) => h.ast)} />
+        <Ranking title="Más veces figura" icon="estrella" rows={filas((h) => h.mvp, (v) => `${v} ${v === 1 ? 'vez' : 'veces'}`)} empty={vacioDe((h) => h.mvp)} />
         <Ranking
           title="Más temporadas"
           icon="agenda"
           rows={filas((h) => h.temp, (v) => `${v} temp.`)}
-          empty={vacio}
+          empty={vacioDe((h) => h.temp, vacio, 'con los años')}
         />
         <Ranking
           title="Más títulos"
           icon="liga"
           rows={filas((h) => h.titulos, (v) => plural(v, 'título', 'títulos'))}
-          empty="Todavía no hay vuelta olímpica: el primero que la dé, queda acá."
+          empty={vacioDe((h) => h.titulos, 'Todavía no hay vuelta olímpica: el primero que la dé, queda acá.', 'con la próxima vuelta')}
         />
         <Ranking
           title="Más asados"
           icon="asado"
           rows={filas((h) => h.asados, (v) => plural(v, 'asado', 'asados'))}
-          empty="Todavía no hubo asado del plantel. ¿Qué esperan?"
+          empty={vacioDe((h) => h.asados, 'Todavía no hubo asado del plantel. ¿Qué esperan?', 'en el próximo asado')}
         />
       </div>
     </Planilla>
