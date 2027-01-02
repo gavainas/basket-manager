@@ -125,13 +125,18 @@ const ATRAS_DEFENSA: Point2 = [
 ];
 type Point2 = [Punto, Punto];
 
-/** La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave, los tres de abajo cerca del aro. */
+/**
+ * La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave,
+ * los tres de abajo cerca del aro, entre nuestros grandes y el aro (ene 2027:
+ * en 88,22 y 88,78 caían casi encima del ala-pívot y el pívot que atacan, en
+ * 86,27 y 86,73, y las fichas se empujaban todo el tiempo).
+ */
 const ZONA: Punto[] = [
   { x: 76, y: 38 }, // Base
   { x: 76, y: 62 }, // Escolta
-  { x: 88, y: 22 }, // Alero
-  { x: 88, y: 78 }, // Ala-pívot
-  { x: 90, y: 50 }, // Pívot
+  { x: 92, y: 36 }, // Alero
+  { x: 92, y: 64 }, // Ala-pívot
+  { x: 96, y: 50 }, // Pívot
 ];
 /** Al hombre, en el cruce, los defensores esperan de la mitad para atrás. */
 const ESPERA_EN_SU_MITAD = 58;
@@ -213,14 +218,14 @@ function enLaPintura(desde: Punto): Punto {
 }
 
 /**
- * Lo que ocupa una cara en la cancha más chica (la de 1280×720 y 1366×768,
- * ≈540 × 275 px, con la cara de 36 px): ≈6,7 % del ancho y ≈13 % del alto.
- * Dos fichas más cerca que esto se tapan (ene 2027: en un partido, dos caras
- * encimadas en el 37 % al 88 % de los cuadros, según la defensa; el apellido
- * de una quedaba abajo de la otra).
+ * Lo que ocupa una ficha en la cancha más chica (la de 1280×720 y 1366×768,
+ * ≈540 × 275 px): de ancho, la cara de 36 px (≈7 %); de alto, la cara y el
+ * apellido abajo, ≈50 px (≈18 %). Dos fichas más cerca que esto se tapan
+ * (ene 2027: en un partido, dos caras encimadas en el 37 % al 88 % de los
+ * cuadros, según la defensa; el apellido de una quedaba abajo de la otra).
  */
 const CARA_ANCHO = 7;
-const CARA_ALTO = 16;
+const CARA_ALTO = 18;
 /**
  * El apellido (hasta ≈60 px de ancho y ≈13 px de alto) es más ancho que la
  * cara: dos fichas lado a lado, a la misma altura, se pisaban el nombre
@@ -260,7 +265,10 @@ function separar(
         const lejos = esPareja(ids[i], ids[j]) ? PEGADO_A_SU_MARCA : 1;
         const nx = (b.x - a.x) / CARA_ANCHO;
         const ny = (b.y - a.y) / CARA_ALTO;
-        const d = Math.hypot(nx, ny);
+        // La ficha es casi un rectángulo (la cara arriba, el apellido abajo):
+        // en diagonal una elipse dejaba el apellido de uno sobre la cara del
+        // otro. Se mide con una superelipse, más cuadrada.
+        const d = Math.sqrt(Math.sqrt(nx ** 4 + ny ** 4));
         const wa = peso(ids[i]);
         const wb = peso(ids[j]);
         if (wa + wb === 0) continue;
@@ -291,7 +299,12 @@ function separar(
         }
         todoBien = false;
         // Justo encima: hacia arriba o abajo, según el nombre (siempre igual).
-        const [ux, uy] = d > 1e-6 ? [nx / d, ny / d] : [0, hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1];
+        // Se empuja por el camino más corto para salir (el gradiente de la
+        // superelipse): el que está abajo baja, el que está al lado se abre.
+        const gx = nx ** 3;
+        const gy = ny ** 3;
+        const g = Math.hypot(gx, gy);
+        const [ux, uy] = g > 1e-9 ? [gx / g, gy / g] : [0, hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1];
         const falta = lejos - d + 0.01;
         const ka = wa / (wa + wb);
         const kb = wb / (wa + wb);
