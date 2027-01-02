@@ -315,3 +315,22 @@ describe('los empates en los históricos (ene 2027)', () => {
     expect(topHistorico(lista, (x) => x.temp)[0].name).toBe('Bruno Acosta');
   });
 });
+
+describe('los empatados comparten el puesto (ene 2027)', () => {
+  it('tres con "1 vez" van 1, 1, 1 y el que sigue con menos es el 4', async () => {
+    const { Ranking } = await import('../src/ui/RankingsView');
+    const rows = [
+      { id: 'a', name: 'A', value: '2 veces' },
+      { id: 'b', name: 'B', value: '1 vez' },
+      { id: 'c', name: 'C', value: '1 vez' },
+      { id: 'd', name: 'D', value: '1 vez' },
+    ];
+    const html = renderToStaticMarkup(createElement(Ranking, { title: 'Más veces figura', icon: 'estrella', rows, empty: '' }));
+    const puestos = [...html.matchAll(/lg-rk-pos">(\d+)</g)].map((m) => m[1]);
+    expect(puestos).toEqual(['1', '2', '2', '2']);
+    const empatados = renderToStaticMarkup(createElement(Ranking, { title: 'Más veces figura', icon: 'estrella', rows: rows.slice(1), empty: '' }));
+    expect([...empatados.matchAll(/lg-rk-pos">(\d+)</g)].map((m) => m[1])).toEqual(['1', '1', '1']);
+    // Los tres empatados arriba llevan el realce del primero, no uno solo.
+    expect(empatados.match(/class="primero"/g)).toHaveLength(3);
+  });
+});
