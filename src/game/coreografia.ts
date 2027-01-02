@@ -488,6 +488,8 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   // de manos el reparto del empujón saltaba y las fichas daban un tranco.
   const conLaPelota: (string | undefined)[] = [];
   let laTieneEnLaMano: string | undefined;
+  // La altura que sigue la zona: la de la pelota, salvo de mano en mano (ver abajo).
+  let alturaParaLaZona: number | undefined;
   const manos = (id: string | undefined) => (id && pos[id] ? { x: pos[id].x + (derecha ? 1.4 : -1.4), y: pos[id].y + 3 } : ver({ x: 60, y: 50 }));
   if (cruzando || ataque.length === 0) {
     pelota = manos(ataque[0]);
@@ -507,14 +509,25 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     conLaPelota.push(tirador);
   } else {
     // De mano en mano: cada tanto la tiene otro (sin contar como pase de verdad).
-    const turno = Math.floor((e.t - desde) / 0.16);
-    const azar = hash01(`${desde}:${turno}`);
-    // "A la referencia": dos de cada tres veces la tiene ella.
-    const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
-    const quien = aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
+    const enTurnos = (e.t - desde) / 0.16;
+    const turno = Math.floor(enTurnos);
+    const quienEn = (n: number) => {
+      const azar = hash01(`${desde}:${n}`);
+      // "A la referencia": dos de cada tres veces la tiene ella.
+      const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
+      return aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
+    };
+    const quien = quienEn(turno);
     const laTiene = pasador && k >= ARRANCA_PASE - 0.12 ? pasador : quien;
     pelota = manos(laTiene);
     laTieneEnLaMano = laTiene;
+    // La zona se corre hacia la pelota deslizándose del que la tenía al que
+    // la tiene, en todo el turno (ene 2027: la pelota cambia de manos cada
+    // ~0,25 s y la zona entera saltaba de un costado al otro con ella).
+    if (laTiene === quien && turno > 0) {
+      const antes = manos(quienEn(turno - 1)).y;
+      alturaParaLaZona = antes + (pelota.y - antes) * suave(enTurnos - turno);
+    }
   }
 
   // La defensa, como la eligió el que defiende (dic 2026: que se vea la
@@ -530,7 +543,7 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     let destino: Punto;
     if (tactica === 'zona') {
       const z = ZONA[i % 5];
-      destino = { x: z.x, y: z.y + (pelotaEnFrame.y - 50) * 0.2 };
+      destino = { x: z.x, y: z.y + ((alturaParaLaZona ?? pelotaEnFrame.y) - 50) * 0.2 };
     } else if (tactica === 'presion') {
       destino = marcando(suMarca, aroDerecha, 3.4);
     } else {
