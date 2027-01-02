@@ -152,7 +152,7 @@ export function RosterSheet({ state }: { state: GameState }) {
         <td className="sheet-name">
           <PlayerLink id={p.id}>{p.name}</PlayerLink>
           {mvp > 0 && (
-            <span className="sheet-mvp" title={`MVP ×${mvp}`}>
+            <span className="sheet-mvp" title={mvp === 1 ? 'Figura del partido una vez' : `Figura del partido ${mvp} veces`}>
               <Icon name="estrella" size={12} />
             </span>
           )}

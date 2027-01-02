@@ -44,10 +44,42 @@ for (const viewport of [
     expect(caja.height / caja.width, 'la cancha no es una tira').toBeGreaterThan(0.33);
 
     const lugares = () => cancha.locator('.vivo-ficha').evaluateAll((fs) => fs.map((f) => `${(f as HTMLElement).style.left}|${(f as HTMLElement).style.top}`).join(';'));
+    // Ninguna cara tapa a otra (ene 2027, `separar` en game/coreografia.ts):
+    // con el destino de cada ficha (no su caja a mitad de la transición) y el
+    // tamaño real de la cara en esta pantalla, cuánto de una cara queda
+    // debajo de otra. Antes de separarlas, dos caras se encimaban en casi
+    // todos los cuadros.
+    const peorEncime = () =>
+      cancha.evaluate((c) => {
+        const W = c.clientWidth;
+        const H = c.clientHeight;
+        const css = getComputedStyle(c);
+        const mx = parseFloat(css.getPropertyValue('--ficha-mx')) || 36;
+        const my = parseFloat(css.getPropertyValue('--ficha-my')) || 24;
+        // El lugar es `clamp(margen, x%, 100% - margen)`: el porcentaje de adentro, con el mismo tope.
+        const pct = (v: string) => parseFloat(/([\d.]+)%,/.exec(v)?.[1] ?? v);
+        const caras = [...c.querySelectorAll<HTMLElement>('.vivo-ficha')].map((f) => {
+          const cara = f.querySelector<HTMLElement>('.vivo-ficha-cara')!;
+          const cx = Math.max(mx, Math.min(W - mx, (pct(f.style.left) / 100) * W));
+          const cy = Math.max(my, Math.min(H - my, (pct(f.style.top) / 100) * H)) - f.offsetHeight / 2 + cara.offsetHeight / 2;
+          return { cx, cy, w: cara.offsetWidth, h: cara.offsetHeight };
+        });
+        let peor = 0;
+        for (let i = 0; i < caras.length; i++)
+          for (let j = i + 1; j < caras.length; j++) {
+            const a = caras[i];
+            const b = caras[j];
+            const ix = Math.max(0, (a.w + b.w) / 2 - Math.abs(a.cx - b.cx));
+            const iy = Math.max(0, (a.h + b.h) / 2 - Math.abs(a.cy - b.cy));
+            peor = Math.max(peor, (ix * iy) / (a.w * a.h));
+          }
+        return peor;
+      });
     const vistos = new Set<string>();
     for (let i = 0; i < 8; i++) {
       await page.waitForTimeout(450);
       vistos.add(await lugares());
+      expect(await peorEncime(), 'ninguna cara queda debajo de otra').toBeLessThanOrEqual(0.15);
       expect(await sobra(page), 'la página no scrollea con el reloj corriendo').toBeLessThanOrEqual(1);
       if (i % 2 === 0) await captura(page, `cancha-${i}`);
     }
@@ -59,6 +91,31 @@ for (const viewport of [
     await expect(page.locator('.vivo-cambio')).toBeVisible();
     expect(await sobra(page), 'la página no scrollea con la barra de cambio abierta').toBeLessThanOrEqual(1);
     await captura(page, 'cancha-cambio');
+
+    sinErrores(errores);
+  });
+
+  // Con una incidencia en el descanso, la cancha se achica con su proporción
+  // (31/12: bajaba sólo de alto y se aplastaba: el círculo quedaba óvalo y las
+  // caras se pisaban), y las opciones entran sin scrollear. Con la semilla 777
+  // la primera fecha trae una en el entretiempo.
+  test('con una incidencia, la cancha se achica entera y todo entra', async ({ page }) => {
+    const errores = await prepararPagina(page, 777);
+    await nuevaPartida(page, 'Partida directa', 'Medio');
+    await jugarHasta(page, (e) => e?.phase === 'match');
+    const incidencia = page.locator('.vivo-incidencia');
+    for (let q = 0; q < 3 && !(await incidencia.isVisible()); q++) {
+      const jugar = page.getByRole('button', { name: /Jugar el/ });
+      if (await jugar.isVisible()) await jugar.click();
+      await page.getByRole('button', { name: /Saltar el cuarto/ }).click();
+      await page.waitForTimeout(400);
+    }
+    await expect(incidencia, 'una incidencia en algún descanso (semilla 777)').toBeVisible();
+    await page.waitForTimeout(400);
+    const caja = (await page.locator('.vivo-cancha').boundingBox())!;
+    expect(Math.abs(caja.height / caja.width - 340 / 600), 'la cancha de la incidencia guarda su proporción').toBeLessThan(0.04);
+    expect(await sobra(page), 'la página no scrollea con la incidencia').toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `e2e/.resultados/capturas/${viewport.width}x${viewport.height}-cancha-incidencia.png`, animations: 'disabled' });
     sinErrores(errores);
   });
 });

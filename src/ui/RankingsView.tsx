@@ -26,6 +26,17 @@ export interface Row {
  * Un ranking: un bloque de la planilla, no una card. Los bloques se separan
  * con la línea punteada y el primero de cada uno va en negrita display.
  */
+/**
+ * El puesto, con los empates compartidos (1, 1, 1, 4…): tres con "1 vez"
+ * figura salían 1, 2 y 3, con el primero resaltado como si hubiera un líder
+ * (ene 2027). Empata el que muestra el mismo valor que el de arriba.
+ */
+function puesto(rows: Row[], i: number): number {
+  let j = i;
+  while (j > 0 && rows[j - 1].value === rows[i].value) j--;
+  return j + 1;
+}
+
 export function Ranking({ title, icon, rows, empty }: { title: string; icon: IconName; rows: Row[]; empty?: string }) {
   return (
     <div className="lg-rk">
@@ -37,8 +48,8 @@ export function Ranking({ title, icon, rows, empty }: { title: string; icon: Ico
       ) : (
         <ol className="lg-rk-lista">
           {rows.map((r, i) => (
-            <li key={r.id} className={i === 0 ? 'primero' : ''}>
-              <span className="lg-rk-pos">{i + 1}</span>
+            <li key={r.id} className={puesto(rows, i) === 1 ? 'primero' : ''}>
+              <span className="lg-rk-pos">{puesto(rows, i)}</span>
               <span className="lg-rk-nom">
                 {r.fuera ? (
                   <span>{r.name}</span>
@@ -164,7 +175,7 @@ export function RankingsView({ state }: { state: GameState }) {
   const goleadores = top((p) => sumLog(p, 'points'), (v) => `${v} pts`);
   const figuras = top(
     (p) => p.matchLog.filter((m) => m.mvp).length,
-    (v) => `${v} ${v > 1 ? 'veces' : 'vez'} MVP`
+    (v) => `${v} ${v > 1 ? 'veces' : 'vez'} figura`
   );
   const minutos = top((p) => sumLog(p, 'minutes'), (v) => `${v}'`);
 

@@ -41,8 +41,9 @@ function grade(score: number): Grade {
  * Va sin sujeto, para seguir a "Salen de…" o "Las historias salen de…": antes
  * arrancaba con "Los dan ganar en la hora", que no se entendía.
  */
-export const QUE_LOS_ALIMENTA =
-  'ganar en la hora o remontar desde 10 abajo, de un batacazo o de ganar por 25, de sacarse la espina con el rival que te eliminó, de un asado con la mesa llena, de la charla que hace que alguien se quede y de una despedida como se debe.';
+// El umbral de la remontada sale de `balance.ts` (ene 2027): con P0-15 pasó
+// de 10 a 15 y la nota del cierre y la Historia seguían diciendo "desde 10".
+export const QUE_LOS_ALIMENTA = `ganar en la hora o remontar desde ${BALANCE.matchEffects.comebackDeficit} abajo, de un batacazo o de ganar por 25, de sacarse la espina con el rival que te eliminó, de un asado con la mesa llena, de la charla que hace que alguien se quede y de una despedida como se debe.`;
 
 export function computeSeasonEvaluation(state: GameState): SeasonEvaluation {
   const row = state.standings.find((r) => r.teamId === 'club')!;

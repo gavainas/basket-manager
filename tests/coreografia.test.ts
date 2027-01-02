@@ -47,8 +47,8 @@ describe('la cancha en movimiento (dic 2026)', () => {
     const e = escena(1.4, [canasta(1.5, 'nosotros', 1, 'n1')]);
     expect(e.momento).toBe('libre');
     expect(e.pos.n1).toEqual({ x: 79.5, y: 50 });
-    // A los costados de la pintura dibujada (y de 31 a 69, x desde 81).
-    const enLaLlave = (id: string) => e.pos[id].x > 83 && Math.abs(e.pos[id].y - 50) > 19 && Math.abs(e.pos[id].y - 50) < 27;
+    // A los costados de la pintura dibujada (y de 31 a 69), del fondo a la línea de libres (x 79,5).
+    const enLaLlave = (id: string) => e.pos[id].x >= 79 && Math.abs(e.pos[id].y - 50) > 19 && Math.abs(e.pos[id].y - 50) < 30;
     expect(rivales.filter(enLaLlave)).toHaveLength(3);
     expect(nuestros.filter((id) => id !== 'n1').filter(enLaLlave)).toHaveLength(2);
   });
@@ -225,4 +225,66 @@ describe('sólo el primer cuarto arranca con salto (dic 2026)', () => {
     expect(segundo.momento).toBe('transicion');
     expect(segundo.atacan).toBe('nosotros');
   });
+});
+
+describe('las fichas no se tapan (ene 2027)', () => {
+  // Con la cara de 36 px en la cancha de la notebook (≈540 × 275 px a
+  // 1366×768), una cara ocupa ≈6,7 % del ancho y ≈13 % del alto. Se mide en
+  // una elipse apenas más chica: por debajo de 1, una cara se come a la otra.
+  // El defensor y su marca pueden ir más pegados (en presión se ve así), pero
+  // no encimados. Antes de separarlas, dos caras se encimaban en 222 a 534 de
+  // estos 603 cuadros, según la defensa.
+  const ANCHO = 6.5;
+  const ALTO = 11;
+  const cerca = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot((a.x - b.x) / ANCHO, (a.y - b.y) / ALTO);
+
+  function peorEncimada(defensa: 'hombre' | 'zona' | 'presion', ataque: 'equipo' | 'estrella' | 'correr') {
+    let s: GameState = partidaNueva(4242);
+    s = resolverEventos(s);
+    s = paso(s, { type: 'CONFIRM_ACTIONS', timing: 'temprana' });
+    s = paso(s, { type: 'PROCEED_TO_LINEUP' });
+    s = paso(s, { type: 'AUTO_LINEUP' });
+    s = paso(s, { type: 'START_MATCH' });
+    s = jugarPartidoEntero(s);
+    const live = s.live!;
+    let cuadros = 0;
+    let tapados = 0;
+    let peor = Infinity;
+    let nombres = 0;
+    for (let q = 0; q < 4; q++) {
+      const jugadas = jugadasDelCuarto(s, live, q);
+      for (let t = q * 10; t < q * 10 + 10; t += 1 / 15) {
+        const e = escenaDeCancha({ t, inicioCuarto: q * 10, jugadas, nuestros, rivales, defensaNuestra: defensa, defensaRival: defensa, ataqueNuestro: ataque, referencia: 'n2' });
+        const ids = Object.keys(e.pos);
+        let peorDelCuadro = Infinity;
+        let pisados = false;
+        for (let i = 0; i < ids.length; i++)
+          for (let j = i + 1; j < ids.length; j++) {
+            const a = ids[i];
+            const b = ids[j];
+            // El defensor y su marca (mismo puesto, equipos distintos).
+            const pareja = a.slice(1) === b.slice(1) && a[0] !== b[0];
+            const d = cerca(e.pos[a], e.pos[b]) / (pareja ? 0.7 : 1);
+            peorDelCuadro = Math.min(peorDelCuadro, d);
+            // Los apellidos (≈60 × 13 px): en el mismo renglón y a menos de su ancho.
+            if (Math.abs(e.pos[a].x - e.pos[b].x) < 10 && Math.abs(e.pos[a].y - e.pos[b].y) < 5) pisados = true;
+          }
+        cuadros++;
+        if (peorDelCuadro < 0.97) tapados++;
+        if (pisados) nombres++;
+        peor = Math.min(peor, peorDelCuadro);
+      }
+    }
+    return { cuadros, tapados, peor, nombres };
+  }
+
+  for (const defensa of ['hombre', 'zona', 'presion'] as const)
+    for (const ataque of ['equipo', 'estrella', 'correr'] as const)
+      it(`defendiendo en ${defensa} y atacando "${ataque}", ninguna cara tapa a otra`, () => {
+        const r = peorEncimada(defensa, ataque);
+        expect(r.tapados, `${r.tapados} de ${r.cuadros} cuadros con dos caras encimadas (peor ${r.peor.toFixed(2)})`).toBe(0);
+        // Con la pelota pasando de uno a otro (los dos quietos) o contra un
+        // costado, puede quedar algún cuadro suelto: antes eran cientos.
+        expect(r.nombres, `${r.nombres} de ${r.cuadros} cuadros con dos apellidos pisados`).toBeLessThanOrEqual(r.cuadros * 0.01);
+      });
 });

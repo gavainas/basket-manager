@@ -103,14 +103,17 @@ const LINEA_DE_TRES: Punto = { x: 102.5, y: 50 };
  * uno de los que tiran, y el tercer defensor más afuera.
  */
 const LINEA_DE_LIBRES: Punto = { x: 79.5, y: 50 };
+// A lo largo de la pintura, del fondo a la línea, una cara de distancia
+// entre cada uno (ene 2027: a 4 % se tapaban entre los tres del mismo
+// costado; más al fondo que 93 % la pantalla no deja ir a la ficha).
 const LLAVE_DEFENSA: Punto[] = [
   { x: 93, y: 27 },
   { x: 93, y: 73 },
-  { x: 85, y: 27 },
+  { x: 79.5, y: 27 },
 ];
 const LLAVE_ATAQUE: Punto[] = [
-  { x: 89, y: 27 },
-  { x: 89, y: 73 },
+  { x: 86, y: 27 },
+  { x: 86, y: 73 },
 ];
 /** Los que no entran en la llave esperan atrás de la línea de tres. */
 const ATRAS_ATAQUE: Point2 = [
@@ -123,13 +126,20 @@ const ATRAS_DEFENSA: Point2 = [
 ];
 type Point2 = [Punto, Punto];
 
-/** La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave, los tres de abajo cerca del aro. */
+/**
+ * La zona 2-3 (hacia la derecha): los dos de arriba en la cabeza de la llave,
+ * los tres de abajo cerca del aro (ene 2027: en 88,22 y 88,78 caían casi
+ * encima del ala-pívot y el pívot que atacan, en 86,27 y 86,73, y las fichas
+ * se empujaban todo el tiempo). Los dos alas de la zona contra el fondo (93 %,
+ * lo más atrás que la pantalla deja ir una ficha) y el pívot un paso adelante,
+ * en el medio de nuestros dos grandes.
+ */
 const ZONA: Punto[] = [
   { x: 76, y: 38 }, // Base
   { x: 76, y: 62 }, // Escolta
-  { x: 88, y: 22 }, // Alero
-  { x: 88, y: 78 }, // Ala-pívot
-  { x: 90, y: 50 }, // Pívot
+  { x: 93, y: 34 }, // Alero
+  { x: 93, y: 66 }, // Ala-pívot
+  { x: 86, y: 50 }, // Pívot
 ];
 /** Al hombre, en el cruce, los defensores esperan de la mitad para atrás. */
 const ESPERA_EN_SU_MITAD = 58;
@@ -210,6 +220,125 @@ function enLaPintura(desde: Punto): Punto {
   return { x: 89, y: desde.y < 50 ? 43 : 57 };
 }
 
+/**
+ * Lo que ocupa una ficha en la cancha más chica (la de 1280×720 y 1366×768,
+ * ≈540 × 275 px): de ancho, la cara de 36 px (≈7 %); de alto, la cara y el
+ * apellido abajo, ≈50 px (≈18 %). Dos fichas más cerca que esto se tapan
+ * (ene 2027: en un partido, dos caras encimadas en el 37 % al 88 % de los
+ * cuadros, según la defensa; el apellido de una quedaba abajo de la otra).
+ */
+const CARA_ANCHO = 7;
+const CARA_ALTO = 18;
+/**
+ * El apellido (hasta ≈60 px de ancho y ≈13 px de alto) es más ancho que la
+ * cara: dos fichas lado a lado, a la misma altura, se pisaban el nombre
+ * ("SILVA" sobre "B. BATISTA") aunque las caras se vieran.
+ */
+const NOMBRE_ANCHO = 11;
+const NOMBRE_ALTO = 5.5;
+/** De dónde a dónde puede ir el centro de una ficha en alto (ver `separar`). */
+const Y_MIN = 10;
+const X_MIN = 7;
+const Y_MAX = 85;
+/** El defensor y su marca pueden ir más pegados (la presión se ve así), pero sin encimarse. */
+const PEGADO_A_SU_MARCA = 0.75;
+
+/**
+ * Corre a los que quedan encimados hasta que las caras se vean, moviendo lo
+ * menos posible: el que tiene la pelota (y el que tira o da el pase) no se
+ * mueve, el que defiende se corre más que el que ataca. Empuja en la línea
+ * que los une, así el que estaba a la izquierda sigue a la izquierda y de un
+ * cuadro al siguiente nadie salta. Devuelve copias: los lugares fijos de
+ * arriba (ATAQUE, ZONA…) no se tocan.
+ */
+function separar(
+  pos: Record<string, Punto>,
+  { quietos = [], defienden = [], parejas = [] }: { quietos?: (string | undefined)[]; defienden?: string[]; parejas?: [string, string][] } = {},
+): Record<string, Punto> {
+  const out: Record<string, Punto> = {};
+  for (const [id, p] of Object.entries(pos)) out[id] = { x: p.x, y: p.y };
+  const ids = Object.keys(out);
+  const peso = (id: string) => (quietos.includes(id) ? 0 : defienden.includes(id) ? 2 : 1);
+  const esPareja = (a: string, b: string) => parejas.some(([d, m]) => (d === a && m === b) || (d === b && m === a));
+  for (let pasada = 0; pasada < 40; pasada++) {
+    let todoBien = true;
+    for (let i = 0; i < ids.length; i++)
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = out[ids[i]];
+        const b = out[ids[j]];
+        const lejos = esPareja(ids[i], ids[j]) ? PEGADO_A_SU_MARCA : 1;
+        const nx = (b.x - a.x) / CARA_ANCHO;
+        const ny = (b.y - a.y) / CARA_ALTO;
+        // La ficha es casi un rectángulo (la cara arriba, el apellido abajo):
+        // en diagonal una elipse dejaba el apellido de uno sobre la cara del
+        // otro. Se mide con una superelipse, más cuadrada.
+        const d = Math.sqrt(Math.sqrt(nx ** 4 + ny ** 4));
+        const wa = peso(ids[i]);
+        const wb = peso(ids[j]);
+        if (wa + wb === 0) continue;
+        if (d >= lejos) {
+          // Las caras se ven; ¿y los apellidos? Si quedan en el mismo renglón,
+          // uno sube y el otro baja lo justo. Con su marca también: el
+          // defensor sigue pegado, medio paso arriba o abajo.
+          const dx = Math.abs(b.x - a.x);
+          const dy = b.y - a.y;
+          if (dx >= NOMBRE_ANCHO || Math.abs(dy) >= NOMBRE_ALTO) continue;
+          todoBien = false;
+          const signo = Math.abs(dy) > 1e-6 ? Math.sign(dy) : hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1;
+          const falta = NOMBRE_ALTO - Math.abs(dy) + 0.01;
+          // Contra el borde no hay lugar para subir o bajar, y si ya están
+          // casi al costado es más corto abrirse: se corren de costado.
+          const seSale = (y: number) => y < Y_MIN || y > Y_MAX;
+          const deCostado = (NOMBRE_ANCHO - dx) * (CARA_ALTO / CARA_ANCHO) < falta;
+          if (deCostado || seSale(a.y - signo * falta * (wa / (wa + wb))) || seSale(b.y + signo * falta * (wb / (wa + wb)))) {
+            const lado = b.x - a.x > 1e-6 ? 1 : b.x - a.x < -1e-6 ? -1 : hash01(ids[j] + ids[i]) < 0.5 ? -1 : 1;
+            const fx = NOMBRE_ANCHO - dx + 0.01;
+            a.x -= lado * fx * (wa / (wa + wb));
+            b.x += lado * fx * (wb / (wa + wb));
+            continue;
+          }
+          a.y -= signo * falta * (wa / (wa + wb));
+          b.y += signo * falta * (wb / (wa + wb));
+          continue;
+        }
+        todoBien = false;
+        // Justo encima: hacia arriba o abajo, según el nombre (siempre igual).
+        // Se empuja por el camino más corto para salir (el gradiente de la
+        // superelipse): el que está abajo baja, el que está al lado se abre.
+        const gx = nx ** 3;
+        const gy = ny ** 3;
+        const g = Math.hypot(gx, gy);
+        const [ux, uy] = g > 1e-9 ? [gx / g, gy / g] : [0, hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1];
+        const falta = lejos - d + 0.01;
+        const ka = wa / (wa + wb);
+        const kb = wb / (wa + wb);
+        // Contra la pared del fondo (o del medio de la otra punta) no hay
+        // lugar en x: lo que no entra se convierte en paso arriba o abajo.
+        const verticalDe = uy !== 0 ? Math.sign(uy) : hash01(ids[i] + ids[j]) < 0.5 ? -1 : 1;
+        const mover = (p: Punto, mx: number, my: number, hacia: number) => {
+          const x = p.x + mx;
+          const sobra = x < X_MIN ? X_MIN - x : x > 100 - X_MIN ? x - (100 - X_MIN) : 0;
+          p.x = Math.max(X_MIN, Math.min(100 - X_MIN, x));
+          p.y += my + hacia * sobra * (CARA_ALTO / CARA_ANCHO);
+        };
+        mover(a, -ux * falta * CARA_ANCHO * ka, -uy * falta * CARA_ALTO * ka, -verticalDe);
+        mover(b, ux * falta * CARA_ANCHO * kb, uy * falta * CARA_ALTO * kb, verticalDe);
+      }
+    // Adentro de la cancha, con la ficha entera a la vista: la cara sube
+    // ≈25 px del centro y el apellido baja otro tanto, y abajo va la leyenda
+    // (en y 93 % el apellido quedaba cortado por el borde).
+    for (const p of Object.values(out)) {
+      // En x, el mismo límite que pone la pantalla (`--ficha-mx`, 36 px: ≈7 %
+      // de la cancha chica): si no, dos fichas que acá quedaban en 3,5 y 8
+      // terminaban las dos en 36 px, una encima de la otra.
+      p.x = Math.max(X_MIN, Math.min(100 - X_MIN, p.x));
+      p.y = Math.max(Y_MIN, Math.min(Y_MAX, p.y));
+    }
+    if (todoBien) break;
+  }
+  return out;
+}
+
 const esMinuto = (texto: string) => /Minuto pedido|pide minuto/i.test(texto);
 const esPitazo = (texto: string) => /técnica|expulsad|roja|quinta falta|cinco faltas/i.test(texto);
 
@@ -252,7 +381,7 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
       ubicar(e.rivales, CRUZANDO, false, pos);
     }
     return {
-      pos,
+      pos: separar(pos),
       pelota: { x: 50, y: ronda ? 50 : 45, enAire: false },
       jueces: ronda ? [{ x: 50, y: 50 }, { x: 50, y: 5 }] : [{ x: 50, y: 40 }, { x: 50, y: 95 }],
       pitazo: !ronda,
@@ -319,7 +448,7 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     const vuela = k >= SALE_LA_PELOTA;
     const linea = ver(LINEA_DE_LIBRES);
     const pelota = vuela ? lerp(linea, ver(aroDerecha), suave((k - SALE_LA_PELOTA) / (1 - SALE_LA_PELOTA))) : { x: linea.x + (derecha ? 1.6 : -1.6), y: linea.y };
-    return { pos, pelota: { ...pelota, enAire: vuela }, jueces: jueces(derecha), pitazo: false, atacan, momento: 'libre', tirador, puntos: 1 };
+    return { pos: separar(pos, { quietos: [tirador], defienden: defensa }), pelota: { ...pelota, enAire: vuela }, jueces: jueces(derecha), pitazo: false, atacan, momento: 'libre', tirador, puntos: 1 };
   }
 
   // La posesión: cruza la mitad, se arma, y termina en el tiro.
@@ -353,25 +482,52 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
   // el pase de la asistencia, del pasador al tirador; y al final, al aro.
   let pelota: Punto;
   let enAire = false;
+  // El que tira y el que da el pase no se corren al separar las fichas (la
+  // pelota viaja entre ellos). El que sólo la tiene se corre como cualquiera
+  // y la pelota va con él: si quedaba quieto, cada vez que la pelota cambiaba
+  // de manos el reparto del empujón saltaba y las fichas daban un tranco.
+  const conLaPelota: (string | undefined)[] = [];
+  let laTieneEnLaMano: string | undefined;
+  // La altura que sigue la zona: la de la pelota, salvo de mano en mano (ver abajo).
+  let alturaParaLaZona: number | undefined;
   const manos = (id: string | undefined) => (id && pos[id] ? { x: pos[id].x + (derecha ? 1.4 : -1.4), y: pos[id].y + 3 } : ver({ x: 60, y: 50 }));
-  if (cruzando || ataque.length === 0) pelota = manos(ataque[0]);
-  else if (tirador && k >= SALE_LA_PELOTA) {
+  if (cruzando || ataque.length === 0) {
+    pelota = manos(ataque[0]);
+    laTieneEnLaMano = ataque[0];
+  } else if (tirador && k >= SALE_LA_PELOTA) {
+    conLaPelota.push(tirador);
     pelota = lerp(manos(tirador), ver(aroDerecha), suave((k - SALE_LA_PELOTA) / (1 - SALE_LA_PELOTA)));
     enAire = true;
   } else if (pasador && tirador && k >= ARRANCA_PASE) {
     const viaje = suave((k - ARRANCA_PASE) / (ARRANCA_TIRO - ARRANCA_PASE));
     pelota = lerp(manos(pasador), manos(tirador), viaje);
+    conLaPelota.push(pasador, tirador);
     enAire = viaje > 0 && viaje < 1;
     momento = viaje < 1 ? 'pase' : momento;
-  } else if (tirador && k >= ARRANCA_TIRO) pelota = manos(tirador);
-  else {
+  } else if (tirador && k >= ARRANCA_TIRO) {
+    pelota = manos(tirador);
+    conLaPelota.push(tirador);
+  } else {
     // De mano en mano: cada tanto la tiene otro (sin contar como pase de verdad).
-    const turno = Math.floor((e.t - desde) / 0.16);
-    const azar = hash01(`${desde}:${turno}`);
-    // "A la referencia": dos de cada tres veces la tiene ella.
-    const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
-    const quien = aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
-    pelota = manos(pasador && k >= ARRANCA_PASE - 0.12 ? pasador : quien);
+    const enTurnos = (e.t - desde) / 0.16;
+    const turno = Math.floor(enTurnos);
+    const quienEn = (n: number) => {
+      const azar = hash01(`${desde}:${n}`);
+      // "A la referencia": dos de cada tres veces la tiene ella.
+      const aLaRef = derecha && e.ataqueNuestro === 'estrella' && !!e.referencia && ataque.includes(e.referencia) && azar < 0.65;
+      return aLaRef ? e.referencia : ataque[Math.floor(azar * ataque.length)];
+    };
+    const quien = quienEn(turno);
+    const laTiene = pasador && k >= ARRANCA_PASE - 0.12 ? pasador : quien;
+    pelota = manos(laTiene);
+    laTieneEnLaMano = laTiene;
+    // La zona se corre hacia la pelota deslizándose del que la tenía al que
+    // la tiene, en todo el turno (ene 2027: la pelota cambia de manos cada
+    // ~0,25 s y la zona entera saltaba de un costado al otro con ella).
+    if (laTiene === quien && turno > 0) {
+      const antes = manos(quienEn(turno - 1)).y;
+      alturaParaLaZona = antes + (pelota.y - antes) * suave(enTurnos - turno);
+    }
   }
 
   // La defensa, como la eligió el que defiende (dic 2026: que se vea la
@@ -387,7 +543,7 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     let destino: Punto;
     if (tactica === 'zona') {
       const z = ZONA[i % 5];
-      destino = { x: z.x, y: z.y + (pelotaEnFrame.y - 50) * 0.2 };
+      destino = { x: z.x, y: z.y + ((alturaParaLaZona ?? pelotaEnFrame.y) - 50) * 0.2 };
     } else if (tactica === 'presion') {
       destino = marcando(suMarca, aroDerecha, 3.4);
     } else {
@@ -404,8 +560,17 @@ export function escenaDeCancha(e: EntradaCancha): EscenaCancha {
     pos[id] = ver(destino);
   });
 
+  // Que ninguna cara tape a otra (ene 2027).
+  const parejas = defensa.flatMap((id, i): [string, string][] => (ataque.length > 0 ? [[id, ataque[i % ataque.length]]] : []));
+  const separados = separar(pos, { quietos: [...conLaPelota, momento === 'tiro' ? tirador : undefined], defienden: defensa, parejas });
+  if (laTieneEnLaMano && pos[laTieneEnLaMano] && separados[laTieneEnLaMano]) {
+    pelota = {
+      x: pelota.x + separados[laTieneEnLaMano].x - pos[laTieneEnLaMano].x,
+      y: pelota.y + separados[laTieneEnLaMano].y - pos[laTieneEnLaMano].y,
+    };
+  }
   return {
-    pos,
+    pos: separados,
     pelota: { ...pelota, enAire },
     jueces: jueces(derecha),
     pitazo: false,
@@ -427,7 +592,8 @@ function lugaresDeLaCanasta(previa: Jugada, e: EntradaCancha): { pos: Record<str
   otros.forEach((id, i) => (pos[id] = derecha ? marcando(ATAQUE[i % 5], ARO) : espejo(marcando(ATAQUE[i % 5], ARO))));
   const tirador = autorEnCancha(previa, suyos);
   if (tirador) pos[tirador] = derecha ? tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]) : espejo(tiroDe(previa, ATAQUE[suyos.indexOf(tirador) % 5]));
-  return { pos, tirador };
+  const parejas = otros.flatMap((id, i): [string, string][] => (suyos.length > 0 ? [[id, suyos[i % suyos.length]]] : []));
+  return { pos: separar(pos, { quietos: [tirador], defienden: otros, parejas }), tirador };
 }
 
 /** Los diez alrededor del círculo del medio, para el salto inicial. */
@@ -435,7 +601,7 @@ function lugaresDelSalto(e: EntradaCancha): Record<string, Punto> {
   const pos: Record<string, Punto> = {};
   ubicar(e.nuestros, SALTO_NUESTRO, true, pos);
   ubicar(e.rivales, SALTO_NUESTRO.map(espejo), true, pos);
-  return pos;
+  return separar(pos);
 }
 
 /** Quién anotó, si está en cancha; si el rival no tiene plantel conocido, uno de los cinco (siempre el mismo para esa canasta). */

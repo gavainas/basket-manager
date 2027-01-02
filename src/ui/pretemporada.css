@@ -331,6 +331,26 @@
   .pretemporada .ps-diario-lista li { padding-top: 0.45rem; padding-bottom: 0.45rem; font-size: 0.85rem; }
   .pretemporada .recursos button.avanzar.v1-cta { font-size: 1.05rem; padding: 0.6rem 1.2rem; }
 }
+/* El héroe en franja (ene 2027): en el Plantel y el Mercado, con la pantalla
+   baja, las tres respuestas van en un renglón (el número y su aclaración al
+   lado, sin el rótulo de arriba) y el diario muestra lo último. La clase la
+   pone PreseasonView a 900 px de alto o menos; la Inscripción sigue entera. */
+.pretemporada .ps-hero.compacta .v1-titulo { font-size: clamp(1.45rem, calc(2.1 * var(--vw)), 1.8rem); margin-top: 0.15rem; }
+.pretemporada .ps-hero.compacta .ps-datos { margin-top: 0.55rem; row-gap: 0.4rem; }
+.pretemporada .ps-hero.compacta .ps-dato { flex-direction: row; align-items: center; gap: 0.6rem; padding: 0 1.2rem; }
+.pretemporada .ps-hero.compacta .ps-dato:first-child { padding-left: 0; }
+.pretemporada .ps-hero.compacta .ps-dato-k { display: none; }
+.pretemporada .ps-hero.compacta .ps-dato-v,
+.pretemporada .ps-hero.compacta .ps-dato-liga .ps-dato-v { font-size: 1.6rem; margin-top: 0; line-height: 1.05; max-width: none; white-space: nowrap; flex-shrink: 0; }
+.pretemporada .ps-hero.compacta .ps-dato-s { margin-top: 0; font-size: 0.82rem; line-height: 1.3; min-width: 13ch; max-width: 22ch; }
+.pretemporada .ps-hero.compacta button.ps-link { white-space: nowrap; }
+.pretemporada .ps-hero.compacta .ps-veredicto { margin-top: 0.55rem; font-size: 0.88rem; }
+.pretemporada .ps-diario.compacta { margin-top: 0; padding-top: 0.6rem; }
+.pretemporada .ps-diario.compacta > h3 { padding-bottom: 0.3rem; font-size: 1.5rem; }
+.pretemporada .ps-diario.compacta .ps-diario-vacio { padding-top: 0.6rem; padding-bottom: 0.8rem; font-size: 0.85rem; }
+.pretemporada .ps-diario.compacta .ps-diario-lista li { padding-top: 0.4rem; padding-bottom: 0.4rem; font-size: 0.84rem; }
+.pretemporada .ps-diario.compacta button.ps-diario-mas { padding-top: 0.45rem; padding-bottom: 0.55rem; }
+
 @media (max-width: 1320px) {
   .pretemporada .ps-fila-mercado { grid-template-columns: 46px minmax(0, 1.2fr) 52px 52px minmax(0, 1.3fr) 170px; }
   .pretemporada .ps-liga { grid-template-columns: minmax(160px, 0.9fr) minmax(0, 2fr) minmax(0, 1.2fr) 170px; }

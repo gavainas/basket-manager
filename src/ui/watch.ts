@@ -5,7 +5,7 @@ import { CUANDO_QUIERE, conductLabel, recordOf } from '../game/conduct';
 import { projectedWeekClose } from '../game/economy';
 import { refereeOfWeek } from '../game/leagueLife';
 import { cruceDelClub } from '../game/playoffs';
-import { activePlayers } from '../game/match';
+import { activePlayers, isSelectable } from '../game/match';
 import type { NoteKind } from '../game/humanState';
 import { aggrieved, grievanceWarning } from '../game/mood';
 import { momentById } from '../game/moments';
@@ -413,6 +413,29 @@ export function watchItems(state: GameState): WatchItem[] {
       text: `${momento.title} (${state.weekMoment.day}): ${quienes}. Largar la lista con tiempo deja margen para gestionar las bajas.`,
       tile: 'lista',
       who: enRiesgo.map((p) => p.id),
+    });
+  }
+  // El plantel corto (31/12): en la T2 de una partida quedaron 8 y el Tablero
+  // decía "Semana tranquila: nada urgente". Con 8, dos bajas (una semana común)
+  // dejan seis, sin aire en el banco; con 6, dos bajas y la fecha se pierde en
+  // la mesa. Mismas reglas del partido: menos de cinco en la planilla es
+  // forfeit, y la multa con seis corre si la votó la asamblea.
+  const sanos = active.filter(isSelectable).length;
+  if (planificando && sanos <= 8) {
+    const paraPerder = Math.max(1, sanos - 4);
+    const paraSeis = Math.max(1, sanos - 6);
+    const bajas = (n: number) => `${n} ${n === 1 ? 'baja' : 'bajas'}`;
+    const multaCorre = state.multaConSeis === state.seasonNumber && state.week >= (state.multaConSeisDesde ?? 0);
+    items.push({
+      kind: 'alerta',
+      cls: sanos <= 6 ? 'bad' : 'warn',
+      text:
+        sanos < 5
+          ? `No se juntan cinco: ${sanos} sanos para la fecha, y sin cinco en la planilla los puntos se pierden en la mesa.`
+          : sanos <= 6
+          ? `Plantel en el límite: ${sanos} sanos para la fecha. Con ${bajas(paraPerder)} no se juntan cinco y los puntos se pierden en la mesa. Largar la lista con tiempo deja margen para gestionar las bajas.`
+          : `Plantel corto: ${sanos} sanos para la fecha. Con ${bajas(paraSeis)} se juega con seis y sin aire en el banco${multaCorre ? `, y la liga cobra la multa ($${BALANCE.economy.multaConSeis})` : ''}. Largar la lista con tiempo deja margen para gestionar las bajas.`,
+      tile: 'lista',
     });
   }
   const debtors = active.filter((x) => x.feeStatus === 'pendiente' && x.weeksUnpaid >= 2);

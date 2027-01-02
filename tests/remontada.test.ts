@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { aflojadaAlFrente, brechaConRival, garraDeRemontada } from '../src/game/match';
 import type { GameState } from '../src/game/types';
+import { BALANCE } from '../src/game/balance';
+import { QUE_LOS_ALIMENTA } from '../src/game/evaluation';
 import { jugarPartidoEntero, partidaNueva, paso, resolverEventos } from './jugar';
 
 function hastaElPartido(seed: number): GameState {
@@ -85,5 +87,12 @@ describe('las remontadas con sentido (P0-15)', () => {
       else expect(noticia.text).toMatch(/^Remontada ante .+: estuvimos \d+ abajo y la dimos vuelta\.$/);
     }
     expect(vista).toBe(true);
+  });
+});
+
+describe('la nota del cierre dice desde cuánto abajo cuenta la remontada (ene 2027)', () => {
+  it('el mismo umbral que el motor, no el "desde 10" de antes de P0-15', () => {
+    expect(QUE_LOS_ALIMENTA).toContain(`remontar desde ${BALANCE.matchEffects.comebackDeficit} abajo`);
+    expect(QUE_LOS_ALIMENTA).not.toContain('desde 10 abajo');
   });
 });

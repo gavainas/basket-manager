@@ -6,7 +6,7 @@ import { marcarSalida } from '../src/game/timeline';
 import { BALANCE } from '../src/game/balance';
 import { emptyRecord } from '../src/game/conduct';
 import { evaluateTeam } from '../src/game/match';
-import { carinoDelBarrio, estatusDelClub, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo } from '../src/game/historicos';
+import { carinoDelBarrio, estatusDelClub, hayEmpateEnElCorte, historicosDelClub, paresDelQuinteto, rachaMasLarga, topHistorico, vozDelGrupo, type Historico } from '../src/game/historicos';
 import { HistoryView } from '../src/ui/HistoryView';
 import { LineupPanel } from '../src/ui/semana/Quinteto';
 import { jugarFecha, jugarTemporada, partidaNueva, paso, resolverEventos } from './jugar';
@@ -282,5 +282,55 @@ describe('el grupo en la cancha (dic 2026)', () => {
     marcarSalida(p, s, 'retiro', 'Se retiró.');
     expect(s.club.socialClimate).toBe(clima);
     expect(s.memorableMoments.some((m) => m.includes('leyenda del club'))).toBe(true);
+  });
+});
+
+describe('los empates en los históricos (ene 2027)', () => {
+  const h = (name: string, temp: number, asados = 0): Historico =>
+    ({ id: name, name, sigue: true, personality: 'lider' as Historico['personality'], desde: 1, hasta: temp, temp, racha: temp, pj: 0, pts: 0, reb: 0, ast: 0, min: 0, mvp: 0, asados, titulos: 0 }) as Historico;
+
+  it('en la primera temporada nadie es "el más querido" ni el de más temporadas: están todos parejos', () => {
+    const s = resolverEventos(partidaNueva(4242));
+    const lista = historicosDelClub(s);
+    expect(lista.length).toBeGreaterThan(5);
+    expect(topHistorico(lista, (x) => x.temp)).toEqual([]);
+    expect(topHistorico(lista, carinoDelBarrio)).toEqual([]);
+    expect(hayEmpateEnElCorte(lista, (x) => x.temp)).toBe(true);
+    const t = texto(s);
+    expect(t).toContain('Por ahora están todos parejos: se desempata con los años.');
+    expect(t).not.toMatch(/Más temporadas seguidas 1 "/);
+  });
+
+  it('con empate en el corte entran sólo los que están arriba de él; sin empate, los cinco', () => {
+    const lista = [h('A', 3), h('B', 2), h('C', 1), h('D', 1), h('E', 1), h('F', 1), h('G', 1)];
+    expect(topHistorico(lista, (x) => x.temp).map((x) => x.name)).toEqual(['A', 'B']);
+    const sinEmpate = [h('A', 6), h('B', 5), h('C', 4), h('D', 3), h('E', 2), h('F', 1)];
+    expect(topHistorico(sinEmpate, (x) => x.temp)).toHaveLength(5);
+    // Con cinco o menos que sumaron, entran todos aunque empaten.
+    expect(topHistorico([h('A', 1), h('B', 1)], (x) => x.temp)).toHaveLength(2);
+  });
+
+  it('el desempate por nombre no pone primero al que tiene apodo entre comillas', () => {
+    const lista = [h('"Tato" Fernández', 2), h('Bruno Acosta', 2)];
+    expect(topHistorico(lista, (x) => x.temp)[0].name).toBe('Bruno Acosta');
+  });
+});
+
+describe('los empatados comparten el puesto (ene 2027)', () => {
+  it('tres con "1 vez" van 1, 1, 1 y el que sigue con menos es el 4', async () => {
+    const { Ranking } = await import('../src/ui/RankingsView');
+    const rows = [
+      { id: 'a', name: 'A', value: '2 veces' },
+      { id: 'b', name: 'B', value: '1 vez' },
+      { id: 'c', name: 'C', value: '1 vez' },
+      { id: 'd', name: 'D', value: '1 vez' },
+    ];
+    const html = renderToStaticMarkup(createElement(Ranking, { title: 'Más veces figura', icon: 'estrella', rows, empty: '' }));
+    const puestos = [...html.matchAll(/lg-rk-pos">(\d+)</g)].map((m) => m[1]);
+    expect(puestos).toEqual(['1', '2', '2', '2']);
+    const empatados = renderToStaticMarkup(createElement(Ranking, { title: 'Más veces figura', icon: 'estrella', rows: rows.slice(1), empty: '' }));
+    expect([...empatados.matchAll(/lg-rk-pos">(\d+)</g)].map((m) => m[1])).toEqual(['1', '1', '1']);
+    // Los tres empatados arriba llevan el realce del primero, no uno solo.
+    expect(empatados.match(/class="primero"/g)).toHaveLength(3);
   });
 });

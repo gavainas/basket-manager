@@ -295,10 +295,27 @@ export function historicosDelClub(s: Pick<GameState, 'players' | 'historicos' | 
   return Object.entries(reg).map(([id, h]) => ({ ...h, id, sigue: enElPlantel.has(id) }));
 }
 
-/** Los cinco primeros de un rubro (sin los que tienen cero). */
+/** El nombre para ordenar: sin las comillas del apodo (con ellas, "Chino" iba antes que Acosta). */
+const paraOrdenar = (nombre: string) => nombre.replace(/["“”]/g, '');
+
+/**
+ * Los cinco primeros de un rubro (sin los que tienen cero). Con empate en el
+ * corte no entran los empatados con el primero que queda afuera (ene 2027):
+ * en la primera temporada los doce llevan "1 temp." y la planilla mostraba
+ * cinco al azar del alfabeto, con el Chino de "más querido del barrio" sin
+ * ningún motivo. Si el empate es de todos, no queda nadie y la planilla lo
+ * dice (`hayEmpateEnElCorte`).
+ */
 export function topHistorico(lista: Historico[], valor: (h: Historico) => number, cuantos = 5): Historico[] {
-  return lista
+  const orden = lista
     .filter((h) => valor(h) > 0)
-    .sort((a, b) => valor(b) - valor(a) || b.temp - a.temp || a.name.localeCompare(b.name))
-    .slice(0, cuantos);
+    .sort((a, b) => valor(b) - valor(a) || b.temp - a.temp || paraOrdenar(a.name).localeCompare(paraOrdenar(b.name)));
+  if (orden.length <= cuantos) return orden;
+  const corte = valor(orden[cuantos]);
+  return orden.slice(0, cuantos).filter((h) => valor(h) > corte);
+}
+
+/** Hay quien sumó en el rubro, pero empatados de tal modo que no entra nadie en el top. */
+export function hayEmpateEnElCorte(lista: Historico[], valor: (h: Historico) => number, cuantos = 5): boolean {
+  return lista.some((h) => valor(h) > 0) && topHistorico(lista, valor, cuantos).length === 0;
 }

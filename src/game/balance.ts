@@ -135,6 +135,9 @@ export const BALANCE = {
     randomPoints: 10, // amplitud del azar en puntos
     physicalWearBench: 3,
     positionMissingPenalty: 0.055, // penalización por posición sin cubrir
+    // El corte del pronóstico del Quinteto y del batacazo (P0-13): más de esto
+    // de diferencia en la fuerza en cancha es "superior" o "más fuerte".
+    pronosticoMargen: 6,
     // El forfeit se anota 20-0 para el que se presentó (FIBA, dic 2026): [el
     // que pierde, el que gana]. Antes era 20-60, como un partido jugado.
     forfeitScore: [0, 20] as [number, number],

@@ -22,6 +22,7 @@ import { listaY } from '../../game/nombres';
 import { weekTimeline } from '../../game/weekTimeline';
 import { actionIcon, SemanaStrip, shortName, type Props } from './comun';
 import { Cara } from '../Busto';
+import { useState } from 'react';
 
 /** «a», «a y b», «a, b y c». */
 function enLista(items: string[]): string {
@@ -140,6 +141,11 @@ function AsadoRsvp({ state }: { state: GameState }) {
  */
 export function PlanningPanel({ state, dispatch }: Props) {
   const max = BALANCE.actions.maxPerWeek;
+  // En la notebook (ene 2027) las once acciones con su explicación medían
+  // ~830 px y las últimas quedaban abajo del pliegue: la explicación sale del
+  // renglón y se lee en el pie de la planilla, la de la acción que tenga el
+  // mouse o el foco (o la última elegida). En pantallas altas, como antes.
+  const [ayuda, setAyuda] = useState<string | null>(null);
   const rival = state.rivals.find((r) => r.id === state.schedule[state.week - 1]);
   const rivalClub = rival ? clubByLegacyId(state.world, rival.id) : undefined;
   const chosen = state.actionsChosen
@@ -273,33 +279,54 @@ export function PlanningPanel({ state, dispatch }: Props) {
             /* Un botón de verdad: tiene foco, se marca y se destilda con el
                teclado, y el lector de pantalla sabe si está elegida. La
                elegida siempre se puede destildar, aunque el cupo esté lleno. */
+            // El mouse se escucha en el renglón y no en el botón: el navegador
+            // no le manda eventos a un botón deshabilitado, y la que está
+            // bloqueada también tiene que poder explicarse.
             return (
-              <button
-                key={a.id}
-                type="button"
-                className={`sem-accion${selected ? ' on' : ''}${blocked || full ? ' off' : ''}`}
-                aria-pressed={selected}
-                disabled={(blocked || full) && !selected}
-                onClick={() => dispatch({ type: 'TOGGLE_ACTION', id: a.id })}
-              >
-                <span className="sem-accion-tilde" aria-hidden="true">
-                  {selected ? '✓' : ''}
-                </span>
-                <span className="sem-accion-nombre">
-                  <Icon name={actionIcon(a.id)} size={16} /> {a.name}
-                </span>
-                {blocked ? (
-                  <span className="sem-accion-costo bad">{motivo}</span>
-                ) : (
-                  <span className="sem-accion-costo">{costoTxt}</span>
-                )}
-                <span className="sem-accion-desc">{a.description}</span>
-                {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}
-                {blocked && check.detalle && <span className="sem-accion-porque">{check.detalle}</span>}
-              </button>
+              <div key={a.id} className="sem-accion-fila" onMouseEnter={() => setAyuda(a.id)} onMouseLeave={() => setAyuda(null)}>
+                <button
+                  type="button"
+                  className={`sem-accion${selected ? ' on' : ''}${blocked || full ? ' off' : ''}`}
+                  aria-pressed={selected}
+                  disabled={(blocked || full) && !selected}
+                  onClick={() => dispatch({ type: 'TOGGLE_ACTION', id: a.id })}
+                  onFocus={() => setAyuda(a.id)}
+                  onBlur={() => setAyuda(null)}
+                >
+                  <span className="sem-accion-tilde" aria-hidden="true">
+                    {selected ? '✓' : ''}
+                  </span>
+                  <span className="sem-accion-nombre">
+                    <Icon name={actionIcon(a.id)} size={16} /> {a.name}
+                  </span>
+                  {blocked ? (
+                    <span className="sem-accion-costo bad">{motivo}</span>
+                  ) : (
+                    <span className="sem-accion-costo">{costoTxt}</span>
+                  )}
+                  <span className="sem-accion-desc">{a.description}</span>
+                  {!blocked && quien && <span className="sem-accion-quien">{quien}</span>}
+                  {blocked && check.detalle && <span className="sem-accion-porque">{check.detalle}</span>}
+                </button>
+              </div>
             );
           })}
         </div>
+        {(() => {
+          const id = ayuda ?? state.actionsChosen[state.actionsChosen.length - 1];
+          const a = id ? ACTIONS.find((x) => x.id === id) : undefined;
+          return (
+            <p className="sem-accion-ayuda" aria-hidden="true">
+              {a ? (
+                <>
+                  <b>{a.name}.</b> {a.description}
+                </>
+              ) : (
+                'Pasá el mouse por una acción para ver qué hace.'
+              )}
+            </p>
+          );
+        })()}
       </aside>
     </div>
   );
